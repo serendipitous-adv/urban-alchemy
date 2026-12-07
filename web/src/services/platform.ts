@@ -7,11 +7,12 @@ export type PlatformBootstrap = {
   profile: PlayerProfile | null;
   playerId: string | null;
   identityKind: "GUEST PLAYER" | "EMAIL-LINKED PLAYER" | null;
+  email: string | null;
 };
 
 export async function initializePlatform(): Promise<PlatformBootstrap> {
   if (!isSupabaseConfigured) {
-    return { status: "LOCAL PREVIEW", profile: null, playerId: null, identityKind: null };
+    return { status: "LOCAL PREVIEW", profile: null, playerId: null, identityKind: null, email: null };
   }
 
   try {
@@ -31,13 +32,14 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
         profile,
         playerId: user.id,
         identityKind: user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER",
+        email: user.email ?? null,
       };
     } catch (error) {
       console.error("Urban Alchemy profile setup:", error);
-      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind: null };
+      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind: null, email: user.email ?? null };
     }
   } catch (error) {
     console.error("Urban Alchemy authentication setup:", error);
-    return { status: "AUTH SETUP REQUIRED", profile: null, playerId: null, identityKind: null };
+    return { status: "AUTH SETUP REQUIRED", profile: null, playerId: null, identityKind: null, email: null };
   }
 }
