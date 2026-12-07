@@ -11,7 +11,7 @@
 - Public profile data is stored in `players`; email and authentication secrets are not.
 - Public usernames are pseudonymous and unique, but are not primary keys.
 - A visitor may browse and play public quests without creating a Player account. Anonymous progress is client-local until a future explicit sync/claim flow is implemented.
-- Creating or claiming a Seed requires an authenticated, verified email account. A Seed is not itself a Player account.
+- Seeds are independent, portable objects and do not require a Player account to create, possess, share, plant, or discover. A Seed is not an account, invitation, credential, or claimable identity.
 
 ## Entity catalogue
 
