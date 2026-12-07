@@ -30,10 +30,16 @@ export async function saveModuleProgress(input: {
   progress?: Record<string, unknown>;
 }): Promise<ModuleProgress> {
   const status = input.status ?? "in_progress";
-  const { data, error } = await requireSupabase()
+  const client = requireSupabase();
+  const { data: { user }, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!user) throw new Error("No signed-in player.");
+
+  const { data, error } = await client
     .from("module_progress")
     .upsert(
       {
+        user_id: user.id,
         module_key: input.moduleKey,
         item_key: input.itemKey,
         status,
