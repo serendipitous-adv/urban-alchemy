@@ -1,9 +1,10 @@
 -- Urban Alchemy shared platform foundation
 -- Apply once in Supabase SQL Editor, or through Supabase migrations.
+-- This migration intentionally avoids DROP statements and does not overwrite existing storage bucket settings.
 
 create extension if not exists pgcrypto;
 
-create or replace function public.set_updated_at()
+create or replace function public.ua_set_updated_at()
 returns trigger
 language plpgsql
 as $$
@@ -31,12 +32,11 @@ create unique index if not exists profiles_handle_lower_unique
   on public.profiles (lower(handle))
   where handle is not null;
 
-drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
 before update on public.profiles
-for each row execute function public.set_updated_at();
+for each row execute function public.ua_set_updated_at();
 
-create or replace function public.handle_new_user()
+create or replace function public.ua_handle_new_user()
 returns trigger
 language plpgsql
 security definer
@@ -53,24 +53,20 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
-for each row execute function public.handle_new_user();
+for each row execute function public.ua_handle_new_user();
 
 alter table public.profiles enable row level security;
 grant select, insert, update on public.profiles to authenticated;
 
-drop policy if exists "Profiles are visible to signed-in players" on public.profiles;
 create policy "Profiles are visible to signed-in players"
   on public.profiles for select to authenticated using (true);
 
-drop policy if exists "Players update their own profile" on public.profiles;
 create policy "Players update their own profile"
   on public.profiles for update to authenticated
   using (auth.uid() = id) with check (auth.uid() = id);
 
-drop policy if exists "Players create their own profile" on public.profiles;
 create policy "Players create their own profile"
   on public.profiles for insert to authenticated
   with check (auth.uid() = id);
@@ -84,15 +80,13 @@ create table if not exists public.user_preferences (
   updated_at timestamptz not null default now()
 );
 
-drop trigger if exists user_preferences_set_updated_at on public.user_preferences;
 create trigger user_preferences_set_updated_at
 before update on public.user_preferences
-for each row execute function public.set_updated_at();
+for each row execute function public.ua_set_updated_at();
 
 alter table public.user_preferences enable row level security;
 grant select, insert, update, delete on public.user_preferences to authenticated;
 
-drop policy if exists "Players manage their own preferences" on public.user_preferences;
 create policy "Players manage their own preferences"
   on public.user_preferences for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
@@ -117,15 +111,13 @@ create table if not exists public.module_progress (
 create index if not exists module_progress_user_module_idx
   on public.module_progress (user_id, module_key);
 
-drop trigger if exists module_progress_set_updated_at on public.module_progress;
 create trigger module_progress_set_updated_at
 before update on public.module_progress
-for each row execute function public.set_updated_at();
+for each row execute function public.ua_set_updated_at();
 
 alter table public.module_progress enable row level security;
 grant select, insert, update, delete on public.module_progress to authenticated;
 
-drop policy if exists "Players manage their own module progress" on public.module_progress;
 create policy "Players manage their own module progress"
   on public.module_progress for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
@@ -154,12 +146,10 @@ alter table public.platform_notifications enable row level security;
 grant select on public.platform_notifications to authenticated;
 grant update (read_at) on public.platform_notifications to authenticated;
 
-drop policy if exists "Players read their own notifications" on public.platform_notifications;
 create policy "Players read their own notifications"
   on public.platform_notifications for select to authenticated
   using (auth.uid() = user_id);
 
-drop policy if exists "Players mark their own notifications read" on public.platform_notifications;
 create policy "Players mark their own notifications read"
   on public.platform_notifications for update to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
@@ -167,9 +157,8 @@ create policy "Players mark their own notifications read"
 -- Public avatar delivery; writes are restricted to the owner's folder.
 insert into storage.buckets (id, name, public)
 values ('avatars', 'avatars', true)
-on conflict (id) do update set public = excluded.public;
+on conflict (id) do nothing;
 
-drop policy if exists "Players upload their own avatars" on storage.objects;
 create policy "Players upload their own avatars"
   on storage.objects for insert to authenticated
   with check (
@@ -177,7 +166,6 @@ create policy "Players upload their own avatars"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
-drop policy if exists "Players update their own avatars" on storage.objects;
 create policy "Players update their own avatars"
   on storage.objects for update to authenticated
   using (
@@ -189,7 +177,6 @@ create policy "Players update their own avatars"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
-drop policy if exists "Players delete their own avatars" on storage.objects;
 create policy "Players delete their own avatars"
   on storage.objects for delete to authenticated
   using (
