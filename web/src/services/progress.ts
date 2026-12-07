@@ -1,0 +1,50 @@
+import { requireSupabase } from "../lib/supabase";
+
+export type ModuleProgress = {
+  id: string;
+  user_id: string;
+  module_key: string;
+  item_key: string;
+  status: "not_started" | "in_progress" | "completed";
+  progress: Record<string, unknown>;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listModuleProgress(moduleKey: string): Promise<ModuleProgress[]> {
+  const { data, error } = await requireSupabase()
+    .from("module_progress")
+    .select("*")
+    .eq("module_key", moduleKey)
+    .order("updated_at", { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []) as ModuleProgress[];
+}
+
+export async function saveModuleProgress(input: {
+  moduleKey: string;
+  itemKey: string;
+  status?: ModuleProgress["status"];
+  progress?: Record<string, unknown>;
+}): Promise<ModuleProgress> {
+  const status = input.status ?? "in_progress";
+  const { data, error } = await requireSupabase()
+    .from("module_progress")
+    .upsert(
+      {
+        module_key: input.moduleKey,
+        item_key: input.itemKey,
+        status,
+        progress: input.progress ?? {},
+        completed_at: status === "completed" ? new Date().toISOString() : null,
+      },
+      { onConflict: "user_id,module_key,item_key" },
+    )
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as ModuleProgress;
+}
