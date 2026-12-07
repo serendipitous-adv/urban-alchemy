@@ -22,7 +22,7 @@
 | Patch | Local or thematic world/context | World |
 | Place | Optional real-world location | World |
 | Guild | Organized group with purpose and stewards | Guilds |
-| Guild Membership | Player-to-Guild relationship and role | Guilds |
+| Guild Membership | Player-to-Guild relationship and role | Guilds |\n| Guild-Patch Link | Guild activity association with a Patch | Guilds / World |\n| Patch Stewardship | Player's scoped stewardship role in a Patch | World |
 | Quest | Stable identity for a published activity | Quests |
 | Quest Version | Immutable published instructions and rules | Quests |
 | Quest Instance | A particular run/occurrence of a Quest Version | Quests |
