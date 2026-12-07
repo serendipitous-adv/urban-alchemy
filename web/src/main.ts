@@ -2,6 +2,7 @@ import "./styles.css";
 import { initializePlatform } from "./services/platform";
 import { requestAccountEmailUpdate, requestEmailChangeConfirmation } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
+import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -31,6 +32,9 @@ let pendingEmailChange = "";
 let identityKind = "";
 let signupOpen = false;
 let profileEditOpen = false;
+let worldMetrics: WorldMetrics | null = null;
+let metricsStatus = "CONNECTING";
+let metricsUpdatedAt = "";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -73,7 +77,7 @@ function lobby(): string {
       </div>
 
       <section class="situation panel">
-        <div class="panel-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World situation</h2></div><span class="live-label"><i></i> OVERVIEW</span></div>
+        <div class="panel-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World situation</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
         <div class="world-visual">
           <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
           <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
@@ -82,6 +86,9 @@ function lobby(): string {
           <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
           <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
           <div class="visual-caption">A MAP IS ONE WAY TO SEE THE WORLD.<br/>IT IS NOT THE WHOLE WORLD.</div>
+          <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
+            ${["patches|PATCHES|LOCAL WORLDS","guilds|GUILDS|PEOPLE & PURPOSE","quests|QUESTS|SHARED ACTIVITY","players|PLAYERS|UNIQUE IDENTITIES"].map(s=>{const [key,label,caption]=s.split("|");const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";return `<div class="metric-cell"><span class="metric-label">${label}</span><strong class="metric-value" data-metric="${key}">${value ?? "—"}</strong><small>${caption}</small></div>`;}).join("")}
+          </div>
         </div>
         <div class="situation-bottom"><span>THE WORLD IS NOT WAITING FOR PERMISSION.</span><button class="text-action" data-module="world">ENTER WORLD <span>↗</span></button></div>
       </section>
@@ -289,6 +296,18 @@ window.addEventListener("keydown", (event: KeyboardEvent) => {
 window.addEventListener("popstate", () => { activeModule = null; selectedTab = "Overview"; render(); });
 render();
 
+async function refreshWorldMetrics(): Promise<void> {
+  try {
+    worldMetrics = await fetchWorldMetrics();
+    metricsStatus = worldMetrics ? "LIVE METRICS" : "METRICS UNAVAILABLE";
+    metricsUpdatedAt = worldMetrics ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  } catch (error) {
+    console.warn("Urban Alchemy world metrics:", error);
+    metricsStatus = "METRICS UNAVAILABLE";
+  }
+  if (!activeModule) render();
+}
+
 void initializePlatform().then((platform) => {
   platformStatus = platform.status;
   if (platform.profile?.display_name) playerDisplayName = platform.profile.display_name;
@@ -297,4 +316,7 @@ void initializePlatform().then((platform) => {
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
   render();
+  void refreshWorldMetrics();
 });
+
+window.setInterval(() => { void refreshWorldMetrics(); }, 30_000);

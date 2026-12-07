@@ -35,3 +35,25 @@
 .registration-open{display:inline-flex;align-items:center;gap:10px;margin-top:15px;padding:9px 13px;border:1px solid #456b53;background:#172820;color:#bfe4ca;font:9px var(--mono);letter-spacing:1px}
 .registration-open:hover{background:#20382a;border-color:#78a987}
 .registration-open span{font-size:14px}
+
+
+/* World orientation: live metrics and restrained ambient motion */
+.world-visual:after{content:"";position:absolute;inset:-40% -20%;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#a5dfba08 48%,transparent 61%);animation:world-scan 16s linear infinite}
+.world-core{animation:core-breathe 7s ease-in-out infinite}
+.orbit-a{animation:orbit-drift 34s linear infinite}
+.orbit-b{animation:orbit-drift-reverse 46s linear infinite}
+.orb{animation:signal-pulse 3.8s ease-in-out infinite}
+.orb-two{animation-delay:1.2s}.orb-three{animation-delay:2.1s}
+.world-metrics{position:absolute;z-index:2;left:16px;right:16px;bottom:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:7px;background:#0b1514d9;border:1px solid #50715e66;backdrop-filter:blur(8px)}
+.metric-cell{min-width:0;display:flex;flex-direction:column;gap:3px;padding:2px 5px}
+.metric-cell+.metric-cell{border-left:1px solid #355044}
+.metric-label{font:8px var(--mono);letter-spacing:1px;color:#91b9a0}
+.metric-value{font:600 clamp(16px,2.2vw,22px)/1 var(--display);letter-spacing:-.5px;color:#e0f5e6;text-shadow:0 0 16px #8dd5a633;font-variant-numeric:tabular-nums}
+.metric-cell small{font:7px var(--mono);letter-spacing:.5px;color:#789587;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes world-scan{0%{transform:translateX(-45%)}100%{transform:translateX(45%)}}
+@keyframes core-breathe{0%,100%{box-shadow:0 0 55px #79c49c1c,inset 0 0 25px #9bd6b812}50%{box-shadow:0 0 78px #79c49c35,inset 0 0 35px #9bd6b825}}
+@keyframes orbit-drift{from{transform:translate(-50%,-50%) rotate(-18deg)}to{transform:translate(-50%,-50%) rotate(342deg)}}
+@keyframes orbit-drift-reverse{from{transform:translate(-50%,-50%) rotate(28deg)}to{transform:translate(-50%,-50%) rotate(-332deg)}}
+@keyframes signal-pulse{0%,100%{opacity:.65;box-shadow:0 0 8px #a5dfba88}50%{opacity:1;box-shadow:0 0 17px #a5dfba}}
+@media(max-width:700px){.world-visual{height:250px}.world-metrics{left:9px;right:9px;bottom:8px;gap:2px;padding:6px 3px}.metric-cell{padding:2px 4px}.metric-label{font-size:7px}.metric-cell small{font-size:6px}.metric-value{font-size:17px}.visual-caption{top:10px;bottom:auto}}
+@media(prefers-reduced-motion:reduce){.world-visual:after,.world-core,.orbit-a,.orbit-b,.orb{animation:none}}

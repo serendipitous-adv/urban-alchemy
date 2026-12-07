@@ -126,7 +126,17 @@ export type Database = {
       >;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      get_world_metrics: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          patch_count: number | null;
+          guild_count: number | null;
+          quest_count: number | null;
+          player_count: number;
+        }[];
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
