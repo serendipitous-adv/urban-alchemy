@@ -1,4 +1,5 @@
 import { requireSupabase } from "../lib/supabase";
+import type { JsonObject } from "../lib/database.types";
 
 export type PlatformNotification = {
   id: string;
@@ -9,7 +10,7 @@ export type PlatformNotification = {
   title: string;
   body: string;
   href: string | null;
-  payload: Record<string, unknown>;
+  payload: JsonObject;
   read_at: string | null;
   created_at: string;
 };
