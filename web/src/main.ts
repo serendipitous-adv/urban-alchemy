@@ -1,6 +1,6 @@
 import "./styles.css";
 import { initializePlatform } from "./services/platform";
-import { requestEmailChangeConfirmation } from "./services/auth";
+import { requestAccountEmailUpdate, requestEmailChangeConfirmation } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
@@ -26,6 +26,8 @@ let platformStatus = "CONNECTING";
 let playerDisplayName = "PLAYER";
 let playerHandle = "";
 let playerId = "";
+let accountEmail = "";
+let pendingEmailChange = "";
 let identityKind = "";
 let signupOpen = false;
 let profileEditOpen = false;
@@ -144,6 +146,18 @@ function profileEditor(): string {
         <button class="registration-submit" type="submit">SAVE PROFILE <span>↗</span></button>
         <button class="registration-back" type="button" data-action="cancel-profile-edit">CANCEL</button>
       </form>
+      ${identityKind === "EMAIL-LINKED PLAYER" ? `
+        <div class="registration-panel">
+          <span class="section-index">ACCOUNT / EMAIL ADDRESS</span>
+          <h3>Keep your account reachable.</h3>
+          <p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. To change it, enter your new address. Your current email remains active until the new address is confirmed.</p>
+          ${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}
+          <form id="change-email-form" class="registration-form">
+            <label for="account-new-email">NEW EMAIL ADDRESS</label>
+            <input id="account-new-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button>
+          </form>
+        </div>` : ""}
     </div>`;
 }
 function workspace(id: ModuleId): string {
@@ -206,7 +220,7 @@ function render(): void {
 }
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #edit-profile-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #edit-profile-form, #change-email-form");
   if (!form) return;
   event.preventDefault();
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -219,6 +233,15 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       await requestEmailChangeConfirmation(email);
       signupOpen = false;
       notice = "Confirmation link sent. Open it from your email to secure this player identity.";
+      render();
+      return;
+    }
+
+    if (form.id === "change-email-form") {
+      const email = String(values.get("email") ?? "").trim().toLowerCase();
+      await requestAccountEmailUpdate(email);
+      pendingEmailChange = email;
+      notice = "Confirmation sent. Your current email remains active until you confirm the new address.";
       render();
       return;
     }
@@ -275,6 +298,7 @@ void initializePlatform().then((platform) => {
   if (platform.profile?.display_name) playerDisplayName = platform.profile.display_name;
   if (platform.profile?.handle) playerHandle = platform.profile.handle;
   playerId = platform.playerId ?? "";
+  accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
   render();
 });
