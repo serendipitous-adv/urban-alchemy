@@ -1,4 +1,5 @@
 import { requireSupabase } from "../lib/supabase";
+import type { JsonObject } from "../lib/database.types";
 
 export type ModuleProgress = {
   id: string;
@@ -6,7 +7,7 @@ export type ModuleProgress = {
   module_key: string;
   item_key: string;
   status: "not_started" | "in_progress" | "completed";
-  progress: Record<string, unknown>;
+  progress: JsonObject;
   completed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -27,7 +28,7 @@ export async function saveModuleProgress(input: {
   moduleKey: string;
   itemKey: string;
   status?: ModuleProgress["status"];
-  progress?: Record<string, unknown>;
+  progress?: JsonObject;
 }): Promise<ModuleProgress> {
   const status = input.status ?? "in_progress";
   const client = requireSupabase();
