@@ -51,13 +51,13 @@ function shell(content: string): string {
       </a>
       <div class="topbar-right">
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
-        ${identityKind === "GUEST PLAYER" ? '<div class="auth-actions"><button data-action="open-login">LOG IN</button><button data-action="open-signup">SIGN UP</button></div>' : ""}
+        ${identityKind === "GUEST PLAYER" ? '<div class="auth-actions"><button data-action="open-login">SIGN IN</button><button data-action="open-signup">SIGN UP</button></div>' : ""}
         <button class="icon-button" data-action="notifications" aria-label="Notifications" title="Notifications">♧<b class="notification-dot"></b></button>
         <button class="player-chip" data-module="player"><span class="avatar" aria-hidden="true">◉</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
       </div>
     </header>
     <main id="workspace">${content}</main>
-    <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">LOG OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
+    <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
     ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
   `;
 }
