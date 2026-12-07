@@ -1,0 +1,175 @@
+import "./styles.css";
+
+type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
+type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
+
+const modules: ModuleInfo[] = [
+  { id: "world", icon: "◎", name: "World", eyebrow: "ORIENTATION", description: "Explore the living world.", detail: ["World map and spatial layers", "Patches, places, and local activity", "Events and points of interest"] },
+  { id: "discovery", icon: "⌕", name: "Discovery", eyebrow: "SERENDIPITY ENGINE", description: "Find something you weren't looking for.", detail: ["Unexpected quests and experiences", "People, guilds, and shared interests", "New opportunities to participate"] },
+  { id: "quests", icon: "◇", name: "Quests", eyebrow: "ACTIVITY ENGINE", description: "Things to do, make, explore, and do together.", detail: ["Browse and join quests", "Create and publish a quest", "Host events, campaigns, and tournaments"] },
+  { id: "guilds", icon: "⌘", name: "Guilds", eyebrow: "SOCIAL ORGANIZATION", description: "People organizing around a shared purpose.", detail: ["Explore guilds and their projects", "Manage memberships and invitations", "Coordinate shared work"] },
+  { id: "communications", icon: "▤", name: "Communications", eyebrow: "COORDINATION", description: "Keep in touch with the people and activities that matter.", detail: ["Direct conversations", "Guild and quest channels", "Announcements and invitations"] },
+  { id: "inventory", icon: "▣", name: "Inventory", eyebrow: "YOUR COLLECTION", description: "Your items, rewards, and progression.", detail: ["Balloons and collectibles", "Achievements and quest history", "SCAF balance and reward history"] },
+  { id: "player", icon: "◉", name: "Player", eyebrow: "PERSONAL IDENTITY", description: "Your identity and place in Urban Alchemy.", detail: ["Player profile and privacy", "Account and security settings", "Memberships and personal history"] }
+];
+
+const app = document.querySelector<HTMLDivElement>("#app");
+if (!app) throw new Error("Application root not found");
+
+let activeModule: ModuleId | null = null;
+let selectedTab = "Overview";
+let notice = "";
+
+const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
+
+function shell(content: string): string {
+  return `
+    <header class="topbar">
+      <a class="brand" href="#" data-action="home" aria-label="Urban Alchemy home">
+        <span class="brand-mark">UA</span>
+        <span><strong>URBAN ALCHEMY</strong><small>AN OPEN WORLD IN PROGRESS</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="connection"><i></i> SYSTEM READY</span>
+        <button class="icon-button" data-action="notifications" aria-label="Notifications" title="Notifications">♧<b class="notification-dot"></b></button>
+        <button class="player-chip" data-module="player"><span class="avatar">P</span><span>PLAYER</span><span class="chevron">⌄</span></button>
+      </div>
+    </header>
+    <main id="workspace">${content}</main>
+    <footer class="statusbar"><span>URBAN ALCHEMY <b>·</b> THE LOBBY</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
+    ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
+  `;
+}
+
+function lobby(): string {
+  const tiles = modules.map((item, index) => `
+    <button class="module-tile" data-module="${item.id}" style="--tile-index:${index}">
+      <span class="tile-icon">${item.icon}</span>
+      <span class="tile-copy"><strong>${item.name}</strong><small>${item.description}</small></span>
+      <span class="tile-arrow">↗</span>
+    </button>`).join("");
+
+  return `
+    <section class="lobby">
+      <div class="welcome-row">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> HOME BASE / COMMAND BRIDGE</div>
+          <h1>THE <em>LOBBY</em></h1>
+          <p class="intro">A world in progress. Find your bearings, then see where curiosity takes you.</p>
+        </div>
+        <div class="local-time"><span class="pulse"></span> YOUR BRIDGE IS READY</div>
+      </div>
+
+      <section class="situation panel">
+        <div class="panel-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World situation</h2></div><span class="live-label"><i></i> OVERVIEW</span></div>
+        <div class="world-visual">
+          <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
+          <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+          <div class="world-core"><span>UA</span><small>ONE SHARED WORLD</small></div>
+          <div class="world-label label-one"><i></i><span>PATCHES</span><small>LOCAL WORLDS</small></div>
+          <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
+          <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
+          <div class="visual-caption">A MAP IS ONE WAY TO SEE THE WORLD.<br/>IT IS NOT THE WHOLE WORLD.</div>
+        </div>
+        <div class="situation-bottom"><span>THE WORLD IS NOT WAITING FOR PERMISSION.</span><button class="text-action" data-module="world">ENTER WORLD <span>↗</span></button></div>
+      </section>
+
+      <div class="section-heading"><div><span class="section-index">02 / INSTRUMENT DECK</span><h2>Choose your destination</h2></div><span class="muted">SELECT A MODULE TO ENTER</span></div>
+      <section class="module-grid">${tiles}</section>
+
+      <section class="lower-grid">
+        <div class="panel operations">
+          <div class="panel-heading"><div><span class="section-index">03 / ACTIVITY</span><h2>Current operations</h2></div><span class="quiet-tag">YOUR WORLD</span></div>
+          <div class="empty-state"><span class="empty-symbol">◇</span><div><strong>Your next adventure is unwritten.</strong><p>Quests you join and activities you host will appear here.</p></div></div>
+          <button class="text-action" data-module="quests">EXPLORE QUESTS <span>↗</span></button>
+        </div>
+        <div class="panel signal-panel">
+          <div class="panel-heading"><div><span class="section-index">04 / SIGNAL</span><h2>Communications</h2></div><span class="signal-count">—</span></div>
+          <div class="signal-empty"><span class="signal-glyph">⌁</span><p>No incoming signals.<br/><span>When someone has something to share, you'll find it here.</span></p></div>
+          <button class="text-action" data-module="communications">OPEN COMMS <span>↗</span></button>
+        </div>
+      </section>
+      <div class="lobby-footnote"><span>YOU ARE HERE.</span><span>THE REST IS AN INVITATION.</span></div>
+    </section>`;
+}
+
+function workspace(id: ModuleId): string {
+  const item = moduleById(id);
+  const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
+    id === "guilds" ? ["Explore", "My guilds", "Create"] :
+    id === "world" ? ["Overview", "Patches", "Places", "Layers"] :
+    id === "discovery" ? ["For you", "Nearby", "Unexpected"] :
+    id === "communications" ? ["Inbox", "Guild channels", "Announcements"] :
+    id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
+    ["Profile", "Identity", "Privacy", "Settings"];
+  return `
+    <section class="module-workspace">
+      <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
+      <div class="workspace-title">
+        <div class="eyebrow"><span class="eyebrow-line"></span> MODULE / ${item.eyebrow}</div>
+        <div class="workspace-title-row"><div><h1><span class="workspace-icon">${item.icon}</span> ${item.name.toUpperCase()}</h1><p>${item.description}</p></div><span class="module-number">UA / 0${modules.indexOf(item)+1}</span></div>
+      </div>
+      <div class="workspace-tabs" role="tablist">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</div>
+      <div class="workspace-content panel">
+        <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
+        <h2>${workspaceHeading(id, selectedTab)}</h2>
+        <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
+        <div class="feature-list">${item.detail.map((line, i) => `<div class="feature-row"><span>0${i+1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div>
+        <div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div>
+      </div>
+      <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
+    </section>`;
+}
+
+function workspaceHeading(id: ModuleId, tab: string): string {
+  const headings: Partial<Record<ModuleId, string>> = {
+    world: "The world is bigger than the map.",
+    discovery: "Follow the thread.",
+    quests: "Find something worth doing.",
+    guilds: "Find your people. Make something happen.",
+    communications: "Connection is a practice.",
+    inventory: "A record of the things you've set in motion.",
+    player: "Your identity. Your participation. Your choices."
+  };
+  return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";
+}
+
+function workspaceDescription(id: ModuleId, tab: string): string {
+  if (tab === "Create") return "Design an invitation for other people to participate. Keep it clear, welcoming, and possible.";
+  if (tab === "My quests") return "The things you've chosen to take part in, all in one place.";
+  if (tab === "Hosted") return "Experiences and activities you've brought into the world.";
+  return moduleById(id).description;
+}
+
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+  return value.replace(/[&<>"']/g, (char) => entities[char] ?? char);
+}
+
+function render(): void {
+  app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby());
+  document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
+}
+
+app.addEventListener("click", (event: MouseEvent) => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab]");
+  if (!target) return;
+  if (target.dataset.action === "home") { activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
+  if (target.dataset.action === "notifications") { notice = "No new notifications."; render(); return; }
+  if (target.dataset.module) {
+    activeModule = target.dataset.module as ModuleId;
+    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : "Overview";
+    notice = "";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  if (target.dataset.tab) { selectedTab = target.dataset.tab; render(); }
+});
+
+window.addEventListener("keydown", (event: KeyboardEvent) => {
+  if (event.key === "Escape" && activeModule) { activeModule = null; selectedTab = "Overview"; render(); }
+});
+
+window.addEventListener("popstate", () => { activeModule = null; selectedTab = "Overview"; render(); });
+render();
