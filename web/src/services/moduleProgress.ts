@@ -2,6 +2,9 @@ import { requireSupabase } from "../lib/supabase";
 
 export type ModuleProgressStatus = "not_started" | "in_progress" | "completed";
 
+type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue | undefined };
+type JsonObject = { [key: string]: JsonValue | undefined };
+
 export type ModuleProgress = {
   id: string;
   user_id: string;
@@ -18,7 +21,7 @@ export type SaveModuleProgress = {
   moduleKey: string;
   itemKey: string;
   status: ModuleProgressStatus;
-  progress?: Record<string, unknown>;
+  progress?: JsonObject;
 };
 
 function validateKey(value: string, label: string): string {
