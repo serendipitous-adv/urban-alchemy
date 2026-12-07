@@ -16,9 +16,9 @@ The architecture must support web and Android clients, anonymous exploration, re
 2. **Modules own capabilities, not copies of data.** Each module owns its domain rules and writes; other modules consume documented APIs or events.
 3. **Stable IDs everywhere.** Use UUIDs for internal entity IDs. Do not use usernames, titles, slugs, or email addresses as relationships.
 4. **The Lobby is a client.** It composes shared data and can eventually be replaced or complemented by Android, PWA, or other clients.
-5. **Anonymous play is a first-class entry path.** Browsing and playing public content should not require registration. Account-linked persistence, seed creation, and seed claiming require an authenticated email account.
+5. **Anonymous play is a first-class entry path.** Browsing and playing public content should not require registration. Seed creation, possession, sharing, planting, and discovery do not require an account. Registration is needed only for account-linked player features that explicitly require it.
 6. **Pseudonymity is the public default.** Email belongs to the authentication provider and is never a public profile field.
-7. **Server-side authority for sensitive actions.** Clients cannot grant themselves roles, claim another person's seed, issue rewards, or alter ledger balances.
+7. **Server-side authority for sensitive actions.** Clients cannot grant themselves roles, impersonate players, issue rewards, or alter ledger balances. Seed creation and discovery are not privileged account actions.
 8. **Design for federation; defer federation.** IDs, ownership, event envelopes, and module boundaries must not prevent future independent Patches or nodes.
 9. **Keep the first deployment simple.** Use one PostgreSQL database and a modular application/API. Do not introduce microservices, blockchain, or a message broker in Release 0.
 10. **Version published content.** A published Quest points to an immutable Quest Version; edits create a new version.
@@ -56,7 +56,8 @@ Supabase is the initial hosting choice because it supplies managed PostgreSQL, a
 
 | Module | Owns | Reads / references |
 |---|---|---|
-| Player | Player profile, preferences, privacy settings, seed lifecycle | Memberships, completions, inventory summaries |
+| Player | Player profile, preferences, privacy settings | Memberships, completions, inventory summaries |
+| Serendipity Network | Seed identity and immutable versions; planting, encounter, germination, and propagation records | Optional Player attribution; World Places/Patches for planting context |
 | Quests | Quest definitions, immutable versions, instances, participation, completions | Players, Guilds, Patches, Places, Events |
 | Guilds | Guild records, memberships, invitations, steward roles | Players, Quests, Patches |
 | World | Patches, Places, geographic and thematic metadata | Quests, Guilds, Events |
@@ -89,7 +90,7 @@ Supabase is the initial hosting choice because it supplies managed PostgreSQL, a
 ### Release 1 — Player
 - Supabase project and Auth configuration.
 - Player profile creation and retrieval.
-- Seed creation and claiming.
+- Seed creation, portability, planting, discovery, germination, and propagation.
 - RLS policies and integration tests.
 
 ### Release 2 — Quests
