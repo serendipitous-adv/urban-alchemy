@@ -150,7 +150,7 @@ function profileEditor(): string {
         <div class="registration-panel">
           <span class="section-index">ACCOUNT / EMAIL ADDRESS</span>
           <h3>Keep your account reachable.</h3>
-          <p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. To change it, enter your new address. Your current email remains active until the new address is confirmed.</p>
+          <p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. To change it, enter your new address. Your current email remains active until verification is complete. Follow the verification instructions in the message or messages Supabase sends.</p>
           ${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}
           <form id="change-email-form" class="registration-form">
             <label for="account-new-email">NEW EMAIL ADDRESS</label>
