@@ -91,7 +91,18 @@ export async function saveModuleProgress(input: SaveModuleProgress): Promise<Mod
 
   const client = requireSupabase();
   const userId = await getCurrentPlayerId();
-  const completedAt = input.status === "completed" ? new Date().toISOString() : null;
+  const { data: existing, error: existingError } = await client
+    .from("module_progress")
+    .select("progress, completed_at")
+    .eq("user_id", userId)
+    .eq("module_key", moduleKey)
+    .eq("item_key", itemKey)
+    .maybeSingle();
+
+  if (existingError) throw existingError;
+  const completedAt = input.status === "completed"
+    ? existing?.completed_at ?? new Date().toISOString()
+    : null;
 
   const { data, error } = await client
     .from("module_progress")
@@ -100,7 +111,7 @@ export async function saveModuleProgress(input: SaveModuleProgress): Promise<Mod
       module_key: moduleKey,
       item_key: itemKey,
       status: input.status,
-      progress: input.progress ?? {},
+      progress: input.progress ?? existing?.progress ?? {},
       completed_at: completedAt,
     }, { onConflict: "user_id,module_key,item_key" })
     .select("id, user_id, module_key, item_key, status, progress, completed_at, created_at, updated_at")
