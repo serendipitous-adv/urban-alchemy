@@ -38,19 +38,65 @@ create table public.players (
 
 create table public.seeds (
   id uuid primary key default gen_random_uuid(),
-  claim_code_hash text not null unique,
-  created_by_player_id uuid not null references public.players(id) on delete restrict,
-  claimed_by_player_id uuid references public.players(id) on delete restrict,
-  status text not null default 'available'
-    check (status in ('available', 'claimed', 'revoked')),
+  created_by_player_id uuid references public.players(id) on delete set null,
   created_at timestamptz not null default now(),
-  claimed_at timestamptz,
-  revoked_at timestamptz,
-  constraint seeds_claim_state check (
-    (status = 'available' and claimed_by_player_id is null and claimed_at is null)
-    or (status = 'claimed' and claimed_by_player_id is not null and claimed_at is not null)
-    or (status = 'revoked')
-  )
+  metadata jsonb not null default '{}'::jsonb
+);
+
+create table public.seed_versions (
+  id uuid primary key default gen_random_uuid(),
+  seed_id uuid not null references public.seeds(id) on delete restrict,
+  version_number integer not null check (version_number > 0),
+  schema_version integer not null default 1 check (schema_version > 0),
+  payload jsonb not null,
+  payload_hash text not null,
+  created_at timestamptz not null default now(),
+  unique (seed_id, version_number),
+  unique (seed_id, id)
+);
+
+create table public.seed_plantings (
+  id uuid primary key default gen_random_uuid(),
+  seed_id uuid not null,
+  seed_version_id uuid not null,
+  planted_by_player_id uuid references public.players(id) on delete set null,
+  patch_id uuid references public.patches(id) on delete set null,
+  place_id uuid references public.places(id) on delete set null,
+  planting_type text not null default 'digital'
+    check (planting_type in ('digital', 'physical', 'network', 'other')),
+  locator jsonb not null default '{}'::jsonb,
+  status text not null default 'active'
+    check (status in ('active', 'moved', 'removed')),
+  planted_at timestamptz not null default now(),
+  removed_at timestamptz,
+  foreign key (seed_id, seed_version_id)
+    references public.seed_versions(seed_id, id) on delete restrict
+);
+
+create table public.seed_encounters (
+  id uuid primary key default gen_random_uuid(),
+  planting_id uuid not null references public.seed_plantings(id) on delete restrict,
+  discovered_by_player_id uuid references public.players(id) on delete set null,
+  encounter_type text not null default 'discovery',
+  occurred_at timestamptz not null default now(),
+  metadata jsonb not null default '{}'::jsonb
+);
+
+create table public.seed_germinations (
+  id uuid primary key default gen_random_uuid(),
+  encounter_id uuid not null references public.seed_encounters(id) on delete restrict,
+  outcome jsonb not null default '{}'::jsonb,
+  created_by_player_id uuid references public.players(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table public.seed_lineage (
+  parent_seed_id uuid not null references public.seeds(id) on delete restrict,
+  child_seed_id uuid not null unique references public.seeds(id) on delete restrict,
+  propagated_from_encounter_id uuid references public.seed_encounters(id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (parent_seed_id, child_seed_id),
+  constraint seed_lineage_not_self check (parent_seed_id <> child_seed_id)
 );
 
 -- World ---------------------------------------------------------------------
@@ -372,6 +418,12 @@ create table public.platform_events (
 
 create index players_status_idx on public.players(status);
 create index seeds_creator_idx on public.seeds(created_by_player_id);
+create index seed_versions_seed_idx on public.seed_versions(seed_id, version_number desc);
+create index seed_plantings_seed_idx on public.seed_plantings(seed_id, planted_at desc);
+create index seed_plantings_patch_idx on public.seed_plantings(patch_id) where status = 'active';
+create index seed_encounters_planting_idx on public.seed_encounters(planting_id, occurred_at desc);
+create index seed_germinations_encounter_idx on public.seed_germinations(encounter_id, created_at desc);
+create index seed_lineage_parent_idx on public.seed_lineage(parent_seed_id);
 create index guild_patches_patch_idx on public.guild_patches(patch_id);
 create index patch_stewards_player_idx on public.patch_stewards(player_id);
 create index guild_memberships_player_idx on public.guild_memberships(player_id, status);
@@ -414,6 +466,11 @@ $$;
 -- RLS: default deny until module-specific policies are introduced.
 alter table public.players enable row level security;
 alter table public.seeds enable row level security;
+alter table public.seed_versions enable row level security;
+alter table public.seed_plantings enable row level security;
+alter table public.seed_encounters enable row level security;
+alter table public.seed_germinations enable row level security;
+alter table public.seed_lineage enable row level security;
 alter table public.patches enable row level security;
 alter table public.places enable row level security;
 alter table public.guilds enable row level security;
@@ -436,7 +493,12 @@ alter table public.notifications enable row level security;
 alter table public.platform_events enable row level security;
 
 comment on table public.players is 'Canonical pseudonymous Urban Alchemy player identity; authentication remains in Supabase Auth.';
-comment on table public.seeds is 'Claimable seed records; claim_code_hash stores only a one-way hash, never the raw claim code.';
+comment on table public.seeds is 'Stable identity for a portable unit of possibility. Seed content, planting, and discovery are separate concerns.';
+comment on table public.seed_versions is 'Immutable, versioned, self-contained Seed payloads. Do not store planting location or discovery history here.';
+comment on table public.seed_plantings is 'Independent placements of a Seed Version into discoverable contexts; one Seed may have many plantings.';
+comment on table public.seed_encounters is 'Discovery events associated with plantings; player attribution is optional.';
+comment on table public.seed_germinations is 'Outcomes emerging from Seed encounters.';
+comment on table public.seed_lineage is 'Optional parent-child lineage created through propagation.';
 comment on table public.quests is 'Stable quest identity. Published instructions live in immutable quest_versions.';
 comment on table public.quest_versions is 'Versioned quest definition snapshots; do not update a published version in place.';
 comment on table public.quest_instances is 'A particular occurrence of a specific quest version.';
