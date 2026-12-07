@@ -1,4 +1,5 @@
 import "./styles.css";
+import { initializePlatform } from "./services/platform";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -19,6 +20,8 @@ if (!app) throw new Error("Application root not found");
 let activeModule: ModuleId | null = null;
 let selectedTab = "Overview";
 let notice = "";
+let platformStatus = "CONNECTING";
+let playerDisplayName = "PLAYER";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -30,9 +33,9 @@ function shell(content: string): string {
         <span><strong>URBAN ALCHEMY</strong><small>AN OPEN WORLD IN PROGRESS</small></span>
       </a>
       <div class="topbar-right">
-        <span class="connection"><i></i> SYSTEM READY</span>
+        <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
         <button class="icon-button" data-action="notifications" aria-label="Notifications" title="Notifications">♧<b class="notification-dot"></b></button>
-        <button class="player-chip" data-module="player"><span class="avatar">P</span><span>PLAYER</span><span class="chevron">⌄</span></button>
+        <button class="player-chip" data-module="player"><span class="avatar">P</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
       </div>
     </header>
     <main id="workspace">${content}</main>
@@ -173,3 +176,9 @@ window.addEventListener("keydown", (event: KeyboardEvent) => {
 
 window.addEventListener("popstate", () => { activeModule = null; selectedTab = "Overview"; render(); });
 render();
+
+void initializePlatform().then((platform) => {
+  platformStatus = platform.status;
+  if (platform.profile?.display_name) playerDisplayName = platform.profile.display_name;
+  render();
+});

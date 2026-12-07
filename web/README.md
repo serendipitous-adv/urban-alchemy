@@ -26,6 +26,22 @@ npm run preview
 - Independent module workspaces with contextual tabs
 - Return-to-Lobby behavior and Escape-key shortcut
 - Responsive mobile and desktop layouts
-- No backend, authentication, live data, or persistent player state yet
+- Supabase-backed anonymous player sessions and shared profile bootstrap
+- Shared progress, preferences, notifications, realtime and avatar-storage services
+- Versioned SQL migration for the common platform schema
 
 This is intentionally isolated in `web/` so it does not alter the existing Android messenger project or its active pull-request work.
+
+## Supabase setup
+
+1. Apply `supabase/migrations/202612070001_shared_platform_foundation.sql` in the Supabase SQL Editor.
+2. In Authentication → Sign In / Providers, enable Anonymous Sign-Ins and Allow Manual Linking. Guest sessions let players enter without registering; attaching a verified email later preserves that same identity.
+3. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`. This is where email verification returns the player.
+4. In the GitHub repository settings, add these Actions repository variables (not secrets; the publishable key is designed for browser use):
+   - `VITE_SUPABASE_URL`: the project URL
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`: the project's publishable key
+5. Re-run the Deploy The Lobby workflow. The browser bundle must never contain a Supabase secret/service-role key.
+
+Guest sessions persist on the same browser/device. Clearing browser data or moving to another device loses an unlinked guest identity; linking a verified email makes that identity recoverable.
+
+For local development, copy `.env.example` to `.env.local` and fill in the same two values.
