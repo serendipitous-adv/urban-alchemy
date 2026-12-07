@@ -39,6 +39,8 @@ let sessionsError = "";
 let worldMetrics: WorldMetrics | null = null;
 let metricsStatus = "CONNECTING";
 let metricsUpdatedAt = "";
+let worldMapEmbedUrl = "";
+let worldMapConfigStatus = "CONNECTING";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -175,6 +177,63 @@ function playerSectionContent(): string {
   return `<section class="workspace-content panel"><p class="workspace-lead">Account settings will appear when your player identity is available.</p></section>`;
 }
 
+function worldMapContent(): string {
+  if (!worldMapEmbedUrl) {
+    return `
+      <section class="world-map-setup panel">
+        <div class="world-map-setup-mark">◎</div>
+        <div class="content-kicker">WORLD / GEOSPATIAL ENGINE</div>
+        <h2>The map frame is ready.</h2>
+        <p class="workspace-lead">God's Eye View will appear here when its hosted map service is connected. The map stays inside Urban Alchemy; your Lobby navigation and player session remain outside the frame.</p>
+        <div class="world-map-setup-status"><i></i><span>${escapeHtml(worldMapConfigStatus)}</span></div>
+        <p class="world-map-setup-note">The map service URL is configured separately from this interface. No map provider keys or private credentials belong in this file.</p>
+      </section>`;
+  }
+
+  return `
+    <section class="world-map-frame-panel panel" aria-label="Urban Alchemy world map">
+      <div class="world-map-frame-heading">
+        <div><span class="section-index">WORLD / GEOSPATIAL ENGINE</span><h2>Explore the world</h2></div>
+        <span class="world-map-frame-status"><i></i> MAP CONNECTED</span>
+      </div>
+      <iframe
+        class="world-map-iframe"
+        src="${escapeHtml(worldMapEmbedUrl)}"
+        title="God's Eye View — Urban Alchemy world map"
+        loading="eager"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="fullscreen"
+        allowfullscreen
+      ></iframe>
+    </section>`;
+}
+
+async function loadWorldMapConfig(): Promise<void> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}world-config.json`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`World map configuration returned HTTP ${response.status}`);
+    const config = await response.json() as { mapEmbedUrl?: unknown };
+    if (typeof config.mapEmbedUrl !== "string" || !config.mapEmbedUrl.trim()) {
+      worldMapEmbedUrl = "";
+      worldMapConfigStatus = "MAP HOST NOT CONNECTED";
+    } else {
+      const url = new URL(config.mapEmbedUrl.trim());
+      const localDevelopment = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+      if (url.protocol !== "https:" && !(localDevelopment && url.protocol === "http:")) {
+        throw new Error("The map embed URL must use HTTPS.");
+      }
+      url.searchParams.set("embed", "1");
+      worldMapEmbedUrl = url.toString();
+      worldMapConfigStatus = "MAP CONFIGURED";
+    }
+  } catch (error) {
+    worldMapEmbedUrl = "";
+    worldMapConfigStatus = "MAP CONFIGURATION UNAVAILABLE";
+    console.warn("Urban Alchemy world map:", error);
+  }
+  if (activeModule === "world" && selectedTab === "Overview") render();
+}
+
 function workspace(id: ModuleId): string {
   const item = moduleById(id);
   const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
@@ -192,7 +251,7 @@ function workspace(id: ModuleId): string {
         <div class="workspace-title-row"><div><h1><span class="workspace-icon">${item.icon}</span> ${item.name.toUpperCase()}</h1><p>${item.description}</p></div><span class="module-number">UA / 0${modules.indexOf(item)+1}</span></div>
       </div>
       <div class="workspace-tabs" role="tablist">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</div>
-      ${id === "player" ? playerSectionContent() : `<div class="workspace-content panel">
+      ${id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : `<div class="workspace-content panel">
         <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
         <h2>${workspaceHeading(id, selectedTab)}</h2>
         <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
@@ -391,6 +450,7 @@ window.addEventListener("keydown", (event: KeyboardEvent) => {
 
 window.addEventListener("popstate", () => { activeModule = null; selectedTab = "Overview"; render(); });
 render();
+void loadWorldMapConfig();
 
 async function refreshWorldMetrics(): Promise<void> {
   try {
