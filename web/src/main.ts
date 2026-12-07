@@ -164,12 +164,6 @@ app.addEventListener("click", (event: MouseEvent) => {
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : "Overview";
     notice = "";
     render();
-
-void initializePlatform().then((platform) => {
-  platformStatus = platform.status;
-  if (platform.profile?.display_name) playerDisplayName = platform.profile.display_name;
-  render();
-});
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
@@ -182,3 +176,9 @@ window.addEventListener("keydown", (event: KeyboardEvent) => {
 
 window.addEventListener("popstate", () => { activeModule = null; selectedTab = "Overview"; render(); });
 render();
+
+void initializePlatform().then((platform) => {
+  platformStatus = platform.status;
+  if (platform.profile?.display_name) playerDisplayName = platform.profile.display_name;
+  render();
+});
