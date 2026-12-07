@@ -69,7 +69,7 @@ export type PlayerSession = {
 
 function normalizeEmail(email: string): string {
   const normalized = email.trim().toLowerCase();
-  if (!normalized || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) {
+  if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     throw new Error("Enter a valid email address.");
   }
   return normalized;
