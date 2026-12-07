@@ -7,7 +7,7 @@
 
 - Supabase Auth owns credentials, email verification, password/passkey authentication, and recovery.
 - `players.id` is the canonical Urban Alchemy Player ID.
-- `players.auth_user_id` links one authenticated Supabase user to one Player.
+- `players.auth_user_id` links one authenticated Supabase user to one Player. It may be cleared only as part of an account-deletion/anonymization workflow; a Player without an auth link must have deleted status.
 - Public profile data is stored in `players`; email and authentication secrets are not.
 - Public usernames are pseudonymous and unique, but are not primary keys.
 - A visitor may browse and play public quests without creating a Player account. Anonymous progress is client-local until a future explicit sync/claim flow is implemented.
