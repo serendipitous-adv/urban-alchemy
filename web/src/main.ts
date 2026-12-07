@@ -38,11 +38,11 @@ function shell(content: string): string {
       <div class="topbar-right">
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
         <button class="icon-button" data-action="notifications" aria-label="Notifications" title="Notifications">♧<b class="notification-dot"></b></button>
-        <button class="player-chip" data-module="player"><span class="avatar">P</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
+        <button class="player-chip" data-module="player"><span class="avatar" aria-hidden="true">◉</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
       </div>
     </header>
     <main id="workspace">${content}</main>
-    <footer class="statusbar"><span>URBAN ALCHEMY <b>·</b> THE LOBBY</span><span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
+    <footer class="statusbar"><span>URBAN ALCHEMY</span><span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
     ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
   `;
 }
@@ -66,7 +66,7 @@ function lobby(): string {
         <div class="local-time"><span class="pulse"></span> YOUR BRIDGE IS READY</div>
       </div>
 
-      <section class="identity-panel panel" aria-label="Player identity">\n        <div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div>\n        <div class="identity-details"><div><small>DISPLAY NAME</small><strong>${escapeHtml(playerDisplayName)}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@"+playerHandle : "NOT CLAIMED")}</strong></div><div><small>PLAYER ID</small><strong class="player-id">${escapeHtml(playerId ? playerId.slice(0,8).toUpperCase() : "—")}</strong></div></div>\n        <p class="identity-note">${identityKind === "GUEST PLAYER" ? "Guest identity · progress stays with this browser until you link an email." : identityKind === "EMAIL-LINKED PLAYER" ? "Email-linked identity · your player profile is connected." : "Your player identity will appear when the platform is online."}</p>\n      </section>\n\n      <section class="situation panel">
+      <section class="situation panel">
         <div class="panel-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World situation</h2></div><span class="live-label"><i></i> OVERVIEW</span></div>
         <div class="world-visual">
           <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
@@ -99,6 +99,19 @@ function lobby(): string {
     </section>`;
 }
 
+function playerIdentityCard(): string {
+  return `
+    <section class="identity-panel panel" aria-label="Player identity">
+      <div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div>
+      <div class="identity-details">
+        <div><small>DISPLAY NAME</small><strong>${escapeHtml(playerDisplayName)}</strong></div>
+        <div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div>
+        <div><small>PLAYER ID</small><strong class="player-id">${escapeHtml(playerId ? playerId.slice(0, 8).toUpperCase() : "—")}</strong></div>
+      </div>
+      <p class="identity-note">${identityKind === "GUEST PLAYER" ? "Guest identity · progress stays with this browser until you link an email." : identityKind === "EMAIL-LINKED PLAYER" ? "Email-linked identity · your player profile is connected." : "Your player identity will appear when the platform is online."}</p>
+    </section>`;
+}
+
 function workspace(id: ModuleId): string {
   const item = moduleById(id);
   const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
@@ -116,6 +129,7 @@ function workspace(id: ModuleId): string {
         <div class="workspace-title-row"><div><h1><span class="workspace-icon">${item.icon}</span> ${item.name.toUpperCase()}</h1><p>${item.description}</p></div><span class="module-number">UA / 0${modules.indexOf(item)+1}</span></div>
       </div>
       <div class="workspace-tabs" role="tablist">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</div>
+      ${id === "player" ? playerIdentityCard() : ""}
       <div class="workspace-content panel">
         <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
         <h2>${workspaceHeading(id, selectedTab)}</h2>
@@ -183,5 +197,8 @@ render();
 void initializePlatform().then((platform) => {
   platformStatus = platform.status;
   if (platform.profile?.display_name) playerDisplayName = platform.profile.display_name;
+  if (platform.profile?.handle) playerHandle = platform.profile.handle;
+  playerId = platform.playerId ?? "";
+  identityKind = platform.identityKind ?? "";
   render();
 });
