@@ -39,3 +39,8 @@ For local development, use an untracked `.env.local`. For GitHub Actions, use re
 ## Important
 
 The free tier is appropriate for prototyping and an early pilot, not a guaranteed always-on production commitment. Review current Supabase plan limits, inactivity pausing, backup availability, and billing terms before depending on it for production.
+
+
+## Seed model
+
+Seeds are not account invitations or claimable player identities. They are portable, versioned, self-contained units of possibility. Creating, carrying, sharing, planting, and discovering a Seed does not require an account. Plantings, encounters, germinations, and propagation lineage are separate records from the Seed payload. See `docs/architecture/data-model.md`.
