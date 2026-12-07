@@ -18,7 +18,12 @@
 | Entity | Primary purpose | Owner |
 |---|---|---|
 | Player | Pseudonymous participant identity | Player |
-| Seed | Claimable invitation/identity object | Player |
+| Seed | Stable identity for an independently portable unit of possibility | Serendipity Network |
+| Seed Version | Immutable, versioned, self-contained Seed payload | Serendipity Network |
+| Seed Planting | A placement that makes a Seed/version discoverable; many plantings per Seed | Serendipity Network |
+| Seed Encounter | A discovery event associated with a planting | Serendipity Network |
+| Seed Germination | An outcome emerging from an encounter | Serendipity Network |
+| Seed Lineage | Parent/child relationship created through propagation | Serendipity Network |
 | Patch | Local or thematic world/context | World |
 | Place | Optional real-world location | World |
 | Guild | Organized group with purpose and stewards | Guilds |
@@ -34,24 +39,40 @@
 | Ledger Entry | Append-only economic record | Economy |
 | Platform Event | Transactional event outbox for cross-module reactions | Platform |
 
+## Seed ontology and lifecycle
+
+A Seed is the smallest independently portable unit of intentional possibility. Its content is self-contained, versioned, and immutable per version. A Seed may exist without ever being planted. It can be carried, exported, imported, copied as a planting, and shared using a self-contained URL or QR representation. Creation does not require a title, category, location, or account.
+
+The lifecycle is **Create → Plant → Discover → Germinate → optionally Propagate**. These are distinct records and actions:
+
+- **Seed:** the possibility itself. Its payload does not contain location, distribution mechanism, planting history, or discovery history.
+- **Planting:** a placement of a particular Seed Version into a discoverable context. One Seed Version may have multiple independent plantings; plantings can be moved, copied, or removed without changing the Seed.
+- **Encounter:** a record that a planting was discovered. Discovery does not require registration; any player attribution is optional.
+- **Germination:** a record of something new emerging from an encounter. It is not merely a completion metric.
+- **Propagation:** an optional lineage relationship to a newly created Seed.
+
+The principle is: **The seed is possibility. The infrastructure is where it gets planted.**
+
 ## Relationship rules
 
 1. Players and Guilds are many-to-many through Guild Membership.
-2. A Guild can have a home Patch and operate in multiple Patches through the Guild-Patch relationship table. Patch stewards are scoped to their Patch.
-3. A Patch can contain many Places, Guilds, and Quest associations.
-4. Quest definitions are stable identities; published versions are immutable snapshots.
-5. Quest Instances refer to a specific Quest Version, not a mutable Quest definition.
-6. A Quest can be world-wide, guild-associated, patch-associated, place-associated, or a combination.
-7. A Quest Instance may be remote and therefore have no Place or Patch.
-8. Completion is distinct from participation. A player may participate without completing.
-9. Inventory ownership and SCAF accounting are distinct. A reward can be a collectible without being currency.
-10. Ledger entries are append-only. Corrections use compensating entries, never edits to historical entries.
+2. A Seed has one or more immutable versions and may have zero or many Plantings.
+3. A Planting references a specific Seed Version; location and distribution metadata belong to the Planting, never to the Seed payload.
+4. Encounters reference Plantings; Germinations reference Encounters; Propagation is represented as Seed Lineage.
+5. A Guild can have a home Patch and operate in multiple Patches through the Guild-Patch relationship table. Patch stewards are scoped to their Patch.
+6. A Patch can contain many Places, Guilds, and Quest associations.
+7. Quest definitions are stable identities; published versions are immutable snapshots.
+8. Quest Instances refer to a specific Quest Version, not a mutable Quest definition.
+9. A Quest can be world-wide, guild-associated, patch-associated, place-associated, or a combination.
+10. A Quest Instance may be remote and therefore have no Place or Patch.
+11. Completion is distinct from participation. A player may participate without completing.
+12. Inventory ownership and SCAF accounting are distinct. A reward can be a collectible without being currency.
+13. Ledger entries are append-only. Corrections use compensating entries, never edits to historical entries.
 
 ## Core status vocabularies
 
 Use constrained text values in the initial migration so the vocabulary can evolve without enum migration friction.
 
-- Seed: `available`, `claimed`, `revoked`
 - Guild: `draft`, `published`, `archived`
 - Membership: `pending`, `active`, `left`, `removed`
 - Quest: `draft`, `published`, `archived`
