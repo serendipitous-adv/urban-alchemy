@@ -26,6 +26,12 @@ export async function attachEmailToCurrentPlayer(email: string): Promise<void> {
     throw new Error("Enter a valid email address.");
   }
 
-  const { error } = await requireSupabase().auth.updateUser({ email: normalizedEmail });
+  const client = requireSupabase();
+  const { data: { user }, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!user) throw new Error("No signed-in player.");
+  if (!user.is_anonymous) throw new Error("This player already has a permanent identity.");
+
+  const { error } = await client.auth.updateUser({ email: normalizedEmail });
   if (error) throw error;
 }
