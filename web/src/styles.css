@@ -86,3 +86,19 @@
   .session-row{align-items:flex-start;gap:9px}
   .session-state{font-size:8px}
 }
+
+
+/* God's Eye View embed: the map is contained inside World, never the platform shell. */
+.world-map-frame-panel{margin-top:18px;overflow:hidden}
+.world-map-frame-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 20px;border-bottom:1px solid var(--line)}
+.world-map-frame-heading h2{font:500 19px var(--display);margin:5px 0 0}
+.world-map-frame-status,.world-map-setup-status{display:inline-flex;align-items:center;gap:8px;color:#a1c8ae;font:9px var(--mono);letter-spacing:1px;white-space:nowrap}
+.world-map-frame-status i,.world-map-setup-status i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8fcea9;box-shadow:0 0 10px #8fcea988}
+.world-map-iframe{display:block;width:100%;height:min(76vh,820px);min-height:520px;border:0;background:#0b1213}
+.world-map-setup{margin-top:18px;min-height:370px;padding:clamp(24px,5vw,54px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 20% 50%,#1b3830 0%,#111c1d 58%)}
+.world-map-setup-mark{width:58px;height:58px;display:grid;place-items:center;border:1px solid #5c8a6c;color:var(--mint);font:34px var(--display);margin-bottom:24px;box-shadow:0 0 35px #79c49c1c}
+.world-map-setup h2{font:500 clamp(25px,4vw,36px) var(--display);margin:12px 0;color:#e5f1e9}
+.world-map-setup .workspace-lead{max-width:620px;line-height:1.8}
+.world-map-setup-status{margin-top:15px;padding:10px 12px;border:1px solid #385746;background:#12231b}
+.world-map-setup-note{max-width:620px;margin:17px 0 0;color:#728b7d;font:9px/1.8 var(--mono)}
+@media(max-width:700px){.world-map-iframe{height:68vh;min-height:430px}.world-map-frame-heading{align-items:flex-start;padding:14px}.world-map-frame-heading h2{font-size:17px}.world-map-frame-status{font-size:8px}}
