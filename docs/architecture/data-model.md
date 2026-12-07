@@ -37,7 +37,7 @@
 ## Relationship rules
 
 1. Players and Guilds are many-to-many through Guild Membership.
-2. A Guild can have a home Patch, but its activity is not restricted to that Patch.
+2. A Guild can have a home Patch and operate in multiple Patches through the Guild-Patch relationship table. Patch stewards are scoped to their Patch.
 3. A Patch can contain many Places, Guilds, and Quest associations.
 4. Quest definitions are stable identities; published versions are immutable snapshots.
 5. Quest Instances refer to a specific Quest Version, not a mutable Quest definition.
