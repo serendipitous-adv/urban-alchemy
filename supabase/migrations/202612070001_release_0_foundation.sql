@@ -88,7 +88,8 @@ create table public.places (
   updated_at timestamptz not null default now(),
   constraint places_coordinates_pair check (
     (latitude is null and longitude is null)
-    or (latitude between -90 and 90 and longitude between -180 and 180)
+    or (latitude is not null and longitude is not null
+      and latitude between -90 and 90 and longitude between -180 and 180)
   )
 );
 
@@ -110,6 +111,24 @@ create table public.guilds (
   published_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+);
+
+create table public.guild_patches (
+  guild_id uuid not null references public.guilds(id) on delete cascade,
+  patch_id uuid not null references public.patches(id) on delete cascade,
+  relationship text not null default 'operates_in'
+    check (relationship in ('home', 'operates_in', 'supports')),
+  created_at timestamptz not null default now(),
+  primary key (guild_id, patch_id)
+);
+
+create table public.patch_stewards (
+  patch_id uuid not null references public.patches(id) on delete cascade,
+  player_id uuid not null references public.players(id) on delete cascade,
+  role text not null default 'steward'
+    check (role in ('steward', 'moderator')),
+  created_at timestamptz not null default now(),
+  primary key (patch_id, player_id)
 );
 
 create table public.guild_memberships (
@@ -353,6 +372,8 @@ create table public.platform_events (
 
 create index players_status_idx on public.players(status);
 create index seeds_creator_idx on public.seeds(created_by_player_id);
+create index guild_patches_patch_idx on public.guild_patches(patch_id);
+create index patch_stewards_player_idx on public.patch_stewards(player_id);
 create index guild_memberships_player_idx on public.guild_memberships(player_id, status);
 create index guild_memberships_guild_idx on public.guild_memberships(guild_id, status);
 create index places_patch_idx on public.places(patch_id);
@@ -396,6 +417,8 @@ alter table public.seeds enable row level security;
 alter table public.patches enable row level security;
 alter table public.places enable row level security;
 alter table public.guilds enable row level security;
+alter table public.guild_patches enable row level security;
+alter table public.patch_stewards enable row level security;
 alter table public.guild_memberships enable row level security;
 alter table public.events enable row level security;
 alter table public.quests enable row level security;
