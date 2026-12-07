@@ -59,7 +59,7 @@ after insert on auth.users
 for each row execute function public.handle_new_user();
 
 alter table public.profiles enable row level security;
-grant select, update on public.profiles to authenticated;
+grant select, insert, update on public.profiles to authenticated;
 
 drop policy if exists "Profiles are visible to signed-in players" on public.profiles;
 create policy "Profiles are visible to signed-in players"
@@ -151,7 +151,8 @@ create index if not exists platform_notifications_inbox_idx
   on public.platform_notifications (user_id, created_at desc);
 
 alter table public.platform_notifications enable row level security;
-grant select, update on public.platform_notifications to authenticated;
+grant select on public.platform_notifications to authenticated;
+grant update (read_at) on public.platform_notifications to authenticated;
 
 drop policy if exists "Players read their own notifications" on public.platform_notifications;
 create policy "Players read their own notifications"
