@@ -15,3 +15,19 @@
 .identity-details .player-id{font:12px var(--mono);letter-spacing:1px;color:#b4d7c0}
 .identity-note{font-size:10px;color:#82998d;margin:13px 0 0;padding-top:11px;border-top:1px solid #263a32}
 @media(max-width:700px){.identity-panel{margin:-3px 0 25px;padding:15px}.identity-details{grid-template-columns:1fr 1fr;gap:14px}.identity-details>div:last-child{grid-column:1/-1}.identity-kind{font-size:8px}}
+
+.registration-panel{margin-top:18px;padding-top:16px;border-top:1px solid #2b4037}
+.registration-panel h3{font:500 20px var(--display);color:#e4f0e8;margin:10px 0 7px}
+.registration-panel>p{font-size:11px;line-height:1.7;color:#8fa79a;max-width:620px;margin:0 0 16px}
+.registration-panel>p strong{color:#c6e4d0}
+.registration-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:460px}
+.registration-form label{font:9px var(--mono);letter-spacing:1px;color:#8eaa9a;margin-top:7px}
+.registration-form label span{color:#637e70;font-size:8px}
+.registration-form input{width:100%;min-height:43px;border:1px solid #30483c;background:#0c1514;color:#e5eee9;padding:10px 12px;font:12px var(--mono);border-radius:0}
+.registration-form input:focus{outline:1px solid #86bd9b;border-color:#86bd9b}
+.registration-form input::placeholder{color:#5f776a}
+.registration-submit{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:10px;padding:0 14px;border:1px solid #638e71;background:#1a3025;color:#c7ead2;font:10px var(--mono);letter-spacing:1px}
+.registration-submit:hover{background:#244332}
+.registration-submit:disabled{opacity:.6;cursor:wait}
+.registration-back{justify-self:start;border:0;background:none;color:#91b49c;font:9px var(--mono);letter-spacing:1px;padding:8px 0}
+@media(max-width:700px){.registration-panel{margin-top:15px}.registration-panel h3{font-size:18px}}
