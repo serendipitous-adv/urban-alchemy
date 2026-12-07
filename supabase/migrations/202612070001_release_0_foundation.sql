@@ -7,6 +7,15 @@ begin;
 
 create extension if not exists pgcrypto;
 
+create or replace function public.prevent_seed_version_mutation()
+returns trigger
+language plpgsql
+as $
+begin
+  raise exception 'Seed versions are immutable; create a new version instead.';
+end;
+$;
+
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
@@ -39,8 +48,7 @@ create table public.players (
 create table public.seeds (
   id uuid primary key default gen_random_uuid(),
   created_by_player_id uuid references public.players(id) on delete set null,
-  created_at timestamptz not null default now(),
-  metadata jsonb not null default '{}'::jsonb
+  created_at timestamptz not null default now()
 );
 
 create table public.seed_versions (
@@ -97,6 +105,8 @@ create table public.places (
 );
 
 -- Seed planting, encounter, germination, and propagation records. These depend on World Places/Patches.
+create trigger seed_versions_immutable before update or delete on public.seed_versions for each row execute function public.prevent_seed_version_mutation();
+
 create table public.seed_plantings (
   id uuid primary key default gen_random_uuid(),
   seed_id uuid not null,
