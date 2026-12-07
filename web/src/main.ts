@@ -146,20 +146,17 @@ function profileEditor(): string {
         <button class="registration-submit" type="submit">SAVE PROFILE <span>↗</span></button>
         <button class="registration-back" type="button" data-action="cancel-profile-edit">CANCEL</button>
       </form>
-      ${identityKind === "EMAIL-LINKED PLAYER" ? `
-        <div class="registration-panel">
-          <span class="section-index">ACCOUNT / EMAIL ADDRESS</span>
-          <h3>Keep your account reachable.</h3>
-          <p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. To change it, enter your new address. Your current email remains active until verification is complete. Follow the verification instructions in the message or messages Supabase sends.</p>
-          ${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}
-          <form id="change-email-form" class="registration-form">
-            <label for="account-new-email">NEW EMAIL ADDRESS</label>
-            <input id="account-new-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
-            <button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button>
-          </form>
-        </div>` : ""}
     </div>`;
 }
+function playerSectionContent(): string {
+  if (selectedTab === "Profile") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / PROFILE</span><span class="identity-kind">PUBLIC PROFILE</span></div><div class="identity-details"><div><small>DISPLAY NAME</small><strong>${escapeHtml(playerDisplayName)}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div></div>${profileEditOpen ? profileEditor() : '<button class="registration-open" data-action="edit-profile">EDIT PROFILE <span>↗</span></button>'}</section>`;
+  if (selectedTab === "Identity") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div><div class="identity-details"><div><small>PLAYER ID · PERMANENT</small><strong class="player-id">${escapeHtml(playerId || "Unavailable")}</strong></div><div><small>ACCOUNT TYPE</small><strong>${escapeHtml(identityKind || "Unknown")}</strong></div></div><p class="identity-note">This is your persistent player identity. Changing your email, display name, or handle does not create a new player or reset your progress.</p><p class="identity-note">${identityKind === "GUEST PLAYER" ? "This guest identity is not recoverable if you lose access to this device. Link an email in Settings to secure it." : "Your player identity is linked to an email account."}</p></section>`;
+  if (selectedTab === "Privacy") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / PRIVACY</div><h2>Know what the platform keeps.</h2><p class="workspace-lead">Urban Alchemy uses account identity and profile information to maintain your player account and connect your participation across the platform.</p><div class="feature-list"><div class="feature-row"><span>01</span><p><strong>Account identity</strong><br/>Your player ID and account type keep your player identity consistent.</p></div><div class="feature-row"><span>02</span><p><strong>Profile information</strong><br/>Your display name, handle, and linked email are used to operate your account.</p></div><div class="feature-row"><span>03</span><p><strong>Participation</strong><br/>Progress and activity data may be stored as platform features are connected.</p></div></div><p class="identity-note">Privacy controls, personal-data export, and account deletion are not available in this interface yet.</p></section>`;
+  if (identityKind === "GUEST PLAYER") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2>${registrationPanel()}</section>`;
+  if (identityKind === "EMAIL-LINKED PLAYER") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2><div class="registration-panel"><p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. Your current email remains active until the new address is verified. Follow the confirmation instructions Supabase sends.</p>${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}<form id="change-email-form" class="registration-form"><label for="account-new-email">NEW EMAIL ADDRESS</label><input id="account-new-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /><button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button></form></div></section>`;
+  return `<section class="workspace-content panel"><p class="workspace-lead">Account settings will appear when your player identity is available.</p></section>`;
+}
+
 function workspace(id: ModuleId): string {
   const item = moduleById(id);
   const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
@@ -177,14 +174,13 @@ function workspace(id: ModuleId): string {
         <div class="workspace-title-row"><div><h1><span class="workspace-icon">${item.icon}</span> ${item.name.toUpperCase()}</h1><p>${item.description}</p></div><span class="module-number">UA / 0${modules.indexOf(item)+1}</span></div>
       </div>
       <div class="workspace-tabs" role="tablist">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</div>
-      ${id === "player" ? playerIdentityCard() : ""}
-      <div class="workspace-content panel">
+      ${id === "player" ? playerSectionContent() : '<div class="workspace-content panel">'}
         <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
         <h2>${workspaceHeading(id, selectedTab)}</h2>
         <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
         <div class="feature-list">${item.detail.map((line, i) => `<div class="feature-row"><span>0${i+1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div>
         <div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div>
-      </div>
+      ${id === "player" ? "" : "</div>"}
       <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
     </section>`;
 }
@@ -277,13 +273,13 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "notifications") { notice = "No new notifications."; render(); return; }
   if (target.dataset.module) {
     activeModule = target.dataset.module as ModuleId;
-    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : "Overview";
+    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { selectedTab = target.dataset.tab; render(); }
+  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; render(); }
 });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
