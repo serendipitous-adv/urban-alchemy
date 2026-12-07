@@ -39,7 +39,7 @@ function shell(content: string): string {
       </div>
     </header>
     <main id="workspace">${content}</main>
-    <footer class="statusbar"><span>URBAN ALCHEMY <b>·</b> THE LOBBY</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
+    <footer class="statusbar"><span>URBAN ALCHEMY <b>·</b> THE LOBBY</span><span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
     ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
   `;
 }
