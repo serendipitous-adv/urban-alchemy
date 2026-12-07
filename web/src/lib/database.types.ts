@@ -6,6 +6,8 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
+export type JsonObject = { [key: string]: Json | undefined };
+
 type Table<Row, Insert, Update> = {
   Row: Row;
   Insert: Insert;
