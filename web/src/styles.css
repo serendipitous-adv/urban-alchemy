@@ -31,3 +31,7 @@
 .registration-submit:disabled{opacity:.6;cursor:wait}
 .registration-back{justify-self:start;border:0;background:none;color:#91b49c;font:9px var(--mono);letter-spacing:1px;padding:8px 0}
 @media(max-width:700px){.registration-panel{margin-top:15px}.registration-panel h3{font-size:18px}}
+
+.registration-open{display:inline-flex;align-items:center;gap:10px;margin-top:15px;padding:9px 13px;border:1px solid #456b53;background:#172820;color:#bfe4ca;font:9px var(--mono);letter-spacing:1px}
+.registration-open:hover{background:#20382a;border-color:#78a987}
+.registration-open span{font-size:14px}
