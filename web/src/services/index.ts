@@ -3,6 +3,6 @@ export * from "./notifications";
 export * from "./platform";
 export * from "./preferences";
 export * from "./profiles";
-export * from "./progress";
+export * from "./moduleProgress";
 export * from "./realtime";
 export * from "./storage";

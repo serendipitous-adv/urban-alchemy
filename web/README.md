@@ -1,10 +1,8 @@
 # Urban Alchemy — The Lobby
 
-A standalone, mobile-first web interface prototype for Urban Alchemy. The visual direction is a calm, retro-futurist cockpit / command bridge. **The Lobby** is the player's home base; each module opens as its own workspace and provides a persistent return-to-Lobby action.
+A standalone, mobile-first web client for Urban Alchemy. **The Lobby** is the application shell; modules are independent workspaces that use shared platform services rather than maintaining their own copies of identity or common player data.
 
 ## Run locally
-
-From this directory:
 
 ```sh
 npm install
@@ -21,27 +19,41 @@ npm run preview
 ## Current scope
 
 - Application shell and global player/notification header
-- Lobby overview with world-situation visualization
-- Seven module launch tiles: World, Discovery, Quests, Guilds, Communications, Inventory, Player
-- Independent module workspaces with contextual tabs
-- Return-to-Lobby behavior and Escape-key shortcut
+- Lobby overview with World Situation metrics
+- Seven module workspaces: World, Discovery, Quests, Guilds, Communications, Inventory, Player
 - Responsive mobile and desktop layouts
 - Supabase-backed anonymous player sessions and shared profile bootstrap
-- Shared progress, preferences, notifications, realtime and avatar-storage services
-- Versioned SQL migration for the common platform schema
+- Shared services for profiles, preferences, module progress, notifications, realtime subscriptions, and avatar storage
+- Versioned SQL migrations for the current shared schema and World Situation metrics
 
-This is intentionally isolated in `web/` so it does not alter the existing Android messenger project or its active pull-request work.
+## Platform architecture
+
+The current implementation is the working baseline. Its canonical shared services and module integration rules are documented in [the Platform Contract](./docs/PLATFORM_CONTRACT.md).
+
+Important boundaries:
+
+- Supabase Auth user UUID is currently the canonical player identity used by the Lobby and shared tables.
+- Email is private authentication data; public profile data lives in `profiles`.
+- Guest sessions are first-class and are upgraded by linking an email to the existing identity.
+- Modules use the shared `module_progress` table and common service API; module-specific domain tables remain owned by their module.
+- The browser uses only the Supabase publishable key. Service-role credentials must never enter the client bundle.
+- Additive migrations are the default. Do not introduce a second player identity model or parallel versions of shared tables/services.
+
+The older Release 0 foundation proposal in PR #61 is retained as architectural reference, not as a migration to merge wholesale. Its separate `players` / `auth_user_id` identity model and seed-account assumptions conflict with the working Supabase-auth-backed implementation and later product decisions. Any useful domain schema from that proposal must be reconciled table-by-table through new reviewed migrations.
+
+This web application lives in `web/` and does not replace the existing Android messenger project.
 
 ## Supabase setup
 
-1. Apply `supabase/migrations/202612070001_shared_platform_foundation.sql` in the Supabase SQL Editor.
-2. In Authentication → Sign In / Providers, enable the Email provider, Anonymous Sign-Ins, and Allow Manual Linking. Keep email confirmation enabled. Guest sessions let players enter without registering; verifying an email upgrades that same identity rather than creating a second player.
-3. In Authentication → Email Templates, open **Change Email Address** and use the OTP variable `{{ .Token }}` in the message body (rather than a confirmation-link-only template). The player enters this six-digit code in the lobby.
-4. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`.
-5. In the GitHub repository settings, add these Actions repository variables (not secrets; the publishable key is designed for browser use):
+1. Apply `web/supabase/migrations/202612070001_shared_platform_foundation.sql` in the Supabase SQL Editor.
+2. Apply `web/supabase/migrations/202612070002_world_metrics.sql`.
+3. In Authentication → Sign In / Providers, enable the Email provider, Anonymous Sign-Ins, and Allow Manual Linking. Keep email confirmation enabled. Guest sessions let players enter without registering; verifying an email upgrades that same identity rather than creating a second player.
+4. In Authentication → Email Templates, configure the Change Email Address template for the confirmation flow currently used by the Lobby.
+5. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`.
+6. In GitHub repository settings, add these Actions repository variables (not secrets):
    - `VITE_SUPABASE_URL`: the project URL
    - `VITE_SUPABASE_PUBLISHABLE_KEY`: the project's publishable key
-6. Re-run the Deploy The Lobby workflow. The browser bundle must never contain a Supabase secret/service-role key.
+7. Re-run the Deploy The Lobby workflow when configuration changes. The browser bundle must never contain a Supabase secret/service-role key.
 
 Guest sessions persist on the same browser/device. Clearing browser data or moving to another device loses an unlinked guest identity; linking a verified email makes that identity recoverable.
 
