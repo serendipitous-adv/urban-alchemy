@@ -57,3 +57,54 @@ export async function requestEmailChangeConfirmation(email: string): Promise<str
 export async function requestAccountEmailUpdate(email: string): Promise<string> {
   return sendEmailUpdate(email, false);
 }
+
+
+export type PlayerSession = {
+  session_id: string;
+  created_at: string;
+  last_active_at: string;
+  user_agent: string | null;
+  is_current: boolean;
+};
+
+function normalizeEmail(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    throw new Error("Enter a valid email address.");
+  }
+  return normalized;
+}
+
+/** Send a sign-in magic link without creating a new account for unknown emails. */
+export async function requestLoginLink(email: string): Promise<string> {
+  const normalizedEmail = normalizeEmail(email);
+  const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
+  const { error } = await requireSupabase().auth.signInWithOtp({
+    email: normalizedEmail,
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: redirectTo,
+    },
+  });
+  if (error) throw error;
+  return normalizedEmail;
+}
+
+/** Sign out only this browser/device; other device sessions remain active. */
+export async function signOutCurrentSession(): Promise<void> {
+  const { error } = await requireSupabase().auth.signOut({ scope: "local" });
+  if (error) throw error;
+}
+
+/** Revoke refresh sessions on every other device while keeping this session. */
+export async function signOutOtherSessions(): Promise<void> {
+  const { error } = await requireSupabase().auth.signOut({ scope: "others" });
+  if (error) throw error;
+}
+
+/** Read the caller's session inventory through the narrowly scoped SQL function. */
+export async function listMySessions(): Promise<PlayerSession[]> {
+  const { data, error } = await requireSupabase().rpc("ua_list_my_auth_sessions");
+  if (error) throw error;
+  return (data ?? []) as PlayerSession[];
+}

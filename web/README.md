@@ -47,14 +47,25 @@ This web application lives in `web/` and does not replace the existing Android m
 
 1. Apply `web/supabase/migrations/202612070001_shared_platform_foundation.sql` in the Supabase SQL Editor.
 2. Apply `web/supabase/migrations/202612070002_world_metrics.sql`.
-3. In Authentication → Sign In / Providers, enable the Email provider, Anonymous Sign-Ins, and Allow Manual Linking. Keep email confirmation enabled. Guest sessions let players enter without registering; verifying an email upgrades that same identity rather than creating a second player.
-4. In Authentication → Email Templates, configure the Change Email Address template for the confirmation flow currently used by the Lobby.
-5. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`.
-6. In GitHub repository settings, add these Actions repository variables (not secrets):
+3. Apply `web/supabase/migrations/202612070003_auth_sessions.sql` to enable the signed-in player's device/session inventory.
+4. In Authentication → Sign In / Providers, enable the Email provider, Anonymous Sign-Ins, and Allow Manual Linking. Keep email confirmation enabled. Guest sessions let players enter without registering; verifying an email upgrades that same identity rather than creating a second player. Existing-account login sends a passwordless magic link with account creation disabled.
+5. In Authentication → Email Templates, configure the Change Email Address template for guest account linking and email changes. Keep the Magic Link template configured to send the standard confirmation URL so sign-in links can return to the Lobby.
+6. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`.
+7. In GitHub repository settings, add these Actions repository variables (not secrets):
    - `VITE_SUPABASE_URL`: the project URL
    - `VITE_SUPABASE_PUBLISHABLE_KEY`: the project's publishable key
-7. Re-run the Deploy The Lobby workflow when configuration changes. The browser bundle must never contain a Supabase secret/service-role key.
+8. Re-run the Deploy The Lobby workflow when configuration changes. The browser bundle must never contain a Supabase secret/service-role key.
 
 Guest sessions persist on the same browser/device. Clearing browser data or moving to another device loses an unlinked guest identity; linking a verified email makes that identity recoverable.
 
 For local development, copy `.env.example` to `.env.local` and fill in the same two values.
+
+
+## Account access and sessions
+
+- Guests can explore without registering. Sign Up links a verified email to the current guest identity, preserving its player UUID and progress.
+- Log In sends a magic link to an existing email account and does not create a new account. Logging in from a guest browser replaces that browser's guest session; link the guest identity first if its progress matters.
+- Email-linked players can sign in on multiple devices. Each browser/device maintains its own persistent session.
+- Log Out ends only the current browser/device session and starts a fresh guest identity on that device.
+- Player → Devices lists session metadata and offers **Sign Out All Other Devices**. Supabase revokes the other sessions' refresh tokens; already-issued access tokens can remain valid until their configured expiry. Supabase's supported client API revokes all other sessions together rather than one selected session.
+- The session inventory RPC exposes only the signed-in player's session metadata. It does not expose refresh tokens or IP addresses.

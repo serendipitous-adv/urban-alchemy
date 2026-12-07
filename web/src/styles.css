@@ -57,3 +57,32 @@
 @keyframes signal-pulse{0%,100%{opacity:.65;box-shadow:0 0 8px #a5dfba88}50%{opacity:1;box-shadow:0 0 17px #a5dfba}}
 @media(max-width:700px){.world-visual{height:250px}.world-metrics{left:9px;right:9px;bottom:8px;gap:2px;padding:6px 3px}.metric-cell{padding:2px 4px}.metric-label{font-size:7px}.metric-cell small{font-size:6px}.metric-value{font-size:17px}.visual-caption{top:10px;bottom:auto}}
 @media(prefers-reduced-motion:reduce){.world-visual:after,.world-core,.orbit-a,.orbit-b,.orb{animation:none}}
+
+
+/* Passwordless account controls and device sessions */
+.auth-actions{display:flex;align-items:center;gap:7px}
+.auth-actions button{border:1px solid #456b53;background:#172820;color:#bfe4ca;padding:8px 10px;font:9px var(--mono);letter-spacing:1px}
+.auth-actions button:first-child{background:transparent;color:#9eb7a8}
+.auth-actions button:hover,.footer-logout:hover{border-color:#8bc49d;background:#20382a}
+.statusbar{position:relative}
+.footer-logout{position:absolute;left:50%;transform:translateX(-50%);border:1px solid #456b53;background:#172820;color:#bfe4ca;padding:6px 13px;font:9px var(--mono);letter-spacing:1.2px}
+.account-choice{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.session-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid #273a36}
+.session-device{display:flex;flex-direction:column;gap:5px;min-width:0}
+.session-device strong{font:500 13px var(--display);color:#d9e9df}
+.session-device small{font:9px var(--mono);color:#82998d;overflow-wrap:anywhere}
+.session-device .session-agent{font-size:8px;color:#5f786b}
+.session-state{flex:0 0 auto;color:#a7d7b5;font:9px var(--mono);letter-spacing:1px}
+.session-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.danger-action{border-color:#79514a;background:#2a1c1a;color:#e8b8ae}
+.danger-action:hover{background:#3b2420;border-color:#b9786c}
+.session-disclaimer{margin:17px 0 0;padding-top:13px;border-top:1px solid #273a36;color:#82998d;font-size:10px;line-height:1.7;max-width:760px}
+.session-error{padding:11px 13px;border:1px solid #79514a;background:#2a1c1a;color:#e8b8ae;font-size:11px}
+@media(max-width:700px){
+  .auth-actions{gap:5px}
+  .auth-actions button{padding:7px 7px;font-size:8px}
+  .topbar-right{gap:8px}
+  .footer-logout{position:static;transform:none;margin-left:auto;margin-right:auto;padding:5px 8px;font-size:8px}
+  .session-row{align-items:flex-start;gap:9px}
+  .session-state{font-size:8px}
+}

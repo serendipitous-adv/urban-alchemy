@@ -1,6 +1,6 @@
 import "./styles.css";
 import { initializePlatform } from "./services/platform";
-import { requestAccountEmailUpdate, requestEmailChangeConfirmation } from "./services/auth";
+import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 
@@ -31,7 +31,11 @@ let accountEmail = "";
 let pendingEmailChange = "";
 let identityKind = "";
 let signupOpen = false;
+let loginOpen = false;
 let profileEditOpen = false;
+let playerSessions: PlayerSession[] = [];
+let sessionsLoading = false;
+let sessionsError = "";
 let worldMetrics: WorldMetrics | null = null;
 let metricsStatus = "CONNECTING";
 let metricsUpdatedAt = "";
@@ -47,12 +51,13 @@ function shell(content: string): string {
       </a>
       <div class="topbar-right">
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
+        ${identityKind === "GUEST PLAYER" ? '<div class="auth-actions"><button data-action="open-login">LOG IN</button><button data-action="open-signup">SIGN UP</button></div>' : ""}
         <button class="icon-button" data-action="notifications" aria-label="Notifications" title="Notifications">♧<b class="notification-dot"></b></button>
         <button class="player-chip" data-module="player"><span class="avatar" aria-hidden="true">◉</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
       </div>
     </header>
     <main id="workspace">${content}</main>
-    <footer class="statusbar"><span>URBAN ALCHEMY</span><span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
+    <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">LOG OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
     ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
   `;
 }
@@ -140,6 +145,11 @@ function registrationPanel(): string {
       </form>
     </div>`;
 }
+
+function loginPanel(): string {
+  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / LOG IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a sign-in link. Opening it on this device switches from this guest identity to that account. If you want to preserve this guest player's progress, use Sign Up instead.</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' autocomplete='email' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
+}
+
 function profileEditor(): string {
   return `
     <div class="registration-panel">
@@ -158,8 +168,9 @@ function profileEditor(): string {
 function playerSectionContent(): string {
   if (selectedTab === "Profile") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / PROFILE</span><span class="identity-kind">PUBLIC PROFILE</span></div><div class="identity-details"><div><small>DISPLAY NAME</small><strong>${escapeHtml(playerDisplayName)}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div></div>${profileEditOpen ? profileEditor() : '<button class="registration-open" data-action="edit-profile">EDIT PROFILE <span>↗</span></button>'}</section>`;
   if (selectedTab === "Identity") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div><div class="identity-details"><div><small>PLAYER ID · PERMANENT</small><strong class="player-id">${escapeHtml(playerId || "Unavailable")}</strong></div><div><small>ACCOUNT TYPE</small><strong>${escapeHtml(identityKind || "Unknown")}</strong></div></div><p class="identity-note">This is your persistent player identity. Changing your email, display name, or handle does not create a new player or reset your progress.</p><p class="identity-note">${identityKind === "GUEST PLAYER" ? "This guest identity is not recoverable if you lose access to this device. Link an email in Settings to secure it." : "Your player identity is linked to an email account."}</p></section>`;
+  if (selectedTab === "Devices") return devicesContent();
   if (selectedTab === "Privacy") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / PRIVACY</div><h2>Know what the platform keeps.</h2><p class="workspace-lead">Urban Alchemy uses account identity and profile information to maintain your player account and connect your participation across the platform.</p><div class="feature-list"><div class="feature-row"><span>01</span><p><strong>Account identity</strong><br/>Your player ID and account type keep your player identity consistent.</p></div><div class="feature-row"><span>02</span><p><strong>Profile information</strong><br/>Your display name, handle, and linked email are used to operate your account.</p></div><div class="feature-row"><span>03</span><p><strong>Participation</strong><br/>Progress and activity data may be stored as platform features are connected.</p></div></div><p class="identity-note">Privacy controls, personal-data export, and account deletion are not available in this interface yet.</p></section>`;
-  if (identityKind === "GUEST PLAYER") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2>${registrationPanel()}</section>`;
+  if (identityKind === "GUEST PLAYER") return "<section class='workspace-content panel'><div class='content-kicker'>PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2>" + (loginOpen ? loginPanel() : "") + (signupOpen ? registrationPanel() : "") + (!loginOpen && !signupOpen ? "<div class='account-choice'><button class='registration-open' data-action='open-login'>LOG IN <span>↗</span></button><button class='registration-open' data-action='open-signup'>SIGN UP <span>↗</span></button></div><p class='identity-note'>Sign Up secures this guest identity and keeps its progress. Log In switches this browser to an existing account.</p>" : "") + "</section>";
   if (identityKind === "EMAIL-LINKED PLAYER") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2><div class="registration-panel"><p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. Your current email remains active until the new address is verified. Follow the confirmation instructions Supabase sends.</p>${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}<form id="change-email-form" class="registration-form"><label for="account-new-email">NEW EMAIL ADDRESS</label><input id="account-new-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /><button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button></form></div></section>`;
   return `<section class="workspace-content panel"><p class="workspace-lead">Account settings will appear when your player identity is available.</p></section>`;
 }
@@ -172,7 +183,7 @@ function workspace(id: ModuleId): string {
     id === "discovery" ? ["For you", "Nearby", "Unexpected"] :
     id === "communications" ? ["Inbox", "Guild channels", "Announcements"] :
     id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
-    ["Profile", "Identity", "Privacy", "Settings"];
+    ["Profile", "Identity", "Privacy", "Settings", "Devices"];
   return `
     <section class="module-workspace">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
@@ -217,13 +228,84 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => entities[char] ?? char);
 }
 
+
+function devicesContent(): string {
+  if (identityKind !== "EMAIL-LINKED PLAYER") {
+    return "<section class='workspace-content panel'><div class='content-kicker'>PLAYER / DEVICES & SESSIONS</div><h2>Secure your player identity first.</h2><p class='workspace-lead'>Link an email to make this player account available across devices. Guest progress currently belongs to this browser.</p><button class='registration-open' data-action='open-signup'>SIGN UP <span>↗</span></button></section>";
+  }
+  const rows = playerSessions.map((session) => {
+    const ua = session.user_agent || "Unknown device or browser";
+    const platform = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Mac OS/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Device";
+    const browser = /Edg\//i.test(ua) ? "Edge" : /Firefox\//i.test(ua) ? "Firefox" : /Chrome\//i.test(ua) ? "Chrome" : /Safari\//i.test(ua) ? "Safari" : "Browser";
+    const date = new Date(session.last_active_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    return "<div class='session-row'><div class='session-device'><strong>" + browser + " · " + platform + "</strong><small>Last refreshed " + escapeHtml(date) + "</small><small class='session-agent'>" + escapeHtml(ua.slice(0, 130)) + "</small></div><span class='session-state'>" + (session.is_current ? "THIS DEVICE" : "OTHER DEVICE") + "</span></div>";
+  }).join("");
+  return "<section class='workspace-content panel'><div class='content-kicker'>PLAYER / DEVICES & SESSIONS</div><h2>Your signed-in devices.</h2><p class='workspace-lead'>Your account can stay signed in on multiple devices at once. Sessions are listed by browser/device information supplied by the browser.</p>" +
+    (sessionsError ? "<p class='session-error' role='alert'>" + escapeHtml(sessionsError) + "</p>" : "") +
+    (sessionsLoading ? "<p class='identity-note'>Loading sessions…</p>" : rows || "<p class='identity-note'>No session records were returned.</p>") +
+    "<div class='session-actions'><button class='registration-open' data-action='refresh-sessions'>REFRESH LIST <span>↻</span></button><button class='registration-open danger-action' data-action='signout-others'>SIGN OUT ALL OTHER DEVICES <span>↗</span></button></div>" +
+    "<p class='session-disclaimer'>Signing out other devices revokes their refresh sessions. Existing access tokens can remain usable until they expire (typically within your project's configured JWT lifetime). Supabase currently supports signing out all other sessions together, not selecting one individual session from this list.</p></section>";
+}
+
+async function refreshPlayerSessions(): Promise<void> {
+  sessionsLoading = true;
+  sessionsError = "";
+  render();
+  try {
+    playerSessions = await listMySessions();
+  } catch (error) {
+    sessionsError = error instanceof Error ? error.message : "Could not load sessions.";
+  } finally {
+    sessionsLoading = false;
+    if (activeModule === "player" && selectedTab === "Devices") render();
+  }
+}
+
+async function applyPlatformState(): Promise<void> {
+  const platform = await initializePlatform();
+  platformStatus = platform.status;
+  playerDisplayName = platform.profile?.display_name || "PLAYER";
+  playerHandle = platform.profile?.handle || "";
+  playerId = platform.playerId ?? "";
+  accountEmail = platform.email ?? "";
+  identityKind = platform.identityKind ?? "";
+  render();
+}
+
+async function handleLogout(): Promise<void> {
+  try {
+    await signOutCurrentSession();
+    playerSessions = [];
+    await applyPlatformState();
+    activeModule = null;
+    selectedTab = "Overview";
+    notice = "Signed out. A fresh guest identity is ready on this device.";
+    render();
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "Could not sign out.";
+    render();
+  }
+}
+
+async function handleSignOutOthers(): Promise<void> {
+  try {
+    await signOutOtherSessions();
+    notice = "All other device sessions have been signed out.";
+    await refreshPlayerSessions();
+    render();
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "Could not sign out other devices.";
+    render();
+  }
+}
+
 function render(): void {
   app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby());
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #edit-profile-form, #change-email-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form");
   if (!form) return;
   event.preventDefault();
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -231,6 +313,15 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 
   try {
     const values = new FormData(form);
+    if (form.id === "login-email-form") {
+      const email = String(values.get("email") ?? "").trim().toLowerCase();
+      await requestLoginLink(email);
+      loginOpen = false;
+      notice = "Sign-in link sent. Open it on this device to access your existing player account.";
+      render();
+      return;
+    }
+
     if (form.id === "register-email-form") {
       const email = String(values.get("email") ?? "").trim().toLowerCase();
       await requestEmailChangeConfirmation(email);
@@ -272,8 +363,13 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 app.addEventListener("click", (event: MouseEvent) => {
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab]");
   if (!target) return;
-  if (target.dataset.action === "open-signup") { signupOpen = true; notice = ""; render(); return; }
+  if (target.dataset.action === "open-signup") { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
+  if (target.dataset.action === "open-login") { activeModule = "player"; selectedTab = "Settings"; loginOpen = true; signupOpen = false; notice = ""; render(); return; }
+  if (target.dataset.action === "close-login") { loginOpen = false; notice = ""; render(); return; }
+  if (target.dataset.action === "logout") { void handleLogout(); return; }
+  if (target.dataset.action === "signout-others") { void handleSignOutOthers(); return; }
+  if (target.dataset.action === "refresh-sessions") { void refreshPlayerSessions(); return; }
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "home") { activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
@@ -286,7 +382,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; render(); }
+  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
 });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
@@ -308,14 +404,7 @@ async function refreshWorldMetrics(): Promise<void> {
   if (!activeModule) render();
 }
 
-void initializePlatform().then((platform) => {
-  platformStatus = platform.status;
-  if (platform.profile?.display_name) playerDisplayName = platform.profile.display_name;
-  if (platform.profile?.handle) playerHandle = platform.profile.handle;
-  playerId = platform.playerId ?? "";
-  accountEmail = platform.email ?? "";
-  identityKind = platform.identityKind ?? "";
-  render();
+void applyPlatformState().then(() => {
   void refreshWorldMetrics();
 });
 

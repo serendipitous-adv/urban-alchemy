@@ -81,7 +81,9 @@ Use module-specific tables when the data has relationships, permissions, lifecyc
 - Linking a verified email upgrades the existing anonymous Auth identity; it must preserve the same Auth UUID and associated progress.
 - Email is private authentication data and must not be copied into public profile records.
 - A guest identity is device/browser-local until linked to a recoverable account.
-- Multi-device sign-in, session inventory, and remote revocation are not yet implemented. They belong in a separate authentication/session-management change with trusted server-side enforcement.
+- Email-linked identities can sign in on multiple devices through passwordless email links; each browser/device maintains its own persistent Supabase Auth session.
+- Local logout ends only the current device session. The Player module can list the caller's session metadata through a narrowly scoped `SECURITY DEFINER` RPC over `auth.sessions` and revoke all other refresh sessions with Supabase's supported `signOut({ scope: "others" })` operation.
+- Supabase does not expose an individual-session revoke operation through the browser SDK. Revoked sessions' already-issued access tokens remain valid until JWT expiry, so the UI must not claim instant revocation. The service-role key remains server-only.
 
 ## 7. Events and cross-module integration
 

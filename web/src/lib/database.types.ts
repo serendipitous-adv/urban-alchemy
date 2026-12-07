@@ -127,6 +127,16 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      ua_list_my_auth_sessions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          session_id: string;
+          created_at: string;
+          last_active_at: string;
+          user_agent: string | null;
+          is_current: boolean;
+        }[];
+      };
       get_world_metrics: {
         Args: Record<PropertyKey, never>;
         Returns: {
