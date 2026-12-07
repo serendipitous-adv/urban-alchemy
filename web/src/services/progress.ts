@@ -1,57 +1,32 @@
-import { requireSupabase } from "../lib/supabase";
+/**
+ * Backward-compatible entry point for the original progress service.
+ *
+ * New modules should import the canonical API from "./moduleProgress" (or
+ * from the shared "./index" barrel). Keep these wrappers only so any older
+ * direct imports do not break while the platform is being consolidated.
+ */
+import {
+  getModuleProgress,
+  saveModuleProgress as saveCanonicalModuleProgress,
+  type ModuleProgress,
+  type ModuleProgressStatus,
+} from "./moduleProgress";
 import type { JsonObject } from "../lib/database.types";
 
-export type ModuleProgress = {
-  id: string;
-  user_id: string;
-  module_key: string;
-  item_key: string;
-  status: "not_started" | "in_progress" | "completed";
-  progress: JsonObject;
-  completed_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
+export type { ModuleProgress, ModuleProgressStatus } from "./moduleProgress";
 
 export async function listModuleProgress(moduleKey: string): Promise<ModuleProgress[]> {
-  const { data, error } = await requireSupabase()
-    .from("module_progress")
-    .select("*")
-    .eq("module_key", moduleKey)
-    .order("updated_at", { ascending: false });
-
-  if (error) throw error;
-  return (data ?? []) as ModuleProgress[];
+  return getModuleProgress(moduleKey);
 }
 
 export async function saveModuleProgress(input: {
   moduleKey: string;
   itemKey: string;
-  status?: ModuleProgress["status"];
+  status?: ModuleProgressStatus;
   progress?: JsonObject;
 }): Promise<ModuleProgress> {
-  const status = input.status ?? "in_progress";
-  const client = requireSupabase();
-  const { data: { user }, error: userError } = await client.auth.getUser();
-  if (userError) throw userError;
-  if (!user) throw new Error("No signed-in player.");
-
-  const { data, error } = await client
-    .from("module_progress")
-    .upsert(
-      {
-        user_id: user.id,
-        module_key: input.moduleKey,
-        item_key: input.itemKey,
-        status,
-        progress: input.progress ?? {},
-        completed_at: status === "completed" ? new Date().toISOString() : null,
-      },
-      { onConflict: "user_id,module_key,item_key" },
-    )
-    .select("*")
-    .single();
-
-  if (error) throw error;
-  return data as ModuleProgress;
+  return saveCanonicalModuleProgress({
+    ...input,
+    status: input.status ?? "in_progress",
+  });
 }
