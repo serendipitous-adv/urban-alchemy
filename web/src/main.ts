@@ -1,6 +1,6 @@
 import "./styles.css";
 import { initializePlatform } from "./services/platform";
-import { requestEmailChangeOtp, verifyEmailChangeOtp } from "./services/auth";
+import { requestEmailChangeConfirmation } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
@@ -27,10 +27,8 @@ let playerDisplayName = "PLAYER";
 let playerHandle = "";
 let playerId = "";
 let identityKind = "";
-let authStep: "email" | "verify" = "email";
 let signupOpen = false;
 let profileEditOpen = false;
-let pendingEmail = "";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -120,32 +118,19 @@ function playerIdentityCard(): string {
 }
 
 function registrationPanel(): string {
-  if (authStep === "verify") return `
-    <div class="registration-panel">
-      <span class="section-index">ACCOUNT / VERIFY EMAIL</span>
-      <h3>Check your inbox.</h3>
-      <p>We sent a six-digit code to <strong>${escapeHtml(pendingEmail)}</strong>. Enter it to secure this player identity. Your player ID and progress stay the same.</p>
-      <form id="verify-email-form" class="registration-form">
-        <label for="email-otp">VERIFICATION CODE</label>
-        <input id="email-otp" name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
-        <button class="registration-submit" type="submit">VERIFY EMAIL <span>↗</span></button>
-        <button class="registration-back" type="button" data-action="change-email">USE A DIFFERENT EMAIL</button>
-      </form>
-    </div>`;
   return `
     <div class="registration-panel">
       <span class="section-index">ACCOUNT / SIGN UP</span>
       <h3>Keep your place in the world.</h3>
-      <p>Add an email so you can recover this player identity. You can choose your name and handle later.</p>
+      <p>Add an email so you can recover this player identity. We'll send you a confirmation link. Your player ID and progress stay the same.</p>
       <form id="register-email-form" class="registration-form">
         <label for="registration-email">EMAIL ADDRESS</label>
         <input id="registration-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
-        <button class="registration-submit" type="submit">SEND CODE <span>↗</span></button>
+        <button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button>
         <button class="registration-back" type="button" data-action="close-signup">NOT NOW</button>
       </form>
     </div>`;
 }
-
 function profileEditor(): string {
   return `
     <div class="registration-panel">
@@ -221,7 +206,7 @@ function render(): void {
 }
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #verify-email-form, #edit-profile-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #edit-profile-form");
   if (!form) return;
   event.preventDefault();
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -230,10 +215,10 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   try {
     const values = new FormData(form);
     if (form.id === "register-email-form") {
-      pendingEmail = String(values.get("email") ?? "").trim().toLowerCase();
-      await requestEmailChangeOtp(pendingEmail);
-      authStep = "verify";
-      notice = "Verification code sent. Check your email.";
+      const email = String(values.get("email") ?? "").trim().toLowerCase();
+      await requestEmailChangeConfirmation(email);
+      signupOpen = false;
+      notice = "Confirmation link sent. Open it from your email to secure this player identity.";
       render();
       return;
     }
@@ -251,13 +236,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       return;
     }
 
-    const session = await verifyEmailChangeOtp(pendingEmail, String(values.get("token") ?? ""));
-    playerId = session.user.id;
-    identityKind = session.user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER";
-    authStep = "email";
-    signupOpen = false;
-    notice = "Email verified. Your player identity is now recoverable.";
-    render();
+
   } catch (error) {
     notice = error instanceof Error ? error.message : "Registration could not be completed.";
     render();
@@ -267,9 +246,8 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 app.addEventListener("click", (event: MouseEvent) => {
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab]");
   if (!target) return;
-  if (target.dataset.action === "change-email") { authStep = "email"; notice = ""; render(); return; }
-  if (target.dataset.action === "open-signup") { signupOpen = true; authStep = "email"; notice = ""; render(); return; }
-  if (target.dataset.action === "close-signup") { signupOpen = false; authStep = "email"; notice = ""; render(); return; }
+  if (target.dataset.action === "open-signup") { signupOpen = true; notice = ""; render(); return; }
+  if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "home") { activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }

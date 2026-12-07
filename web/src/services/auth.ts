@@ -19,8 +19,8 @@ export async function ensureGuestSession(): Promise<Session> {
   return data.session;
 }
 
-/** Send an email-change OTP to upgrade the current guest identity without losing its player ID. */
-export async function requestEmailChangeOtp(email: string): Promise<string> {
+/** Send an email-change confirmation link to upgrade the current guest identity without losing its player ID. */
+export async function requestEmailChangeConfirmation(email: string): Promise<string> {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw new Error("Enter a valid email address.");
@@ -32,25 +32,11 @@ export async function requestEmailChangeOtp(email: string): Promise<string> {
   if (!user) throw new Error("No signed-in player.");
   if (!user.is_anonymous) throw new Error("This player already has a permanent identity.");
 
-  const { error } = await client.auth.updateUser({ email: normalizedEmail });
+  const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
+  const { error } = await client.auth.updateUser(
+    { email: normalizedEmail },
+    { emailRedirectTo: redirectTo },
+  );
   if (error) throw error;
   return normalizedEmail;
-}
-
-/** Verify the email-change OTP. The existing guest player ID and profile are retained. */
-export async function verifyEmailChangeOtp(email: string, token: string): Promise<Session> {
-  const normalizedEmail = email.trim().toLowerCase();
-  const normalizedToken = token.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(normalizedToken)) {
-    throw new Error("Enter the six-digit code from your email.");
-  }
-
-  const { data, error } = await requireSupabase().auth.verifyOtp({
-    email: normalizedEmail,
-    token: normalizedToken,
-    type: "email_change",
-  });
-  if (error) throw error;
-  if (!data.session) throw new Error("Verification succeeded, but no player session was returned.");
-  return data.session;
 }
