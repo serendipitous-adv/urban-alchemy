@@ -12,7 +12,7 @@ Supabase Auth is the initial authentication provider.
 - Authentication credentials, recovery secrets, and email addresses remain in the auth provider.
 - The Player profile contains a pseudonymous username and public profile fields, not an email address.
 - A user may browse and play public content without registering.
-- Seed creation and claiming require an authenticated account with verified email.
+- Seed creation, possession, sharing, planting, and discovery do not require authentication. Player attribution is optional and must never be treated as ownership or a prerequisite for the Seed to exist.
 - Anonymous browser progress is local-only until a deliberate account-linking feature is implemented.
 
 ## Authorization
@@ -45,7 +45,7 @@ The Release 0 migration enables RLS but intentionally does not add permissive po
 ## Sensitive operations
 
 The following must be server-authoritative:
-- Creating and claiming Seeds.
+- Administrative moderation of abusive Seed plantings or content, where applicable. Seed creation and discovery themselves are not privileged operations.
 - Changing membership or steward roles.
 - Publishing or archiving Quests and Guilds.
 - Approving completions where review is required.
