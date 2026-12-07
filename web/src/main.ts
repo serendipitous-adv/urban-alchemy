@@ -28,9 +28,9 @@ let playerHandle = "";
 let playerId = "";
 let identityKind = "";
 let authStep: "email" | "verify" = "email";
+let signupOpen = false;
+let profileEditOpen = false;
 let pendingEmail = "";
-let pendingDisplayName = "";
-let pendingHandle = "";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -115,7 +115,7 @@ function playerIdentityCard(): string {
         <div><small>PLAYER ID</small><strong class="player-id">${escapeHtml(playerId ? playerId.slice(0, 8).toUpperCase() : "—")}</strong></div>
       </div>
       <p class="identity-note">${identityKind === "GUEST PLAYER" ? "Guest identity · link a verified email to make this player account recoverable." : identityKind === "EMAIL-LINKED PLAYER" ? "Email-linked identity · your player profile is connected." : "Your player identity will appear when the platform is online."}</p>
-      ${identityKind === "GUEST PLAYER" ? registrationPanel() : ""}
+      ${identityKind === "GUEST PLAYER" ? (signupOpen ? registrationPanel() : '<button class="registration-open" data-action="open-signup">SIGN UP <span>↗</span></button>') : (profileEditOpen ? profileEditor() : '<button class="registration-open" data-action="edit-profile">EDIT PROFILE <span>↗</span></button>')}
     </section>`;
 }
 
@@ -124,31 +124,43 @@ function registrationPanel(): string {
     <div class="registration-panel">
       <span class="section-index">ACCOUNT / VERIFY EMAIL</span>
       <h3>Check your inbox.</h3>
-      <p>We sent a six-digit code to <strong>${escapeHtml(pendingEmail)}</strong>. Enter it below to verify your email and secure this player identity.</p>
+      <p>We sent a six-digit code to <strong>${escapeHtml(pendingEmail)}</strong>. Enter it to secure this player identity. Your player ID and progress stay the same.</p>
       <form id="verify-email-form" class="registration-form">
-        <label for="email-otp">ONE-TIME CODE</label>
+        <label for="email-otp">VERIFICATION CODE</label>
         <input id="email-otp" name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
-        <button class="registration-submit" type="submit">VERIFY & CREATE PROFILE <span>↗</span></button>
+        <button class="registration-submit" type="submit">VERIFY EMAIL <span>↗</span></button>
         <button class="registration-back" type="button" data-action="change-email">USE A DIFFERENT EMAIL</button>
       </form>
     </div>`;
   return `
     <div class="registration-panel">
-      <span class="section-index">ACCOUNT / FIRST PLAYER REGISTRATION</span>
-      <h3>Make this player identity yours.</h3>
-      <p>You already have a guest player identity. Verify an email to make it recoverable; your existing player ID and progress stay with you.</p>
+      <span class="section-index">ACCOUNT / SIGN UP</span>
+      <h3>Keep your place in the world.</h3>
+      <p>Add an email so you can recover this player identity. You can choose your name and handle later.</p>
       <form id="register-email-form" class="registration-form">
         <label for="registration-email">EMAIL ADDRESS</label>
         <input id="registration-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
-        <label for="registration-display-name">DISPLAY NAME</label>
-        <input id="registration-display-name" name="displayName" maxlength="40" autocomplete="nickname" value="${escapeHtml(playerDisplayName === "PLAYER" ? "" : playerDisplayName)}" placeholder="What should players call you?" required />
-        <label for="registration-handle">PLAYER HANDLE <span>(OPTIONAL · 3–24 LETTERS, NUMBERS OR _)</span></label>
-        <input id="registration-handle" name="handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" placeholder="Choose a unique handle" />
-        <button class="registration-submit" type="submit">SEND VERIFICATION CODE <span>↗</span></button>
+        <button class="registration-submit" type="submit">SEND CODE <span>↗</span></button>
+        <button class="registration-back" type="button" data-action="close-signup">NOT NOW</button>
       </form>
     </div>`;
 }
 
+function profileEditor(): string {
+  return `
+    <div class="registration-panel">
+      <span class="section-index">PLAYER / EDIT PROFILE</span>
+      <h3>Make it yours.</h3>
+      <form id="edit-profile-form" class="registration-form">
+        <label for="profile-display-name">PLAYER NAME</label>
+        <input id="profile-display-name" name="displayName" maxlength="40" value="${escapeHtml(playerDisplayName === "PLAYER" ? "" : playerDisplayName)}" placeholder="What should players call you?" required />
+        <label for="profile-handle">HANDLE <span>(OPTIONAL · 3–24 LETTERS, NUMBERS OR _)</span></label>
+        <input id="profile-handle" name="handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" value="${escapeHtml(playerHandle)}" placeholder="Choose a unique handle" />
+        <button class="registration-submit" type="submit">SAVE PROFILE <span>↗</span></button>
+        <button class="registration-back" type="button" data-action="cancel-profile-edit">CANCEL</button>
+      </form>
+    </div>`;
+}
 function workspace(id: ModuleId): string {
   const item = moduleById(id);
   const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
@@ -209,7 +221,7 @@ function render(): void {
 }
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #verify-email-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #verify-email-form, #edit-profile-form");
   if (!form) return;
   event.preventDefault();
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -219,9 +231,6 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     const values = new FormData(form);
     if (form.id === "register-email-form") {
       pendingEmail = String(values.get("email") ?? "").trim().toLowerCase();
-      pendingDisplayName = String(values.get("displayName") ?? "").trim();
-      pendingHandle = String(values.get("handle") ?? "").trim();
-      if (!pendingDisplayName) throw new Error("Enter a display name.");
       await requestEmailChangeOtp(pendingEmail);
       authStep = "verify";
       notice = "Verification code sent. Check your email.";
@@ -229,16 +238,25 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       return;
     }
 
+    if (form.id === "edit-profile-form") {
+      const displayName = String(values.get("displayName") ?? "").trim();
+      const handle = String(values.get("handle") ?? "").trim();
+      if (!displayName) throw new Error("Enter a player name.");
+      const updated = await updateMyProfile({ display_name: displayName, handle: handle || null });
+      playerDisplayName = updated.display_name;
+      playerHandle = updated.handle ?? "";
+      profileEditOpen = false;
+      notice = "Player profile updated.";
+      render();
+      return;
+    }
+
     const session = await verifyEmailChangeOtp(pendingEmail, String(values.get("token") ?? ""));
     playerId = session.user.id;
     identityKind = session.user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER";
-    const changes: { display_name: string; handle?: string } = { display_name: pendingDisplayName };
-    if (pendingHandle) changes.handle = pendingHandle;
-    const updated = await updateMyProfile(changes);
-    playerDisplayName = updated.display_name;
-    playerHandle = updated.handle ?? "";
     authStep = "email";
-    notice = "Email verified. Your player profile is now registered.";
+    signupOpen = false;
+    notice = "Email verified. Your player identity is now recoverable.";
     render();
   } catch (error) {
     notice = error instanceof Error ? error.message : "Registration could not be completed.";
@@ -250,6 +268,10 @@ app.addEventListener("click", (event: MouseEvent) => {
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab]");
   if (!target) return;
   if (target.dataset.action === "change-email") { authStep = "email"; notice = ""; render(); return; }
+  if (target.dataset.action === "open-signup") { signupOpen = true; authStep = "email"; notice = ""; render(); return; }
+  if (target.dataset.action === "close-signup") { signupOpen = false; authStep = "email"; notice = ""; render(); return; }
+  if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
+  if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "home") { activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
   if (target.dataset.action === "notifications") { notice = "No new notifications."; render(); return; }
   if (target.dataset.module) {
