@@ -1,7 +1,7 @@
 import "./styles.css";
 import { initializePlatform } from "./services/platform";
 import { requestEmailChangeOtp, verifyEmailChangeOtp } from "./services/auth";
-import { getMyProfile, updateMyProfile } from "./services/profiles";
+import { updateMyProfile } from "./services/profiles";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -232,7 +232,6 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     const session = await verifyEmailChangeOtp(pendingEmail, String(values.get("token") ?? ""));
     playerId = session.user.id;
     identityKind = session.user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER";
-    const profile = await getMyProfile();
     const changes: { display_name: string; handle?: string } = { display_name: pendingDisplayName };
     if (pendingHandle) changes.handle = pendingHandle;
     const updated = await updateMyProfile(changes);
