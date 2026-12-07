@@ -22,7 +22,9 @@ The following are planned resource shapes, not live endpoints:
 | Domain | Planned routes |
 |---|---|
 | Player | `GET /v1/player/me`, `PATCH /v1/player/me` |
-| Seeds | `POST /v1/seeds`, `POST /v1/seeds/{seed_id}/claim` |
+| Seeds | `POST /v1/seeds`, `GET /v1/seeds/{seed_id}`, `POST /v1/seeds/{seed_id}/versions` |
+| Plantings | `POST /v1/plantings`, `GET /v1/plantings/{planting_id}`, `DELETE /v1/plantings/{planting_id}` |
+| Encounters / Germinations | `POST /v1/plantings/{planting_id}/encounters`, `POST /v1/encounters/{encounter_id}/germinations` |
 | Quests | `GET /v1/quests`, `POST /v1/quests`, `GET /v1/quests/{quest_id}` |
 | Quest Versions | `POST /v1/quests/{quest_id}/versions`, `POST /v1/quests/{quest_id}/publish` |
 | Instances | `POST /v1/quests/{quest_id}/instances`, `POST /v1/instances/{instance_id}/join` |
@@ -99,8 +101,11 @@ Cross-module events use a stable envelope:
 | Event | Producer | Typical consumers |
 |---|---|---|
 | `player.created` | Player | Lobby, notifications |
-| `seed.created` | Player | Player, notifications |
-| `seed.claimed` | Player | Player, Lobby |
+| `seed.created` | Serendipity Network | Discovery, clients |
+| `seed.planted` | Serendipity Network | Discovery, World |
+| `seed.discovered` | Serendipity Network | Discovery, optional Player history |
+| `seed.germinated` | Serendipity Network | Discovery, optional Player history |
+| `seed.propagated` | Serendipity Network | Discovery, lineage views |
 | `quest.published` | Quests | Discovery, Lobby |
 | `quest.instance_created` | Quests | Discovery, World |
 | `quest.participant_joined` | Quests | Lobby, Communications |
