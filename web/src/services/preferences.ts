@@ -1,6 +1,7 @@
 import { requireSupabase } from "../lib/supabase";
+import type { JsonObject } from "../lib/database.types";
 
-export type PlayerPreferences = Record<string, unknown>;
+export type PlayerPreferences = JsonObject;
 
 export async function getMyPreferences(): Promise<PlayerPreferences> {
   const client = requireSupabase();
