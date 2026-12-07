@@ -19,10 +19,10 @@ as $function$
     s.created_at,
     coalesce(s.refreshed_at, s.updated_at, s.created_at),
     s.user_agent,
-    s.id = nullif(
+    coalesce(s.id = nullif(
       current_setting('request.jwt.claims', true)::jsonb ->> 'session_id',
       ''
-    )::uuid
+    )::uuid, false)
   from auth.sessions as s
   where s.user_id = auth.uid()
     and (s.not_after is null or s.not_after > now())
