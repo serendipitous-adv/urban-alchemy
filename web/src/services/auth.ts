@@ -29,6 +29,9 @@ async function sendEmailUpdate(email: string, allowAnonymous: boolean): Promise<
   const { data: { user }, error: userError } = await client.auth.getUser();
   if (userError) throw userError;
   if (!user) throw new Error("No signed-in player.");
+  if (allowAnonymous && !user.is_anonymous) {
+    throw new Error("This player already has a permanent identity.");
+  }
   if (!allowAnonymous && user.is_anonymous) {
     throw new Error("Guest players should use the sign-up option to link an email.");
   }
