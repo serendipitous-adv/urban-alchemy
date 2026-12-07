@@ -38,12 +38,21 @@ export async function getMyProfile(): Promise<PlayerProfile> {
 export async function updateMyProfile(
   changes: Partial<Pick<PlayerProfile, "handle" | "display_name" | "avatar_path" | "bio">>,
 ): Promise<PlayerProfile> {
-  const { data, error } = await requireSupabase()
+  const client = requireSupabase();
+  const { data: { user }, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!user) throw new Error("No signed-in player.");
+
+  const { data, error } = await client
     .from("profiles")
     .update(changes)
+    .eq("id", user.id)
     .select("id, handle, display_name, avatar_path, bio, created_at, updated_at")
     .single();
 
+  if (error?.code === "23505") {
+    throw new Error("That handle is already in use. Choose another one.");
+  }
   if (error) throw error;
   return data as PlayerProfile;
 }
