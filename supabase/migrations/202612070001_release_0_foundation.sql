@@ -55,6 +55,48 @@ create table public.seed_versions (
   unique (seed_id, id)
 );
 
+
+-- World ---------------------------------------------------------------------
+
+create table public.patches (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  description text,
+  patch_type text not null default 'local'
+    check (patch_type in ('local', 'thematic', 'network', 'temporary')),
+  status text not null default 'draft'
+    check (status in ('draft', 'published', 'archived')),
+  created_by_player_id uuid not null references public.players(id) on delete restrict,
+  parent_patch_id uuid references public.patches(id) on delete set null,
+  metadata jsonb not null default '{}'::jsonb,
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.places (
+  id uuid primary key default gen_random_uuid(),
+  patch_id uuid references public.patches(id) on delete set null,
+  name text not null,
+  description text,
+  address_label text,
+  latitude double precision,
+  longitude double precision,
+  visibility text not null default 'private'
+    check (visibility in ('public', 'members', 'private')),
+  created_by_player_id uuid references public.players(id) on delete set null,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint places_coordinates_pair check (
+    (latitude is null and longitude is null)
+    or (latitude is not null and longitude is not null
+      and latitude between -90 and 90 and longitude between -180 and 180)
+  )
+);
+
+-- Seed planting, encounter, germination, and propagation records. These depend on World Places/Patches.
 create table public.seed_plantings (
   id uuid primary key default gen_random_uuid(),
   seed_id uuid not null,
@@ -99,45 +141,6 @@ create table public.seed_lineage (
   constraint seed_lineage_not_self check (parent_seed_id <> child_seed_id)
 );
 
--- World ---------------------------------------------------------------------
-
-create table public.patches (
-  id uuid primary key default gen_random_uuid(),
-  slug text not null unique,
-  name text not null,
-  description text,
-  patch_type text not null default 'local'
-    check (patch_type in ('local', 'thematic', 'network', 'temporary')),
-  status text not null default 'draft'
-    check (status in ('draft', 'published', 'archived')),
-  created_by_player_id uuid not null references public.players(id) on delete restrict,
-  parent_patch_id uuid references public.patches(id) on delete set null,
-  metadata jsonb not null default '{}'::jsonb,
-  published_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-create table public.places (
-  id uuid primary key default gen_random_uuid(),
-  patch_id uuid references public.patches(id) on delete set null,
-  name text not null,
-  description text,
-  address_label text,
-  latitude double precision,
-  longitude double precision,
-  visibility text not null default 'private'
-    check (visibility in ('public', 'members', 'private')),
-  created_by_player_id uuid references public.players(id) on delete set null,
-  metadata jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint places_coordinates_pair check (
-    (latitude is null and longitude is null)
-    or (latitude is not null and longitude is not null
-      and latitude between -90 and 90 and longitude between -180 and 180)
-  )
-);
 
 -- Guilds --------------------------------------------------------------------
 
