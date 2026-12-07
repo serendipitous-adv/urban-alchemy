@@ -22,6 +22,9 @@ let selectedTab = "Overview";
 let notice = "";
 let platformStatus = "CONNECTING";
 let playerDisplayName = "PLAYER";
+let playerHandle = "";
+let playerId = "";
+let identityKind = "";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -63,7 +66,7 @@ function lobby(): string {
         <div class="local-time"><span class="pulse"></span> YOUR BRIDGE IS READY</div>
       </div>
 
-      <section class="situation panel">
+      <section class="identity-panel panel" aria-label="Player identity">\n        <div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div>\n        <div class="identity-details"><div><small>DISPLAY NAME</small><strong>${escapeHtml(playerDisplayName)}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@"+playerHandle : "NOT CLAIMED")}</strong></div><div><small>PLAYER ID</small><strong class="player-id">${escapeHtml(playerId ? playerId.slice(0,8).toUpperCase() : "—")}</strong></div></div>\n        <p class="identity-note">${identityKind === "GUEST PLAYER" ? "Guest identity · progress stays with this browser until you link an email." : identityKind === "EMAIL-LINKED PLAYER" ? "Email-linked identity · your player profile is connected." : "Your player identity will appear when the platform is online."}</p>\n      </section>\n\n      <section class="situation panel">
         <div class="panel-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World situation</h2></div><span class="live-label"><i></i> OVERVIEW</span></div>
         <div class="world-visual">
           <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
