@@ -1,5 +1,7 @@
 import "./styles.css";
 import { initializePlatform } from "./services/platform";
+import { requestEmailChangeOtp, verifyEmailChangeOtp } from "./services/auth";
+import { updateMyProfile } from "./services/profiles";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -25,6 +27,10 @@ let playerDisplayName = "PLAYER";
 let playerHandle = "";
 let playerId = "";
 let identityKind = "";
+let authStep: "email" | "verify" = "email";
+let pendingEmail = "";
+let pendingDisplayName = "";
+let pendingHandle = "";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -108,8 +114,39 @@ function playerIdentityCard(): string {
         <div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div>
         <div><small>PLAYER ID</small><strong class="player-id">${escapeHtml(playerId ? playerId.slice(0, 8).toUpperCase() : "—")}</strong></div>
       </div>
-      <p class="identity-note">${identityKind === "GUEST PLAYER" ? "Guest identity · progress stays with this browser until you link an email." : identityKind === "EMAIL-LINKED PLAYER" ? "Email-linked identity · your player profile is connected." : "Your player identity will appear when the platform is online."}</p>
+      <p class="identity-note">${identityKind === "GUEST PLAYER" ? "Guest identity · link a verified email to make this player account recoverable." : identityKind === "EMAIL-LINKED PLAYER" ? "Email-linked identity · your player profile is connected." : "Your player identity will appear when the platform is online."}</p>
+      ${identityKind === "GUEST PLAYER" ? registrationPanel() : ""}
     </section>`;
+}
+
+function registrationPanel(): string {
+  if (authStep === "verify") return `
+    <div class="registration-panel">
+      <span class="section-index">ACCOUNT / VERIFY EMAIL</span>
+      <h3>Check your inbox.</h3>
+      <p>We sent a six-digit code to <strong>${escapeHtml(pendingEmail)}</strong>. Enter it below to verify your email and secure this player identity.</p>
+      <form id="verify-email-form" class="registration-form">
+        <label for="email-otp">ONE-TIME CODE</label>
+        <input id="email-otp" name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
+        <button class="registration-submit" type="submit">VERIFY & CREATE PROFILE <span>↗</span></button>
+        <button class="registration-back" type="button" data-action="change-email">USE A DIFFERENT EMAIL</button>
+      </form>
+    </div>`;
+  return `
+    <div class="registration-panel">
+      <span class="section-index">ACCOUNT / FIRST PLAYER REGISTRATION</span>
+      <h3>Make this player identity yours.</h3>
+      <p>You already have a guest player identity. Verify an email to make it recoverable; your existing player ID and progress stay with you.</p>
+      <form id="register-email-form" class="registration-form">
+        <label for="registration-email">EMAIL ADDRESS</label>
+        <input id="registration-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+        <label for="registration-display-name">DISPLAY NAME</label>
+        <input id="registration-display-name" name="displayName" maxlength="40" autocomplete="nickname" value="${escapeHtml(playerDisplayName === "PLAYER" ? "" : playerDisplayName)}" placeholder="What should players call you?" required />
+        <label for="registration-handle">PLAYER HANDLE <span>(OPTIONAL · 3–24 LETTERS, NUMBERS OR _)</span></label>
+        <input id="registration-handle" name="handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" placeholder="Choose a unique handle" />
+        <button class="registration-submit" type="submit">SEND VERIFICATION CODE <span>↗</span></button>
+      </form>
+    </div>`;
 }
 
 function workspace(id: ModuleId): string {
@@ -171,9 +208,48 @@ function render(): void {
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
+app.addEventListener("submit", async (event: SubmitEvent) => {
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #verify-email-form");
+  if (!form) return;
+  event.preventDefault();
+  const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (submitButton) { submitButton.disabled = true; submitButton.textContent = "PLEASE WAIT…"; }
+
+  try {
+    const values = new FormData(form);
+    if (form.id === "register-email-form") {
+      pendingEmail = String(values.get("email") ?? "").trim().toLowerCase();
+      pendingDisplayName = String(values.get("displayName") ?? "").trim();
+      pendingHandle = String(values.get("handle") ?? "").trim();
+      if (!pendingDisplayName) throw new Error("Enter a display name.");
+      await requestEmailChangeOtp(pendingEmail);
+      authStep = "verify";
+      notice = "Verification code sent. Check your email.";
+      render();
+      return;
+    }
+
+    const session = await verifyEmailChangeOtp(pendingEmail, String(values.get("token") ?? ""));
+    playerId = session.user.id;
+    identityKind = session.user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER";
+    const changes: { display_name: string; handle?: string } = { display_name: pendingDisplayName };
+    if (pendingHandle) changes.handle = pendingHandle;
+    const updated = await updateMyProfile(changes);
+    playerDisplayName = updated.display_name;
+    playerHandle = updated.handle ?? "";
+    authStep = "email";
+    notice = "Email verified. Your player profile is now registered.";
+    render();
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "Registration could not be completed.";
+    render();
+  }
+});
+
 app.addEventListener("click", (event: MouseEvent) => {
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab]");
   if (!target) return;
+  if (target.dataset.action === "change-email") { authStep = "email"; notice = ""; render(); return; }
   if (target.dataset.action === "home") { activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
   if (target.dataset.action === "notifications") { notice = "No new notifications."; render(); return; }
   if (target.dataset.module) {
