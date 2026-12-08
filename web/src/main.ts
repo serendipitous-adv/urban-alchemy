@@ -3,7 +3,7 @@ import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
-import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts } from "./services/guilds";
+import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, unsubscribeFromChannel } from "./services/realtime";
@@ -508,6 +508,8 @@ app.addEventListener("contextmenu", (event: MouseEvent) => {
     forumPostDialog = { id, topicId, body: post.querySelector("p")?.textContent ?? "", canEdit: post.dataset.postCanEdit === "true" };
     forumPostDialogMode = "menu"; render(); return;
   }
+  const guildCard = target.closest<HTMLElement>("[data-guild-id]");
+  if (guildCard) { event.preventDefault(); showGuildPreview(guildCard.dataset.guildId || ""); render(); return; }
   const row = target.closest<HTMLElement>("[data-guild-topic]");
   if (!row || row.dataset.guildCanDelete !== "true") return;
   event.preventDefault();
@@ -617,7 +619,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join]");
   if (!target) return;
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
@@ -638,6 +640,9 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
   if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
+  if (target.hasAttribute("data-guild-preview-close") || target.hasAttribute("data-guild-preview-backdrop")) { closeGuildPreview(); render(); return; }
+  if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
+  if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); void openGuild(id).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { activeModule = "guilds"; selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
   if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildTopic) { void openGuildForumTopic(target.dataset.guildTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
