@@ -178,6 +178,31 @@ begin
 end;
 $$;
 
+create or replace function public.ua_create_standalone_forum(p_name text, p_description text default '')
+returns uuid
+language plpgsql security definer set search_path = ''
+as $ua_create_standalone_forum$
+declare
+  v_forum_id uuid;
+begin
+  if not public.ua_is_verified_player() then
+    raise exception 'A verified email-linked player account is required to create a forum.';
+  end if;
+  if char_length(trim(coalesce(p_name, ''))) not between 2 and 80 then
+    raise exception 'Forum names must be between 2 and 80 characters.';
+  end if;
+  if char_length(coalesce(p_description, '')) > 1000 then
+    raise exception 'Forum descriptions must be 1000 characters or fewer.';
+  end if;
+  insert into public.communication_forums (created_by, name, description, access_mode)
+  values (auth.uid(), trim(p_name), trim(coalesce(p_description, '')), 'public')
+  returning id into v_forum_id;
+  return v_forum_id;
+end;
+$ua_create_standalone_forum$;
+revoke all on function public.ua_create_standalone_forum(text, text) from public;
+grant execute on function public.ua_create_standalone_forum(text, text) to authenticated;
+
 create or replace function public.ua_create_forum_topic(p_forum_id uuid, p_title text, p_body text)
 returns uuid
 language plpgsql security definer set search_path = ''
