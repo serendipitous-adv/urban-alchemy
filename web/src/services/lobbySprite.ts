@@ -1,106 +1,131 @@
-let aura: HTMLCanvasElement | null = null;
+type Firefly = {
+  delay: number;
+  xOffset: number;
+  yOffset: number;
+  phase: number;
+  size: number;
+  speedBias: number;
+};
+
+type Flight = {
+  startY: number;
+  endY: number;
+  control1Y: number;
+  control2Y: number;
+  duration: number;
+  flies: Firefly[];
+};
+
+let canvas: HTMLCanvasElement | null = null;
 let context: CanvasRenderingContext2D | null = null;
 let active = false;
 let animationFrame = 0;
 let reducedMotion = false;
-let lastTime = 0;
-let drift = { x: 0, y: 0 };
-let motes: Array<{ angle: number; radius: number; speed: number; phase: number; size: number }> = [];
+let lastCycle = -1;
+let cycleStart = 0;
+let flight: Flight | null = null;
 
-function traceMembrane(cx: number, cy: number, t: number): void {
-  if (!context) return;
-  const points: Array<{ x: number; y: number }> = [];
-  const lobes = 16;
-  for (let i = 0; i < lobes; i++) {
-    const angle = (i / lobes) * Math.PI * 2;
-    const wobble = Math.sin(t * 0.38 + i * 1.37) * 16
-      + Math.sin(t * 0.21 - i * 0.83) * 8
-      + Math.sin(t * 0.67 + i * 2.11) * 4;
-    const radius = 61 + wobble;
-    points.push({
-      x: cx + Math.cos(angle) * radius * (1 + 0.13 * Math.sin(t * 0.29 + 0.8)),
-      y: cy + Math.sin(angle) * radius * (0.78 + 0.1 * Math.cos(t * 0.33 - 0.4))
-    });
-  }
-  context.beginPath();
-  for (let i = 0; i < points.length; i++) {
-    const current = points[i];
-    const next = points[(i + 1) % points.length];
-    const midX = (current.x + next.x) / 2;
-    const midY = (current.y + next.y) / 2;
-    if (i === 0) context.moveTo(midX, midY);
-    context.quadraticCurveTo(current.x, current.y, midX, midY);
-  }
-  context.closePath();
+const CYCLE_MS = 120_000;
+const START_X = 0.045;
+const END_X = 0.925;
+
+function between(min: number, max: number): number {
+  return min + Math.random() * (max - min);
+}
+
+function createFlight(): Flight {
+  const startY = between(0.16, 0.84);
+  const endY = Math.max(0.13, Math.min(0.87, startY + between(-0.3, 0.3)));
+  const count = Math.floor(between(3, 6));
+  return {
+    startY,
+    endY,
+    control1Y: Math.max(0.08, Math.min(0.92, startY + between(-0.4, 0.4))),
+    control2Y: Math.max(0.08, Math.min(0.92, endY + between(-0.4, 0.4))),
+    duration: between(43, 57),
+    flies: Array.from({ length: count }, (_, index) => ({
+      delay: index * between(0.12, 0.7),
+      xOffset: between(-0.012, 0.012),
+      yOffset: between(-0.018, 0.018),
+      phase: between(0, Math.PI * 2),
+      size: between(1.35, 2.05),
+      speedBias: between(0.96, 1.04)
+    }))
+  };
+}
+
+function cubic(a: number, b: number, c: number, d: number, t: number): number {
+  const inverse = 1 - t;
+  return inverse * inverse * inverse * a
+    + 3 * inverse * inverse * t * b
+    + 3 * inverse * t * t * c
+    + t * t * t * d;
 }
 
 function draw(now: number): void {
-  if (!aura || !context) return;
-  // Draw in CSS-pixel coordinates; the backing store is scaled by DPR.
-  const width = 600;
-  const height = 600;
+  if (!canvas || !context) return;
+  const width = window.innerWidth;
+  const height = window.innerHeight;
   context.clearRect(0, 0, width, height);
-  const t = now / 1000;
-  const cx = width / 2;
-  const cy = height / 2;
-  const pulse = 0.82 + Math.sin(t * 1.15) * 0.12;
 
-  // Render a broad, uneven membrane with a feathered edge.
-  context.save();
-  context.filter = "blur(16px)";
-  context.shadowColor = "rgba(111,235,157,0.28)";
-  context.shadowBlur = 22;
-  traceMembrane(cx, cy, t);
-  const membrane = context.createRadialGradient(cx - 12, cy - 15, 5, cx, cy, 91);
-  membrane.addColorStop(0, "rgba(135,247,171,0.23)");
-  membrane.addColorStop(0.62, "rgba(103,218,145,0.17)");
-  membrane.addColorStop(1, "rgba(91,204,135,0.045)");
-  context.fillStyle = membrane;
-  context.fill();
-  context.restore();
+  if (!cycleStart) cycleStart = now;
+  const cycleElapsed = Math.max(0, now - cycleStart);
+  const cycle = Math.floor(cycleElapsed / CYCLE_MS);
+  if (cycle !== lastCycle) {
+    lastCycle = cycle;
+    flight = createFlight();
+  }
+  if (!flight || reducedMotion) return;
 
-  // Clip the bloom and every firefly to the living outline. The canvas stays
-  // transparent; no rectangular panel or square gradient can show through.
-  context.save();
-  traceMembrane(cx, cy, t);
-  context.clip();
+  const elapsed = (cycleElapsed % CYCLE_MS) / 1000;
+  const progressTime = elapsed / flight.duration;
+  if (progressTime < 0 || progressTime > 1.04) return;
 
-  const bloom = context.createRadialGradient(cx, cy, 2, cx, cy, 86);
-  bloom.addColorStop(0, "rgba(177,255,207,0.2)");
-  bloom.addColorStop(0.48, "rgba(117,225,163,0.1)");
-  bloom.addColorStop(1, "rgba(93,201,139,0)");
-  context.fillStyle = bloom;
-  context.fillRect(0, 0, width, height);
+  for (const fly of flight.flies) {
+    const localTime = elapsed - fly.delay;
+    if (localTime < 0 || localTime >= flight.duration) continue;
 
-  for (const mote of motes) {
-    const angle = mote.angle + t * mote.speed;
-    const flutter = Math.sin(t * 1.7 + mote.phase) * 7;
-    const x = cx + Math.cos(angle) * (mote.radius + flutter) * 0.82;
-    const y = cy + Math.sin(angle * 0.83 + mote.phase) * (mote.radius * 0.62 + flutter);
-    const shimmer = 0.35 + (Math.sin(t * 2.4 + mote.phase) + 1) * 0.3;
-    const glow = context.createRadialGradient(x, y, 0, x, y, mote.size * 6);
-    glow.addColorStop(0, `rgba(213,255,225,${shimmer})`);
-    glow.addColorStop(0.25, `rgba(142,245,177,${shimmer * 0.55})`);
+    const linear = localTime / flight.duration;
+    // A gently changing pace: slow, quick, then slow again, always progressing.
+    const progress = Math.max(0, Math.min(1,
+      linear + (0.105 / (Math.PI * 4)) * Math.sin(linear * Math.PI * 4)
+    ));
+    const x = cubic(width * START_X, width * 0.27, width * 0.71, width * END_X, progress)
+      + width * fly.xOffset;
+    const baseY = cubic(
+      height * flight.startY,
+      height * flight.control1Y,
+      height * flight.control2Y,
+      height * flight.endY,
+      progress
+    );
+
+    // Small, phase-shifted oscillations make the group weave around one another.
+    const dance = Math.sin(localTime * 0.78 * fly.speedBias + fly.phase) * height * 0.014
+      + Math.sin(localTime * 1.31 * fly.speedBias + fly.phase * 0.7) * height * 0.006;
+    const y = baseY + height * fly.yOffset + dance;
+
+    // Burn out while still comfortably inside the viewport.
+    const burnout = Math.max(0, Math.min(1, (linear - 0.84) / 0.16));
+    const fade = 1 - burnout * burnout;
+    const shimmer = 0.78 + Math.sin(now / 390 + fly.phase) * 0.16;
+    const radius = fly.size * (1 - burnout * 0.62);
+    const glowRadius = radius * (7.5 - burnout * 2.5);
+
+    const glow = context.createRadialGradient(x, y, 0, x, y, glowRadius);
+    glow.addColorStop(0, `rgba(220,255,229,${0.82 * fade * shimmer})`);
+    glow.addColorStop(0.22, `rgba(143,245,177,${0.46 * fade})`);
     glow.addColorStop(1, "rgba(116,225,157,0)");
     context.fillStyle = glow;
     context.beginPath();
-    context.arc(x, y, mote.size * 6, 0, Math.PI * 2);
+    context.arc(x, y, glowRadius, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = `rgba(220,255,231,${shimmer})`;
+
+    context.fillStyle = `rgba(225,255,235,${fade * shimmer})`;
     context.beginPath();
-    context.arc(x, y, mote.size, 0, Math.PI * 2);
+    context.arc(x, y, radius, 0, Math.PI * 2);
     context.fill();
   }
-
-  const core = context.createRadialGradient(cx, cy, 0, cx, cy, 29 * pulse);
-  core.addColorStop(0, "rgba(221,255,231,0.3)");
-  core.addColorStop(0.24, "rgba(151,244,181,0.14)");
-  core.addColorStop(1, "rgba(126,222,159,0)");
-  context.fillStyle = core;
-  context.beginPath();
-  context.arc(cx, cy, 29 * pulse, 0, Math.PI * 2);
-  context.fill();
-  context.restore();
 }
 
 function tick(now: number): void {
@@ -108,41 +133,27 @@ function tick(now: number): void {
     animationFrame = 0;
     return;
   }
-  const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0;
-  lastTime = now;
-  if (aura && context) {
+  if (canvas && context) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 600;
-    if (aura.width !== Math.round(size * dpr) || aura.height !== Math.round(size * dpr)) {
-      aura.width = Math.round(size * dpr);
-      aura.height = Math.round(size * dpr);
-      aura.style.width = size + "px";
-      aura.style.height = size + "px";
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
     }
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw(now);
-    if (!reducedMotion) {
-      const margin = 24;
-      const rangeX = Math.max(0, window.innerWidth - size - margin * 2);
-      const rangeY = Math.max(0, window.innerHeight - size - margin * 2);
-      const targetX = margin + rangeX * (0.5 + 0.39 * Math.sin(now / 19000) + 0.08 * Math.sin(now / 7100));
-      const targetY = margin + rangeY * (0.5 + 0.34 * Math.sin(now / 26000 + 1.7) + 0.1 * Math.sin(now / 9700));
-      drift.x += (targetX - drift.x) * Math.min(1, dt * 0.32);
-      drift.y += (targetY - drift.y) * Math.min(1, dt * 0.32);
-    }
-    aura.style.transform = `translate3d(${drift.x}px,${drift.y}px,0)`;
   }
   animationFrame = requestAnimationFrame(tick);
 }
 
 function sync(): void {
-  if (!aura) return;
+  if (!canvas) return;
   const show = active && document.visibilityState === "visible";
-  aura.classList.toggle("is-visible", show);
-  if (show && !animationFrame) {
-    lastTime = 0;
-    animationFrame = requestAnimationFrame(tick);
-  }
+  canvas.classList.toggle("is-visible", show);
+  if (show && !animationFrame) animationFrame = requestAnimationFrame(tick);
   if (!show && animationFrame) {
     cancelAnimationFrame(animationFrame);
     animationFrame = 0;
@@ -150,26 +161,21 @@ function sync(): void {
 }
 
 export function initializeLobbySprite(): void {
-  if (aura) return;
-  aura = document.createElement("canvas");
-  aura.className = "lobby-aura";
-  aura.setAttribute("aria-hidden", "true");
-  context = aura.getContext("2d");
-  document.body.appendChild(aura);
-  motes = Array.from({ length: 19 }, (_, i) => ({
-    angle: (i / 19) * Math.PI * 2,
-    radius: 15 + ((i * 23) % 44),
-    speed: (i % 2 ? 1 : -1) * (0.035 + (i % 5) * 0.009),
-    phase: i * 2.17,
-    size: 0.8 + (i % 4) * 0.28
-  }));
-  drift = {
-    x: Math.max(24, window.innerWidth * 0.72 - 300),
-    y: Math.max(24, window.innerHeight * 0.62 - 300)
-  };
+  if (canvas) return;
+  canvas = document.createElement("canvas");
+  canvas.className = "lobby-fireflies";
+  canvas.setAttribute("aria-hidden", "true");
+  context = canvas.getContext("2d");
+  document.body.appendChild(canvas);
   reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", event => {
     reducedMotion = event.matches;
+  });
+  window.addEventListener("resize", () => {
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   });
   document.addEventListener("visibilitychange", sync);
 }
