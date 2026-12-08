@@ -18,8 +18,7 @@ create table if not exists public.guild_forums (
   forum_id uuid not null references public.communication_forums(id) on delete cascade,
   is_primary boolean not null default false,
   created_at timestamptz not null default now(),
-  primary key (guild_id, forum_id),
-  unique (forum_id)
+  primary key (guild_id, forum_id)
 );
 
 create table if not exists public.forum_memberships (
@@ -212,14 +211,14 @@ grant execute on function public.ua_create_forum_topic(uuid, text, text) to auth
 create or replace function public.ua_touch_forum_topic()
 returns trigger
 language plpgsql security definer set search_path = ''
-as $
+as $ua_touch_forum_topic$
 begin
   update public.forum_topics
   set last_activity_at = new.created_at, updated_at = now()
   where id = new.topic_id;
   return new;
 end;
-$$;
+$ua_touch_forum_topic$;
 
 drop trigger if exists forum_posts_touch_topic on public.forum_posts;
 create trigger forum_posts_touch_topic
