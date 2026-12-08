@@ -5,6 +5,7 @@ import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmati
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
+import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger } from "./services/playerActions";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
@@ -67,6 +68,9 @@ let communicationsError = "";
 let communicationsNotifications: PlatformNotification[] = [];
 let forumRealtimeChannel: RealtimeChannel | null = null;
 let notificationRealtimeChannel: RealtimeChannel | null = null;
+let playerActionMenu: { id: string; name: string; handle: string; following: boolean | null; loading: boolean } | null = null;
+let playerPressTimer: number | null = null;
+let playerLongPressTriggered = false;
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -364,7 +368,7 @@ function communicationsWorkspace(tab: string): string {
     return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / FORUMS</div><h2>Conversations that can grow.</h2><p class="workspace-lead">Guild forums live with their Guilds. Independent forums have their own home. Both use the same Communications system.</p>${communicationsError ? `<p role="alert">${escapeHtml(communicationsError)}</p>` : ""}${guildSections}${independentSection}${!communicationsForums.length ? '<div class="guild-empty">No forums are available to this player yet.</div>' : ""}${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-forum-form" class="guild-form"><label>CREATE AN INDEPENDENT FORUM<input name="name" maxlength="80" required placeholder="A subject, community or shared interest"></label><label>DESCRIPTION<textarea name="description" rows="3" maxlength="1000" placeholder="What belongs in this space?"></textarea></label><p class="guild-hint">Independent forums are public by default.</p><button class="guild-primary" type="submit">CREATE FORUM ↗</button></form>` : '<p class="guild-hint">Sign up with a verified email to create an independent forum.</p>'}</section>`;
   }
   const topic = communicationsTopics.find(item => item.id === communicationsTopicId);
-  if (topic) return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="forum">← ${escapeHtml(forum.name)}</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / DISCUSSION</div><h2>${escapeHtml(topic.title)}</h2><p class="workspace-lead">Started ${new Date(topic.created_at).toLocaleString()}</p><div class="feature-list">${communicationsPosts.map((post,i)=>`<article class="guild-home-card forum-message" data-forum-post="${post.id}" data-post-topic="${post.topic_id}" data-post-can-edit="${playerId === post.author_id}"><span class="guild-kicker">POST 0${i+1} · <button class="player-profile-link" data-player-profile="${post.author_id}">${escapeHtml(communicationsAuthorProfiles[post.author_id]?.handle ? "@" + communicationsAuthorProfiles[post.author_id].handle : communicationsAuthorProfiles[post.author_id]?.display_name || "Player")}</button></span><p>${escapeHtml(post.body)}</p><small>${new Date(post.created_at).toLocaleString()}${post.edited_at ? " · EDITED" : ""}</small></article>`).join("")}</div>${identityKind === "EMAIL-LINKED PLAYER" && topic.status === "open" ? `<form id="comms-reply-form" class="guild-form"><label>REPLY<textarea name="body" rows="4" maxlength="10000" required placeholder="Add something to the discussion…"></textarea></label><button class="guild-primary" type="submit">POST REPLY ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to reply.</p>'}</section>`;
+  if (topic) return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="forum">← ${escapeHtml(forum.name)}</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / DISCUSSION</div><h2>${escapeHtml(topic.title)}</h2><p class="workspace-lead">Started ${new Date(topic.created_at).toLocaleString()}</p><div class="feature-list">${communicationsPosts.map((post,i)=>`<article class="guild-home-card forum-message" data-forum-post="${post.id}" data-post-topic="${post.topic_id}" data-post-can-edit="${playerId === post.author_id}"><span class="guild-kicker">POST 0${i+1} · ${renderPlayerActionTrigger(post.author_id, communicationsAuthorProfiles[post.author_id]?.display_name || "Player", communicationsAuthorProfiles[post.author_id]?.handle)}</span><p>${escapeHtml(post.body)}</p><small>${new Date(post.created_at).toLocaleString()}${post.edited_at ? " · EDITED" : ""}</small></article>`).join("")}</div>${identityKind === "EMAIL-LINKED PLAYER" && topic.status === "open" ? `<form id="comms-reply-form" class="guild-form"><label>REPLY<textarea name="body" rows="4" maxlength="10000" required placeholder="Add something to the discussion…"></textarea></label><button class="guild-primary" type="submit">POST REPLY ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to reply.</p>'}</section>`;
   return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="list">← ALL FORUMS</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / FORUM</div><h2>${escapeHtml(forum.name)}</h2><p class="workspace-lead">${escapeHtml(forum.description)}</p><div class="feature-list">${communicationsTopics.map(item=>`<button class="guild-card" data-comms-topic="${item.id}"><span class="guild-card-mark">◇</span><span class="guild-card-copy"><strong>${escapeHtml(item.title)}</strong><small>${item.status.toUpperCase()} · UPDATED ${new Date(item.last_activity_at).toLocaleString()} · OPEN ↗</small></span></button>`).join("") || '<div class="guild-empty">No discussions yet. Start the first one.</div>'}</div>${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-topic-form" class="guild-form"><label>START A DISCUSSION<input name="title" maxlength="140" required placeholder="A clear question or idea"></label><label>OPENING POST<textarea name="body" rows="5" maxlength="10000" required placeholder="Give people something to respond to…"></textarea></label><button class="guild-primary" type="submit">PUBLISH DISCUSSION ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to start a discussion.</p>'}</section>`;
 }
 
@@ -491,6 +495,55 @@ async function handleSignOutOthers(): Promise<void> {
   }
 }
 
+function playerActionMenuMarkup(): string {
+  if (!playerActionMenu) return "";
+  const target = playerActionMenu;
+  const isSelf = target.id === playerId;
+  const followLabel = target.loading ? "Checking…" : target.following ? "Unfollow" : "Follow";
+  return `<div class="player-action-backdrop" data-player-menu-dismiss>
+    <section class="player-action-dialog" role="dialog" aria-modal="true" aria-labelledby="player-action-title">
+      <div class="forum-action-grip"></div><span class="guild-kicker">PLAYER / ACTIONS</span>
+      <h2 id="player-action-title">${escapeHtml(target.name || "Player")}</h2>
+      <p class="player-action-handle">${target.handle ? "@" + escapeHtml(target.handle) : "URBAN ALCHEMY PLAYER"}</p>
+      <div class="player-action-list" role="menu">
+        <button type="button" data-player-action="profile" role="menuitem"><strong>See profile</strong><small>Open this player's public page</small></button>
+        <button type="button" data-player-action="follow" role="menuitem" ${isSelf || target.loading ? "disabled" : ""}><strong>${isSelf ? "This is you" : followLabel}</strong><small>${isSelf ? "Your own player identity" : target.loading ? "Loading follow status" : target.following ? "Stop following this player" : "Add this player to your follows"}</small></button>
+        <button type="button" class="player-action-unavailable" data-player-action="message" role="menuitem" disabled><strong>Message</strong><small>Direct messages are being built into Communications</small></button>
+      </div>
+      <button type="button" class="forum-action-cancel" data-player-menu-dismiss>Close</button>
+    </section>
+  </div>`;
+}
+
+async function openPlayerActionMenu(id: string, name: string, handle: string): Promise<void> {
+  if (!id) return;
+  playerActionMenu = { id, name: name || "Player", handle, following: null, loading: true };
+  render();
+  try {
+    const following = await isFollowingPlayer(id);
+    if (playerActionMenu?.id === id) { playerActionMenu.following = following; playerActionMenu.loading = false; render(); }
+  } catch (error) {
+    if (playerActionMenu?.id === id) { playerActionMenu.loading = false; notice = error instanceof Error ? error.message : "Follow status could not be loaded."; render(); }
+  }
+}
+
+async function handlePlayerAction(action: string): Promise<void> {
+  const target = playerActionMenu;
+  if (!target) return;
+  if (action === "profile") {
+    playerActionMenu = null; activeModule = "player"; selectedTab = "Profile"; profileEditOpen = false;
+    void loadPlayerProfile(target.id).catch(error => { notice = error instanceof Error ? error.message : "Could not open player profile."; render(); });
+    return;
+  }
+  if (action !== "follow" || target.loading || target.id === playerId) return;
+  target.loading = true; render();
+  try {
+    if (target.following) { await unfollowPlayer(target.id); target.following = false; notice = "Player unfollowed."; }
+    else { await followPlayer(target.id); target.following = true; notice = "Player followed."; }
+  } catch (error) { notice = error instanceof Error ? error.message : "Follow action could not be completed."; }
+  if (playerActionMenu?.id === target.id) { target.loading = false; render(); }
+}
+
 function forumPostDialogMarkup(): string {
   if (!forumPostDialog) return "";
   const post = forumPostDialog;
@@ -545,15 +598,30 @@ async function handleForumPostAction(action: string): Promise<void> {
   }
 }
 function render(): void {
-  app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby()) + forumPostDialogMarkup();
+  app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby()) + forumPostDialogMarkup() + playerActionMenuMarkup();
   // render() replaces the interface markup; reattach the persistent atmosphere
   // canvas to the shared app root so every module inherits the same web layer.
   initializeLobbySprite();
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
+app.addEventListener("pointerdown", (event: PointerEvent) => {
+  const trigger = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions]");
+  if (!trigger || event.pointerType === "mouse") return;
+  if (playerPressTimer !== null) window.clearTimeout(playerPressTimer);
+  playerLongPressTriggered = false;
+  playerPressTimer = window.setTimeout(() => {
+    playerLongPressTriggered = true;
+    void openPlayerActionMenu(trigger.dataset.playerActions || "", trigger.dataset.playerName || "Player", trigger.dataset.playerHandle || "");
+  }, 520);
+});
+app.addEventListener("pointerup", () => { if (playerPressTimer !== null) window.clearTimeout(playerPressTimer); playerPressTimer = null; });
+app.addEventListener("pointercancel", () => { if (playerPressTimer !== null) window.clearTimeout(playerPressTimer); playerPressTimer = null; });
+
 app.addEventListener("contextmenu", (event: MouseEvent) => {
   const target = event.target as HTMLElement;
+  const playerTrigger = target.closest<HTMLElement>("[data-player-actions]");
+  if (playerTrigger) { event.preventDefault(); void openPlayerActionMenu(playerTrigger.dataset.playerActions || "", playerTrigger.dataset.playerName || "Player", playerTrigger.dataset.playerHandle || ""); return; }
   const post = target.closest<HTMLElement>("[data-forum-post]");
   if (post) {
     event.preventDefault();
@@ -749,8 +817,14 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  if ((event.target as HTMLElement).matches("[data-player-menu-dismiss]")) { playerActionMenu = null; render(); return; }
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) return;
+  if (target.dataset.playerActions) {
+    if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }
+    void openPlayerActionMenu(target.dataset.playerActions, target.dataset.playerName || "Player", target.dataset.playerHandle || ""); return;
+  }
+  if (target.dataset.playerAction) { void handlePlayerAction(target.dataset.playerAction); return; }
   if (target.dataset.deletePlayerUpdate) {
     void deletePlayerUpdate(target.dataset.deletePlayerUpdate).then(async () => {
       playerUpdates = await listPlayerUpdates(playerId); notice = "Update deleted."; render();

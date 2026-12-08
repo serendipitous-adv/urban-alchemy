@@ -53,6 +53,11 @@ export type Database = {
         { id?: string; author_id: string; body?: string; attachment_paths?: string[]; created_at?: string; updated_at?: string },
         { body?: string; attachment_paths?: string[]; updated_at?: string }
       >;
+      player_follows: Table<
+        { follower_id: string; followed_id: string; created_at: string },
+        { follower_id: string; followed_id: string; created_at?: string },
+        Record<string, never>
+      >;
       user_preferences: Table<
         {
           user_id: string;
