@@ -121,3 +121,28 @@ A module is not considered integrated merely because its screen exists. A connec
 - Tests or reproducible verification for its important flows.
 - Shared progress/notifications/realtime only where those capabilities fit; do not force all domain state into generic tables.
 
+
+
+## 10. Dependency direction and implementation status
+
+The ownership rules above describe the intended boundaries; the current implementation does not enforce every boundary yet.
+
+- The Lobby currently composes navigation and screens in `web/src/main.ts`. Keep it focused on shell concerns and avoid adding new module-specific domain rules there.
+- Guilds and Communications have separate service files, but some presentation and workflow orchestration remains in the Lobby and Guild service. Treat this as existing coupling to reduce gradually, not a reason for a rewrite.
+- The Guilds service currently coordinates with Communications for Guild forum behavior. Preserve the existing shared Communications ownership of forum records; avoid adding new direct cross-module database writes.
+- `web/src/services/index.ts` is a convenience export for shared capabilities. It is not yet a complete SDK or a registration mechanism for arbitrary modules.
+- Supabase is the current infrastructure implementation. A provider-neutral repository/adapter layer has not been introduced; do not create one without a concrete second adapter or a well-defined test seam.
+
+When changing a boundary, move one cohesive responsibility at a time, preserve existing behavior, and keep the build green. Do not move files solely to match a proposed future directory tree.
+
+## 11. Extension strategy
+
+The near-term extension model is explicit, build-time TypeScript integration:
+
+1. A module owns its domain operations and exports a small typed service API.
+2. The Lobby or another interface imports and composes that API.
+3. Shared platform capabilities are consumed through existing shared services.
+4. Infrastructure-specific code stays behind the owning service boundary.
+5. A new abstraction is added when a second real consumer demonstrates the need.
+
+A formal module manifest, runtime registration API, external developer SDK, and runtime plugin loader are not implemented. If a future contribution introduces a second interface or independently developed module, define the smallest typed contract needed by that real consumer and include a working example. Arbitrary third-party runtime code requires a separate security design and is outside the current scope.
