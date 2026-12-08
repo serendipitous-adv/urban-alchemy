@@ -117,9 +117,9 @@ function draw(now: number): void {
     // Offset, irregular pulses make the lights seem to answer one another.
     const talkBeat = Math.pow(Math.max(0, Math.sin(now / 390 + fly.talkPhase)), 7);
     const answeringBeat = Math.pow(Math.max(0, Math.sin(now / 610 + fly.talkPhase + 1.8)), 10);
-    const shimmer = 0.58 + Math.sin(now / 930 + fly.phase) * 0.09 + talkBeat * 0.27 + answeringBeat * 0.18;
+    const shimmer = 0.78 + Math.sin(now / 1450 + fly.phase) * 0.06 + talkBeat * 0.12 + answeringBeat * 0.08;
     const radius = fly.size * (1 - disappear * 0.35);
-    const glowRadius = radius * 7.2;
+    const glowRadius = radius * 6.4;
 
     // A fuller, still-soft orchid glow complements the console's phosphor green.
     const glow = context.createRadialGradient(lightX, lightY, 0, lightX, lightY, glowRadius);
@@ -131,15 +131,17 @@ function draw(now: number): void {
     context.arc(lightX, lightY, glowRadius, 0, Math.PI * 2);
     context.fill();
 
-    // A tiny moon circles each firefly much faster than its main corkscrew.
-    const moonAngle = now / 1000 * fly.moonSpeed + fly.moonPhase;
-    const moonX = lightX + Math.cos(moonAngle) * fly.moonRadius;
-    const moonY = lightY + Math.sin(moonAngle) * fly.moonRadius * 0.72;
-    const moonAlpha = fade * (0.62 + talkBeat * 0.3);
-    context.fillStyle = `rgba(231,211,245,${moonAlpha})`;
-    context.beginPath();
-    context.arc(moonX, moonY, Math.max(0.55, radius * 0.42), 0, Math.PI * 2);
-    context.fill();
+    // One firefly alone has a tiny moon, circling faster than its main path.
+    if (fly === flight.flies[0]) {
+      const moonAngle = now / 1000 * fly.moonSpeed + fly.moonPhase;
+      const moonX = lightX + Math.cos(moonAngle) * fly.moonRadius;
+      const moonY = lightY + Math.sin(moonAngle) * fly.moonRadius * 0.72;
+      const moonAlpha = fade * (0.58 + talkBeat * 0.18);
+      context.fillStyle = `rgba(231,211,245,${moonAlpha})`;
+      context.beginPath();
+      context.arc(moonX, moonY, Math.max(0.55, radius * 0.42), 0, Math.PI * 2);
+      context.fill();
+    }
 
     context.fillStyle = `rgba(246,229,252,${0.94 * fade * shimmer})`;
     context.beginPath();
@@ -220,6 +222,15 @@ export function initializeLobbySprite(): void {
   if (canvas) return;
   canvas = document.createElement("canvas");
   canvas.className = "lobby-fireflies";
+  // Keep the effect in the viewport rather than in the scrolling document.
+  // Inline positioning also protects against host-page canvas styles.
+  canvas.style.position = "fixed";
+  canvas.style.inset = "0";
+  canvas.style.width = "100vw";
+  canvas.style.height = "100vh";
+  canvas.style.pointerEvents = "none";
+  canvas.style.zIndex = "0";
+  canvas.style.transform = "translateZ(0)";
   canvas.setAttribute("aria-hidden", "true");
   context = canvas.getContext("2d");
   document.body.appendChild(canvas);
