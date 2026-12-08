@@ -19,6 +19,41 @@ function draw(now: number): void {
   const cy = height / 2;
   const pulse = 0.82 + Math.sin(t * 1.15) * 0.12;
 
+  // A soft, living membrane gives the lights an organic home instead of a
+  // square-edged panel. Its outline slowly breathes and changes shape.
+  const outline: Array<{ x: number; y: number }> = [];
+  const lobes = 12;
+  for (let i = 0; i < lobes; i++) {
+    const angle = (i / lobes) * Math.PI * 2;
+    const wobble = Math.sin(t * 0.42 + i * 1.71) * 7
+      + Math.sin(t * 0.23 - i * 0.93) * 4
+      + Math.sin(t * 0.71 + i * 2.4) * 2;
+    const radius = 66 + wobble;
+    outline.push({
+      x: cx + Math.cos(angle) * radius * (1 + 0.07 * Math.sin(t * 0.31)),
+      y: cy + Math.sin(angle) * radius * (0.82 + 0.06 * Math.cos(t * 0.37))
+    });
+  }
+  context.save();
+  context.filter = "blur(12px)";
+  context.beginPath();
+  for (let i = 0; i < outline.length; i++) {
+    const current = outline[i];
+    const next = outline[(i + 1) % outline.length];
+    const midX = (current.x + next.x) / 2;
+    const midY = (current.y + next.y) / 2;
+    if (i === 0) context.moveTo(midX, midY);
+    context.quadraticCurveTo(current.x, current.y, midX, midY);
+  }
+  context.closePath();
+  const membrane = context.createRadialGradient(cx, cy, 8, cx, cy, 82);
+  membrane.addColorStop(0, "rgba(119,232,158,0.16)");
+  membrane.addColorStop(0.58, "rgba(103,218,145,0.105)");
+  membrane.addColorStop(1, "rgba(91,204,135,0.015)");
+  context.fillStyle = membrane;
+  context.fill();
+  context.restore();
+
   const bloom = context.createRadialGradient(cx, cy, 2, cx, cy, 78);
   bloom.addColorStop(0, "rgba(177,255,207,0.19)");
   bloom.addColorStop(0.28, "rgba(117,225,163,0.09)");
@@ -111,7 +146,7 @@ export function initializeLobbySprite(): void {
   document.body.appendChild(aura);
   motes = Array.from({ length: 19 }, (_, i) => ({
     angle: (i / 19) * Math.PI * 2,
-    radius: 17 + ((i * 29) % 55),
+    radius: 15 + ((i * 23) % 44),
     speed: (i % 2 ? 1 : -1) * (0.035 + (i % 5) * 0.009),
     phase: i * 2.17,
     size: 0.8 + (i % 4) * 0.28
