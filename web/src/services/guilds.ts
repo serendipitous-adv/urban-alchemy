@@ -157,9 +157,9 @@ export async function handleGuildsAction(action: string, identityKind: string, o
   if(action==="edit-guild"){editingGuild=true;onChange();return true;}
   if(action==="cancel-edit"){editingGuild=false;onChange();return true;}
   if(action==="back-directory"){selectedGuild=null;await loadGuildDirectory();onChange();return true;}
-  if(action==="create-managed-invite"){if(!selectedGuild)throw new Error("Open a Guild first.");const link=await makeInvite(selectedGuild.id);await navigator.clipboard.writeText(link);await openGuild(selectedGuild.id);onChange();throw new Error("New invitation link created and copied. Save it now; it cannot be retrieved later.");}
+  if(action==="create-managed-invite"){if(!selectedGuild)throw new Error("Open a Guild first.");const link=await makeInvite(selectedGuild.id);await navigator.clipboard.writeText(link);await openGuild(selectedGuild.id);onChange();return true;}
   if(action==="revoke-invite"){const id=target?.dataset.inviteId;if(!id||!selectedGuild)throw new Error("Invitation not found.");const {error}=await (requireSupabase() as any).from("guild_invites").update({revoked_at:new Date().toISOString()}).eq("id",id).eq("guild_id",selectedGuild.id);if(error)throw error;await openGuild(selectedGuild.id);onChange();return true;}
   return false;
 }
-export function hasPendingGuildInvite():boolean{return Boolean(pendingInviteToken);}
+export function setGuildSection(section: string): void { if (["Overview","Projects","People","Communications","Stewardship"].includes(section)) guildSection = section; }\nexport function hasPendingGuildInvite():boolean{return Boolean(pendingInviteToken);}
 export function guildDraftExists():boolean{return Boolean(draft.name||draft.tagline||draft.purpose||draft.firstProject);}
