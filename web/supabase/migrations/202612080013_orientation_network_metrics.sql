@@ -85,8 +85,8 @@ begin
 end;
 $$;
 
-revoke all on function public.record_site_visit() from public;
-grant execute on function public.record_site_visit() to anon, authenticated;
+revoke all on function public.record_site_visit(text) from public;
+grant execute on function public.record_site_visit(text) to anon, authenticated;
 
 -- PostgreSQL requires dropping the old table-returning signature before changing its columns.
 drop function if exists public.get_world_metrics();
