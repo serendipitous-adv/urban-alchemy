@@ -180,6 +180,7 @@ export type Database = {
         Returns: string;
       };
       ua_delete_forum_topic: { Args: { p_topic_id: string }; Returns: undefined; };
+      ua_edit_forum_post: { Args: { p_post_id: string; p_body: string }; Returns: undefined; };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
