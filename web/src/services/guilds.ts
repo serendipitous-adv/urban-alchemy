@@ -1,6 +1,6 @@
 import "./guilds.css";
 import { requireSupabase } from "../lib/supabase";
-import { listGuildForums, setForumAccessMode, type GuildForum } from "./communications";
+import { listGuildForums, setForumAccessMode, listForumTopics, listForumPosts, createForumTopic, replyToForumTopic, deleteForumTopic, type GuildForum, type ForumTopic, type ForumPost } from "./communications";
 
 type GuildDraft = { name: string; tagline: string; purpose: string; firstProject: string; visibility: "public" | "private"; joinPolicy: "open" | "request" };
 type GuildRow = { id: string; name: string; slug: string; tagline: string; purpose: string; first_project?: string | null; visibility: string; join_policy?: string; owner_id: string; profile_image_path?: string | null; cover_image_path?: string | null };
@@ -18,6 +18,9 @@ let selectedGuild: GuildRow | null = null;
 let selectedGuildMembers: MemberRow[] = [];
 let selectedGuildInvites: InviteRow[] = [];
 let selectedGuildForums: GuildForum[] = [];
+let guildForumTopics: ForumTopic[] = [];
+let guildForumPosts: ForumPost[] = [];
+let guildForumTopicId = "";
 let currentUserId = "";
 let guildSection = "Overview";
 let editingGuild = false;
@@ -138,6 +141,8 @@ export async function handleGuildImageUpload(file: File, slot: "profile"|"cover"
 }
 export async function handleGuildsSubmit(form: HTMLFormElement, identityKind: string): Promise<boolean> {
   if(form.id==="guild-create-form"){collectForm(form);if(step===0&&(!draft.name||!draft.tagline))throw new Error("Give your Guild a name and a short introduction.");if(step===1&&!draft.purpose)throw new Error("Describe the Guild's shared purpose.");return true;}
+  if(form.id==="guild-forum-topic-form"){ const forum=selectedGuildForums.find(item=>item.is_primary)?.forum ?? selectedGuildForums[0]?.forum; if(!forum) throw new Error("Guild forum unavailable."); const values=new FormData(form); const id=await createForumTopic(forum.id,String(values.get("title")||""),String(values.get("body")||"")); guildForumTopics=await listForumTopics(forum.id); await openGuildForumTopic(id); return true; }
+  if(form.id==="guild-forum-reply-form"){ if(!guildForumTopicId) throw new Error("Open a discussion first."); const values=new FormData(form); await replyToForumTopic(guildForumTopicId,String(values.get("body")||"")); guildForumPosts=await listForumPosts(guildForumTopicId); const forum=selectedGuildForums.find(item=>item.is_primary)?.forum ?? selectedGuildForums[0]?.forum; if(forum) guildForumTopics=await listForumTopics(forum.id); return true; }
   if(form.id==="guild-forum-access-form"){
     if(!selectedGuild || currentUserId!==selectedGuild.owner_id) throw new Error("Only the Guild originator can change forum access.");
     const forum=selectedGuildForums.find(item=>item.is_primary)?.forum ?? selectedGuildForums[0]?.forum;
@@ -177,6 +182,9 @@ export async function handleGuildsAction(action: string, identityKind: string, o
   if(action==="revoke-invite"){const id=target?.dataset.inviteId;if(!id||!selectedGuild)throw new Error("Invitation not found.");const {error}=await (requireSupabase() as any).from("guild_invites").update({revoked_at:new Date().toISOString()}).eq("id",id).eq("guild_id",selectedGuild.id);if(error)throw error;await openGuild(selectedGuild.id);onChange();return true;}
   return false;
 }
-export function setGuildSection(section: string): void { if (!["Overview","Projects","People","Communications","Stewardship"].includes(section)) return; if (section === "Stewardship" && (!selectedGuild || !currentUserId || currentUserId !== selectedGuild.owner_id)) return; guildSection = section; }
+export async function setGuildSection(section: string): Promise<void> { if (!["Overview","Projects","People","Communications","Stewardship"].includes(section)) return; if (section === "Stewardship" && (!selectedGuild || !currentUserId || currentUserId !== selectedGuild.owner_id)) return; guildSection = section; guildForumTopicId = ""; guildForumPosts = []; if (section === "Communications") { const forum = selectedGuildForums.find(item => item.is_primary)?.forum ?? selectedGuildForums[0]?.forum; guildForumTopics = forum ? await listForumTopics(forum.id) : []; } }
+export async function openGuildForumTopic(topicId: string): Promise<void> { const topic = guildForumTopics.find(item => item.id === topicId); if (!topic) throw new Error("Discussion not found."); guildForumTopicId = topicId; guildForumPosts = await listForumPosts(topicId); }
+export async function returnToGuildForumTopics(): Promise<void> { guildForumTopicId = ""; guildForumPosts = []; const forum = selectedGuildForums.find(item => item.is_primary)?.forum ?? selectedGuildForums[0]?.forum; guildForumTopics = forum ? await listForumTopics(forum.id) : []; }
+export async function deleteGuildForumTopic(topicId: string): Promise<void> { await deleteForumTopic(topicId); guildForumTopics = guildForumTopics.filter(item => item.id !== topicId); if (guildForumTopicId === topicId) await returnToGuildForumTopics(); }
 export function hasPendingGuildInvite():boolean{return Boolean(pendingInviteToken);}
 export function guildDraftExists():boolean{return Boolean(draft.name||draft.tagline||draft.purpose||draft.firstProject);}
