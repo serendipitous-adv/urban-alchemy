@@ -132,15 +132,16 @@ function draw(now: number): void {
     const signalOn = morsePatterns[fly.pulseCode][signalSlot] === 1;
     const pulse = signalOn ? 1 : 0.28;
     const shimmer = 0.62 + pulse * 0.62 + Math.sin(now / 1450 + fly.phase) * 0.035;
-    const radius = fly.size * (1 - disappear * 0.35) * (signalOn ? 1.18 : 0.88);
-    const glowRadius = radius * 8.8;
+    // The bright center carries the signal; its surrounding haze stays calm.
+    const radius = fly.size * (1 - disappear * 0.35) * (signalOn ? 1.28 : 0.72);
+    const glowRadius = fly.size * 10.5;
 
-    // More saturated neon orchid with a cool electric-cyan edge.
+    // A steady, pale-blue neon haze sits behind the independently pulsing core.
     const glow = context.createRadialGradient(lightX, lightY, 0, lightX, lightY, glowRadius);
-    glow.addColorStop(0, `rgba(255,244,255,${0.96 * fade * shimmer})`);
-    glow.addColorStop(0.22, `rgba(255,70,235,${(signalOn ? 0.68 : 0.32) * fade})`);
-    glow.addColorStop(0.58, `rgba(80,235,255,${(signalOn ? 0.24 : 0.1) * fade})`);
-    glow.addColorStop(1, "rgba(80,235,255,0)");
+    glow.addColorStop(0, `rgba(185,215,255,${0.34 * fade})`);
+    glow.addColorStop(0.28, `rgba(145,195,255,${0.22 * fade})`);
+    glow.addColorStop(0.62, `rgba(115,175,245,${0.10 * fade})`);
+    glow.addColorStop(1, "rgba(115,175,245,0)");
     context.fillStyle = glow;
     context.beginPath();
     context.arc(lightX, lightY, glowRadius, 0, Math.PI * 2);
@@ -160,7 +161,7 @@ function draw(now: number): void {
       context.fill();
     }
 
-    context.fillStyle = `rgba(255,246,255,${Math.min(1, 0.96 * fade * shimmer)})`;
+    context.fillStyle = `rgba(255,250,255,${Math.min(1, fade * (signalOn ? 1 : 0.38) * shimmer)})`;
     context.beginPath();
     context.arc(lightX, lightY, radius, 0, Math.PI * 2);
     context.fill();
