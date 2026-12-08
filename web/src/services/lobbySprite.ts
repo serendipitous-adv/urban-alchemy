@@ -1,12 +1,13 @@
 type Firefly = {
-  centerX: number;
-  centerY: number;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
   radiusX: number;
   radiusY: number;
   phase: number;
   tilt: number;
-  orbitSpeed: number;
-  precession: number;
+  orbitTurns: number;
   size: number;
   delay: number;
 };
@@ -38,16 +39,18 @@ function createFlight(): Flight {
   return {
     duration: between(54, 68),
     flies: Array.from({ length: count }, (_, index) => ({
-      // Each firefly gets its own orbital center and elliptical ring.
-      centerX: between(0.18, 0.82),
-      centerY: between(0.2, 0.8),
-      radiusX: between(0.035, 0.095),
-      radiusY: between(0.025, 0.075),
+      // Each light follows one fixed forward trajectory while orbiting it.
+      // The combination creates a projected corkscrew/helix, not wandering.
+      startX: between(0.2, 0.8),
+      startY: between(0.2, 0.8),
+      endX: between(0.2, 0.8),
+      endY: between(0.2, 0.8),
+      radiusX: between(0.018, 0.034),
+      radiusY: between(0.018, 0.034),
       phase: between(0, Math.PI * 2),
-      tilt: between(-0.9, 0.9),
-      // Slow, steady revolutions; no sudden changes in direction or speed.
-      orbitSpeed: between(0.075, 0.13) * (Math.random() < 0.5 ? -1 : 1),
-      precession: between(-0.009, 0.009),
+      tilt: between(-0.8, 0.8),
+      // A small, consistent number of revolutions over the full trajectory.
+      orbitTurns: between(2.2, 3.4),
       size: between(1.25, 1.8),
       delay: index * between(0.5, 1.6)
     }))
@@ -76,31 +79,20 @@ function draw(now: number): void {
     if (localTime < 0 || localTime >= flight.duration) continue;
 
     const progress = localTime / flight.duration;
-    const angle = fly.phase + localTime * fly.orbitSpeed;
-    // A slowly precessing orbital plane gives each path a gyroscope-like feel.
-    const tilt = fly.tilt + Math.sin(localTime * fly.precession) * 0.12;
-    const cosTilt = Math.cos(tilt);
-    const sinTilt = Math.sin(tilt);
+    // The orbital axis advances on a fixed path. The firefly revolves around
+    // that moving axis at a steady rate, producing a smooth corkscrew.
+    const axisX = fly.startX + (fly.endX - fly.startX) * progress;
+    const axisY = fly.startY + (fly.endY - fly.startY) * progress;
+    const angle = fly.phase + progress * fly.orbitTurns * Math.PI * 2;
     const orbitX = Math.cos(angle) * fly.radiusX;
     const orbitY = Math.sin(angle) * fly.radiusY;
-    const normalizedX = fly.centerX + orbitX * cosTilt - orbitY * sinTilt;
-    const normalizedY = fly.centerY + orbitX * sinTilt + orbitY * cosTilt;
+    const normalizedX = axisX + orbitX * Math.cos(fly.tilt) - orbitY * Math.sin(fly.tilt);
+    const normalizedY = axisY + orbitX * Math.sin(fly.tilt) + orbitY * Math.cos(fly.tilt);
     const x = normalizedX * width;
     const y = normalizedY * height;
+    const lightX = x;
+    const lightY = y;
 
-    // The invisible hoop travels with the orbital path. The firefly is fixed
-    // to its circumference, so it moves only as the hoop translates and spins.
-    const hoopSpin = localTime * 0.72 + fly.phase;
-    const hoopRadius = 5.5;
-    const hoopX = Math.cos(tilt);
-    const hoopY = Math.sin(tilt);
-    const lightOffsetX = Math.cos(hoopSpin) * hoopRadius;
-    const lightOffsetY = Math.sin(hoopSpin) * hoopRadius * 0.48;
-    const lightX = x + lightOffsetX * hoopX - lightOffsetY * hoopY;
-    const lightY = y + lightOffsetX * hoopY + lightOffsetY * hoopX;
-
-    // A very slight vertical bob keeps the motion organic without wobbling.
-    const bob = Math.sin(angle * 0.5 + fly.phase) * height * 0.002;
     const appear = Math.min(1, progress / 0.08);
     const disappear = Math.max(0, Math.min(1, (progress - 0.88) / 0.12));
     const fade = appear * (1 - disappear * disappear);
@@ -123,34 +115,30 @@ function draw(now: number): void {
     context.arc(lightX, lightY + bob, radius, 0, Math.PI * 2);
     context.fill();
 
-    // A short, faint tracer follows the same point on the invisible spinning hoop.
-    // Its sampled points form one continuous path behind the attached firefly.
+    // A short, faint tracer samples the same deterministic corkscrew path.
     context.save();
     context.beginPath();
     let hasTrailPoint = false;
     for (let sample = 8; sample >= 1; sample -= 1) {
       const trailTime = localTime - sample * 0.075;
       if (trailTime < 0) continue;
-      const trailAngle = fly.phase + trailTime * fly.orbitSpeed;
-      const trailTilt = fly.tilt + Math.sin(trailTime * fly.precession) * 0.12;
-      const trailX = (fly.centerX
-        + Math.cos(trailAngle) * fly.radiusX * Math.cos(trailTilt)
-        - Math.sin(trailAngle) * fly.radiusY * Math.sin(trailTilt)) * width;
-      const trailY = (fly.centerY
-        + Math.cos(trailAngle) * fly.radiusX * Math.sin(trailTilt)
-        + Math.sin(trailAngle) * fly.radiusY * Math.cos(trailTilt)) * height;
-      const trailSpin = trailTime * 0.72 + fly.phase;
-      const trailOffsetX = Math.cos(trailSpin) * hoopRadius;
-      const trailOffsetY = Math.sin(trailSpin) * hoopRadius * 0.48;
-      const trailLightX = trailX + trailOffsetX * Math.cos(trailTilt)
-        - trailOffsetY * Math.sin(trailTilt);
-      const trailLightY = trailY + trailOffsetX * Math.sin(trailTilt)
-        + trailOffsetY * Math.cos(trailTilt);
+      const trailProgress = trailTime / flight.duration;
+      const trailAxisX = fly.startX + (fly.endX - fly.startX) * trailProgress;
+      const trailAxisY = fly.startY + (fly.endY - fly.startY) * trailProgress;
+      const trailAngle = fly.phase + trailProgress * fly.orbitTurns * Math.PI * 2;
+      const trailOrbitX = Math.cos(trailAngle) * fly.radiusX;
+      const trailOrbitY = Math.sin(trailAngle) * fly.radiusY;
+      const trailX = (trailAxisX
+        + trailOrbitX * Math.cos(fly.tilt)
+        - trailOrbitY * Math.sin(fly.tilt)) * width;
+      const trailY = (trailAxisY
+        + trailOrbitX * Math.sin(fly.tilt)
+        + trailOrbitY * Math.cos(fly.tilt)) * height;
       if (!hasTrailPoint) {
-        context.moveTo(trailLightX, trailLightY);
+        context.moveTo(trailX, trailY);
         hasTrailPoint = true;
       } else {
-        context.lineTo(trailLightX, trailLightY);
+        context.lineTo(trailX, trailY);
       }
     }
     if (hasTrailPoint) {
