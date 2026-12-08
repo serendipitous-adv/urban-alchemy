@@ -3,7 +3,7 @@ import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
-import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAsset, getPlayerAssetUrl, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
+import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
@@ -618,10 +618,19 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       if (!body && !files.length) throw new Error("Write an update or attach at least one file.");
       if (files.length > 8) throw new Error("Attach no more than 8 files.");
       if (files.some(file => file.size > 10 * 1024 * 1024)) throw new Error("Each attachment must be 10 MB or smaller.");
-      if (submit) { submit.disabled = true; submit.textContent = "PUBLISHING…"; }
-      const paths: string[] = [];
-      for (const file of files) paths.push(await uploadPlayerAsset(file, "updates"));
-      await createPlayerUpdate(body, paths);
+      if (submit) { submit.disabled = true; submit.textContent = "OPTIMIZING & UPLOADING…"; }
+      // The shared helper optimizes locally, uploads concurrently, and removes
+      // partial uploads if any one attachment fails.
+      const paths = await uploadPlayerAssets(files.map(file => ({
+        file, folder: "updates" as const, preset: "attachment" as const
+      })));
+      try {
+        await createPlayerUpdate(body, paths);
+      } catch (error) {
+        // Remove newly uploaded objects if publishing the post fails.
+        await deletePlayerAssets(paths).catch(() => undefined);
+        throw error;
+      }
       playerUpdates = await listPlayerUpdates(playerId);
       notice = "Update published.";
     } catch (error) {
@@ -699,13 +708,28 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       const bio = String(values.get("bio") ?? "").trim();
       const avatarFile = form.querySelector<HTMLInputElement>("#profile-avatar-file")?.files?.[0];
       const coverFile = form.querySelector<HTMLInputElement>("#profile-cover-file")?.files?.[0];
-      const avatarPath = avatarFile ? await uploadPlayerAsset(avatarFile, "avatar") : currentPlayerProfile?.avatar_path;
-      const coverPath = coverFile ? await uploadPlayerAsset(coverFile, "cover") : currentPlayerProfile?.cover_path;
-      const updated = await updateMyProfile({
-        display_name: displayName, handle: handle || null, bio,
-        ...(avatarPath ? { avatar_path: avatarPath } : {}),
-        ...(coverPath ? { cover_path: coverPath } : {})
-      });
+      if (submitButton) submitButton.textContent = "OPTIMIZING & UPLOADING…";
+      const profileUploads = await uploadPlayerAssets([
+        ...(avatarFile ? [{ file: avatarFile, folder: "avatar" as const, preset: "avatar" as const }] : []),
+        ...(coverFile ? [{ file: coverFile, folder: "cover" as const, preset: "cover" as const }] : [])
+      ]);
+      let uploadIndex = 0;
+      const newAvatarPath = avatarFile ? profileUploads[uploadIndex++] : null;
+      const newCoverPath = coverFile ? profileUploads[uploadIndex++] : null;
+      const avatarPath = newAvatarPath ?? currentPlayerProfile?.avatar_path;
+      const coverPath = newCoverPath ?? currentPlayerProfile?.cover_path;
+      let updated: PlayerProfile & { cover_path?: string | null };
+      try {
+        updated = await updateMyProfile({
+          display_name: displayName, handle: handle || null, bio,
+          ...(avatarPath ? { avatar_path: avatarPath } : {}),
+          ...(coverPath ? { cover_path: coverPath } : {})
+        });
+      } catch (error) {
+        const newlyUploaded = [newAvatarPath, newCoverPath].filter((path): path is string => Boolean(path));
+        if (newlyUploaded.length) await deletePlayerAssets(newlyUploaded).catch(() => undefined);
+        throw error;
+      }
       currentPlayerProfile = updated;
       if (viewedPlayerProfile?.id === updated.id) viewedPlayerProfile = updated;
       playerDisplayName = updated.display_name;
