@@ -22,7 +22,7 @@ type CosmicWeb = {
 
 let canvas: HTMLCanvasElement | null = null;
 let context: CanvasRenderingContext2D | null = null;
-let active = false;
+let active = true;
 let animationFrame = 0;
 let reducedMotion = false;
 let cosmicWeb: CosmicWeb | null = null;
@@ -87,8 +87,8 @@ type Point = { x: number; y: number };
 
 function draw(now: number): void {
   if (!canvas || !context || !cosmicWeb) return;
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
   context.clearRect(0, 0, width, height);
 
   const positions = cosmicWeb.nodes.map(node => nodePosition(node, now, width, height));
@@ -161,8 +161,9 @@ function tick(now: number): void {
   }
   if (canvas && context) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const surface = document.querySelector<HTMLElement>("#app");
+    const width = surface?.clientWidth ?? window.innerWidth;
+    const height = Math.max(surface?.scrollHeight ?? window.innerHeight, window.innerHeight);
     if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -177,7 +178,7 @@ function tick(now: number): void {
 
 function sync(): void {
   if (!canvas) return;
-  const show = active && document.visibilityState === "visible";
+  const show = document.visibilityState === "visible";
   canvas.classList.toggle("is-visible", show);
   if (show && !animationFrame) animationFrame = requestAnimationFrame(tick);
   if (!show && animationFrame) {
@@ -187,21 +188,25 @@ function sync(): void {
 }
 
 export function initializeLobbySprite(): void {
-  if (canvas) return;
+  const appRoot = document.querySelector<HTMLElement>("#app");
+  if (canvas) {
+    if (appRoot && canvas.parentElement !== appRoot) appRoot.appendChild(canvas);
+    return;
+  }
   canvas = document.createElement("canvas");
   canvas.className = "lobby-fireflies";
-  // The atmosphere is a fixed, transparent layer between the page and viewer.
-  canvas.style.position = "fixed";
-  canvas.style.inset = "0";
-  canvas.style.width = "100vw";
-  canvas.style.height = "100vh";
+  // The atmosphere belongs to the application surface and scrolls with it.
+  canvas.style.position = "absolute";
+  canvas.style.inset = "0 auto auto 0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
   canvas.style.pointerEvents = "none";
   canvas.style.zIndex = "0";
   canvas.setAttribute("aria-hidden", "true");
   context = canvas.getContext("2d");
   cosmicWeb = createCosmicWeb();
-  // Keep the viewport layer outside body-level scrolling and transformed shells.
-  document.documentElement.appendChild(canvas);
+  // Keep one persistent canvas inside the shared app root, across module renders.
+  (appRoot ?? document.body).appendChild(canvas);
 
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   reducedMotion = motionPreference.matches;
@@ -212,7 +217,8 @@ export function initializeLobbySprite(): void {
   document.addEventListener("visibilitychange", sync);
 }
 
-export function setLobbySpriteLobbyActive(isActive: boolean): void {
-  active = isActive;
+export function setLobbySpriteLobbyActive(_isActive: boolean): void {
+  // Kept as a compatibility shim: the web now spans every module, not only Lobby.
+  active = true;
   sync();
 }
