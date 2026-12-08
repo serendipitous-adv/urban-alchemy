@@ -502,7 +502,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "notifications") { notice = "No new notifications."; render(); return; }
   if (target.dataset.module) {
     activeModule = target.dataset.module as ModuleId;
-    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "player" ? "Profile" : "Overview";
+    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });\n    if (activeModule === "communications") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); });
