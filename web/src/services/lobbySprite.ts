@@ -101,18 +101,18 @@ function draw(now: number): void {
     const glowRadius = radius * 7.2;
 
     // A fuller, still-soft orchid glow complements the console's phosphor green.
-    const glow = context.createRadialGradient(lightX, lightY + bob, 0, lightX, lightY + bob, glowRadius);
+    const glow = context.createRadialGradient(lightX, lightY, 0, lightX, lightY, glowRadius);
     glow.addColorStop(0, `rgba(250,235,255,${0.72 * fade * shimmer})`);
     glow.addColorStop(0.3, `rgba(205,169,224,${0.38 * fade})`);
     glow.addColorStop(1, "rgba(169,125,190,0)");
     context.fillStyle = glow;
     context.beginPath();
-    context.arc(lightX, lightY + bob, glowRadius, 0, Math.PI * 2);
+    context.arc(lightX, lightY, glowRadius, 0, Math.PI * 2);
     context.fill();
 
     context.fillStyle = `rgba(246,229,252,${0.94 * fade * shimmer})`;
     context.beginPath();
-    context.arc(lightX, lightY + bob, radius, 0, Math.PI * 2);
+    context.arc(lightX, lightY, radius, 0, Math.PI * 2);
     context.fill();
 
     // A short, faint tracer samples the same deterministic corkscrew path.
