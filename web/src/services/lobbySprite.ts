@@ -1,12 +1,19 @@
-type FireflyPath = {
-  startAt: number;
-  duration: number;
+type Firefly = {
+  delay: number;
+  xOffset: number;
+  yOffset: number;
+  phase: number;
+  size: number;
+  speedBias: number;
+};
+
+type Flight = {
   startY: number;
   endY: number;
   control1Y: number;
   control2Y: number;
-  size: number;
-  phase: number;
+  duration: number;
+  flies: Firefly[];
 };
 
 let canvas: HTMLCanvasElement | null = null;
@@ -15,31 +22,35 @@ let active = false;
 let animationFrame = 0;
 let reducedMotion = false;
 let lastCycle = -1;
-let fireflies: FireflyPath[] = [];
+let flight: Flight | null = null;
 
 const CYCLE_MS = 120_000;
 const START_X = 0.045;
-const END_X = 0.93;
+const END_X = 0.925;
 
-function randomBetween(min: number, max: number): number {
+function between(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function createFireflies(): FireflyPath[] {
-  return Array.from({ length: 3 }, (_, index) => {
-    const startY = randomBetween(0.14, 0.86);
-    const endY = Math.max(0.12, Math.min(0.88, startY + randomBetween(-0.34, 0.34)));
-    return {
-      startAt: index * randomBetween(2.8, 4.2),
-      duration: randomBetween(37, 51),
-      startY,
-      endY,
-      control1Y: Math.max(0.08, Math.min(0.92, startY + randomBetween(-0.38, 0.38))),
-      control2Y: Math.max(0.08, Math.min(0.92, endY + randomBetween(-0.38, 0.38))),
-      size: randomBetween(1.35, 2.05),
-      phase: randomBetween(0, Math.PI * 2)
-    };
-  });
+function createFlight(): Flight {
+  const startY = between(0.16, 0.84);
+  const endY = Math.max(0.13, Math.min(0.87, startY + between(-0.3, 0.3)));
+  const count = Math.floor(between(3, 6));
+  return {
+    startY,
+    endY,
+    control1Y: Math.max(0.08, Math.min(0.92, startY + between(-0.4, 0.4))),
+    control2Y: Math.max(0.08, Math.min(0.92, endY + between(-0.4, 0.4))),
+    duration: between(43, 57),
+    flies: Array.from({ length: count }, (_, index) => ({
+      delay: index * between(0.12, 0.7),
+      xOffset: between(-0.012, 0.012),
+      yOffset: between(-0.018, 0.018),
+      phase: between(0, Math.PI * 2),
+      size: between(1.35, 2.05),
+      speedBias: between(0.96, 1.04)
+    }))
+  };
 }
 
 function cubic(a: number, b: number, c: number, d: number, t: number): number {
@@ -59,33 +70,42 @@ function draw(now: number): void {
   const cycle = Math.floor(now / CYCLE_MS);
   if (cycle !== lastCycle) {
     lastCycle = cycle;
-    fireflies = createFireflies();
+    flight = createFlight();
   }
+  if (!flight || reducedMotion) return;
 
-  if (reducedMotion) return;
+  const elapsed = (now % CYCLE_MS) / 1000;
+  const progressTime = elapsed / flight.duration;
+  if (progressTime < 0 || progressTime > 1.04) return;
 
-  const cycleTime = (now % CYCLE_MS) / 1000;
-  for (const fly of fireflies) {
-    const elapsed = cycleTime - fly.startAt;
-    const duration = fly.duration;
-    if (elapsed < 0 || elapsed >= duration) continue;
+  for (const fly of flight.flies) {
+    const localTime = elapsed - fly.delay;
+    if (localTime < 0 || localTime >= flight.duration) continue;
 
-    const linearProgress = elapsed / duration;
-    // Smoothly vary velocity without ever reversing direction.
-    const progress = linearProgress
-      + (0.12 / (Math.PI * 4)) * (1 - Math.cos(linearProgress * Math.PI * 4));
-    const x = cubic(width * START_X, width * 0.29, width * 0.69, width * END_X, progress);
-    const y = cubic(
-      height * fly.startY,
-      height * fly.control1Y,
-      height * fly.control2Y,
-      height * fly.endY,
+    const linear = localTime / flight.duration;
+    // A gently changing pace: slow, quick, then slow again, always progressing.
+    const progress = Math.max(0, Math.min(1,
+      linear + (0.105 / (Math.PI * 4)) * Math.sin(linear * Math.PI * 4)
+    ));
+    const x = cubic(width * START_X, width * 0.27, width * 0.71, width * END_X, progress)
+      + width * fly.xOffset;
+    const baseY = cubic(
+      height * flight.startY,
+      height * flight.control1Y,
+      height * flight.control2Y,
+      height * flight.endY,
       progress
     );
 
-    const burnout = Math.max(0, Math.min(1, (linearProgress - 0.82) / 0.18));
+    // Small, phase-shifted oscillations make the group weave around one another.
+    const dance = Math.sin(localTime * 0.78 * fly.speedBias + fly.phase) * height * 0.014
+      + Math.sin(localTime * 1.31 * fly.speedBias + fly.phase * 0.7) * height * 0.006;
+    const y = baseY + height * fly.yOffset + dance;
+
+    // Burn out while still comfortably inside the viewport.
+    const burnout = Math.max(0, Math.min(1, (linear - 0.84) / 0.16));
     const fade = 1 - burnout * burnout;
-    const shimmer = 0.78 + Math.sin(now / 430 + fly.phase) * 0.16;
+    const shimmer = 0.78 + Math.sin(now / 390 + fly.phase) * 0.16;
     const radius = fly.size * (1 - burnout * 0.62);
     const glowRadius = radius * (7.5 - burnout * 2.5);
 
