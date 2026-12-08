@@ -161,5 +161,6 @@ export async function handleGuildsAction(action: string, identityKind: string, o
   if(action==="revoke-invite"){const id=target?.dataset.inviteId;if(!id||!selectedGuild)throw new Error("Invitation not found.");const {error}=await (requireSupabase() as any).from("guild_invites").update({revoked_at:new Date().toISOString()}).eq("id",id).eq("guild_id",selectedGuild.id);if(error)throw error;await openGuild(selectedGuild.id);onChange();return true;}
   return false;
 }
-export function setGuildSection(section: string): void { if (["Overview","Projects","People","Communications","Stewardship"].includes(section)) guildSection = section; }\nexport function hasPendingGuildInvite():boolean{return Boolean(pendingInviteToken);}
+export function setGuildSection(section: string): void { if (["Overview","Projects","People","Communications","Stewardship"].includes(section)) guildSection = section; }
+export function hasPendingGuildInvite():boolean{return Boolean(pendingInviteToken);}
 export function guildDraftExists():boolean{return Boolean(draft.name||draft.tagline||draft.purpose||draft.firstProject);}
