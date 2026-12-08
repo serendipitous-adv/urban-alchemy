@@ -7,7 +7,32 @@ let lastTime = 0;
 let drift = { x: 0, y: 0 };
 let motes: Array<{ angle: number; radius: number; speed: number; phase: number; size: number }> = [];
 
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+function traceMembrane(cx: number, cy: number, t: number): void {
+  if (!context) return;
+  const points: Array<{ x: number; y: number }> = [];
+  const lobes = 16;
+  for (let i = 0; i < lobes; i++) {
+    const angle = (i / lobes) * Math.PI * 2;
+    const wobble = Math.sin(t * 0.38 + i * 1.37) * 16
+      + Math.sin(t * 0.21 - i * 0.83) * 8
+      + Math.sin(t * 0.67 + i * 2.11) * 4;
+    const radius = 61 + wobble;
+    points.push({
+      x: cx + Math.cos(angle) * radius * (1 + 0.13 * Math.sin(t * 0.29 + 0.8)),
+      y: cy + Math.sin(angle) * radius * (0.78 + 0.1 * Math.cos(t * 0.33 - 0.4))
+    });
+  }
+  context.beginPath();
+  for (let i = 0; i < points.length; i++) {
+    const current = points[i];
+    const next = points[(i + 1) % points.length];
+    const midX = (current.x + next.x) / 2;
+    const midY = (current.y + next.y) / 2;
+    if (i === 0) context.moveTo(midX, midY);
+    context.quadraticCurveTo(current.x, current.y, midX, midY);
+  }
+  context.closePath();
+}
 
 function draw(now: number): void {
   if (!aura || !context) return;
@@ -19,61 +44,46 @@ function draw(now: number): void {
   const cy = height / 2;
   const pulse = 0.82 + Math.sin(t * 1.15) * 0.12;
 
-  // A soft, living membrane gives the lights an organic home instead of a
-  // square-edged panel. Its outline slowly breathes and changes shape.
-  const outline: Array<{ x: number; y: number }> = [];
-  const lobes = 12;
-  for (let i = 0; i < lobes; i++) {
-    const angle = (i / lobes) * Math.PI * 2;
-    const wobble = Math.sin(t * 0.42 + i * 1.71) * 7
-      + Math.sin(t * 0.23 - i * 0.93) * 4
-      + Math.sin(t * 0.71 + i * 2.4) * 2;
-    const radius = 66 + wobble;
-    outline.push({
-      x: cx + Math.cos(angle) * radius * (1 + 0.07 * Math.sin(t * 0.31)),
-      y: cy + Math.sin(angle) * radius * (0.82 + 0.06 * Math.cos(t * 0.37))
-    });
-  }
+  // Render a broad, uneven membrane with a feathered edge.
   context.save();
-  context.filter = "blur(12px)";
-  context.beginPath();
-  for (let i = 0; i < outline.length; i++) {
-    const current = outline[i];
-    const next = outline[(i + 1) % outline.length];
-    const midX = (current.x + next.x) / 2;
-    const midY = (current.y + next.y) / 2;
-    if (i === 0) context.moveTo(midX, midY);
-    context.quadraticCurveTo(current.x, current.y, midX, midY);
-  }
-  context.closePath();
-  const membrane = context.createRadialGradient(cx, cy, 8, cx, cy, 82);
-  membrane.addColorStop(0, "rgba(119,232,158,0.16)");
-  membrane.addColorStop(0.58, "rgba(103,218,145,0.105)");
-  membrane.addColorStop(1, "rgba(91,204,135,0.015)");
+  context.filter = "blur(16px)";
+  context.shadowColor = "rgba(111,235,157,0.28)";
+  context.shadowBlur = 22;
+  traceMembrane(cx, cy, t);
+  const membrane = context.createRadialGradient(cx - 12, cy - 15, 5, cx, cy, 91);
+  membrane.addColorStop(0, "rgba(135,247,171,0.23)");
+  membrane.addColorStop(0.62, "rgba(103,218,145,0.17)");
+  membrane.addColorStop(1, "rgba(91,204,135,0.045)");
   context.fillStyle = membrane;
   context.fill();
   context.restore();
 
-  const bloom = context.createRadialGradient(cx, cy, 2, cx, cy, 78);
-  bloom.addColorStop(0, "rgba(177,255,207,0.19)");
-  bloom.addColorStop(0.28, "rgba(117,225,163,0.09)");
+  // Clip the bloom and every firefly to the living outline. The canvas stays
+  // transparent; no rectangular panel or square gradient can show through.
+  context.save();
+  traceMembrane(cx, cy, t);
+  context.clip();
+
+  const bloom = context.createRadialGradient(cx, cy, 2, cx, cy, 86);
+  bloom.addColorStop(0, "rgba(177,255,207,0.2)");
+  bloom.addColorStop(0.48, "rgba(117,225,163,0.1)");
   bloom.addColorStop(1, "rgba(93,201,139,0)");
   context.fillStyle = bloom;
   context.fillRect(0, 0, width, height);
 
   for (const mote of motes) {
     const angle = mote.angle + t * mote.speed;
-    const flutter = Math.sin(t * 1.7 + mote.phase) * 9;
-    const x = cx + Math.cos(angle) * (mote.radius + flutter);
-    const y = cy + Math.sin(angle * 0.83 + mote.phase) * (mote.radius * 0.68 + flutter);
+    const flutter = Math.sin(t * 1.7 + mote.phase) * 7;
+    const x = cx + Math.cos(angle) * (mote.radius + flutter) * 0.82;
+    const y = cy + Math.sin(angle * 0.83 + mote.phase) * (mote.radius * 0.62 + flutter);
     const shimmer = 0.35 + (Math.sin(t * 2.4 + mote.phase) + 1) * 0.3;
-    const glow = context.createRadialGradient(x, y, 0, x, y, mote.size * 5);
+    const glow = context.createRadialGradient(x, y, 0, x, y, mote.size * 6);
     glow.addColorStop(0, `rgba(213,255,225,${shimmer})`);
     glow.addColorStop(0.25, `rgba(142,245,177,${shimmer * 0.55})`);
     glow.addColorStop(1, "rgba(116,225,157,0)");
     context.fillStyle = glow;
     context.beginPath();
-    context.arc(x, y, mote.size * 5, 0, Math.PI * 2);
+    context.arc(x, y, mote.size * 6, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = `rgba(220,255,231,${shimmer})`;
     context.beginPath();
@@ -81,14 +91,15 @@ function draw(now: number): void {
     context.fill();
   }
 
-  const core = context.createRadialGradient(cx, cy, 0, cx, cy, 27 * pulse);
-  core.addColorStop(0, "rgba(221,255,231,0.28)");
-  core.addColorStop(0.24, "rgba(151,244,181,0.13)");
+  const core = context.createRadialGradient(cx, cy, 0, cx, cy, 29 * pulse);
+  core.addColorStop(0, "rgba(221,255,231,0.3)");
+  core.addColorStop(0.24, "rgba(151,244,181,0.14)");
   core.addColorStop(1, "rgba(126,222,159,0)");
   context.fillStyle = core;
   context.beginPath();
-  context.arc(cx, cy, 27 * pulse, 0, Math.PI * 2);
+  context.arc(cx, cy, 29 * pulse, 0, Math.PI * 2);
   context.fill();
+  context.restore();
 }
 
 function tick(now: number): void {
