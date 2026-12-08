@@ -179,9 +179,8 @@
 @media(prefers-reduced-motion:reduce){.mesh-being,.mesh-being *{animation:none!important}.lobby-sprite.is-visible{opacity:.75}}
 
 
-/* Interface actor: a projected triangulated 3D figure with a quiet stage presence. */
-.lobby-actor{position:fixed;left:22px;top:60%;z-index:6;width:150px;height:190px;opacity:0;visibility:hidden;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px #9bd6b866) drop-shadow(0 0 20px #6ec99a22);transition:opacity .35s ease,visibility .35s}
-.lobby-actor.is-visible{opacity:.96;visibility:visible}
-.lobby-actor__punctuation{display:inline-block;transition:opacity .12s ease;color:var(--mint2);text-shadow:0 0 8px #b8f4cf}
-@media(prefers-reduced-motion:reduce){.lobby-actor{opacity:.65!important;filter:none}}
-@media(max-width:700px){.lobby-actor{width:125px;height:165px}}
+/* A small, drifting firefly aura: ambient light, never an interface actor. */
+.lobby-aura{position:fixed;left:0;top:0;z-index:6;width:184px;height:184px;opacity:0;visibility:hidden;pointer-events:none;overflow:visible;filter:blur(.15px) drop-shadow(0 0 16px #83e7a455);transition:opacity 1.8s ease,visibility 1.8s}
+.lobby-aura.is-visible{opacity:.88;visibility:visible}
+@media(prefers-reduced-motion:reduce){.lobby-aura{opacity:.62!important;filter:blur(.3px)}}
+@media(max-width:700px){.lobby-aura{width:150px;height:150px}}
