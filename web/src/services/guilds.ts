@@ -14,6 +14,7 @@ let createdGuild: GuildRow | null = null;
 let inviteUrl = "";
 let guilds: GuildRow[] = [];
 let previewGuildId = "";
+let guildMembershipStatuses: Record<string, string> = {};
 let myGuilds: GuildRow[] = [];
 let selectedGuild: GuildRow | null = null;
 let selectedGuildMembers: MemberRow[] = [];
@@ -72,17 +73,20 @@ function guildHome(identityKind: string): string {
 
 export function showGuildPreview(id: string): void { previewGuildId = id; }
 export function closeGuildPreview(): void { previewGuildId = ""; }
-export function renderGuildPreview(): string {
+export function renderGuildPreview(identityKind: string): string {
   const g = [...guilds, ...myGuilds].find(item => item.id === previewGuildId);
   if (!g) return "";
   const img = publicImage(g.profile_image_path);
+  const membership = guildMembershipStatuses[g.id] || "";
+  const joinLabel = membership === "active" ? "ALREADY A MEMBER" : membership === "requested" ? "REQUEST SENT" : identityKind !== "EMAIL-LINKED PLAYER" ? "SIGN UP TO JOIN" : g.join_policy === "request" ? "REQUEST TO JOIN" : "JOIN GUILD";
+  const joinDisabled = membership === "active" || membership === "requested";
   return `<div class="guild-preview-backdrop" data-guild-preview-backdrop><section class="guild-preview-tile" role="dialog" aria-modal="true" aria-label="Guild preview">
     <button class="guild-preview-close" data-guild-preview-close aria-label="Close preview">×</button>
     <div class="guild-preview-identity"><div class="guild-card-mark">${img ? `<img src="${esc(img)}" alt="">` : "⌘"}</div><div><span class="guild-kicker">GUILD PREVIEW</span><h3>${esc(g.name)}</h3><p>${esc(g.tagline || "A gathering in Urban Alchemy")}</p></div></div>
     <p class="guild-preview-purpose">${esc(g.purpose || "This Guild is taking shape.")}</p>
     ${g.first_project ? `<div class="guild-preview-project"><span class="guild-kicker">FIRST PROJECT</span><p>${esc(g.first_project)}</p></div>` : ""}
     <div class="guild-preview-meta"><span>${g.visibility.toUpperCase()} GUILD</span><span>${g.join_policy === "open" ? "OPEN TO JOIN" : "REQUEST TO JOIN"}</span></div>
-    <button class="guild-primary guild-preview-enter" data-guild-preview-open="${g.id}">VIEW GUILD ↗</button>
+    <div class="guild-preview-actions"><button class="guild-primary guild-preview-join" data-guild-preview-join="${g.id}" ${joinDisabled ? "disabled" : ""}>${joinLabel}</button><button class="guild-secondary guild-preview-enter" data-guild-preview-open="${g.id}">VIEW GUILD ↗</button></div>
   </section></div>`;
 }
 
@@ -90,7 +94,7 @@ export function renderGuildsTab(tab: string, identityKind: string): string {
   if (pendingInviteToken) return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILD INVITATION</span><h2>Someone saved you a place.</h2><p class="workspace-lead">Accept this invitation to join the Guild. You'll need an email-linked account to become a member.</p>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="guild-primary" data-guild-action="accept-invite">ACCEPT INVITATION ↗</button>' : '<button class="guild-primary" data-guild-action="signup">SIGN UP TO ACCEPT ↗</button>'}</section>`;
   if (selectedGuild) return `<section class="workspace-content panel guilds-panel">${guildHome(identityKind)}</section>`;
   if (tab === "Create") return `<section class="workspace-content panel guilds-panel">${wizard(identityKind)}</section>`;
-  if (tab === "My guilds") return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILDS / YOUR MEMBERSHIPS</span><h2>Where you gather.</h2><p class="workspace-lead">Guilds you belong to will appear here.</p>${myGuilds.length ? myGuilds.map(guildCard).join("") : '<div class="guild-empty">You have not joined a Guild yet.</div>'}<button class="guild-secondary" data-guild-action="refresh">REFRESH</button>${renderGuildPreview()}</section>`;
+  if (tab === "My guilds") return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILDS / YOUR MEMBERSHIPS</span><h2>Where you gather.</h2><p class="workspace-lead">Guilds you belong to will appear here.</p>${myGuilds.length ? myGuilds.map(guildCard).join("") : '<div class="guild-empty">You have not joined a Guild yet.</div>'}<button class="guild-secondary" data-guild-action="refresh">REFRESH</button>${renderGuildPreview(identityKind)}</section>`;
   return `<section class="workspace-content panel guilds-panel"><div class="guild-create-separator"><button class="guild-create-tile" data-guild-action="create"><span class="guild-create-icon">＋</span><span><strong>CREATE A GUILD</strong><small>Start a new gathering</small></span><span class="guild-create-arrow">↗</span></button></div><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div></div>${guilds.length ? guilds.map(guildCard).join("") : '<div class="guild-empty">The directory is quiet for now. This is a good moment to start the first Guild.</div>'}${renderGuildPreview()}</section>`;
 }
 export async function loadGuildDirectory(): Promise<void> {
@@ -102,6 +106,10 @@ export async function loadGuildDirectory(): Promise<void> {
     guilds = (publicRows || []) as GuildRow[];
     const { data: mine } = await client.from("guild_memberships").select("guild:guilds("+fields+")").eq("status","active");
     myGuilds = (mine || []).map((row:any)=>row.guild).filter(Boolean) as GuildRow[];
+    if (currentUserId) {
+      const { data: memberships } = await client.from("guild_memberships").select("guild_id,status").eq("user_id",currentUserId);
+      guildMembershipStatuses = Object.fromEntries((memberships || []).map((item:any)=>[item.guild_id,item.status]));
+    } else guildMembershipStatuses = {};
   } catch (error) { console.warn("Guild directory:", error); }
 }
 export async function openGuild(id: string): Promise<void> {
@@ -187,6 +195,17 @@ export async function handleGuildsSubmit(form: HTMLFormElement, identityKind: st
   }
   return false;
 }
+export async function joinGuildFromPreview(guildId: string, identityKind: string): Promise<string> {
+  if (identityKind !== "EMAIL-LINKED PLAYER") {
+    document.dispatchEvent(new CustomEvent("ua:signup-for-guild"));
+    return "Sign up with an email-linked account to join a Guild.";
+  }
+  const { data, error } = await (requireSupabase() as any).rpc("ua_join_guild", { p_guild_id: guildId });
+  if (error) throw error;
+  await loadGuildDirectory();
+  return data === "requested" ? "Membership request sent." : "You joined the Guild.";
+}
+
 export async function handleGuildsAction(action: string, identityKind: string, onChange: () => void, target?: HTMLElement): Promise<boolean> {
   if(!action)return false;
   if(action==="next"){const form=document.querySelector<HTMLFormElement>("#guild-create-form");if(form)collectForm(form);if(step===0&&(!draft.name||!draft.tagline))throw new Error("Give your Guild a name and a short introduction.");if(step===1&&!draft.purpose)throw new Error("Describe the Guild's shared purpose.");step=Math.min(4,step+1);onChange();return true;}
