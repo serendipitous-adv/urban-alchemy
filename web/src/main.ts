@@ -3,7 +3,7 @@ import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
-import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAsset, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
+import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
