@@ -4,3 +4,32 @@
 .guild-forum-home{display:grid;gap:18px}.guild-forum-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:12px;border-bottom:1px solid #2b4037}.guild-forum-heading h3{margin:7px 0}.guild-forum-heading p{margin:0}.guild-forum-access{font:9px var(--mono);color:#9acbab;white-space:nowrap;border:1px solid #385746;padding:6px 8px}.guild-forum-topic{touch-action:pan-y;user-select:none;-webkit-user-select:none}.guild-topic-hint{opacity:.65}.guild-forum-thread{display:grid;gap:14px}.guild-forum-posts{display:grid;gap:10px}.guild-forum-posts .guild-home-card{padding:16px}.guild-forum-thread>.guild-back{padding:0}.guild-forum-home .guild-form{margin-top:8px}
 
 .forum-message{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:context-menu}.forum-message p{user-select:text;-webkit-user-select:text}.forum-message[data-post-can-edit="true"]{border-left:2px solid rgba(125,183,143,.48)}
+
+
+/* Forum message actions: mobile bottom sheet, desktop dialog. */
+.forum-action-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;padding:18px;background:rgba(3,9,8,.72);backdrop-filter:blur(7px);animation:forum-sheet-fade .16s ease-out}
+.forum-action-dialog{width:min(100%,520px);padding:20px 20px max(20px,env(safe-area-inset-bottom));border:1px solid #385246;border-radius:20px 20px 12px 12px;background:linear-gradient(155deg,#192923,#101a18 70%);box-shadow:0 24px 80px #0009;animation:forum-sheet-rise .2s ease-out}
+.forum-action-grip{width:38px;height:4px;border-radius:4px;background:#668071;margin:0 auto 19px}
+.forum-action-dialog h2{font:500 22px var(--display);color:#e5f1e9;margin:8px 0 17px}
+.forum-action-dialog p{font-size:12px;line-height:1.7;color:#9db2a5;margin:0 0 20px}
+.forum-action-list{display:grid;gap:5px}
+.forum-action-list button{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:11px 12px;border:1px solid transparent;border-radius:11px;background:rgba(127,177,143,.07);text-align:left}
+.forum-action-list button:hover,.forum-action-list button:focus-visible{border-color:#52745d;background:rgba(127,177,143,.13)}
+.forum-action-list button>span:last-child{display:grid;gap:4px}
+.forum-action-list strong{font:500 14px var(--display);color:#e0eee4}
+.forum-action-list small{font-size:10px;color:#8ba294}
+.forum-action-icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid #45634e;border-radius:10px;color:#b9e1c5;font-size:19px}
+.forum-action-list .forum-action-delete strong,.forum-action-list .forum-action-delete .forum-action-icon{color:#e3a69a}
+.forum-action-list .forum-action-delete .forum-action-icon{border-color:#714d47}
+.forum-action-cancel{width:100%;min-height:48px;margin-top:12px;border:1px solid #385246;border-radius:10px;background:transparent;color:#b6c9bd;font:11px var(--mono);letter-spacing:.6px}
+#forum-message-editor{display:block;width:100%;min-height:150px;resize:vertical;padding:14px;border:1px solid #45634e;border-radius:11px;background:#0b1412;color:#e5eee9;font:14px/1.6 'DM Sans',sans-serif;outline:none}
+#forum-message-editor:focus{border-color:#9bd6b8;box-shadow:0 0 0 3px #9bd6b81a}
+.forum-action-buttons{display:flex;gap:9px;justify-content:flex-end;margin-top:15px}
+.forum-action-buttons button{min-height:45px;padding:0 16px;border-radius:9px;font:10px var(--mono);letter-spacing:.4px}
+.forum-action-secondary{border:1px solid #45634e;background:transparent;color:#b7c9bd}
+.forum-action-primary{border:1px solid #78a987;background:#244432;color:#d6f1de}
+.forum-action-danger{border:1px solid #8b5148;background:#3a211e;color:#f0c0b6}
+@media(min-width:700px){.forum-action-backdrop{align-items:center}.forum-action-dialog{border-radius:16px;padding:24px}.forum-action-grip{display:none}}
+@keyframes forum-sheet-fade{from{opacity:0}to{opacity:1}}
+@keyframes forum-sheet-rise{from{opacity:.7;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.forum-action-backdrop,.forum-action-dialog{animation:none}}
