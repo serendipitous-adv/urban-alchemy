@@ -446,7 +446,7 @@ function render(): void {
 
 app.addEventListener("contextmenu", (event: MouseEvent) => {
   const row = (event.target as HTMLElement).closest<HTMLElement>("[data-guild-topic]");
-  if (!row) return;
+  if (!row || row.dataset.guildCanDelete !== "true") return;
   event.preventDefault();
   const topicId = row.dataset.guildTopic;
   if (!topicId || !window.confirm("Delete this discussion? It will be hidden, but its history will be retained for moderation.")) return;
