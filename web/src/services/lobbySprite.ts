@@ -215,6 +215,8 @@ export function initializeLobbySprite(): void {
     if (active && reducedMotion) draw(performance.now());
   });
   document.addEventListener("visibilitychange", sync);
+  // Start the first frame immediately; visibilitychange only fires later.
+  sync();
 }
 
 export function setLobbySpriteLobbyActive(_isActive: boolean): void {
