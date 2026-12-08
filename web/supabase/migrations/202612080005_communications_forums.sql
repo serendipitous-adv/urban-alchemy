@@ -225,6 +225,43 @@ create trigger forum_posts_touch_topic
 after insert on public.forum_posts
 for each row execute function public.ua_touch_forum_topic();
 
+
+create or replace function public.ua_notify_forum_participants()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $ua_notify_forum$
+declare
+  v_topic public.forum_topics%rowtype;
+begin
+  select * into v_topic from public.forum_topics where id = new.topic_id;
+  insert into public.platform_notifications
+    (user_id, actor_id, module_key, event_type, title, body, href, payload)
+  select recipients.user_id,
+         new.author_id,
+         'communications',
+         'forum_reply',
+         'New reply: ' || v_topic.title,
+         'A player added to a discussion you participated in.',
+         null,
+         jsonb_build_object('forum_id', v_topic.forum_id, 'topic_id', v_topic.id, 'post_id', new.id)
+  from (
+    select v_topic.author_id as user_id
+    union
+    select p.author_id as user_id
+    from public.forum_posts p
+    where p.topic_id = new.topic_id
+      and p.author_id <> new.author_id
+  ) recipients
+  where recipients.user_id <> new.author_id;
+  return new;
+end;
+$ua_notify_forum$;
+
+drop trigger if exists forum_posts_notify_participants on public.forum_posts;
+create trigger forum_posts_notify_participants
+after insert on public.forum_posts
+for each row execute function public.ua_notify_forum_participants();
+
 create trigger communication_forums_set_updated_at
 before update on public.communication_forums
 for each row execute function public.ua_set_updated_at();
