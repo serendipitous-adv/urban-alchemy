@@ -8,6 +8,10 @@ type Firefly = {
   phase: number;
   tilt: number;
   orbitTurns: number;
+  moonPhase: number;
+  moonSpeed: number;
+  moonRadius: number;
+  talkPhase: number;
   size: number;
   delay: number;
 };
@@ -36,21 +40,35 @@ function between(min: number, max: number): number {
 
 function createFlight(): Flight {
   const count = Math.floor(between(3, 6));
+  // Reject nearby anchors so the lights occupy distinct parts of the lobby.
+  const anchors: Point[] = [];
+  for (let attempt = 0; anchors.length < count && attempt < 120; attempt += 1) {
+    const candidate = { x: between(0.16, 0.84), y: between(0.18, 0.82) };
+    if (anchors.every(point => Math.hypot(point.x - candidate.x, point.y - candidate.y) > 0.24)) anchors.push(candidate);
+  }
+  while (anchors.length < count) {
+    const index = anchors.length;
+    anchors.push({ x: index % 2 ? 0.78 : 0.22, y: index < 2 ? 0.24 : 0.76 });
+  }
   return {
     duration: between(54, 68),
     flies: Array.from({ length: count }, (_, index) => ({
       // Each light follows one fixed forward trajectory while orbiting it.
       // The combination creates a projected corkscrew/helix, not wandering.
-      startX: between(0.2, 0.8),
-      startY: between(0.2, 0.8),
-      endX: between(0.2, 0.8),
-      endY: between(0.2, 0.8),
-      radiusX: between(0.018, 0.034),
-      radiusY: between(0.018, 0.034),
+      startX: Math.max(0.08, Math.min(0.92, anchors[index].x + between(-0.07, 0.07))),
+      startY: Math.max(0.1, Math.min(0.9, anchors[index].y + between(-0.07, 0.07))),
+      endX: Math.max(0.08, Math.min(0.92, anchors[index].x + between(-0.07, 0.07))),
+      endY: Math.max(0.1, Math.min(0.9, anchors[index].y + between(-0.07, 0.07))),
+      radiusX: between(0.012, 0.022),
+      radiusY: between(0.012, 0.022),
       phase: between(0, Math.PI * 2),
       tilt: between(-0.8, 0.8),
       // A small, consistent number of revolutions over the full trajectory.
       orbitTurns: between(2.2, 3.4),
+      moonPhase: between(0, Math.PI * 2),
+      moonSpeed: between(5.5, 8.5),
+      moonRadius: between(3.2, 5.2),
+      talkPhase: index * 1.7 + between(0, 0.5),
       size: between(1.25, 1.8),
       delay: index * between(0.5, 1.6)
     }))
@@ -96,7 +114,10 @@ function draw(now: number): void {
     const appear = Math.min(1, progress / 0.08);
     const disappear = Math.max(0, Math.min(1, (progress - 0.88) / 0.12));
     const fade = appear * (1 - disappear * disappear);
-    const shimmer = 0.84 + Math.sin(now / 850 + fly.phase) * 0.1;
+    // Offset, irregular pulses make the lights seem to answer one another.
+    const talkBeat = Math.pow(Math.max(0, Math.sin(now / 390 + fly.talkPhase)), 7);
+    const answeringBeat = Math.pow(Math.max(0, Math.sin(now / 610 + fly.talkPhase + 1.8)), 10);
+    const shimmer = 0.58 + Math.sin(now / 930 + fly.phase) * 0.09 + talkBeat * 0.27 + answeringBeat * 0.18;
     const radius = fly.size * (1 - disappear * 0.35);
     const glowRadius = radius * 7.2;
 
@@ -108,6 +129,16 @@ function draw(now: number): void {
     context.fillStyle = glow;
     context.beginPath();
     context.arc(lightX, lightY, glowRadius, 0, Math.PI * 2);
+    context.fill();
+
+    // A tiny moon circles each firefly much faster than its main corkscrew.
+    const moonAngle = now / 1000 * fly.moonSpeed + fly.moonPhase;
+    const moonX = lightX + Math.cos(moonAngle) * fly.moonRadius;
+    const moonY = lightY + Math.sin(moonAngle) * fly.moonRadius * 0.72;
+    const moonAlpha = fade * (0.62 + talkBeat * 0.3);
+    context.fillStyle = `rgba(231,211,245,${moonAlpha})`;
+    context.beginPath();
+    context.arc(moonX, moonY, Math.max(0.55, radius * 0.42), 0, Math.PI * 2);
     context.fill();
 
     context.fillStyle = `rgba(246,229,252,${0.94 * fade * shimmer})`;
