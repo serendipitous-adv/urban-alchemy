@@ -578,7 +578,10 @@ app.addEventListener("change", (event: Event) => {
     void (async () => {
       const path = await uploadPlayerAsset(imageFile, imageSlot);
       const updated = await updateMyProfile(imageSlot === "avatar" ? { avatar_path: path } : { cover_path: path });
-      currentPlayerProfile = { ...updated, cover_path: imageSlot === "cover" ? path : currentPlayerProfile?.cover_path ?? null };
+      currentPlayerProfile = updated;
+      // The profile page renders viewedPlayerProfile when one has been loaded.
+      // Keep that snapshot in sync too, otherwise the stale path masks the new upload.
+      if (viewedPlayerProfile?.id === updated.id) viewedPlayerProfile = updated;
       notice = imageSlot === "avatar" ? "Profile image updated." : "Cover image updated.";
       render();
     })().catch(error => { notice = error instanceof Error ? error.message : "Profile image upload failed."; render(); });
