@@ -619,7 +619,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open]");
   if (!target) return;
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
