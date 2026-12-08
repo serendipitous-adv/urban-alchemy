@@ -316,12 +316,26 @@ async function loadCommunicationsForums(): Promise<void> {
   try { communicationsForums = await listAccessibleForums(); communicationsError = ""; }
   catch (error) { communicationsError = error instanceof Error ? error.message : "Forums could not be loaded."; }
 }
+async function clearForumRealtime(): Promise<void> {
+  if (!forumRealtimeChannel) return;
+  const channel = forumRealtimeChannel;
+  forumRealtimeChannel = null;
+  await unsubscribeFromChannel(channel);
+}
 async function openCommunicationsForum(id: string): Promise<void> {
+  await clearForumRealtime();
   communicationsForumId = id; communicationsTopicId = ""; communicationsPosts = [];
   communicationsTopics = await listForumTopics(id);
 }
 async function openCommunicationsTopic(id: string): Promise<void> {
-  communicationsTopicId = id; communicationsPosts = await listForumPosts(id);
+  await clearForumRealtime();
+  communicationsTopicId = id;
+  communicationsPosts = await listForumPosts(id);
+  forumRealtimeChannel = subscribeToForumTopicPosts(id, () => {
+    void listForumPosts(id).then(posts => {
+      if (communicationsTopicId === id) { communicationsPosts = posts; render(); }
+    }).catch(error => console.warn("Forum realtime refresh:", error));
+  });
 }
 
 function workspaceDescription(id: ModuleId, tab: string): string {
@@ -531,6 +545,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "home") { void clearForumRealtime(); activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
   if (target.dataset.action === "notifications") { activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
   if (target.dataset.module) {
+    if (target.dataset.module !== "communications") void clearForumRealtime();
     activeModule = target.dataset.module as ModuleId;
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
