@@ -6,6 +6,8 @@ import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createForumTopic, replyToForumTopic, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, type PlatformNotification } from "./services/notifications";
+import { subscribeToForumTopicPosts, unsubscribeFromChannel } from "./services/realtime";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -51,6 +53,7 @@ let communicationsTopicId = "";
 let communicationsPosts: ForumPost[] = [];
 let communicationsError = "";
 let communicationsNotifications: PlatformNotification[] = [];
+let forumRealtimeChannel: RealtimeChannel | null = null;
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -512,7 +515,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   }
   if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
   if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
-  if (target.dataset.commsBack) { if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
+  if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
   if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildSection) { setGuildSection(target.dataset.guildSection); render(); return; }
   if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
@@ -525,7 +528,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "refresh-sessions") { void refreshPlayerSessions(); return; }
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
-  if (target.dataset.action === "home") { activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
+  if (target.dataset.action === "home") { void clearForumRealtime(); activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
   if (target.dataset.action === "notifications") { activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
   if (target.dataset.module) {
     activeModule = target.dataset.module as ModuleId;
@@ -544,10 +547,10 @@ document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"
 window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
-  if (event.key === "Escape" && activeModule) { activeModule = null; selectedTab = "Overview"; render(); }
+  if (event.key === "Escape" && activeModule) { void clearForumRealtime(); activeModule = null; selectedTab = "Overview"; render(); }
 });
 
-window.addEventListener("popstate", () => { activeModule = null; selectedTab = "Overview"; render(); });
+window.addEventListener("popstate", () => { void clearForumRealtime(); activeModule = null; selectedTab = "Overview"; render(); });
 render();
 void loadWorldMapConfig();
 
