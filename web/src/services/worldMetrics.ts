@@ -44,7 +44,7 @@ export async function recordSiteVisit(): Promise<void> {
   }
 
   const { error } = await requireSupabase().rpc("record_site_visit", {
-    visitor_ip: visitorIp,
+    visitor_ip: visitorIp ?? "",
   });
   if (error) throw error;
 }
