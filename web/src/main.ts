@@ -210,8 +210,7 @@ function renderPlayerProfile(): string {
       const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(path);
       return isImage ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Post attachment"></a>' : '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">OPEN ATTACHMENT ↗</a>';
     }).join("");
-    return '<article class="player-update-card"><div class="player-update-meta">' + new Date(post.created_at).toLocaleString() + (owner ? '<button data-delete-player-update="' + post.id + '">DELETE</button>' : '') + '</div>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/
-/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div></article>';
+    return '<article class="player-update-card"><div class="player-update-meta">' + new Date(post.created_at).toLocaleString() + (owner ? '<button data-delete-player-update="' + post.id + '">DELETE</button>' : '') + '</div>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div></article>';
   }).join("");
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
