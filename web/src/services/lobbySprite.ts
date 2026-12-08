@@ -197,23 +197,17 @@ export function initializeLobbySprite(): void {
   canvas.style.height = "100vh";
   canvas.style.pointerEvents = "none";
   canvas.style.zIndex = "0";
-  canvas.style.transform = "translateZ(0)";
   canvas.setAttribute("aria-hidden", "true");
   context = canvas.getContext("2d");
   cosmicWeb = createCosmicWeb();
-  document.body.appendChild(canvas);
+  // Keep the viewport layer outside body-level scrolling and transformed shells.
+  document.documentElement.appendChild(canvas);
 
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   reducedMotion = motionPreference.matches;
   motionPreference.addEventListener("change", event => {
     reducedMotion = event.matches;
     if (active && reducedMotion) draw(performance.now());
-  });
-  window.addEventListener("resize", () => {
-    if (canvas) {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
   });
   document.addEventListener("visibilitychange", sync);
 }
