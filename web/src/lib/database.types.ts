@@ -145,9 +145,9 @@ export type Database = {
         { title?: string; status?: "open" | "locked" | "archived"; pinned_at?: string | null; updated_at?: string; deleted_at?: string | null; deleted_by?: string | null }
       >;
       forum_posts: Table<
-        { id: string; topic_id: string; author_id: string; body: string; edited_at: string | null; created_at: string; updated_at: string },
-        { id?: string; topic_id: string; author_id: string; body: string; edited_at?: string | null; created_at?: string; updated_at?: string },
-        { body?: string; edited_at?: string | null; updated_at?: string }
+        { id: string; topic_id: string; author_id: string; body: string; edited_at: string | null; deleted_at: string | null; deleted_by: string | null; created_at: string; updated_at: string },
+        { id?: string; topic_id: string; author_id: string; body: string; edited_at?: string | null; deleted_at?: string | null; deleted_by?: string | null; created_at?: string; updated_at?: string },
+        { body?: string; edited_at?: string | null; deleted_at?: string | null; deleted_by?: string | null; updated_at?: string }
       >;
     };
     Views: Record<string, never>;
@@ -181,6 +181,7 @@ export type Database = {
       };
       ua_delete_forum_topic: { Args: { p_topic_id: string }; Returns: undefined; };
       ua_edit_forum_post: { Args: { p_post_id: string; p_body: string }; Returns: undefined; };
+      ua_delete_forum_post: { Args: { p_post_id: string }; Returns: undefined; };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
