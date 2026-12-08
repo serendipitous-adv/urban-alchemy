@@ -56,3 +56,8 @@
 .guild-preview-enter{width:100%}
 .guild-card-button{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 @media(max-width:650px){.guild-create-separator{margin-bottom:22px}.guild-preview-tile{padding:20px}}
+
+.guild-preview-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+.guild-preview-actions button{width:100%;min-height:42px}
+.guild-preview-join:disabled{opacity:.55;cursor:default}
+@media(max-width:420px){.guild-preview-actions{grid-template-columns:1fr}}
