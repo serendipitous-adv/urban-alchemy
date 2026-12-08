@@ -2,10 +2,11 @@ import { requireSupabase } from "../lib/supabase";
 
 function attr(value: string): string { return String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char] || char)); }
 
-export function renderPlayerActionTrigger(playerId: string, displayName: string, handle?: string | null): string {
+export function renderPlayerActionTrigger(playerId: string, displayName: string, handle?: string | null, avatarPath?: string | null): string {
   const name = displayName || "Player";
   const label = handle ? name + " (@" + handle + ")" : name;
-  return `<button type="button" class="player-action-trigger" data-player-actions="${attr(playerId)}" data-player-name="${attr(name)}" data-player-handle="${attr(handle || "")}" aria-haspopup="menu" aria-label="Player actions for ${attr(label)}"><span class="player-action-name">${attr(name)}</span>${handle ? `<small class="player-action-handle-inline">@${attr(handle)}</small>` : ""}</button>`;
+  const avatar = avatarPath ? requireSupabase().storage.from("player-assets").getPublicUrl(avatarPath).data.publicUrl : "";
+  return `<button type="button" class="player-action-trigger" data-player-actions="${attr(playerId)}" data-player-name="${attr(name)}" data-player-handle="${attr(handle || "")}" data-player-avatar="${attr(avatar)}" aria-haspopup="menu" aria-label="Player actions for ${attr(label)}"><span class="player-action-trigger-avatar">${avatar ? `<img src="${attr(avatar)}" alt="">` : "◉"}</span><span class="player-action-name">${attr(name)}</span>${handle ? `<small class="player-action-handle-inline">@${attr(handle)}</small>` : ""}</button>`;
 }
 
 async function getCurrentPlayerId(): Promise<string> {
