@@ -1,4 +1,5 @@
 import "./styles.css";
+import { initializeLobbySprite, setLobbySpriteLobbyActive } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
@@ -24,6 +25,8 @@ const modules: ModuleInfo[] = [
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root not found");
+
+initializeLobbySprite();
 
 let activeModule: ModuleId | null = hasPendingGuildInvite() ? "guilds" : null;
 let selectedTab = hasPendingGuildInvite() ? "Explore" : "Overview";
@@ -496,6 +499,7 @@ async function handleForumPostAction(action: string): Promise<void> {
 function render(): void {
   app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby()) + forumPostDialogMarkup();
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
+  setLobbySpriteLobbyActive(!activeModule);
 }
 
 app.addEventListener("contextmenu", (event: MouseEvent) => {
