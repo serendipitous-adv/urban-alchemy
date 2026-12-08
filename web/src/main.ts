@@ -505,7 +505,7 @@ function playerActionMenuMarkup(): string {
     <section class="player-action-dialog" role="dialog" aria-modal="true" aria-labelledby="player-action-title">
       <div class="forum-action-grip"></div><span class="guild-kicker">PLAYER / ACTIONS</span>
       <div class="player-action-identity">${target.avatar ? `<img src="${escapeHtml(target.avatar)}" alt="">` : '<span class="player-action-avatar-fallback">◉</span>'}<div><h2 id="player-action-title">${escapeHtml(target.name || "Player")}</h2>
-      <p class="player-action-handle">${target.handle ? "@" + escapeHtml(target.handle) : "URBAN ALCHEMY PLAYER"}</p></div>
+      <p class="player-action-handle">${target.handle ? "@" + escapeHtml(target.handle) : "URBAN ALCHEMY PLAYER"}</p></div></div>
       <div class="player-action-list" role="menu">
         <button type="button" data-player-action="profile" role="menuitem"><strong>See profile</strong><small>Open this player's public page</small></button>
         <button type="button" data-player-action="follow" role="menuitem" ${isSelf || target.loading ? "disabled" : ""}><strong>${isSelf ? "This is you" : followLabel}</strong><small>${isSelf ? "Your own player identity" : target.loading ? "Loading follow status" : target.following ? "Stop following this player" : "Add this player to your follows"}</small></button>
