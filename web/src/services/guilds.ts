@@ -1,5 +1,6 @@
 import "./guilds.css";
 import { requireSupabase } from "../lib/supabase";
+import { listGuildForums, setForumAccessMode, type GuildForum } from "./communications";
 
 type GuildDraft = { name: string; tagline: string; purpose: string; firstProject: string; visibility: "public" | "private"; joinPolicy: "open" | "request" };
 type GuildRow = { id: string; name: string; slug: string; tagline: string; purpose: string; first_project?: string | null; visibility: string; join_policy?: string; owner_id: string; profile_image_path?: string | null; cover_image_path?: string | null };
@@ -16,6 +17,7 @@ let myGuilds: GuildRow[] = [];
 let selectedGuild: GuildRow | null = null;
 let selectedGuildMembers: MemberRow[] = [];
 let selectedGuildInvites: InviteRow[] = [];
+let selectedGuildForums: GuildForum[] = [];
 let currentUserId = "";
 let guildSection = "Overview";
 let editingGuild = false;
@@ -50,7 +52,10 @@ function guildHome(identityKind: string): string {
   if (guildSection === "Overview") body = `<div class="guild-home-columns"><article class="guild-home-card guild-home-purpose"><span class="guild-kicker">WHY WE GATHER</span><h3>Our purpose</h3><p>${esc(g.purpose)}</p></article><article class="guild-home-card"><span class="guild-kicker">AT THE WORKBENCH</span><h3>First project</h3><p>${esc(g.first_project || "No project has been named yet. A shared undertaking can take shape here.")}</p></article><article class="guild-home-card"><span class="guild-kicker">THE PEOPLE</span><h3>${selectedGuildMembers.filter(m=>m.status==="active").length} members</h3><p>${selectedGuildMembers.slice(0,4).map(m=>esc(m.profile?.display_name || m.profile?.handle || "Player")).join(" · ") || "The first gathering is just beginning."}</p><button class="guild-inline-action" data-guild-section="People">MEET THE PEOPLE ↗</button></article></div>`;
   if (guildSection === "Projects") body = `<div class="guild-home-card"><span class="guild-kicker">SHARED WORK</span><h3>First project</h3><p>${esc(g.first_project || "This Guild has not named a first project yet.")}</p><p class="guild-hint">Projects will become shared platform resources. This home currently shows the Guild's introductory project note.</p></div>`;
   if (guildSection === "People") body = `<div class="guild-home-card"><span class="guild-kicker">THE GATHERING</span><h3>${selectedGuildMembers.length} membership records</h3>${selectedGuildMembers.map(m=>`<div class="guild-person-row"><span class="guild-person-mark">◉</span><span><strong>${esc(m.profile?.display_name || (m.profile?.handle ? "@"+m.profile.handle : "Player"))}</strong><small>${esc(m.role)} · ${esc(m.status)}</small></span></div>`).join("") || "<p>No visible members yet.</p>"}</div>`;
-  if (guildSection === "Communications") body = `<div class="guild-home-card"><span class="guild-kicker">COMMUNICATIONS</span><h3>A place to talk, when you are ready.</h3><p>This Guild does not have a communications channel connected yet.</p><p class="guild-hint">Guilds and channels remain separate platform resources. A Guild may connect to multiple channels; channel membership and access will be governed independently from Guild membership.</p><span class="guild-coming-soon">CHANNEL CONNECTION · NOT YET AVAILABLE</span></div>`;
+  if (guildSection === "Communications") {
+    const forum = selectedGuildForums.find(item => item.is_primary)?.forum ?? selectedGuildForums[0]?.forum;
+    body = forum ? `<div class="guild-home-card"><span class="guild-kicker">COMMUNICATIONS / FORUM</span><h3>${esc(forum.name)}</h3><p>${esc(forum.description || "A persistent place for questions, ideas, proposals and ongoing discussion.")}</p><p class="guild-hint">Forum access: ${forum.access_mode === "public" ? "Public · anyone can read" : "Guild members · membership required"}. Discussions live in Communications and can also be opened directly from this Guild.</p><button class="guild-primary" data-open-forum="${forum.id}">OPEN GUILD FORUM ↗</button>${owner ? `<form id="guild-forum-access-form" class="guild-form"><label>WHO CAN READ THIS FORUM<select name="accessMode"><option value="public" ${forum.access_mode === "public" ? "selected" : ""}>Public · anyone can read</option><option value="guild_members" ${forum.access_mode === "guild_members" ? "selected" : ""}>Guild members only</option></select></label><button class="guild-secondary" type="submit">SAVE FORUM ACCESS</button></form>` : ""}</div>` : `<div class="guild-home-card"><span class="guild-kicker">COMMUNICATIONS / FORUM</span><h3>Forum not available</h3><p>The Guild forum has not been connected yet. Refresh the Guild after the Communications migration has been applied.</p></div>`;
+  }
   if (guildSection === "Stewardship") body = owner ? `<div class="guild-steward-grid"><div class="guild-home-card"><span class="guild-kicker">GUILD IDENTITY</span><h3>Shape this home</h3>${editingGuild ? `<form id="guild-edit-form" class="guild-form"><label>GUILD NAME<input name="name" maxlength="48" required value="${esc(g.name)}"></label><label>SHORT INTRODUCTION<input name="tagline" maxlength="120" required value="${esc(g.tagline)}"></label><label>PURPOSE<textarea name="purpose" rows="5" maxlength="1200" required>${esc(g.purpose)}</textarea></label><label>FIRST PROJECT<textarea name="firstProject" rows="4" maxlength="1000">${esc(g.first_project || "")}</textarea></label><label>DISCOVERY<select name="visibility"><option value="public" ${g.visibility==="public"?"selected":""}>Public</option><option value="private" ${g.visibility==="private"?"selected":""}>Private</option></select></label><label>JOINING<select name="joinPolicy"><option value="open" ${g.join_policy==="open"?"selected":""}>Open</option><option value="request" ${g.join_policy==="request"?"selected":""}>Request to join</option></select></label><button class="guild-primary" type="submit">SAVE DETAILS</button><button class="guild-secondary" type="button" data-guild-action="cancel-edit">CANCEL</button></form>` : `<p>Edit the Guild's public identity and participation settings.</p><button class="guild-primary" data-guild-action="edit-guild">EDIT GUILD DETAILS</button>`}</div><div class="guild-home-card"><span class="guild-kicker">IMAGES</span><h3>Make it feel like home</h3><p>Profile image and cover image · JPG, PNG or WebP · up to 5 MB.</p><div class="guild-image-actions"><label class="guild-upload">UPLOAD PROFILE IMAGE<input type="file" accept="image/jpeg,image/png,image/webp" data-guild-upload="profile"></label><label class="guild-upload">UPLOAD COVER IMAGE<input type="file" accept="image/jpeg,image/png,image/webp" data-guild-upload="cover"></label></div></div><div class="guild-home-card"><span class="guild-kicker">INVITATIONS</span><h3>Bring someone in</h3><p>Original invitation URLs cannot be recovered because only secure token hashes are stored. Create a fresh link whenever you need one.</p><button class="guild-primary" data-guild-action="create-managed-invite">CREATE NEW INVITE LINK</button>${selectedGuildInvites.map(inv=>`<div class="guild-invite-row"><span><strong>${new Date(inv.created_at).toLocaleDateString()}</strong><small>${inv.revoked_at ? "REVOKED" : inv.expires_at && new Date(inv.expires_at)<new Date() ? "EXPIRED" : "ACTIVE"} · ${inv.use_count} uses${inv.max_uses ? " / "+inv.max_uses : ""}</small></span>${!inv.revoked_at ? `<button data-guild-action="revoke-invite" data-invite-id="${inv.id}">REVOKE</button>` : ""}</div>`).join("")}</div></div>` : '<p>Stewardship controls are available to the Guild owner.</p>';
   return `<section class="guild-home"><button class="guild-back" data-guild-action="back-directory">← ALL GUILDS</button>${hero}<div class="guild-home-nav">${nav.map(n=>`<button class="${guildSection===n?"active":""}" data-guild-section="${n}">${n}</button>`).join("")}</div><div class="guild-home-content">${body}</div></section>`;
 }
@@ -77,6 +82,8 @@ export async function openGuild(id: string): Promise<void> {
   const { data, error } = await client.from("guilds").select("id,name,slug,tagline,purpose,first_project,visibility,join_policy,owner_id,profile_image_path,cover_image_path").eq("id",id).single();
   if (error) throw error;
   selectedGuild = data as GuildRow; guildSection = "Overview"; editingGuild = false;
+  try { selectedGuildForums = await listGuildForums(id); }
+  catch (error) { console.warn("Guild Communications forums:", error); selectedGuildForums = []; }
   const { data: memberships } = await client.from("guild_memberships").select("id,user_id,role,status").eq("guild_id",id).order("created_at",{ascending:true});
   const ids = (memberships || []).map((m:any)=>m.user_id);
   const { data: profiles } = ids.length ? await client.from("profiles").select("id,display_name,handle").in("id",ids) : { data: [] };
@@ -131,6 +138,15 @@ export async function handleGuildImageUpload(file: File, slot: "profile"|"cover"
 }
 export async function handleGuildsSubmit(form: HTMLFormElement, identityKind: string): Promise<boolean> {
   if(form.id==="guild-create-form"){collectForm(form);if(step===0&&(!draft.name||!draft.tagline))throw new Error("Give your Guild a name and a short introduction.");if(step===1&&!draft.purpose)throw new Error("Describe the Guild's shared purpose.");return true;}
+  if(form.id==="guild-forum-access-form"){
+    if(!selectedGuild || currentUserId!==selectedGuild.owner_id) throw new Error("Only the Guild originator can change forum access.");
+    const forum=selectedGuildForums.find(item=>item.is_primary)?.forum ?? selectedGuildForums[0]?.forum;
+    const accessMode=String(new FormData(form).get("accessMode"));
+    if(!forum || (accessMode!=="public" && accessMode!=="guild_members")) throw new Error("Choose a valid forum access setting.");
+    await setForumAccessMode(forum.id, accessMode);
+    selectedGuildForums=await listGuildForums(selectedGuild.id);
+    return true;
+  }
   if(form.id==="guild-edit-form"){
     const values=new FormData(form), name=String(values.get("name")||"").trim(), tagline=String(values.get("tagline")||"").trim(), purpose=String(values.get("purpose")||"").trim();
     if(!selectedGuild||currentUserId!==selectedGuild.owner_id) throw new Error("Only the Guild owner can edit these details.");

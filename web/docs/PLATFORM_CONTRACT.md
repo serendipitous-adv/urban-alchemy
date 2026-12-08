@@ -31,7 +31,7 @@ The current canonical player ID is the Supabase Auth user UUID. Do not introduce
 | Discovery | Search and discovery experience; no duplicate canonical catalog | Published records from owning modules |
 | Quests | Quest definitions, versions, participation and completion | Player identity, module progress, notifications |
 | Guilds | Guild records, memberships, invitations and steward roles | Player identity, profiles, notifications, realtime |
-| Communications | Conversations, channels, messages and delivery | Player identity, Guild/Quest ownership, notifications |
+| Communications | Forums, topics, posts, conversations, channels and delivery | Player identity, Guild/Quest ownership, notifications, shared realtime and transport adapters |
 | Inventory | Collectibles, achievements and reward history | Player identity, Quest completions and trusted reward operations |
 
 A module may read another module's published interface or documented read model. It must not directly mutate another module's domain tables. The owning module or trusted database function owns writes and authorization.
@@ -85,7 +85,20 @@ Use module-specific tables when the data has relationships, permissions, lifecyc
 - Local logout ends only the current device session. The Player module can list the caller's session metadata through a narrowly scoped `SECURITY DEFINER` RPC over `auth.sessions` and revoke all other refresh sessions with Supabase's supported `signOut({ scope: "others" })` operation.
 - Supabase does not expose an individual-session revoke operation through the browser SDK. Revoked sessions' already-issued access tokens remain valid until JWT expiry, so the UI must not claim instant revocation. The service-role key remains server-only.
 
-## 7. Events and cross-module integration
+## 7. Communications resources
+
+Communications owns the canonical records for communication spaces and their content. Other modules link to those resources; they do not create parallel message or discussion tables.
+
+- A **forum** is a persistent discussion space. It may stand alone or be associated with a Guild or another platform entity through an explicit association table.
+- A **topic** is a durable discussion within a forum. A **post** is the opening contribution or a reply.
+- A **channel** is a distinct coordination/conversation resource. Forum topics and channel messages must not be collapsed into one generic feed.
+- Access belongs to the communication resource. A Guild association does not automatically grant access to every forum or channel.
+- Initial forum access modes are public, Guild-members-only, and invite-only. Public forums can be read without joining the Guild; posting requires a verified email-linked player identity.
+- Guild creation provisions a default General Forum. Its initial access follows the Guild's visibility; the Guild originator can change forum access independently.
+- Forum records are authoritative and persistent. Notifications and realtime subscriptions are delivery/update mechanisms, not the source of truth.
+- The current forum implementation is database-backed. Direct messages, channel messaging, announcement publishing, LXMF transport and cross-transport synchronization remain future Communications work; do not imply they are already implemented.
+
+## 8. Events and cross-module integration
 
 The current shared notification/realtime infrastructure is implemented. A durable transactional domain-event outbox and a general cross-module event bus are not yet implemented.
 
@@ -96,7 +109,7 @@ Until that work is designed and shipped:
 - Realtime is a notification mechanism, not the source of truth.
 - When an outbox is introduced, domain writes and outbox records must be atomic, event payloads versioned, and consumers idempotent.
 
-## 8. Definition of done for a module
+## 9. Definition of done for a module
 
 A module is not considered integrated merely because its screen exists. A connected module must include:
 

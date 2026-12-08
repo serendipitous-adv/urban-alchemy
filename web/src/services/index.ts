@@ -6,3 +6,4 @@ export * from "./profiles";
 export * from "./moduleProgress";
 export * from "./realtime";
 export * from "./storage";
+export * from "./communications";
