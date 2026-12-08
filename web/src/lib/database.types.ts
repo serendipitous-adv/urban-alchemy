@@ -182,7 +182,13 @@ export type Database = {
           guild_count: number | null;
           quest_count: number | null;
           player_count: number;
+          node_count: number;
+          unique_visitor_count: number;
         }[];
+      };
+      record_site_visit: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       ua_create_standalone_forum: {
         Args: { p_name: string; p_description?: string };
