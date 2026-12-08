@@ -93,24 +93,43 @@ function draw(now: number): void {
     const appear = Math.min(1, progress / 0.08);
     const disappear = Math.max(0, Math.min(1, (progress - 0.88) / 0.12));
     const fade = appear * (1 - disappear * disappear);
-    const shimmer = 0.72 + Math.sin(now / 850 + fly.phase) * 0.09;
+    const shimmer = 0.78 + Math.sin(now / 850 + fly.phase) * 0.1;
     const radius = fly.size * (1 - disappear * 0.35);
-    const glowRadius = radius * 5.5;
+    const glowRadius = radius * 6.2;
 
-    // Muted orchid/lavender complements the console's phosphor green.
+    // A fuller, still-soft orchid glow complements the console's phosphor green.
     const glow = context.createRadialGradient(x, y + bob, 0, x, y + bob, glowRadius);
-    glow.addColorStop(0, `rgba(235,211,242,${0.48 * fade * shimmer})`);
-    glow.addColorStop(0.3, `rgba(190,151,207,${0.24 * fade})`);
+    glow.addColorStop(0, `rgba(245,224,250,${0.62 * fade * shimmer})`);
+    glow.addColorStop(0.3, `rgba(198,158,216,${0.32 * fade})`);
     glow.addColorStop(1, "rgba(169,125,190,0)");
     context.fillStyle = glow;
     context.beginPath();
     context.arc(x, y + bob, glowRadius, 0, Math.PI * 2);
     context.fill();
 
-    context.fillStyle = `rgba(224,199,235,${0.78 * fade * shimmer})`;
+    context.fillStyle = `rgba(238,216,246,${0.9 * fade * shimmer})`;
     context.beginPath();
     context.arc(x, y + bob, radius, 0, Math.PI * 2);
     context.fill();
+
+    // Two tiny open rings orbit the firefly on their own offset trajectories.
+    for (let ring = 0; ring < 2; ring += 1) {
+      const ringAngle = localTime * (ring === 0 ? 0.42 : -0.31)
+        + fly.phase * (ring === 0 ? 0.7 : -0.55)
+        + ring * Math.PI;
+      const ringTilt = tilt + (ring === 0 ? 0.72 : -0.58);
+      const ringDistanceX = (ring === 0 ? 8 : 12) * Math.cos(ringAngle);
+      const ringDistanceY = (ring === 0 ? 5 : 7) * Math.sin(ringAngle);
+      const ringX = x + ringDistanceX * Math.cos(ringTilt) - ringDistanceY * Math.sin(ringTilt);
+      const ringY = y + bob + ringDistanceX * Math.sin(ringTilt) + ringDistanceY * Math.cos(ringTilt);
+      const ringRadius = ring === 0 ? 1.8 : 1.45;
+
+      context.beginPath();
+      context.arc(ringX, ringY, ringRadius, 0, Math.PI * 2);
+      context.strokeStyle = `rgba(224,194,238,${0.62 * fade * shimmer})`;
+      context.lineWidth = 0.8;
+      context.stroke();
+    }
   }
 }
 
