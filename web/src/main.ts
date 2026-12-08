@@ -22,7 +22,7 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root not found");
 
 let activeModule: ModuleId | null = hasPendingGuildInvite() ? "guilds" : null;
-let selectedTab = "Overview";
+let selectedTab = hasPendingGuildInvite() ? "Explore" : "Overview";
 let notice = "";
 let platformStatus = "CONNECTING";
 let playerDisplayName = "PLAYER";
