@@ -69,3 +69,12 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 - Log Out ends only the current browser/device session and starts a fresh guest identity on that device.
 - Player → Devices lists session metadata and offers **Sign Out All Other Devices**. Supabase revokes the other sessions' refresh tokens; already-issued access tokens can remain valid until their configured expiry. Supabase's supported client API revokes all other sessions together rather than one selected session.
 - The session inventory RPC exposes only the signed-in player's session metadata. It does not expose refresh tokens or IP addresses.
+
+
+## Contributing and extending the platform
+
+- [Contributing guide](./CONTRIBUTING.md)
+- [Module development guide](./docs/MODULE_DEVELOPMENT.md)
+- [Platform contract](./docs/PLATFORM_CONTRACT.md)
+
+These guides distinguish current implementation from future direction. Urban Alchemy is evolving toward independently developed modules and alternative interfaces through incremental, reviewable changes—not a runtime plugin system or a wholesale rewrite.
