@@ -42,3 +42,35 @@ $ua_delete_forum_topic$;
 
 revoke all on function public.ua_delete_forum_topic(uuid) from public;
 grant execute on function public.ua_delete_forum_topic(uuid) to authenticated;
+
+-- Hide soft-deleted discussions and their posts through RLS as well as client queries.
+drop policy if exists "Readable topics follow forum access" on public.forum_topics;
+create policy "Readable topics follow forum access"
+on public.forum_topics for select to anon, authenticated
+using (deleted_at is null and public.ua_can_access_forum(forum_id));
+
+drop policy if exists "Readable posts follow forum access" on public.forum_posts;
+create policy "Readable posts follow forum access"
+on public.forum_posts for select to anon, authenticated
+using (
+  exists (
+    select 1 from public.forum_topics t
+    where t.id = topic_id
+      and t.deleted_at is null
+      and public.ua_can_access_forum(t.forum_id)
+  )
+);
+
+drop policy if exists "Verified players reply to accessible open topics" on public.forum_posts;
+create policy "Verified players reply to accessible open topics"
+on public.forum_posts for insert to authenticated
+with check (
+  author_id = auth.uid()
+  and exists (
+    select 1 from public.forum_topics t
+    where t.id = topic_id
+      and t.status = 'open'
+      and t.deleted_at is null
+      and public.ua_can_post_to_forum(t.forum_id)
+  )
+);
