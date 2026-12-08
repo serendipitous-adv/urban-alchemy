@@ -7,11 +7,13 @@ type Firefly = {
   speedBias: number;
 };
 
+type Point = { x: number; y: number };
+
 type Flight = {
-  startY: number;
-  endY: number;
-  control1Y: number;
-  control2Y: number;
+  start: Point;
+  end: Point;
+  control1: Point;
+  control2: Point;
   duration: number;
   flies: Firefly[];
 };
@@ -26,22 +28,31 @@ let cycleStart = 0;
 let flight: Flight | null = null;
 
 const CYCLE_MS = 120_000;
-const START_X = 0.045;
-const END_X = 0.925;
 
 function between(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
+function edgePoint(): Point {
+  const position = between(0.08, 0.92);
+  switch (Math.floor(Math.random() * 4)) {
+    case 0: return { x: 0, y: position };
+    case 1: return { x: 1, y: position };
+    case 2: return { x: position, y: 0 };
+    default: return { x: position, y: 1 };
+  }
+}
+
 function createFlight(): Flight {
-  const startY = between(0.16, 0.84);
-  const endY = Math.max(0.13, Math.min(0.87, startY + between(-0.3, 0.3)));
+  const start = edgePoint();
+  const end = edgePoint();
   const count = Math.floor(between(3, 6));
   return {
-    startY,
-    endY,
-    control1Y: Math.max(0.08, Math.min(0.92, startY + between(-0.4, 0.4))),
-    control2Y: Math.max(0.08, Math.min(0.92, endY + between(-0.4, 0.4))),
+    start,
+    end,
+    // Independent interior control points give each crossing its own wandering curve.
+    control1: { x: between(0.08, 0.92), y: between(0.08, 0.92) },
+    control2: { x: between(0.08, 0.92), y: between(0.08, 0.92) },
     duration: between(43, 57),
     flies: Array.from({ length: count }, (_, index) => ({
       delay: index * between(0.12, 0.7),
@@ -78,8 +89,6 @@ function draw(now: number): void {
   if (!flight || reducedMotion) return;
 
   const elapsed = (cycleElapsed % CYCLE_MS) / 1000;
-  const progressTime = elapsed / flight.duration;
-  if (progressTime < 0 || progressTime > 1.04) return;
 
   for (const fly of flight.flies) {
     const localTime = elapsed - fly.delay;
@@ -90,13 +99,18 @@ function draw(now: number): void {
     const progress = Math.max(0, Math.min(1,
       linear + (0.105 / (Math.PI * 4)) * Math.sin(linear * Math.PI * 4)
     ));
-    const x = cubic(width * START_X, width * 0.27, width * 0.71, width * END_X, progress)
-      + width * fly.xOffset;
+    const x = cubic(
+      width * flight.start.x,
+      width * flight.control1.x,
+      width * flight.control2.x,
+      width * flight.end.x,
+      progress
+    ) + width * fly.xOffset;
     const baseY = cubic(
-      height * flight.startY,
-      height * flight.control1Y,
-      height * flight.control2Y,
-      height * flight.endY,
+      height * flight.start.y,
+      height * flight.control1.y,
+      height * flight.control2.y,
+      height * flight.end.y,
       progress
     );
 
@@ -105,9 +119,10 @@ function draw(now: number): void {
       + Math.sin(localTime * 1.31 * fly.speedBias + fly.phase * 0.7) * height * 0.006;
     const y = baseY + height * fly.yOffset + dance;
 
-    // Burn out while still comfortably inside the viewport.
+    // Fade in as the fireflies emerge; burn out as they arrive at the destination edge.
+    const appear = Math.min(1, linear / 0.035);
     const burnout = Math.max(0, Math.min(1, (linear - 0.84) / 0.16));
-    const fade = 1 - burnout * burnout;
+    const fade = appear * (1 - burnout * burnout);
     const shimmer = 0.78 + Math.sin(now / 390 + fly.phase) * 0.16;
     const radius = fly.size * (1 - burnout * 0.62);
     const glowRadius = radius * (7.5 - burnout * 2.5);
