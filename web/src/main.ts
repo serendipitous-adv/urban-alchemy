@@ -454,9 +454,16 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (form.id === "comms-forum-form" || form.id === "comms-topic-form" || form.id === "comms-reply-form") {
     try {
       const values = new FormData(form);
-      if (form.id === "comms-topic-form") {
-        await createForumTopic(communicationsForumId, String(values.get("title") ?? "").trim(), String(values.get("body") ?? "").trim());
+      if (form.id === "comms-forum-form") {
+        const id = await createStandaloneForum(String(values.get("name") ?? "").trim(), String(values.get("description") ?? "").trim());
+        await loadCommunicationsForums();
+        await openCommunicationsForum(id);
+        notice = "Independent forum created.";
+      } else if (form.id === "comms-topic-form") {
+        const topicId = await createForumTopic(communicationsForumId, String(values.get("title") ?? "").trim(), String(values.get("body") ?? "").trim());
         communicationsTopics = await listForumTopics(communicationsForumId);
+        communicationsTopicId = topicId;
+        communicationsPosts = await listForumPosts(topicId);
         notice = "Discussion published.";
       } else {
         await replyToForumTopic(communicationsTopicId, String(values.get("body") ?? "").trim());
