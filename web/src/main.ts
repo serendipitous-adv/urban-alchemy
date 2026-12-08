@@ -210,7 +210,8 @@ function renderPlayerProfile(): string {
       const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(path);
       return isImage ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Post attachment"></a>' : '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">OPEN ATTACHMENT ↗</a>';
     }).join("");
-    return '<article class="player-update-card"><div class="player-update-meta">' + new Date(post.created_at).toLocaleString() + (owner ? '<button data-delete-player-update="' + post.id + '">DELETE</button>' : '') + '</div>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div></article>';
+    return '<article class="player-update-card"><div class="player-update-meta">' + new Date(post.created_at).toLocaleString() + (owner ? '<button data-delete-player-update="' + post.id + '">DELETE</button>' : '') + '</div>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/
+/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div></article>';
   }).join("");
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
@@ -443,11 +444,19 @@ async function refreshPlayerSessions(): Promise<void> {
   }
 }
 
-async function loadPlayerProfile(id: string): Promise<void> {\n  playerProfileLoading = true; render();\n  try { viewedPlayerProfile = await getPublicPlayerProfile(id); playerUpdates = await listPlayerUpdates(id); }\n  finally { playerProfileLoading = false; render(); }\n}\n\nasync function applyPlatformState(): Promise<void> {
+async function loadPlayerProfile(id: string): Promise<void> {
+  playerProfileLoading = true; render();
+  try { viewedPlayerProfile = await getPublicPlayerProfile(id); playerUpdates = await listPlayerUpdates(id); }
+  finally { playerProfileLoading = false; render(); }
+}
+
+async function applyPlatformState(): Promise<void> {
   const platform = await initializePlatform();
   platformStatus = platform.status;
   playerDisplayName = platform.profile?.display_name || "PLAYER";
-  playerHandle = platform.profile?.handle || "";\n  currentPlayerProfile = platform.profile as (PlayerProfile & { cover_path?: string | null }) | null;\n  if (platform.playerId) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
+  playerHandle = platform.profile?.handle || "";
+  currentPlayerProfile = platform.profile as (PlayerProfile & { cover_path?: string | null }) | null;
+  if (platform.playerId) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
   playerId = platform.playerId ?? "";
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
@@ -672,7 +681,9 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       const displayName = String(values.get("displayName") ?? "").trim();
       const handle = String(values.get("handle") ?? "").trim();
       if (!displayName) throw new Error("Enter a player name.");
-      const bio = String(values.get("bio") ?? "").trim();\n      const updated = await updateMyProfile({ display_name: displayName, handle: handle || null, bio });\n      currentPlayerProfile = { ...updated, cover_path: currentPlayerProfile?.cover_path ?? null };
+      const bio = String(values.get("bio") ?? "").trim();
+      const updated = await updateMyProfile({ display_name: displayName, handle: handle || null, bio });
+      currentPlayerProfile = { ...updated, cover_path: currentPlayerProfile?.cover_path ?? null };
       playerDisplayName = updated.display_name;
       playerHandle = updated.handle ?? "";
       profileEditOpen = false;
@@ -749,7 +760,8 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "home") { void clearForumRealtime(); activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
   if (target.dataset.action === "notifications") { void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
   if (target.dataset.module) {
-    if (target.dataset.module !== "communications") void clearForumRealtime();\n    if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); }
+    if (target.dataset.module !== "communications") void clearForumRealtime();
+    if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); }
     activeModule = target.dataset.module as ModuleId;
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
