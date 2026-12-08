@@ -1,29 +1,23 @@
-type Firefly = {
-  startX: number;
-  startY: number;
-  endX: number;
-  endY: number;
-  radiusX: number;
-  radiusY: number;
+type WebNode = {
+  x: number;
+  y: number;
+  depth: number;
   phase: number;
-  tilt: number;
-  orbitTurns: number;
-  moonPhase: number;
-  moonSpeed: number;
-  moonRadiusX: number;
-  moonRadiusY: number;
-  moonTilt: number;
-  talkPhase: number;
-  pulseCode: number;
+  driftX: number;
+  driftY: number;
   size: number;
-  delay: number;
 };
 
-type Point = { x: number; y: number };
+type WebEdge = {
+  from: number;
+  to: number;
+  phase: number;
+  weight: number;
+};
 
-type Flight = {
-  duration: number;
-  flies: Firefly[];
+type CosmicWeb = {
+  nodes: WebNode[];
+  edges: WebEdge[];
 };
 
 let canvas: HTMLCanvasElement | null = null;
@@ -31,177 +25,133 @@ let context: CanvasRenderingContext2D | null = null;
 let active = false;
 let animationFrame = 0;
 let reducedMotion = false;
-let lastCycle = -1;
-let cycleStart = 0;
-let flight: Flight | null = null;
-
-const CYCLE_MS = 120_000;
+let cosmicWeb: CosmicWeb | null = null;
 
 function between(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function createFlight(): Flight {
-  const count = Math.floor(between(3, 6));
-  // Reject nearby anchors so the lights occupy distinct parts of the lobby.
-  const anchors: Point[] = [];
-  for (let attempt = 0; anchors.length < count && attempt < 120; attempt += 1) {
-    const candidate = { x: between(0.16, 0.84), y: between(0.18, 0.82) };
-    if (anchors.every(point => Math.hypot(point.x - candidate.x, point.y - candidate.y) > 0.24)) anchors.push(candidate);
-  }
-  while (anchors.length < count) {
-    const index = anchors.length;
-    anchors.push({ x: index % 2 ? 0.78 : 0.22, y: index < 2 ? 0.24 : 0.76 });
-  }
+function createCosmicWeb(): CosmicWeb {
+  // A loose, irregular three-dimensional-looking network. Its topology stays
+  // stable while the filaments breathe almost imperceptibly.
+  const nodes: WebNode[] = Array.from({ length: 54 }, () => ({
+    x: between(0.025, 0.975),
+    y: between(0.035, 0.965),
+    depth: between(0.18, 1),
+    phase: between(0, Math.PI * 2),
+    driftX: between(0.0015, 0.006),
+    driftY: between(0.0015, 0.006),
+    size: between(0.55, 1.35)
+  }));
+
+  const edgeKeys = new Set<string>();
+  const edges: WebEdge[] = [];
+  nodes.forEach((node, index) => {
+    const nearest = nodes
+      .map((other, otherIndex) => ({
+        otherIndex,
+        distance: Math.hypot(node.x - other.x, node.y - other.y)
+      }))
+      .filter(item => item.otherIndex !== index && item.distance < 0.255)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 3);
+
+    nearest.forEach(({ otherIndex, distance }) => {
+      const low = Math.min(index, otherIndex);
+      const high = Math.max(index, otherIndex);
+      const key = low + ":" + high;
+      if (edgeKeys.has(key)) return;
+      edgeKeys.add(key);
+      edges.push({
+        from: low,
+        to: high,
+        phase: between(0, Math.PI * 2),
+        weight: Math.max(0.12, 1 - distance / 0.255)
+      });
+    });
+  });
+
+  return { nodes, edges };
+}
+
+function nodePosition(node: WebNode, now: number, width: number, height: number): Point {
+  const time = reducedMotion ? 0 : now / 1000;
+  const drift = node.depth * (1 - node.depth * 0.35);
   return {
-    duration: between(54, 68),
-    flies: Array.from({ length: count }, (_, index) => ({
-      // Each light follows one fixed forward trajectory while orbiting it.
-      // The combination creates a projected corkscrew/helix, not wandering.
-      startX: Math.max(0.08, Math.min(0.92, anchors[index].x + between(-0.07, 0.07))),
-      startY: Math.max(0.1, Math.min(0.9, anchors[index].y + between(-0.07, 0.07))),
-      endX: Math.max(0.08, Math.min(0.92, anchors[index].x + between(-0.07, 0.07))),
-      endY: Math.max(0.1, Math.min(0.9, anchors[index].y + between(-0.07, 0.07))),
-      radiusX: between(0.012, 0.022),
-      radiusY: between(0.012, 0.022),
-      phase: between(0, Math.PI * 2),
-      tilt: between(-0.8, 0.8),
-      // A small, consistent number of revolutions over the full trajectory.
-      orbitTurns: between(2.2, 3.4),
-      moonPhase: between(0, Math.PI * 2),
-      // One moon follows a wide, slow oval rather than a tight circle.
-      moonSpeed: between(0.42, 0.62),
-      moonRadiusX: between(19, 25),
-      moonRadiusY: between(6, 9),
-      moonTilt: between(-0.35, 0.35),
-      talkPhase: index * 1.7 + between(0, 0.5),
-      pulseCode: index % 3,
-      size: between(1.25, 1.8),
-      delay: index * between(0.5, 1.6)
-    }))
+    x: (node.x + Math.sin(time * 0.075 + node.phase) * node.driftX * drift) * width,
+    y: (node.y + Math.cos(time * 0.062 + node.phase * 1.3) * node.driftY * drift) * height
   };
 }
 
+type Point = { x: number; y: number };
+
 function draw(now: number): void {
-  if (!canvas || !context) return;
+  if (!canvas || !context || !cosmicWeb) return;
   const width = window.innerWidth;
   const height = window.innerHeight;
   context.clearRect(0, 0, width, height);
 
-  if (!cycleStart) cycleStart = now;
-  const cycleElapsed = Math.max(0, now - cycleStart);
-  const cycle = Math.floor(cycleElapsed / CYCLE_MS);
-  if (cycle !== lastCycle) {
-    lastCycle = cycle;
-    flight = createFlight();
+  const positions = cosmicWeb.nodes.map(node => nodePosition(node, now, width, height));
+  const time = reducedMotion ? 0 : now / 1000;
+
+  // Filaments are deliberately hairline-thin: the network should feel vast,
+  // not like a foreground diagram or a constellation overlay.
+  context.lineCap = "round";
+  for (const edge of cosmicWeb.edges) {
+    const a = cosmicWeb.nodes[edge.from];
+    const b = cosmicWeb.nodes[edge.to];
+    const start = positions[edge.from];
+    const end = positions[edge.to];
+    const depth = (a.depth + b.depth) / 2;
+    const breathe = reducedMotion
+      ? 0.72
+      : 0.58 + 0.24 * (0.5 + 0.5 * Math.sin(time * 0.22 + edge.phase));
+    const alpha = (0.035 + depth * 0.105) * breathe * edge.weight;
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const bend = Math.sin(time * 0.11 + edge.phase) * (reducedMotion ? 0 : 3.5) * depth;
+
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    context.quadraticCurveTo(
+      (start.x + end.x) / 2 - (dy / length) * bend,
+      (start.y + end.y) / 2 + (dx / length) * bend,
+      end.x,
+      end.y
+    );
+    context.strokeStyle = `rgba(70, 224, 255,${alpha})`;
+    context.lineWidth = 0.45 + depth * 0.45;
+    context.stroke();
   }
-  if (!flight || reducedMotion) return;
 
-  const elapsed = (cycleElapsed % CYCLE_MS) / 1000;
+  // A few junctions catch the light, as if distant galaxies sit at the knots
+  // of the web. Most nodes remain almost invisible.
+  cosmicWeb.nodes.forEach((node, index) => {
+    const point = positions[index];
+    const signal = reducedMotion
+      ? 0.65
+      : 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(time * 0.19 + node.phase));
+    const alpha = (0.08 + node.depth * 0.22) * signal;
+    const radius = node.size * (0.55 + node.depth * 0.55);
 
-  for (const fly of flight.flies) {
-    const localTime = elapsed - fly.delay;
-    if (localTime < 0 || localTime >= flight.duration) continue;
-
-    const progress = localTime / flight.duration;
-    // The orbital axis advances on a fixed path. The firefly revolves around
-    // that moving axis at a steady rate, producing a smooth corkscrew.
-    const axisX = fly.startX + (fly.endX - fly.startX) * progress;
-    const axisY = fly.startY + (fly.endY - fly.startY) * progress;
-    const angle = fly.phase + progress * fly.orbitTurns * Math.PI * 2;
-    const orbitX = Math.cos(angle) * fly.radiusX;
-    const orbitY = Math.sin(angle) * fly.radiusY;
-    const normalizedX = axisX + orbitX * Math.cos(fly.tilt) - orbitY * Math.sin(fly.tilt);
-    const normalizedY = axisY + orbitX * Math.sin(fly.tilt) + orbitY * Math.cos(fly.tilt);
-    const x = normalizedX * width;
-    const y = normalizedY * height;
-    const lightX = x;
-    const lightY = y;
-
-    const appear = Math.min(1, progress / 0.08);
-    const disappear = Math.max(0, Math.min(1, (progress - 0.88) / 0.12));
-    const fade = appear * (1 - disappear * disappear);
-    // Distinct short/long signal bursts create a visible Morse-like conversation.
-    const morsePatterns = [
-      [1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1],
-      [1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1],
-      [1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1]
-    ];
-    const signalTime = ((now / 1000 + fly.talkPhase * 0.55) % 3.4 + 3.4) % 3.4;
-    const signalSlot = Math.floor(signalTime / 0.18);
-    const signalOn = morsePatterns[fly.pulseCode][signalSlot] === 1;
-    const pulse = signalOn ? 1 : 0.28;
-    const shimmer = 0.62 + pulse * 0.62 + Math.sin(now / 1450 + fly.phase) * 0.035;
-    // The bright center carries the signal; its surrounding haze stays calm.
-    const radius = fly.size * (1 - disappear * 0.35) * (signalOn ? 1.28 : 0.72);
-    const glowRadius = fly.size * 10.5;
-
-    // A steady, pale-blue neon haze sits behind the independently pulsing core.
-    const glow = context.createRadialGradient(lightX, lightY, 0, lightX, lightY, glowRadius);
-    glow.addColorStop(0, `rgba(185,215,255,${0.34 * fade})`);
-    glow.addColorStop(0.28, `rgba(145,195,255,${0.22 * fade})`);
-    glow.addColorStop(0.62, `rgba(115,175,245,${0.10 * fade})`);
-    glow.addColorStop(1, "rgba(115,175,245,0)");
-    context.fillStyle = glow;
-    context.beginPath();
-    context.arc(lightX, lightY, glowRadius, 0, Math.PI * 2);
-    context.fill();
-
-    // One firefly alone has a tiny moon, circling faster than its main path.
-    if (fly === flight.flies[0]) {
-      const moonAngle = now / 1000 * fly.moonSpeed + fly.moonPhase;
-      const ovalX = Math.cos(moonAngle) * fly.moonRadiusX;
-      const ovalY = Math.sin(moonAngle) * fly.moonRadiusY;
-      const moonX = lightX + ovalX * Math.cos(fly.moonTilt) - ovalY * Math.sin(fly.moonTilt);
-      const moonY = lightY + ovalX * Math.sin(fly.moonTilt) + ovalY * Math.cos(fly.moonTilt);
-      const moonAlpha = fade * (0.72 + (signalOn ? 0.22 : 0));
-      context.fillStyle = `rgba(255,180,250,${moonAlpha})`;
-      context.beginPath();
-      context.arc(moonX, moonY, Math.max(0.55, radius * 0.42), 0, Math.PI * 2);
-      context.fill();
+    if (index % 3 === 0) {
+      const glowRadius = 5 + node.depth * 12;
+      const glow = context!.createRadialGradient(point.x, point.y, 0, point.x, point.y, glowRadius);
+      glow.addColorStop(0, `rgba(104, 235, 255,${alpha * 0.5})`);
+      glow.addColorStop(0.35, `rgba(61, 204, 255,${alpha * 0.18})`);
+      glow.addColorStop(1, "rgba(61, 204, 255,0)");
+      context!.fillStyle = glow;
+      context!.beginPath();
+      context!.arc(point.x, point.y, glowRadius, 0, Math.PI * 2);
+      context!.fill();
     }
 
-    context.fillStyle = `rgba(255,250,255,${Math.min(1, fade * (signalOn ? 1 : 0.38) * shimmer)})`;
-    context.beginPath();
-    context.arc(lightX, lightY, radius, 0, Math.PI * 2);
-    context.fill();
-
-    // A short, faint tracer samples the same deterministic corkscrew path.
-    context.save();
-    context.beginPath();
-    let hasTrailPoint = false;
-    for (let sample = 8; sample >= 1; sample -= 1) {
-      const trailTime = localTime - sample * 0.075;
-      if (trailTime < 0) continue;
-      const trailProgress = trailTime / flight.duration;
-      const trailAxisX = fly.startX + (fly.endX - fly.startX) * trailProgress;
-      const trailAxisY = fly.startY + (fly.endY - fly.startY) * trailProgress;
-      const trailAngle = fly.phase + trailProgress * fly.orbitTurns * Math.PI * 2;
-      const trailOrbitX = Math.cos(trailAngle) * fly.radiusX;
-      const trailOrbitY = Math.sin(trailAngle) * fly.radiusY;
-      const trailX = (trailAxisX
-        + trailOrbitX * Math.cos(fly.tilt)
-        - trailOrbitY * Math.sin(fly.tilt)) * width;
-      const trailY = (trailAxisY
-        + trailOrbitX * Math.sin(fly.tilt)
-        + trailOrbitY * Math.cos(fly.tilt)) * height;
-      if (!hasTrailPoint) {
-        context.moveTo(trailX, trailY);
-        hasTrailPoint = true;
-      } else {
-        context.lineTo(trailX, trailY);
-      }
-    }
-    if (hasTrailPoint) {
-      context.lineTo(lightX, lightY);
-      context.strokeStyle = `rgba(112,239,255,${0.24 * fade})`;
-      context.lineWidth = 0.9;
-      context.lineCap = "round";
-      context.lineJoin = "round";
-      context.stroke();
-    }
-    context.restore();
-  }
+    context!.fillStyle = `rgba(166, 246, 255,${alpha})`;
+    context!.beginPath();
+    context!.arc(point.x, point.y, radius, 0, Math.PI * 2);
+    context!.fill();
+  });
 }
 
 function tick(now: number): void {
@@ -240,8 +190,7 @@ export function initializeLobbySprite(): void {
   if (canvas) return;
   canvas = document.createElement("canvas");
   canvas.className = "lobby-fireflies";
-  // Keep the effect in the viewport rather than in the scrolling document.
-  // Inline positioning also protects against host-page canvas styles.
+  // The atmosphere is a fixed, transparent layer between the page and viewer.
   canvas.style.position = "fixed";
   canvas.style.inset = "0";
   canvas.style.width = "100vw";
@@ -251,10 +200,14 @@ export function initializeLobbySprite(): void {
   canvas.style.transform = "translateZ(0)";
   canvas.setAttribute("aria-hidden", "true");
   context = canvas.getContext("2d");
+  cosmicWeb = createCosmicWeb();
   document.body.appendChild(canvas);
-  reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", event => {
+
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  reducedMotion = motionPreference.matches;
+  motionPreference.addEventListener("change", event => {
     reducedMotion = event.matches;
+    if (active && reducedMotion) draw(performance.now());
   });
   window.addEventListener("resize", () => {
     if (canvas) {
