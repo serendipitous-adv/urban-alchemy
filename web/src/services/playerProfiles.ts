@@ -2,7 +2,7 @@ import { requireSupabase } from "../lib/supabase";
 
 export type PublicPlayerProfile = {
   id: string; handle: string | null; display_name: string; avatar_path: string | null;
-  cover_path: string | null; bio: string; created_at: string;
+  cover_path: string | null; bio: string; created_at: string; updated_at: string;
 };
 export type PlayerUpdate = {
   id: string; author_id: string; body: string; attachment_paths: string[];
@@ -15,7 +15,7 @@ const ALLOWED = new Set(["image/jpeg","image/png","image/webp","image/gif","appl
 
 export async function getPublicPlayerProfile(id: string): Promise<PublicPlayerProfile> {
   const { data, error } = await requireSupabase().from("profiles")
-    .select("id,handle,display_name,avatar_path,cover_path,bio,created_at").eq("id",id).maybeSingle();
+    .select("id,handle,display_name,avatar_path,cover_path,bio,created_at,updated_at").eq("id",id).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("This player profile is unavailable.");
   return data as PublicPlayerProfile;

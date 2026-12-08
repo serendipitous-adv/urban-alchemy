@@ -43,6 +43,7 @@ export type Database = {
           handle?: string | null;
           display_name?: string;
           avatar_path?: string | null;
+          cover_path?: string | null;
           bio?: string;
           updated_at?: string;
         }

@@ -19,7 +19,7 @@ export async function getMyProfile(): Promise<PlayerProfile> {
 
   const { data, error } = await client
     .from("profiles")
-    .select("id, handle, display_name, avatar_path, bio, created_at, updated_at")
+    .select("id, handle, display_name, avatar_path, cover_path, bio, created_at, updated_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -29,7 +29,7 @@ export async function getMyProfile(): Promise<PlayerProfile> {
   const { data: created, error: createError } = await client
     .from("profiles")
     .insert({ id: user.id, display_name: "Player" })
-    .select("id, handle, display_name, avatar_path, bio, created_at, updated_at")
+    .select("id, handle, display_name, avatar_path, cover_path, bio, created_at, updated_at")
     .single();
 
   if (createError) throw createError;
@@ -48,7 +48,7 @@ export async function updateMyProfile(
     .from("profiles")
     .update(changes)
     .eq("id", user.id)
-    .select("id, handle, display_name, avatar_path, bio, created_at, updated_at")
+    .select("id, handle, display_name, avatar_path, cover_path, bio, created_at, updated_at")
     .single();
 
   if (error?.code === "23505") {
