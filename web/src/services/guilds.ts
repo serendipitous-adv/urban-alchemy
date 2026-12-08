@@ -219,26 +219,3 @@ export async function deleteGuildForumPost(postId: string, topicId: string): Pro
   await refreshGuildForumPosts(topicId);
 }
 
-
-.guild-create-separator{margin:0 0 26px;padding:0 0 22px;border-bottom:1px solid #30483c}
-.guild-create-tile{display:flex;align-items:center;gap:13px;width:100%;padding:12px 14px;border:1px solid #385746;background:linear-gradient(110deg,rgba(33,58,43,.58),rgba(16,28,23,.28));color:#d8e9dd;text-align:left;cursor:pointer}
-.guild-create-tile:hover{border-color:#739d7e;background:rgba(120,170,135,.09)}
-.guild-create-icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid #638e71;color:#b9e0c4;font:22px var(--mono)}
-.guild-create-tile>span:nth-child(2){display:grid;gap:4px}
-.guild-create-tile strong{font:9px var(--mono);letter-spacing:1px}
-.guild-create-tile small{font:10px var(--mono);color:#829b8b}
-.guild-create-arrow{margin-left:auto;color:#9bc9a7}
-.guild-preview-backdrop{position:fixed;inset:0;z-index:950;display:grid;place-items:center;padding:20px;background:rgba(3,9,8,.76);backdrop-filter:blur(6px)}
-.guild-preview-tile{position:relative;width:min(100%,440px);padding:24px;border:1px solid #45634f;background:linear-gradient(145deg,#192a21,#0d1713);box-shadow:0 24px 80px #000b}
-.guild-preview-close{position:absolute;top:12px;right:14px;border:0;background:none;color:#a9c6b2;font-size:25px;cursor:pointer}
-.guild-preview-identity{display:flex;align-items:center;gap:14px;padding-right:24px}
-.guild-preview-identity h3{margin:5px 0;font:500 23px var(--display);color:#e5f1e9}
-.guild-preview-identity p,.guild-preview-purpose,.guild-preview-project p{margin:0;color:#9bb2a2;font-size:12px;line-height:1.7}
-.guild-preview-purpose{margin:20px 0}
-.guild-preview-project{padding:13px 0;border-top:1px solid #2d4538;border-bottom:1px solid #2d4538}
-.guild-preview-project p{margin-top:7px;white-space:pre-wrap}
-.guild-preview-meta{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;color:#9acbab;font:8px var(--mono);letter-spacing:1px}
-.guild-preview-meta span{padding:6px 8px;border:1px solid #385746}
-.guild-preview-enter{width:100%}
-.guild-card-button{touch-action:pan-y;user-select:none;-webkit-user-select:none}
-@media(max-width:650px){.guild-create-separator{margin-bottom:22px}.guild-preview-tile{padding:20px}}
