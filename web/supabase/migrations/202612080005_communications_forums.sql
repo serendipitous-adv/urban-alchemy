@@ -211,8 +211,8 @@ grant execute on function public.ua_create_forum_topic(uuid, text, text) to auth
 
 create or replace function public.ua_touch_forum_topic()
 returns trigger
-language plpgsql set search_path = ''
-as $$
+language plpgsql security definer set search_path = ''
+as $
 begin
   update public.forum_topics
   set last_activity_at = new.created_at, updated_at = now()
