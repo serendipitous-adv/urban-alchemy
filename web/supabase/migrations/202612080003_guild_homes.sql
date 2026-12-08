@@ -4,18 +4,18 @@ alter table public.guilds
   add column if not exists profile_image_path text,
   add column if not exists cover_image_path text;
 
--- Active members can see the membership roster for their own Guild.
+-- Security-definer helper avoids recursive RLS when checking roster access.
+create or replace function public.ua_is_active_guild_member(p_guild_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $
+  select exists (select 1 from public.guild_memberships m where m.guild_id = p_guild_id and m.user_id = auth.uid() and m.status = 'active');
+$;
+revoke all on function public.ua_is_active_guild_member(uuid) from public;
+grant execute on function public.ua_is_active_guild_member(uuid) to authenticated;
+
 drop policy if exists "Guild members can view their guild roster" on public.guild_memberships;
 create policy "Guild members can view their guild roster"
   on public.guild_memberships for select to authenticated
-  using (
-    exists (
-      select 1 from public.guild_memberships own
-      where own.guild_id = guild_memberships.guild_id
-        and own.user_id = auth.uid()
-        and own.status = 'active'
-    )
-  );
+  using (public.ua_is_active_guild_member(guild_id));
 
 -- A single public asset bucket; writes are scoped to the owning Guild.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
