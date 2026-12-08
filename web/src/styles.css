@@ -145,7 +145,7 @@
 .lobby-sprite{width:78px;height:132px;opacity:0;filter:drop-shadow(0 0 8px #9bd6b877) drop-shadow(0 0 22px #6ec99a22)}
 .lobby-sprite.is-visible{opacity:.92}
 .lobby-sprite__figure{overflow:visible;perspective:500px}
-.mesh-being{transform-origin:50% 75%;animation:mesh-presence 5.2s ease-in-out infinite,mesh-turn 11s ease-in-out infinite}
+.mesh-being{transform-origin:50% 75%;animation:mesh-presence 8.5s ease-in-out infinite}
 .mesh-lines{fill:none;stroke:currentColor;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
 .mesh-surface{stroke:currentColor;stroke-width:.65;stroke-linejoin:round}
 .mesh-eye{fill:#d6ffe3;filter:drop-shadow(0 0 3px #c0ecd2)}
@@ -161,7 +161,7 @@
 .mesh-being__leg--left{animation:mesh-leg-left 5.8s ease-in-out infinite}
 .mesh-being__leg--right{animation:mesh-leg-right 5.8s ease-in-out infinite}
 .mesh-being__particles{fill:#b8ebcc;opacity:.75;animation:mesh-particles 4s ease-in-out infinite}
-@keyframes mesh-presence{0%,100%{transform:translateY(0) scale(1)}22%{transform:translateY(-5px) scale(1.025,.985)}48%{transform:translateY(1px) scale(.985,1.02)}72%{transform:translateY(-3px) scale(1.015,.99)}}
+@keyframes mesh-presence{0%,100%{transform:translateY(0) scale(1) rotateY(0)}18%{transform:translateY(-5px) scale(1.025,.985) rotateY(9deg)}38%{transform:translateY(1px) scale(.985,1.02) rotateY(-13deg)}61%{transform:translateY(-3px) scale(1.015,.99) rotateY(17deg)}82%{transform:translateY(0) scale(1) rotateY(-5deg)}}
 @keyframes mesh-turn{0%,100%{filter:brightness(1);transform:rotateY(0deg)}30%{filter:brightness(1.2);transform:rotateY(13deg)}62%{filter:brightness(.9);transform:rotateY(-17deg)}82%{transform:rotateY(5deg)}}
 @keyframes mesh-head-life{0%,100%{transform:rotate(0) translateY(0)}18%{transform:rotate(-13deg) translateY(-1px)}35%{transform:rotate(8deg)}52%{transform:rotate(0) translateY(1px)}68%{transform:rotate(17deg)}82%{transform:rotate(-5deg)}}
 @keyframes mesh-torso-life{0%,100%{transform:rotate(0)}28%{transform:rotate(2deg)}55%{transform:rotate(-2.5deg)}78%{transform:rotate(1deg)}}
