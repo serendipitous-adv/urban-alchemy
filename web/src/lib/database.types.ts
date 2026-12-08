@@ -124,7 +124,6 @@ export type Database = {
           read_at?: string | null;
         }
       >;
-    };
       communication_forums: Table<
         { id: string; created_by: string; name: string; description: string; access_mode: "public" | "guild_members" | "invite_only"; status: "active" | "archived"; created_at: string; updated_at: string },
         { id?: string; created_by: string; name: string; description?: string; access_mode?: "public" | "guild_members" | "invite_only"; status?: "active" | "archived"; created_at?: string; updated_at?: string },
@@ -150,6 +149,7 @@ export type Database = {
         { id?: string; topic_id: string; author_id: string; body: string; edited_at?: string | null; created_at?: string; updated_at?: string },
         { body?: string; edited_at?: string | null; updated_at?: string }
       >;
+    };
     Views: Record<string, never>;
     Functions: {
       ua_list_my_auth_sessions: {
