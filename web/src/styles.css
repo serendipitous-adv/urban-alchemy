@@ -44,7 +44,7 @@
 .orbit-b{animation:orbit-drift-reverse 46s linear infinite}
 .orb{animation:signal-pulse 3.8s ease-in-out infinite}
 .orb-two{animation-delay:1.2s}.orb-three{animation-delay:2.1s}
-.world-metrics{position:absolute;z-index:2;left:16px;right:16px;bottom:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:7px;background:#0b1514d9;border:1px solid #50715e66;backdrop-filter:blur(8px)}
+.world-metrics{position:absolute;z-index:2;left:16px;right:16px;bottom:12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:7px;background:#0b1514d9;border:1px solid #50715e66;backdrop-filter:blur(8px)}
 .metric-cell{min-width:0;display:flex;flex-direction:column;gap:3px;padding:2px 5px}
 .metric-cell+.metric-cell{border-left:1px solid #355044}
 .metric-label{font:8px var(--mono);letter-spacing:1px;color:#91b9a0}
@@ -55,7 +55,7 @@
 @keyframes orbit-drift{from{transform:translate(-50%,-50%) rotate(-18deg)}to{transform:translate(-50%,-50%) rotate(342deg)}}
 @keyframes orbit-drift-reverse{from{transform:translate(-50%,-50%) rotate(28deg)}to{transform:translate(-50%,-50%) rotate(-332deg)}}
 @keyframes signal-pulse{0%,100%{opacity:.65;box-shadow:0 0 8px #a5dfba88}50%{opacity:1;box-shadow:0 0 17px #a5dfba}}
-@media(max-width:700px){.world-visual{height:250px}.world-metrics{left:9px;right:9px;bottom:8px;gap:2px;padding:6px 3px}.metric-cell{padding:2px 4px}.metric-label{font-size:7px}.metric-cell small{font-size:6px}.metric-value{font-size:17px}.visual-caption{top:10px;bottom:auto}}
+@media(max-width:700px){.world-visual{height:276px}.world-metrics{left:9px;right:9px;bottom:8px;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:6px 3px}.metric-cell{padding:4px}.metric-cell:nth-child(4){border-left:0}.metric-cell:nth-child(n+4){border-top:1px solid #355044}.metric-label{font-size:7px}.metric-cell small{font-size:6px}.metric-value{font-size:17px}.visual-caption{top:10px;bottom:auto}}
 @media(prefers-reduced-motion:reduce){.world-visual:after,.world-core,.orbit-a,.orbit-b,.orb{animation:none}}
 
 
