@@ -111,7 +111,7 @@ function tick(now: number): void {
   lastTime = now;
   if (aura && context) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 336;
+    const size = 600;
     if (aura.width !== Math.round(size * dpr) || aura.height !== Math.round(size * dpr)) {
       aura.width = Math.round(size * dpr);
       aura.height = Math.round(size * dpr);
@@ -163,8 +163,8 @@ export function initializeLobbySprite(): void {
     size: 0.8 + (i % 4) * 0.28
   }));
   drift = {
-    x: Math.max(24, window.innerWidth * 0.72 - 92),
-    y: Math.max(24, window.innerHeight * 0.62 - 92)
+    x: Math.max(24, window.innerWidth * 0.72 - 300),
+    y: Math.max(24, window.innerHeight * 0.62 - 300)
   };
   reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", event => {
