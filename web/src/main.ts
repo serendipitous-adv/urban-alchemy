@@ -123,10 +123,10 @@ function lobby(): string {
           <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
           <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
           <div class="visual-caption">A MAP IS ONE WAY TO SEE THE WORLD.<br/>IT IS NOT THE WHOLE WORLD.</div>
-          <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
-            ${["patches|PATCHES|LOCAL WORLDS","guilds|GUILDS|PEOPLE & PURPOSE","quests|QUESTS|SHARED ACTIVITY","players|PLAYERS|UNIQUE IDENTITIES","nodes|NODES|TOTAL NETWORK NODES","uniqueVisitors|VISITORS|UNIQUE IP ADDRESSES"].map(s=>{const [key,label,caption]=s.split("|");const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";return `<div class="metric-cell"><span class="metric-label">${label}</span><strong class="metric-value" data-metric="${key}">${value ?? "—"}</strong><small>${caption}</small></div>`;}).join("")}
-          </div>
         </div>
+          <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
+            ${["patches|PATCHES|LOCAL WORLDS","guilds|GUILDS|PEOPLE & PURPOSE","quests|QUESTS|SHARED ACTIVITY","players|PLAYERS|EMAIL-VERIFIED ACCOUNTS","nodes|NODES|TOTAL NETWORK NODES","uniqueVisitors|VISITORS|UNIQUE IP ADDRESSES"].map(s=>{const [key,label,caption]=s.split("|");const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";return `<div class="metric-cell"><span class="metric-label">${label}</span><strong class="metric-value" data-metric="${key}">${value ?? "—"}</strong><small>${caption}</small></div>`;}).join("")}
+          </div>
         <div class="situation-bottom"><span>THE WORLD IS NOT WAITING FOR PERMISSION.</span><button class="text-action" data-module="world">ENTER WORLD <span>↗</span></button></div>
       </section>
 
