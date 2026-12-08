@@ -5,6 +5,7 @@ import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createForumTopic, replyToForumTopic, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
+import { listMyNotifications, type PlatformNotification } from "./services/notifications";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -49,6 +50,7 @@ let communicationsTopics: ForumTopic[] = [];
 let communicationsTopicId = "";
 let communicationsPosts: ForumPost[] = [];
 let communicationsError = "";
+let communicationsNotifications: PlatformNotification[] = [];
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -300,6 +302,10 @@ function communicationsWorkspace(tab: string): string {
   return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="list">← ALL FORUMS</button><div class="content-kicker">COMMUNICATIONS / FORUM</div><h2>${escapeHtml(forum.name)}</h2><p class="workspace-lead">${escapeHtml(forum.description)}</p><div class="feature-list">${communicationsTopics.map(item=>`<button class="guild-card" data-comms-topic="${item.id}"><span class="guild-card-mark">◇</span><span class="guild-card-copy"><strong>${escapeHtml(item.title)}</strong><small>${item.status.toUpperCase()} · UPDATED ${new Date(item.last_activity_at).toLocaleString()} · OPEN ↗</small></span></button>`).join("") || '<div class="guild-empty">No discussions yet. Start the first one.</div>'}</div>${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-topic-form" class="guild-form"><label>START A DISCUSSION<input name="title" maxlength="140" required placeholder="A clear question or idea"></label><label>OPENING POST<textarea name="body" rows="5" maxlength="10000" required placeholder="Give people something to respond to…"></textarea></label><button class="guild-primary" type="submit">PUBLISH DISCUSSION ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to start a discussion.</p>'}</section>`;
 }
 
+async function loadCommunicationsInbox(): Promise<void> {
+  try { communicationsNotifications = await listMyNotifications(50); }
+  catch (error) { communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded."; }
+}
 async function loadCommunicationsForums(): Promise<void> {
   try { communicationsForums = await listAccessibleForums(); communicationsError = ""; }
   catch (error) { communicationsError = error instanceof Error ? error.message : "Forums could not be loaded."; }
@@ -499,17 +505,17 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "home") { activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
-  if (target.dataset.action === "notifications") { notice = "No new notifications."; render(); return; }
+  if (target.dataset.action === "notifications") { activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
   if (target.dataset.module) {
     activeModule = target.dataset.module as ModuleId;
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
-    if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });\n    if (activeModule === "communications") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); });
+    if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });\n    if (activeModule === "communications") { if (selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); }); else void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); }); }
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
+  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
 });
 
 document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; render(); });
