@@ -24,6 +24,7 @@ export type Database = {
           handle: string | null;
           display_name: string;
           avatar_path: string | null;
+          cover_path: string | null;
           bio: string;
           created_at: string;
           updated_at: string;
@@ -33,6 +34,7 @@ export type Database = {
           handle?: string | null;
           display_name?: string;
           avatar_path?: string | null;
+          cover_path?: string | null;
           bio?: string;
           created_at?: string;
           updated_at?: string;
@@ -41,9 +43,15 @@ export type Database = {
           handle?: string | null;
           display_name?: string;
           avatar_path?: string | null;
+          cover_path?: string | null;
           bio?: string;
           updated_at?: string;
         }
+      >;
+      player_posts: Table<
+        { id: string; author_id: string; body: string; attachment_paths: string[]; created_at: string; updated_at: string },
+        { id?: string; author_id: string; body?: string; attachment_paths?: string[]; created_at?: string; updated_at?: string },
+        { body?: string; attachment_paths?: string[]; updated_at?: string }
       >;
       user_preferences: Table<
         {

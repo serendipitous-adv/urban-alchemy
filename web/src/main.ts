@@ -2,7 +2,8 @@ import "./styles.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
-import { updateMyProfile } from "./services/profiles";
+import { updateMyProfile, type PlayerProfile } from "./services/profiles";
+import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAsset, getPlayerAssetUrl, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
@@ -42,6 +43,10 @@ let identityKind = "";
 let signupOpen = false;
 let loginOpen = false;
 let profileEditOpen = false;
+let currentPlayerProfile: (PlayerProfile & { cover_path?: string | null }) | null = null;
+let viewedPlayerProfile: PublicPlayerProfile | null = null;
+let playerUpdates: PlayerUpdate[] = [];
+let playerProfileLoading = false;
 let playerSessions: PlayerSession[] = [];
 let sessionsLoading = false;
 let sessionsError = "";
@@ -182,13 +187,42 @@ function profileEditor(): string {
         <input id="profile-display-name" name="displayName" maxlength="40" value="${escapeHtml(playerDisplayName === "PLAYER" ? "" : playerDisplayName)}" placeholder="What should players call you?" required />
         <label for="profile-handle">HANDLE <span>(OPTIONAL · 3–24 LETTERS, NUMBERS OR _)</span></label>
         <input id="profile-handle" name="handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" value="${escapeHtml(playerHandle)}" placeholder="Choose a unique handle" />
+        <label for="profile-bio">BIO <span>(UP TO 500 CHARACTERS)</span></label>
+        <textarea id="profile-bio" name="bio" rows="4" maxlength="500" placeholder="A little about you, what you are making, or what brings you here…">${escapeHtml(currentPlayerProfile?.bio ?? "")}</textarea>
+        <label for="profile-avatar-file">PROFILE IMAGE</label><input id="profile-avatar-file" type="file" data-player-image="avatar" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <label for="profile-cover-file">COVER IMAGE</label><input id="profile-cover-file" type="file" data-player-image="cover" accept="image/jpeg,image/png,image/webp,image/gif" />
         <button class="registration-submit" type="submit">SAVE PROFILE <span>↗</span></button>
         <button class="registration-back" type="button" data-action="cancel-profile-edit">CANCEL</button>
       </form>
     </div>`;
 }
+
+function renderPlayerProfile(): string {
+  const profile = viewedPlayerProfile ?? currentPlayerProfile;
+  if (playerProfileLoading) return '<section class="workspace-content panel"><p>Loading player profile…</p></section>';
+  if (!profile) return '<section class="workspace-content panel"><p>Player profile unavailable.</p></section>';
+  const owner = profile.id === playerId;
+  const avatar = profile.avatar_path ? getPlayerAssetUrl(profile.avatar_path) : "";
+  const cover = profile.cover_path ? getPlayerAssetUrl(profile.cover_path) : "";
+  const updates = playerUpdates.map(post => {
+    const files = post.attachment_paths.map(path => {
+      const url = getPlayerAssetUrl(path);
+      const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(path);
+      return isImage ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Post attachment"></a>' : '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">OPEN ATTACHMENT ↗</a>';
+    }).join("");
+    return '<article class="player-update-card"><div class="player-update-meta">' + new Date(post.created_at).toLocaleString() + (owner ? '<button data-delete-player-update="' + post.id + '">DELETE</button>' : '') + '</div>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div></article>';
+  }).join("");
+  const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
+  return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
+    '<div class="player-profile-heading"><div><h2>' + escapeHtml(profile.display_name) + '</h2><span>' + (profile.handle ? '@' + escapeHtml(profile.handle) : 'PLAYER') + '</span></div>' + (owner ? '<button class="registration-open" data-action="edit-profile">EDIT PROFILE ↗</button>' : '<button class="registration-open" data-action="my-profile">MY PROFILE ↗</button>') + '</div>' +
+    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (profileEditOpen && owner ? profileEditor() : '') +
+    '<div class="player-updates-heading"><span class="section-index">PLAYER / JOURNAL</span><h3>Updates</h3></div>' +
+    (owner ? '<form id="player-post-form" class="player-post-form"><textarea name="body" rows="3" maxlength="5000" placeholder="Share an update with the world…"></textarea><div class="player-post-actions"><label>＋ ATTACH FILES<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain"></label><button class="registration-submit" type="submit">PUBLISH UPDATE ↗</button></div><small>Up to 8 attachments · 10 MB each</small></form>' : '') +
+    '<div class="player-updates-list">' + (updates || '<div class="guild-empty">No updates yet.</div>') + '</div></div></section>';
+}
+
 function playerSectionContent(): string {
-  if (selectedTab === "Profile") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / PROFILE</span><span class="identity-kind">PUBLIC PROFILE</span></div><div class="identity-details"><div><small>DISPLAY NAME</small><strong>${escapeHtml(playerDisplayName)}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div></div>${profileEditOpen ? profileEditor() : '<button class="registration-open" data-action="edit-profile">EDIT PROFILE <span>↗</span></button>'}</section>`;
+  if (selectedTab === "Profile") return renderPlayerProfile();
   if (selectedTab === "Identity") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div><div class="identity-details"><div><small>PLAYER ID · PERMANENT</small><strong class="player-id">${escapeHtml(playerId || "Unavailable")}</strong></div><div><small>ACCOUNT TYPE</small><strong>${escapeHtml(identityKind || "Unknown")}</strong></div></div><p class="identity-note">This is your persistent player identity. Changing your email, display name, or handle does not create a new player or reset your progress.</p><p class="identity-note">${identityKind === "GUEST PLAYER" ? "This guest identity is not recoverable if you lose access to this device. Link an email in Settings to secure it." : "Your player identity is linked to an email account."}</p></section>`;
   if (selectedTab === "Devices") return devicesContent();
   if (selectedTab === "Privacy") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / PRIVACY</div><h2>Know what the platform keeps.</h2><p class="workspace-lead">Urban Alchemy uses account identity and profile information to maintain your player account and connect your participation across the platform.</p><div class="feature-list"><div class="feature-row"><span>01</span><p><strong>Account identity</strong><br/>Your player ID and account type keep your player identity consistent.</p></div><div class="feature-row"><span>02</span><p><strong>Profile information</strong><br/>Your display name, handle, and linked email are used to operate your account.</p></div><div class="feature-row"><span>03</span><p><strong>Participation</strong><br/>Progress and activity data may be stored as platform features are connected.</p></div></div><p class="identity-note">Privacy controls, personal-data export, and account deletion are not available in this interface yet.</p></section>`;
@@ -328,7 +362,7 @@ function communicationsWorkspace(tab: string): string {
     return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / FORUMS</div><h2>Conversations that can grow.</h2><p class="workspace-lead">Guild forums live with their Guilds. Independent forums have their own home. Both use the same Communications system.</p>${communicationsError ? `<p role="alert">${escapeHtml(communicationsError)}</p>` : ""}${guildSections}${independentSection}${!communicationsForums.length ? '<div class="guild-empty">No forums are available to this player yet.</div>' : ""}${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-forum-form" class="guild-form"><label>CREATE AN INDEPENDENT FORUM<input name="name" maxlength="80" required placeholder="A subject, community or shared interest"></label><label>DESCRIPTION<textarea name="description" rows="3" maxlength="1000" placeholder="What belongs in this space?"></textarea></label><p class="guild-hint">Independent forums are public by default.</p><button class="guild-primary" type="submit">CREATE FORUM ↗</button></form>` : '<p class="guild-hint">Sign up with a verified email to create an independent forum.</p>'}</section>`;
   }
   const topic = communicationsTopics.find(item => item.id === communicationsTopicId);
-  if (topic) return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="forum">← ${escapeHtml(forum.name)}</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / DISCUSSION</div><h2>${escapeHtml(topic.title)}</h2><p class="workspace-lead">Started ${new Date(topic.created_at).toLocaleString()}</p><div class="feature-list">${communicationsPosts.map((post,i)=>`<article class="guild-home-card forum-message" data-forum-post="${post.id}" data-post-topic="${post.topic_id}" data-post-can-edit="${playerId === post.author_id}"><span class="guild-kicker">POST 0${i+1} · ${escapeHtml(communicationsAuthorProfiles[post.author_id]?.handle ? "@" + communicationsAuthorProfiles[post.author_id].handle : communicationsAuthorProfiles[post.author_id]?.display_name || "Player")}</span><p>${escapeHtml(post.body)}</p><small>${new Date(post.created_at).toLocaleString()}${post.edited_at ? " · EDITED" : ""}</small></article>`).join("")}</div>${identityKind === "EMAIL-LINKED PLAYER" && topic.status === "open" ? `<form id="comms-reply-form" class="guild-form"><label>REPLY<textarea name="body" rows="4" maxlength="10000" required placeholder="Add something to the discussion…"></textarea></label><button class="guild-primary" type="submit">POST REPLY ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to reply.</p>'}</section>`;
+  if (topic) return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="forum">← ${escapeHtml(forum.name)}</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / DISCUSSION</div><h2>${escapeHtml(topic.title)}</h2><p class="workspace-lead">Started ${new Date(topic.created_at).toLocaleString()}</p><div class="feature-list">${communicationsPosts.map((post,i)=>`<article class="guild-home-card forum-message" data-forum-post="${post.id}" data-post-topic="${post.topic_id}" data-post-can-edit="${playerId === post.author_id}"><span class="guild-kicker">POST 0${i+1} · <button class="player-profile-link" data-player-profile="${post.author_id}">${escapeHtml(communicationsAuthorProfiles[post.author_id]?.handle ? "@" + communicationsAuthorProfiles[post.author_id].handle : communicationsAuthorProfiles[post.author_id]?.display_name || "Player")}</button></span><p>${escapeHtml(post.body)}</p><small>${new Date(post.created_at).toLocaleString()}${post.edited_at ? " · EDITED" : ""}</small></article>`).join("")}</div>${identityKind === "EMAIL-LINKED PLAYER" && topic.status === "open" ? `<form id="comms-reply-form" class="guild-form"><label>REPLY<textarea name="body" rows="4" maxlength="10000" required placeholder="Add something to the discussion…"></textarea></label><button class="guild-primary" type="submit">POST REPLY ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to reply.</p>'}</section>`;
   return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="list">← ALL FORUMS</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / FORUM</div><h2>${escapeHtml(forum.name)}</h2><p class="workspace-lead">${escapeHtml(forum.description)}</p><div class="feature-list">${communicationsTopics.map(item=>`<button class="guild-card" data-comms-topic="${item.id}"><span class="guild-card-mark">◇</span><span class="guild-card-copy"><strong>${escapeHtml(item.title)}</strong><small>${item.status.toUpperCase()} · UPDATED ${new Date(item.last_activity_at).toLocaleString()} · OPEN ↗</small></span></button>`).join("") || '<div class="guild-empty">No discussions yet. Start the first one.</div>'}</div>${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-topic-form" class="guild-form"><label>START A DISCUSSION<input name="title" maxlength="140" required placeholder="A clear question or idea"></label><label>OPENING POST<textarea name="body" rows="5" maxlength="10000" required placeholder="Give people something to respond to…"></textarea></label><button class="guild-primary" type="submit">PUBLISH DISCUSSION ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to start a discussion.</p>'}</section>`;
 }
 
@@ -409,11 +443,19 @@ async function refreshPlayerSessions(): Promise<void> {
   }
 }
 
+async function loadPlayerProfile(id: string): Promise<void> {
+  playerProfileLoading = true; render();
+  try { viewedPlayerProfile = await getPublicPlayerProfile(id); playerUpdates = await listPlayerUpdates(id); }
+  finally { playerProfileLoading = false; render(); }
+}
+
 async function applyPlatformState(): Promise<void> {
   const platform = await initializePlatform();
   platformStatus = platform.status;
   playerDisplayName = platform.profile?.display_name || "PLAYER";
   playerHandle = platform.profile?.handle || "";
+  currentPlayerProfile = platform.profile as (PlayerProfile & { cover_path?: string | null }) | null;
+  if (platform.playerId) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
   playerId = platform.playerId ?? "";
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
@@ -529,6 +571,19 @@ app.addEventListener("contextmenu", (event: MouseEvent) => {
 });
 
 app.addEventListener("change", (event: Event) => {
+  const imageInput = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-player-image]");
+  const imageFile = imageInput?.files?.[0];
+  const imageSlot = imageInput?.dataset.playerImage;
+  if (imageFile && (imageSlot === "avatar" || imageSlot === "cover")) {
+    void (async () => {
+      const path = await uploadPlayerAsset(imageFile, imageSlot);
+      const updated = await updateMyProfile(imageSlot === "avatar" ? { avatar_path: path } : { cover_path: path });
+      currentPlayerProfile = { ...updated, cover_path: imageSlot === "cover" ? path : currentPlayerProfile?.cover_path ?? null };
+      notice = imageSlot === "avatar" ? "Profile image updated." : "Cover image updated.";
+      render();
+    })().catch(error => { notice = error instanceof Error ? error.message : "Profile image upload failed."; render(); });
+    return;
+  }
   const input = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-guild-upload]");
   const file = input?.files?.[0];
   const slot = input?.dataset.guildUpload;
@@ -543,9 +598,23 @@ app.addEventListener("input", (event: Event) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form");
   if (!form) return;
   event.preventDefault();
+  if (form.id === "player-post-form") {
+    try {
+      const values = new FormData(form);
+      const fileInput = form.querySelector<HTMLInputElement>('input[name="attachments"]');
+      const files = Array.from(fileInput?.files ?? []);
+      if (files.length > 8) throw new Error("Attach no more than 8 files.");
+      const paths: string[] = [];
+      for (const file of files) paths.push(await uploadPlayerAsset(file, "updates"));
+      await createPlayerUpdate(String(values.get("body") ?? ""), paths);
+      playerUpdates = await listPlayerUpdates(playerId);
+      notice = "Update published.";
+    } catch (error) { notice = error instanceof Error ? error.message : "Could not publish update."; }
+    render(); return;
+  }
   if (form.id === "guild-create-form" || form.id === "guild-edit-form" || form.id === "guild-forum-access-form" || form.id === "guild-forum-topic-form" || form.id === "guild-forum-reply-form") {
     try {
       await handleGuildsSubmit(form, identityKind);
@@ -611,7 +680,9 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       const displayName = String(values.get("displayName") ?? "").trim();
       const handle = String(values.get("handle") ?? "").trim();
       if (!displayName) throw new Error("Enter a player name.");
-      const updated = await updateMyProfile({ display_name: displayName, handle: handle || null });
+      const bio = String(values.get("bio") ?? "").trim();
+      const updated = await updateMyProfile({ display_name: displayName, handle: handle || null, bio });
+      currentPlayerProfile = { ...updated, cover_path: currentPlayerProfile?.cover_path ?? null };
       playerDisplayName = updated.display_name;
       playerHandle = updated.handle ?? "";
       profileEditOpen = false;
@@ -629,8 +700,24 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) return;
+  if (target.dataset.deletePlayerUpdate) {
+    void deletePlayerUpdate(target.dataset.deletePlayerUpdate).then(async () => {
+      playerUpdates = await listPlayerUpdates(playerId); notice = "Update deleted."; render();
+    }).catch(error => { notice = error instanceof Error ? error.message : "Could not delete update."; render(); });
+    return;
+  }
+  if (target.dataset.playerProfile) {
+    activeModule = "player"; selectedTab = "Profile"; profileEditOpen = false;
+    void loadPlayerProfile(target.dataset.playerProfile).catch(error => { notice = error instanceof Error ? error.message : "Could not open player profile."; render(); });
+    return;
+  }
+  if (target.dataset.action === "my-profile") {
+    viewedPlayerProfile = null;
+    if (playerId) void loadPlayerProfile(playerId);
+    return;
+  }
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
     void (async () => {
@@ -673,6 +760,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "notifications") { void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
   if (target.dataset.module) {
     if (target.dataset.module !== "communications") void clearForumRealtime();
+    if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); }
     activeModule = target.dataset.module as ModuleId;
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
