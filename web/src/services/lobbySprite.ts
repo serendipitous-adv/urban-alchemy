@@ -124,10 +124,10 @@ function draw(now: number): void {
     context.fill();
 
     // A short, faint tracer follows the same point on the invisible spinning hoop.
-    // Sampling the past position keeps the trail attached to the firefly's motion.
+    // Its sampled points form one continuous path behind the attached firefly.
     context.save();
-    context.lineCap = "round";
-    context.lineJoin = "round";
+    context.beginPath();
+    let hasTrailPoint = false;
     for (let sample = 8; sample >= 1; sample -= 1) {
       const trailTime = localTime - sample * 0.075;
       if (trailTime < 0) continue;
@@ -146,12 +146,19 @@ function draw(now: number): void {
         - trailOffsetY * Math.sin(trailTilt);
       const trailLightY = trailY + trailOffsetX * Math.sin(trailTilt)
         + trailOffsetY * Math.cos(trailTilt);
-      const alpha = (1 - sample / 9) * 0.16 * fade;
-      context.strokeStyle = `rgba(226,198,241,${alpha})`;
-      context.lineWidth = 0.7 + (1 - sample / 9) * 0.45;
-      context.beginPath();
-      context.moveTo(trailLightX, trailLightY);
+      if (!hasTrailPoint) {
+        context.moveTo(trailLightX, trailLightY);
+        hasTrailPoint = true;
+      } else {
+        context.lineTo(trailLightX, trailLightY);
+      }
+    }
+    if (hasTrailPoint) {
       context.lineTo(lightX, lightY);
+      context.strokeStyle = `rgba(226,198,241,${0.14 * fade})`;
+      context.lineWidth = 0.9;
+      context.lineCap = "round";
+      context.lineJoin = "round";
       context.stroke();
     }
     context.restore();
