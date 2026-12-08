@@ -364,7 +364,16 @@ function render(): void {
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
-app.addEventListener("change", (event: Event) => {\n  const input = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-guild-upload]");\n  const file = input?.files?.[0];\n  const slot = input?.dataset.guildUpload;\n  if (file && (slot === "profile" || slot === "cover")) {\n    void handleGuildImageUpload(file, slot).then(() => { notice = "Guild image updated."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild image upload failed."; render(); });\n  }\n});\n\napp.addEventListener("input", (event: Event) => {
+app.addEventListener("change", (event: Event) => {
+  const input = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-guild-upload]");
+  const file = input?.files?.[0];
+  const slot = input?.dataset.guildUpload;
+  if (file && (slot === "profile" || slot === "cover")) {
+    void handleGuildImageUpload(file, slot).then(() => { notice = "Guild image updated."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild image upload failed."; render(); });
+  }
+});
+
+app.addEventListener("input", (event: Event) => {
   const form = (event.target as HTMLElement).closest<HTMLFormElement>("#guild-create-form");
   if (form) saveGuildDraftFromForm(form);
 });
@@ -433,7 +442,9 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 app.addEventListener("click", (event: MouseEvent) => {
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section]");
   if (!target) return;
-  if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }\n  if (target.dataset.guildSection) { setGuildSection(target.dataset.guildSection); render(); return; }\n  if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
+  if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
+  if (target.dataset.guildSection) { setGuildSection(target.dataset.guildSection); render(); return; }
+  if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
   if (target.dataset.action === "open-signup") { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "open-login") { activeModule = "player"; selectedTab = "Settings"; loginOpen = true; signupOpen = false; notice = ""; render(); return; }
@@ -458,7 +469,8 @@ app.addEventListener("click", (event: MouseEvent) => {
 });
 
 document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; render(); });
-window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });\n
+window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });
+
 window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === "Escape" && activeModule) { activeModule = null; selectedTab = "Overview"; render(); }
 });
