@@ -85,15 +85,27 @@ create policy "Players read their memberships"
   on public.guild_memberships for select to authenticated using (user_id = auth.uid());
 create policy "Verified players create their own membership"
   on public.guild_memberships for insert to authenticated
-  with check (user_id = auth.uid() and public.ua_is_verified_player());
+  with check (
+    user_id = auth.uid()
+    and public.ua_is_verified_player()
+    and exists (select 1 from public.guilds g where g.id = guild_id and g.owner_id = auth.uid())
+  );
 create policy "Players update their membership state"
   on public.guild_memberships for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 create policy "Guild owners manage invitation links"
   on public.guild_invites for all to authenticated
-  using (created_by = auth.uid() and public.ua_is_verified_player())
-  with check (created_by = auth.uid() and public.ua_is_verified_player());
+  using (
+    created_by = auth.uid()
+    and public.ua_is_verified_player()
+    and exists (select 1 from public.guilds g where g.id = guild_id and g.owner_id = auth.uid())
+  )
+  with check (
+    created_by = auth.uid()
+    and public.ua_is_verified_player()
+    and exists (select 1 from public.guilds g where g.id = guild_id and g.owner_id = auth.uid())
+  );
 
 create or replace function public.ua_join_guild_by_invite(p_token text)
 returns uuid
