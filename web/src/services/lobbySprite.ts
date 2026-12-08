@@ -22,6 +22,7 @@ let active = false;
 let animationFrame = 0;
 let reducedMotion = false;
 let lastCycle = -1;
+let cycleStart = 0;
 let flight: Flight | null = null;
 
 const CYCLE_MS = 120_000;
@@ -67,14 +68,16 @@ function draw(now: number): void {
   const height = window.innerHeight;
   context.clearRect(0, 0, width, height);
 
-  const cycle = Math.floor(now / CYCLE_MS);
+  if (!cycleStart) cycleStart = now;
+  const cycleElapsed = Math.max(0, now - cycleStart);
+  const cycle = Math.floor(cycleElapsed / CYCLE_MS);
   if (cycle !== lastCycle) {
     lastCycle = cycle;
     flight = createFlight();
   }
   if (!flight || reducedMotion) return;
 
-  const elapsed = (now % CYCLE_MS) / 1000;
+  const elapsed = (cycleElapsed % CYCLE_MS) / 1000;
   const progressTime = elapsed / flight.duration;
   if (progressTime < 0 || progressTime > 1.04) return;
 
