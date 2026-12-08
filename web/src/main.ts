@@ -3,7 +3,7 @@ import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
-import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite } from "./services/guilds";
+import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm } from "./services/guilds";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -363,6 +363,11 @@ function render(): void {
   app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby());
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
+
+app.addEventListener("input", (event: Event) => {
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#guild-create-form");
+  if (form) saveGuildDraftFromForm(form);
+});
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
   const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form");
