@@ -171,6 +171,10 @@ export type Database = {
           player_count: number;
         }[];
       };
+      ua_create_standalone_forum: {
+        Args: { p_name: string; p_description?: string };
+        Returns: string;
+      };
       ua_create_forum_topic: {
         Args: { p_forum_id: string; p_title: string; p_body: string };
         Returns: string;
