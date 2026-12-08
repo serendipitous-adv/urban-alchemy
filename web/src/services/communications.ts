@@ -1,6 +1,11 @@
 import { requireSupabase } from "../lib/supabase";
 
 export type ForumAccessMode = "public" | "guild_members" | "invite_only";
+export type ForumGuildContext = {
+  guild_id: string;
+  is_primary: boolean;
+  guild: { id: string; name: string; slug: string } | null;
+};
 export type CommunicationForum = {
   id: string;
   name: string;
@@ -8,6 +13,7 @@ export type CommunicationForum = {
   access_mode: ForumAccessMode;
   status: "active" | "archived";
   created_at: string;
+  guilds: ForumGuildContext[];
 };
 export type ForumTopic = {
   id: string;
@@ -50,12 +56,19 @@ export async function listGuildForums(guildId: string): Promise<GuildForum[]> {
 export async function listAccessibleForums(limit = 50): Promise<CommunicationForum[]> {
   const { data, error } = await (requireSupabase() as any)
     .from("communication_forums")
-    .select("id,name,description,access_mode,status,created_at")
+    .select("id,name,description,access_mode,status,created_at,guilds:guild_forums(guild_id,is_primary,guild:guilds(id,name,slug))")
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 100)));
   if (error) throw error;
-  return (data ?? []) as CommunicationForum[];
+  return ((data ?? []) as any[]).map(row => ({
+    ...row,
+    guilds: (row.guilds ?? []).filter((link: any) => link.guild).map((link: any) => ({
+      guild_id: link.guild_id,
+      is_primary: Boolean(link.is_primary),
+      guild: link.guild,
+    })),
+  })) as CommunicationForum[];
 }
 
 export async function listForumTopics(forumId: string): Promise<ForumTopic[]> {
