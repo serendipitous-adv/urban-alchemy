@@ -3,6 +3,7 @@ import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
+import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite } from "./services/guilds";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -20,7 +21,7 @@ const modules: ModuleInfo[] = [
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root not found");
 
-let activeModule: ModuleId | null = null;
+let activeModule: ModuleId | null = hasPendingGuildInvite() ? "guilds" : null;
 let selectedTab = "Overview";
 let notice = "";
 let platformStatus = "CONNECTING";
@@ -251,7 +252,7 @@ function workspace(id: ModuleId): string {
         <div class="workspace-title-row"><div><h1><span class="workspace-icon">${item.icon}</span> ${item.name.toUpperCase()}</h1><p>${item.description}</p></div><span class="module-number">UA / 0${modules.indexOf(item)+1}</span></div>
       </div>
       <div class="workspace-tabs" role="tablist">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</div>
-      ${id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : `<div class="workspace-content panel">
+      ${id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : `<div class="workspace-content panel">
         <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
         <h2>${workspaceHeading(id, selectedTab)}</h2>
         <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
@@ -364,9 +365,14 @@ function render(): void {
 }
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form");
   if (!form) return;
   event.preventDefault();
+  if (form.id === "guild-create-form") {
+    try { await handleGuildsSubmit(form, identityKind); notice = "Guild draft saved on this device."; }
+    catch (error) { notice = error instanceof Error ? error.message : "Could not save guild draft."; }
+    render(); return;
+  }
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   if (submitButton) { submitButton.disabled = true; submitButton.textContent = "PLEASE WAIT…"; }
 
@@ -420,8 +426,9 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("click", (event: MouseEvent) => {
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action]");
   if (!target) return;
+  if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render()).then(handled => { if (handled) notice = ""; }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
   if (target.dataset.action === "open-signup") { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "open-login") { activeModule = "player"; selectedTab = "Settings"; loginOpen = true; signupOpen = false; notice = ""; render(); return; }
@@ -438,12 +445,15 @@ app.addEventListener("click", (event: MouseEvent) => {
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
+    if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
+  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
 });
 
+document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; render(); });
+window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });
 window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === "Escape" && activeModule) { activeModule = null; selectedTab = "Overview"; render(); }
 });
