@@ -26,3 +26,23 @@ export function subscribeToMyNotifications(
 export async function unsubscribeFromChannel(channel: RealtimeChannel): Promise<void> {
   await requireSupabase().removeChannel(channel);
 }
+
+export function subscribeToForumTopicPosts(
+  topicId: string,
+  onPost: (post: { id: string; topic_id: string; author_id: string; body: string; edited_at: string | null; created_at: string }) => void,
+): RealtimeChannel {
+  const client = requireSupabase();
+  return client
+    .channel(`forum-topic-${topicId}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "forum_posts",
+        filter: `topic_id=eq.${topicId}`,
+      },
+      (payload) => onPost(payload.new as { id: string; topic_id: string; author_id: string; body: string; edited_at: string | null; created_at: string }),
+    )
+    .subscribe();
+}
