@@ -39,7 +39,10 @@ async function sendEmailUpdate(email: string, allowAnonymous: boolean): Promise<
     throw new Error("That is already your current email address.");
   }
 
-  const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
+  const redirectUrl = new URL(`${window.location.origin}${import.meta.env.BASE_URL}`);
+  const guildInvite = new URLSearchParams(window.location.search).get("guild_invite");
+  if (guildInvite) redirectUrl.searchParams.set("guild_invite", guildInvite);
+  const redirectTo = redirectUrl.toString();
   const { error } = await client.auth.updateUser(
     { email: normalizedEmail },
     { emailRedirectTo: redirectTo },
