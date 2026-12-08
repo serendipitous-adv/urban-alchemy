@@ -286,6 +286,9 @@ function workspaceHeading(id: ModuleId, tab: string): string {
 }
 
 function communicationsWorkspace(tab: string): string {
+  if (tab === "Inbox") {
+    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small></article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
+  }
   if (tab !== "Forums") {
     const copy: Record<string, { title: string; body: string; items: string[] }> = {
       Inbox: { title: "Your incoming signals.", body: "Notifications and direct conversations will meet here. The shared player inbox remains separate from forum history.", items: ["Personal notifications", "Direct conversations", "Mentions and replies"] },
@@ -424,9 +427,27 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #comms-topic-form, #comms-reply-form");
   if (!form) return;
   event.preventDefault();
-  if (form.id === "guild-create-form") {
-    try { await handleGuildsSubmit(form, identityKind); notice = "Guild draft saved on this device."; }
-    catch (error) { notice = error instanceof Error ? error.message : "Could not save guild draft."; }
+  if (form.id === "guild-create-form" || form.id === "guild-edit-form" || form.id === "guild-forum-access-form") {
+    try {
+      await handleGuildsSubmit(form, identityKind);
+      notice = form.id === "guild-create-form" ? "Guild draft saved on this device." : "Guild settings updated.";
+    } catch (error) { notice = error instanceof Error ? error.message : "Guild update could not be saved."; }
+    render(); return;
+  }
+  if (form.id === "comms-topic-form" || form.id === "comms-reply-form") {
+    try {
+      const values = new FormData(form);
+      if (form.id === "comms-topic-form") {
+        await createForumTopic(communicationsForumId, String(values.get("title") ?? "").trim(), String(values.get("body") ?? "").trim());
+        communicationsTopics = await listForumTopics(communicationsForumId);
+        notice = "Discussion published.";
+      } else {
+        await replyToForumTopic(communicationsTopicId, String(values.get("body") ?? "").trim());
+        communicationsPosts = await listForumPosts(communicationsTopicId);
+        communicationsTopics = await listForumTopics(communicationsForumId);
+        notice = "Reply posted.";
+      }
+    } catch (error) { notice = error instanceof Error ? error.message : "Your contribution could not be posted."; }
     render(); return;
   }
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -511,7 +532,8 @@ app.addEventListener("click", (event: MouseEvent) => {
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
-    if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });\n    if (activeModule === "communications") { if (selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); }); else void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); }); }
+    if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
+    if (activeModule === "communications") { if (selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); }); else void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); }); }
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
