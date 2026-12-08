@@ -200,19 +200,14 @@ export function initializeLobbySprite(): void {
   canvas.setAttribute("aria-hidden", "true");
   context = canvas.getContext("2d");
   cosmicWeb = createCosmicWeb();
-  // Keep the viewport layer outside body-level scrolling and transformed shells.\n  document.documentElement.appendChild(canvas);
+  // Keep the viewport layer outside body-level scrolling and transformed shells.
+  document.documentElement.appendChild(canvas);
 
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   reducedMotion = motionPreference.matches;
   motionPreference.addEventListener("change", event => {
     reducedMotion = event.matches;
     if (active && reducedMotion) draw(performance.now());
-  });
-  window.addEventListener("resize", () => {
-    if (canvas) {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
   });
   document.addEventListener("visibilitychange", sync);
 }
