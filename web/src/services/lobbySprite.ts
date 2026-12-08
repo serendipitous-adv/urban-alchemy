@@ -1,63 +1,11 @@
-const APPEARANCE_DURATION_MS = 6_000;
-const FIRST_APPEARANCE_MS = 6 * 60_000;
-const APPEARANCE_INTERVAL_MS = 12 * 60_000;
-const TICK_INTERVAL_MS = 250;
-
-const motions = ["look", "wave", "stretch", "scan", "step"] as const;
-const positions = ["left-low", "right-low", "left-high", "right-high", "left-mid"] as const;
 
 let sprite: HTMLDivElement | null = null;
 let lobbyActive = false;
-let activeLobbyTimeMs = 0;
-let nextAppearanceAtMs = FIRST_APPEARANCE_MS;
-let animationElapsedMs = 0;
-let animationActive = false;
-let appearanceIndex = 0;
-let lastTickAt = 0;
 
 function syncSpriteVisibility(): void {
   if (!sprite) return;
-  const shouldShow = lobbyActive && document.visibilityState === "visible" && animationActive;
+  const shouldShow = lobbyActive && document.visibilityState === "visible";
   sprite.classList.toggle("is-visible", shouldShow);
-}
-
-function startAppearance(): void {
-  if (!sprite) return;
-  const index = appearanceIndex % motions.length;
-  sprite.dataset.motion = motions[index];
-  sprite.dataset.position = positions[index];
-  appearanceIndex += 1;
-  animationElapsedMs = 0;
-  animationActive = true;
-  syncSpriteVisibility();
-}
-
-function tick(): void {
-  const now = performance.now();
-  const delta = Math.min(now - lastTickAt, 1_000);
-  lastTickAt = now;
-
-  if (!lobbyActive || document.visibilityState !== "visible") {
-    syncSpriteVisibility();
-    return;
-  }
-
-  activeLobbyTimeMs += delta;
-
-  if (animationActive) {
-    animationElapsedMs += delta;
-    if (animationElapsedMs >= APPEARANCE_DURATION_MS) {
-      animationActive = false;
-      animationElapsedMs = 0;
-    }
-  }
-
-  if (!animationActive && activeLobbyTimeMs >= nextAppearanceAtMs) {
-    startAppearance();
-    nextAppearanceAtMs += APPEARANCE_INTERVAL_MS;
-  }
-
-  syncSpriteVisibility();
 }
 
 export function initializeLobbySprite(): void {
@@ -90,8 +38,7 @@ export function initializeLobbySprite(): void {
     </svg>`;
   document.body.appendChild(sprite);
 
-  lastTickAt = performance.now();
-  window.setInterval(tick, TICK_INTERVAL_MS);
+  sprite.dataset.position = "left-low";
   document.addEventListener("visibilitychange", syncSpriteVisibility);
 }
 
