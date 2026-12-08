@@ -139,3 +139,41 @@
 @keyframes lobby-sprite-step-reverse{0%,100%{transform:rotate(0)}50%{transform:rotate(18deg)}}
 @media(prefers-reduced-motion:reduce){.lobby-sprite.is-visible{opacity:.58}.lobby-sprite__figure,.lobby-sprite__head,.lobby-sprite__arm-left,.lobby-sprite__arm-right,.lobby-sprite__leg-left,.lobby-sprite__leg-right{animation:none!important}}
 @media(max-width:700px){.lobby-sprite{width:34px;height:60px}.lobby-sprite[data-position="right-low"]{bottom:clamp(100px,16vh,150px)}}
+
+
+/* Volumetric triangulated mesh resident */
+.lobby-sprite{width:78px;height:132px;opacity:0;filter:drop-shadow(0 0 8px #9bd6b877) drop-shadow(0 0 22px #6ec99a22)}
+.lobby-sprite.is-visible{opacity:.92}
+.lobby-sprite__figure{overflow:visible;perspective:500px}
+.mesh-being{transform-origin:50% 75%;animation:mesh-presence 5.2s ease-in-out infinite,mesh-turn 11s ease-in-out infinite}
+.mesh-lines{fill:none;stroke:currentColor;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.mesh-surface{stroke:currentColor;stroke-width:.65;stroke-linejoin:round}
+.mesh-eye{fill:#d6ffe3;filter:drop-shadow(0 0 3px #c0ecd2)}
+.mesh-core-glow{fill:#b7f0ce;opacity:.3;filter:drop-shadow(0 0 5px #9bd6b8)}
+.mesh-joint{fill:#bcebd0;stroke:#6cae88;stroke-width:.8}
+.mesh-foot{fill:#8ac9a5;fill-opacity:.18;stroke:currentColor;stroke-width:.7}
+.mesh-being__head{transform-box:fill-box;transform-origin:50% 90%;animation:mesh-head-life 6.8s ease-in-out infinite}
+.mesh-being__torso{transform-box:fill-box;transform-origin:50% 10%;animation:mesh-torso-life 4.6s ease-in-out infinite}
+.mesh-being__arm{transform-box:fill-box;transform-origin:50% 8%}
+.mesh-being__arm--left{animation:mesh-arm-left 7.4s ease-in-out infinite}
+.mesh-being__arm--right{animation:mesh-arm-right 9s ease-in-out infinite}
+.mesh-being__leg{transform-box:fill-box;transform-origin:50% 5%}
+.mesh-being__leg--left{animation:mesh-leg-left 5.8s ease-in-out infinite}
+.mesh-being__leg--right{animation:mesh-leg-right 5.8s ease-in-out infinite}
+.mesh-being__particles{fill:#b8ebcc;opacity:.75;animation:mesh-particles 4s ease-in-out infinite}
+@keyframes mesh-presence{0%,100%{transform:translateY(0) scale(1)}22%{transform:translateY(-5px) scale(1.025,.985)}48%{transform:translateY(1px) scale(.985,1.02)}72%{transform:translateY(-3px) scale(1.015,.99)}}
+@keyframes mesh-turn{0%,100%{filter:brightness(1);transform:rotateY(0deg)}30%{filter:brightness(1.2);transform:rotateY(13deg)}62%{filter:brightness(.9);transform:rotateY(-17deg)}82%{transform:rotateY(5deg)}}
+@keyframes mesh-head-life{0%,100%{transform:rotate(0) translateY(0)}18%{transform:rotate(-13deg) translateY(-1px)}35%{transform:rotate(8deg)}52%{transform:rotate(0) translateY(1px)}68%{transform:rotate(17deg)}82%{transform:rotate(-5deg)}}
+@keyframes mesh-torso-life{0%,100%{transform:rotate(0)}28%{transform:rotate(2deg)}55%{transform:rotate(-2.5deg)}78%{transform:rotate(1deg)}}
+@keyframes mesh-arm-left{0%,100%{transform:rotate(0)}18%{transform:rotate(15deg)}32%{transform:rotate(-9deg)}48%{transform:rotate(7deg)}68%{transform:rotate(-22deg)}82%{transform:rotate(3deg)}}
+@keyframes mesh-arm-right{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}38%{transform:rotate(24deg)}48%{transform:rotate(18deg)}62%{transform:rotate(-8deg)}80%{transform:rotate(11deg)}}
+@keyframes mesh-leg-left{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}48%{transform:rotate(8deg)}72%{transform:rotate(-3deg)}}
+@keyframes mesh-leg-right{0%,100%{transform:rotate(0)}25%{transform:rotate(7deg)}48%{transform:rotate(-6deg)}72%{transform:rotate(4deg)}}
+@keyframes mesh-particles{0%,100%{opacity:.25;transform:translateY(2px)}50%{opacity:.9;transform:translateY(-4px)}}
+.lobby-sprite[data-position="left-low"]{left:clamp(8px,2vw,28px);bottom:clamp(52px,9vh,92px)}
+.lobby-sprite[data-position="right-low"]{right:clamp(8px,2vw,28px);bottom:clamp(115px,18vh,185px)}
+.lobby-sprite[data-position="left-high"]{left:clamp(8px,2vw,28px);top:clamp(88px,15vh,150px)}
+.lobby-sprite[data-position="right-high"]{right:clamp(8px,2vw,28px);top:clamp(88px,15vh,150px)}
+.lobby-sprite[data-position="left-mid"]{left:clamp(8px,2vw,28px);top:48%}
+@media(max-width:700px){.lobby-sprite{width:61px;height:103px}.lobby-sprite[data-position="right-low"]{bottom:clamp(100px,16vh,150px)}}
+@media(prefers-reduced-motion:reduce){.mesh-being,.mesh-being *{animation:none!important}.lobby-sprite.is-visible{opacity:.75}}
