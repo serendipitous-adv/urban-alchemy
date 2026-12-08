@@ -65,7 +65,8 @@ alter table public.guilds enable row level security;
 alter table public.guild_memberships enable row level security;
 alter table public.guild_invites enable row level security;
 grant select,insert,update on public.guilds to authenticated;
-grant select,insert,update on public.guild_memberships to authenticated;
+grant select,insert on public.guild_memberships to authenticated;
+grant update (status) on public.guild_memberships to authenticated;
 grant select,insert,update on public.guild_invites to authenticated;
 
 create policy "Published public guilds are discoverable"
