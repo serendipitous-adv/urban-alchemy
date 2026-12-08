@@ -10,8 +10,11 @@ type Firefly = {
   orbitTurns: number;
   moonPhase: number;
   moonSpeed: number;
-  moonRadius: number;
+  moonRadiusX: number;
+  moonRadiusY: number;
+  moonTilt: number;
   talkPhase: number;
+  pulseCode: number;
   size: number;
   delay: number;
 };
@@ -66,9 +69,13 @@ function createFlight(): Flight {
       // A small, consistent number of revolutions over the full trajectory.
       orbitTurns: between(2.2, 3.4),
       moonPhase: between(0, Math.PI * 2),
-      moonSpeed: between(5.5, 8.5),
-      moonRadius: between(3.2, 5.2),
+      // One moon follows a wide, slow oval rather than a tight circle.
+      moonSpeed: between(0.42, 0.62),
+      moonRadiusX: between(19, 25),
+      moonRadiusY: between(6, 9),
+      moonTilt: between(-0.35, 0.35),
       talkPhase: index * 1.7 + between(0, 0.5),
+      pulseCode: index % 3,
       size: between(1.25, 1.8),
       delay: index * between(0.5, 1.6)
     }))
@@ -114,18 +121,26 @@ function draw(now: number): void {
     const appear = Math.min(1, progress / 0.08);
     const disappear = Math.max(0, Math.min(1, (progress - 0.88) / 0.12));
     const fade = appear * (1 - disappear * disappear);
-    // Offset, irregular pulses make the lights seem to answer one another.
-    const talkBeat = Math.pow(Math.max(0, Math.sin(now / 390 + fly.talkPhase)), 7);
-    const answeringBeat = Math.pow(Math.max(0, Math.sin(now / 610 + fly.talkPhase + 1.8)), 10);
-    const shimmer = 0.78 + Math.sin(now / 1450 + fly.phase) * 0.06 + talkBeat * 0.12 + answeringBeat * 0.08;
-    const radius = fly.size * (1 - disappear * 0.35);
-    const glowRadius = radius * 6.4;
+    // Distinct short/long signal bursts create a visible Morse-like conversation.
+    const morsePatterns = [
+      [1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1],
+      [1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1],
+      [1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1]
+    ];
+    const signalTime = ((now / 1000 + fly.talkPhase * 0.55) % 3.4 + 3.4) % 3.4;
+    const signalSlot = Math.floor(signalTime / 0.18);
+    const signalOn = morsePatterns[fly.pulseCode][signalSlot] === 1;
+    const pulse = signalOn ? 1 : 0.28;
+    const shimmer = 0.62 + pulse * 0.62 + Math.sin(now / 1450 + fly.phase) * 0.035;
+    const radius = fly.size * (1 - disappear * 0.35) * (signalOn ? 1.18 : 0.88);
+    const glowRadius = radius * 8.8;
 
-    // A fuller, still-soft orchid glow complements the console's phosphor green.
+    // More saturated neon orchid with a cool electric-cyan edge.
     const glow = context.createRadialGradient(lightX, lightY, 0, lightX, lightY, glowRadius);
-    glow.addColorStop(0, `rgba(250,235,255,${0.72 * fade * shimmer})`);
-    glow.addColorStop(0.3, `rgba(205,169,224,${0.38 * fade})`);
-    glow.addColorStop(1, "rgba(169,125,190,0)");
+    glow.addColorStop(0, `rgba(255,244,255,${0.96 * fade * shimmer})`);
+    glow.addColorStop(0.22, `rgba(255,70,235,${(signalOn ? 0.68 : 0.32) * fade})`);
+    glow.addColorStop(0.58, `rgba(80,235,255,${(signalOn ? 0.24 : 0.1) * fade})`);
+    glow.addColorStop(1, "rgba(80,235,255,0)");
     context.fillStyle = glow;
     context.beginPath();
     context.arc(lightX, lightY, glowRadius, 0, Math.PI * 2);
@@ -134,16 +149,18 @@ function draw(now: number): void {
     // One firefly alone has a tiny moon, circling faster than its main path.
     if (fly === flight.flies[0]) {
       const moonAngle = now / 1000 * fly.moonSpeed + fly.moonPhase;
-      const moonX = lightX + Math.cos(moonAngle) * fly.moonRadius;
-      const moonY = lightY + Math.sin(moonAngle) * fly.moonRadius * 0.72;
-      const moonAlpha = fade * (0.58 + talkBeat * 0.18);
-      context.fillStyle = `rgba(231,211,245,${moonAlpha})`;
+      const ovalX = Math.cos(moonAngle) * fly.moonRadiusX;
+      const ovalY = Math.sin(moonAngle) * fly.moonRadiusY;
+      const moonX = lightX + ovalX * Math.cos(fly.moonTilt) - ovalY * Math.sin(fly.moonTilt);
+      const moonY = lightY + ovalX * Math.sin(fly.moonTilt) + ovalY * Math.cos(fly.moonTilt);
+      const moonAlpha = fade * (0.72 + (signalOn ? 0.22 : 0));
+      context.fillStyle = `rgba(255,180,250,${moonAlpha})`;
       context.beginPath();
       context.arc(moonX, moonY, Math.max(0.55, radius * 0.42), 0, Math.PI * 2);
       context.fill();
     }
 
-    context.fillStyle = `rgba(246,229,252,${0.94 * fade * shimmer})`;
+    context.fillStyle = `rgba(255,246,255,${Math.min(1, 0.96 * fade * shimmer)})`;
     context.beginPath();
     context.arc(lightX, lightY, radius, 0, Math.PI * 2);
     context.fill();
@@ -176,7 +193,7 @@ function draw(now: number): void {
     }
     if (hasTrailPoint) {
       context.lineTo(lightX, lightY);
-      context.strokeStyle = `rgba(226,198,241,${0.14 * fade})`;
+      context.strokeStyle = `rgba(112,239,255,${0.24 * fade})`;
       context.lineWidth = 0.9;
       context.lineCap = "round";
       context.lineJoin = "round";
