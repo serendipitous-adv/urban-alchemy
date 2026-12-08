@@ -27,6 +27,10 @@ create table if not exists ua_private.site_visit_salt (
   secret bytea not null
 );
 
+-- Keep the visitor-hash secret inaccessible to API roles.
+alter table ua_private.site_visit_salt enable row level security;
+revoke all on ua_private.site_visit_salt from public, anon, authenticated;
+
 insert into ua_private.site_visit_salt (singleton, secret)
 values (true, gen_random_bytes(32))
 on conflict (singleton) do nothing;
