@@ -180,7 +180,6 @@
 
 
 /* A small, drifting firefly aura: ambient light, never an interface actor. */
-.lobby-aura{position:fixed;left:0;top:0;z-index:6;width:184px;height:184px;opacity:0;visibility:hidden;pointer-events:none;overflow:visible;filter:blur(.15px) drop-shadow(0 0 16px #83e7a455);transition:opacity 1.8s ease,visibility 1.8s}
+.lobby-aura{position:fixed;left:0;top:0;z-index:6;width:336px;height:336px;opacity:0;visibility:hidden;pointer-events:none;overflow:visible;filter:none;transition:opacity 1.8s ease,visibility 1.8s}
 .lobby-aura.is-visible{opacity:.88;visibility:visible}
-@media(prefers-reduced-motion:reduce){.lobby-aura{opacity:.62!important;filter:blur(.3px)}}
-@media(max-width:700px){.lobby-aura{width:150px;height:150px}}
+@media(prefers-reduced-motion:reduce){.lobby-aura{opacity:.62!important;filter:none}}

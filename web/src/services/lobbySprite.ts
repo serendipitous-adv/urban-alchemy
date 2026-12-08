@@ -111,7 +111,7 @@ function tick(now: number): void {
   lastTime = now;
   if (aura && context) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 184;
+    const size = 336;
     if (aura.width !== Math.round(size * dpr) || aura.height !== Math.round(size * dpr)) {
       aura.width = Math.round(size * dpr);
       aura.height = Math.round(size * dpr);
