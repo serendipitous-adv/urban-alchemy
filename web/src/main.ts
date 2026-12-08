@@ -3,6 +3,7 @@ import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
+import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
@@ -54,6 +55,7 @@ let communicationsForumId = "";
 let communicationsTopics: ForumTopic[] = [];
 let communicationsTopicId = "";
 let communicationsPosts: ForumPost[] = [];
+let communicationsAuthorProfiles: Record<string, ForumAuthorProfile> = {};
 let forumPostDialog: { id: string; topicId: string; body: string; canEdit: boolean } | null = null;
 let forumPostDialogMode: "menu" | "edit" | "delete" = "menu";
 let communicationsError = "";
@@ -326,7 +328,7 @@ function communicationsWorkspace(tab: string): string {
     return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / FORUMS</div><h2>Conversations that can grow.</h2><p class="workspace-lead">Guild forums live with their Guilds. Independent forums have their own home. Both use the same Communications system.</p>${communicationsError ? `<p role="alert">${escapeHtml(communicationsError)}</p>` : ""}${guildSections}${independentSection}${!communicationsForums.length ? '<div class="guild-empty">No forums are available to this player yet.</div>' : ""}${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-forum-form" class="guild-form"><label>CREATE AN INDEPENDENT FORUM<input name="name" maxlength="80" required placeholder="A subject, community or shared interest"></label><label>DESCRIPTION<textarea name="description" rows="3" maxlength="1000" placeholder="What belongs in this space?"></textarea></label><p class="guild-hint">Independent forums are public by default.</p><button class="guild-primary" type="submit">CREATE FORUM ↗</button></form>` : '<p class="guild-hint">Sign up with a verified email to create an independent forum.</p>'}</section>`;
   }
   const topic = communicationsTopics.find(item => item.id === communicationsTopicId);
-  if (topic) return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="forum">← ${escapeHtml(forum.name)}</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / DISCUSSION</div><h2>${escapeHtml(topic.title)}</h2><p class="workspace-lead">Started ${new Date(topic.created_at).toLocaleString()}</p><div class="feature-list">${communicationsPosts.map((post,i)=>`<article class="guild-home-card forum-message" data-forum-post="${post.id}" data-post-topic="${post.topic_id}" data-post-can-edit="${playerId === post.author_id}"><span class="guild-kicker">POST 0${i+1} · PLAYER ${escapeHtml(post.author_id.slice(0,8))}</span><p>${escapeHtml(post.body)}</p><small>${new Date(post.created_at).toLocaleString()}${post.edited_at ? " · EDITED" : ""}</small></article>`).join("")}</div>${identityKind === "EMAIL-LINKED PLAYER" && topic.status === "open" ? `<form id="comms-reply-form" class="guild-form"><label>REPLY<textarea name="body" rows="4" maxlength="10000" required placeholder="Add something to the discussion…"></textarea></label><button class="guild-primary" type="submit">POST REPLY ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to reply.</p>'}</section>`;
+  if (topic) return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="forum">← ${escapeHtml(forum.name)}</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / DISCUSSION</div><h2>${escapeHtml(topic.title)}</h2><p class="workspace-lead">Started ${new Date(topic.created_at).toLocaleString()}</p><div class="feature-list">${communicationsPosts.map((post,i)=>`<article class="guild-home-card forum-message" data-forum-post="${post.id}" data-post-topic="${post.topic_id}" data-post-can-edit="${playerId === post.author_id}"><span class="guild-kicker">POST 0${i+1} · ${escapeHtml(communicationsAuthorProfiles[post.author_id]?.handle ? "@" + communicationsAuthorProfiles[post.author_id].handle : communicationsAuthorProfiles[post.author_id]?.display_name || "Player")}</span><p>${escapeHtml(post.body)}</p><small>${new Date(post.created_at).toLocaleString()}${post.edited_at ? " · EDITED" : ""}</small></article>`).join("")}</div>${identityKind === "EMAIL-LINKED PLAYER" && topic.status === "open" ? `<form id="comms-reply-form" class="guild-form"><label>REPLY<textarea name="body" rows="4" maxlength="10000" required placeholder="Add something to the discussion…"></textarea></label><button class="guild-primary" type="submit">POST REPLY ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to reply.</p>'}</section>`;
   return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="list">← ALL FORUMS</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / FORUM</div><h2>${escapeHtml(forum.name)}</h2><p class="workspace-lead">${escapeHtml(forum.description)}</p><div class="feature-list">${communicationsTopics.map(item=>`<button class="guild-card" data-comms-topic="${item.id}"><span class="guild-card-mark">◇</span><span class="guild-card-copy"><strong>${escapeHtml(item.title)}</strong><small>${item.status.toUpperCase()} · UPDATED ${new Date(item.last_activity_at).toLocaleString()} · OPEN ↗</small></span></button>`).join("") || '<div class="guild-empty">No discussions yet. Start the first one.</div>'}</div>${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-topic-form" class="guild-form"><label>START A DISCUSSION<input name="title" maxlength="140" required placeholder="A clear question or idea"></label><label>OPENING POST<textarea name="body" rows="5" maxlength="10000" required placeholder="Give people something to respond to…"></textarea></label><button class="guild-primary" type="submit">PUBLISH DISCUSSION ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to start a discussion.</p>'}</section>`;
 }
 
@@ -353,9 +355,11 @@ async function openCommunicationsTopic(id: string): Promise<void> {
   await clearForumRealtime();
   communicationsTopicId = id;
   communicationsPosts = await listForumPosts(id);
+  communicationsAuthorProfiles = await getForumAuthorProfiles(communicationsPosts.map(post => post.author_id));
   forumRealtimeChannel = subscribeToForumTopicPosts(id, () => {
-    void listForumPosts(id).then(posts => {
-      if (communicationsTopicId === id) { communicationsPosts = posts; render(); }
+    void listForumPosts(id).then(async posts => {
+      const profiles = await getForumAuthorProfiles(posts.map(post => post.author_id));
+      if (communicationsTopicId === id) { communicationsPosts = posts; communicationsAuthorProfiles = profiles; render(); }
     }).catch(error => console.warn("Forum realtime refresh:", error));
   });
 }
@@ -625,7 +629,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) return;
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
@@ -648,6 +652,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
   if (target.hasAttribute("data-guild-preview-close") || target.hasAttribute("data-guild-preview-backdrop")) { closeGuildPreview(); render(); return; }
   if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
+  if (target.dataset.guildHomeJoin) { void joinGuildFromPreview(target.dataset.guildHomeJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
   if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); void openGuild(id).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { activeModule = "guilds"; selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
   if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }

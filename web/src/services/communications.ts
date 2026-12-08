@@ -33,6 +33,25 @@ export type ForumPost = {
   edited_at: string | null;
   created_at: string;
 };
+export type ForumAuthorProfile = { handle: string | null; display_name: string };
+
+export async function getForumAuthorProfiles(authorIds: string[]): Promise<Record<string, ForumAuthorProfile>> {
+  const ids = [...new Set(authorIds.filter(Boolean))];
+  if (!ids.length) return {};
+  const { data, error } = await (requireSupabase() as any)
+    .from("profiles")
+    .select("id,handle,display_name")
+    .in("id", ids);
+  if (error) {
+    console.warn("Forum author profiles:", error);
+    return {};
+  }
+  return Object.fromEntries((data ?? []).map((profile: any) => [profile.id, {
+    handle: profile.handle ?? null,
+    display_name: profile.display_name || "Player",
+  }]));
+}
+
 export type GuildForum = {
   forum: CommunicationForum;
   guild_id: string;
