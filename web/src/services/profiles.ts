@@ -5,6 +5,7 @@ export type PlayerProfile = {
   handle: string | null;
   display_name: string;
   avatar_path: string | null;
+  cover_path: string | null;
   bio: string;
   created_at: string;
   updated_at: string;
@@ -36,7 +37,7 @@ export async function getMyProfile(): Promise<PlayerProfile> {
 }
 
 export async function updateMyProfile(
-  changes: Partial<Pick<PlayerProfile, "handle" | "display_name" | "avatar_path" | "bio">>,
+  changes: Partial<Pick<PlayerProfile, "handle" | "display_name" | "avatar_path" | "cover_path" | "bio">>,
 ): Promise<PlayerProfile> {
   const client = requireSupabase();
   const { data: { user }, error: userError } = await client.auth.getUser();
