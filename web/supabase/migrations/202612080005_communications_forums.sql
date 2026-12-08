@@ -345,3 +345,18 @@ on public.forum_posts for update to authenticated
 using (author_id = auth.uid())
 with check (author_id = auth.uid());
 
+
+-- Enable realtime delivery for forum posts when the standard Supabase publication exists.
+do $ua_realtime$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'forum_posts'
+     ) then
+    alter publication supabase_realtime add table public.forum_posts;
+  end if;
+end;
+$ua_realtime$;
