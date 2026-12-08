@@ -88,29 +88,60 @@ function draw(now: number): void {
     const x = normalizedX * width;
     const y = normalizedY * height;
 
+    // The firefly slides along the shared axis of two moving, spinning rings.
+    const axisX = Math.cos(tilt);
+    const axisY = Math.sin(tilt);
+    const fireflyTravel = Math.sin(localTime * 0.58 + fly.phase) * 5;
+    const lightX = x + axisX * fireflyTravel;
+    const lightY = y + axisY * fireflyTravel;
+
     // A very slight vertical bob keeps the motion organic without wobbling.
     const bob = Math.sin(angle * 0.5 + fly.phase) * height * 0.002;
     const appear = Math.min(1, progress / 0.08);
     const disappear = Math.max(0, Math.min(1, (progress - 0.88) / 0.12));
     const fade = appear * (1 - disappear * disappear);
-    const shimmer = 0.72 + Math.sin(now / 850 + fly.phase) * 0.09;
+    const shimmer = 0.78 + Math.sin(now / 850 + fly.phase) * 0.1;
     const radius = fly.size * (1 - disappear * 0.35);
-    const glowRadius = radius * 5.5;
+    const glowRadius = radius * 6.2;
 
-    // Muted orchid/lavender complements the console's phosphor green.
-    const glow = context.createRadialGradient(x, y + bob, 0, x, y + bob, glowRadius);
-    glow.addColorStop(0, `rgba(235,211,242,${0.48 * fade * shimmer})`);
-    glow.addColorStop(0.3, `rgba(190,151,207,${0.24 * fade})`);
+    // A fuller, still-soft orchid glow complements the console's phosphor green.
+    const glow = context.createRadialGradient(lightX, lightY + bob, 0, lightX, lightY + bob, glowRadius);
+    glow.addColorStop(0, `rgba(245,224,250,${0.62 * fade * shimmer})`);
+    glow.addColorStop(0.3, `rgba(198,158,216,${0.32 * fade})`);
     glow.addColorStop(1, "rgba(169,125,190,0)");
     context.fillStyle = glow;
     context.beginPath();
-    context.arc(x, y + bob, glowRadius, 0, Math.PI * 2);
+    context.arc(lightX, lightY + bob, glowRadius, 0, Math.PI * 2);
     context.fill();
 
-    context.fillStyle = `rgba(224,199,235,${0.78 * fade * shimmer})`;
+    context.fillStyle = `rgba(238,216,246,${0.9 * fade * shimmer})`;
     context.beginPath();
-    context.arc(x, y + bob, radius, 0, Math.PI * 2);
+    context.arc(lightX, lightY + bob, radius, 0, Math.PI * 2);
     context.fill();
+
+    // Two transparent hoops spin independently while translating along one axis.
+    // The firefly travels along that same axis, passing between the moving rings.
+    const linearTravel = (progress - 0.5) * 30;
+    for (let ring = 0; ring < 2; ring += 1) {
+      const spin = localTime * (ring === 0 ? 0.72 : -0.54)
+        + fly.phase * (ring === 0 ? 0.65 : -0.8);
+      const axialOffset = (ring === 0 ? -9 : 9) + linearTravel;
+      const ringX = x + axisX * axialOffset;
+      const ringY = y + bob + axisY * axialOffset;
+      const ringRotation = tilt + spin;
+      const ringWidth = ring === 0 ? 12 : 9;
+      const ringHeight = ring === 0 ? 5 : 4;
+
+      context.save();
+      context.translate(ringX, ringY);
+      context.rotate(ringRotation);
+      context.beginPath();
+      context.ellipse(0, 0, ringWidth, ringHeight, 0, 0, Math.PI * 2);
+      context.strokeStyle = `rgba(224,194,238,${0.34 * fade * shimmer})`;
+      context.lineWidth = 0.75;
+      context.stroke();
+      context.restore();
+    }
   }
 }
 
