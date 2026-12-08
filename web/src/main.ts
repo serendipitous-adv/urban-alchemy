@@ -92,11 +92,10 @@ function lobby(): string {
     <section class="lobby">
       <div class="welcome-row">
         <div>
-          <div class="eyebrow"><span class="eyebrow-line"></span> HOME BASE / COMMAND BRIDGE</div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> WORLD HUB</div>
           <h1>THE <em>LOBBY</em></h1>
-          <p class="intro">A world in progress. Find your bearings, then see where curiosity takes you.</p>
+          <p class="intro">The central meeting place and navigation hub for Urban Alchemy. Discover Guilds, explore Patches, follow projects, and see what's happening across the world.</p>
         </div>
-        <div class="local-time"><span class="pulse"></span> YOUR BRIDGE IS READY</div>
       </div>
 
       <section class="situation panel">
