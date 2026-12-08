@@ -187,7 +187,7 @@ export type Database = {
         }[];
       };
       record_site_visit: {
-        Args: Record<PropertyKey, never>;
+        Args: { visitor_ip: string };
         Returns: undefined;
       };
       ua_create_standalone_forum: {
