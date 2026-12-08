@@ -247,7 +247,7 @@ alter table public.forum_posts enable row level security;
 grant select on public.communication_forums, public.guild_forums, public.forum_memberships, public.forum_topics, public.forum_posts to anon, authenticated;
 grant insert, update on public.communication_forums to authenticated;
 grant insert on public.forum_memberships to authenticated;
-grant insert, update on public.forum_posts to authenticated;
+grant insert on public.forum_posts to authenticated;
 
 create policy "Readable forums follow forum access"
 on public.communication_forums for select to anon, authenticated
