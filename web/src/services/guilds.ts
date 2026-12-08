@@ -92,6 +92,9 @@ export async function loadGuildDirectory(): Promise<void> {
     myGuilds = (mine || []).map((row: any) => row.guild).filter(Boolean) as GuildRow[];
   } catch (error) { console.warn("Guild directory:", error); }
 }
+export function saveGuildDraftFromForm(form: HTMLFormElement): void {
+  if (form.id === "guild-create-form") collectForm(form);
+}
 function collectForm(form: HTMLFormElement): void {
   const values = new FormData(form);
   for (const key of ["name","tagline","purpose","firstProject"] as const) {
