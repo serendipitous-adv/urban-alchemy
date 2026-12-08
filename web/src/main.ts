@@ -3,7 +3,7 @@ import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
-import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload } from "./services/guilds";
+import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection } from "./services/guilds";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -433,7 +433,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 app.addEventListener("click", (event: MouseEvent) => {
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section]");
   if (!target) return;
-  if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }\n  if (target.dataset.guildSection) { window.dispatchEvent(new CustomEvent("ua:guild-section", { detail: target.dataset.guildSection })); return; }\n  if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = ""; }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
+  if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }\n  if (target.dataset.guildSection) { setGuildSection(target.dataset.guildSection); render(); return; }\n  if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
   if (target.dataset.action === "open-signup") { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "open-login") { activeModule = "player"; selectedTab = "Settings"; loginOpen = true; signupOpen = false; notice = ""; render(); return; }
@@ -458,7 +458,7 @@ app.addEventListener("click", (event: MouseEvent) => {
 });
 
 document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; render(); });
-window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });\nwindow.addEventListener("ua:guild-section", (event: Event) => { window.dispatchEvent(new CustomEvent("ua:guild-section-change", { detail: (event as CustomEvent<string>).detail })); render(); });
+window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });\n
 window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === "Escape" && activeModule) { activeModule = null; selectedTab = "Overview"; render(); }
 });
