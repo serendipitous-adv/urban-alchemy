@@ -93,7 +93,7 @@ create policy "Verified players create their own membership"
   );
 create policy "Players update their membership state"
   on public.guild_memberships for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and status = 'left');
 
 create policy "Guild owners manage invitation links"
   on public.guild_invites for all to authenticated
@@ -116,6 +116,7 @@ set search_path = public, pg_temp
 as $$
 declare
   v_invite public.guild_invites%rowtype;
+  v_membership_status text;
 begin
   if auth.uid() is null or not public.ua_is_verified_player() then
     raise exception 'A verified email-linked player account is required.';
@@ -128,9 +129,12 @@ begin
     and (max_uses is null or use_count < max_uses)
   for update;
   if not found then raise exception 'This invitation link is invalid, expired, or has reached its use limit.'; end if;
+  select case when join_policy = 'request' then 'requested' else 'active' end
+    into v_membership_status
+  from public.guilds where id = v_invite.guild_id;
   insert into public.guild_memberships (guild_id,user_id,role,status)
-  values (v_invite.guild_id,auth.uid(),'member','active')
-  on conflict (guild_id,user_id) do update set status = 'active';
+  values (v_invite.guild_id,auth.uid(),'member',v_membership_status)
+  on conflict (guild_id,user_id) do update set status = excluded.status;
   update public.guild_invites set use_count = use_count + 1 where id = v_invite.id;
   return v_invite.guild_id;
 end;
