@@ -1,19 +1,19 @@
 type Firefly = {
-  delay: number;
-  xOffset: number;
-  yOffset: number;
+  centerX: number;
+  centerY: number;
+  radiusX: number;
+  radiusY: number;
   phase: number;
+  tilt: number;
+  orbitSpeed: number;
+  precession: number;
   size: number;
-  speedBias: number;
+  delay: number;
 };
 
 type Point = { x: number; y: number };
 
 type Flight = {
-  start: Point;
-  end: Point;
-  control1: Point;
-  control2: Point;
   duration: number;
   flies: Firefly[];
 };
@@ -33,44 +33,25 @@ function between(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function edgePoint(): Point {
-  const position = between(0.08, 0.92);
-  switch (Math.floor(Math.random() * 4)) {
-    case 0: return { x: 0, y: position };
-    case 1: return { x: 1, y: position };
-    case 2: return { x: position, y: 0 };
-    default: return { x: position, y: 1 };
-  }
-}
-
 function createFlight(): Flight {
-  const start = edgePoint();
-  const end = edgePoint();
   const count = Math.floor(between(3, 6));
   return {
-    start,
-    end,
-    // Independent interior control points give each crossing its own wandering curve.
-    control1: { x: between(0.08, 0.92), y: between(0.08, 0.92) },
-    control2: { x: between(0.08, 0.92), y: between(0.08, 0.92) },
-    duration: between(43, 57),
+    duration: between(54, 68),
     flies: Array.from({ length: count }, (_, index) => ({
-      delay: index * between(0.12, 0.7),
-      xOffset: between(-0.012, 0.012),
-      yOffset: between(-0.018, 0.018),
+      // Each firefly gets its own orbital center and elliptical ring.
+      centerX: between(0.18, 0.82),
+      centerY: between(0.2, 0.8),
+      radiusX: between(0.035, 0.095),
+      radiusY: between(0.025, 0.075),
       phase: between(0, Math.PI * 2),
-      size: between(1.35, 2.05),
-      speedBias: between(0.96, 1.04)
+      tilt: between(-0.9, 0.9),
+      // Slow, steady revolutions; no sudden changes in direction or speed.
+      orbitSpeed: between(0.075, 0.13) * (Math.random() < 0.5 ? -1 : 1),
+      precession: between(-0.009, 0.009),
+      size: between(1.25, 1.8),
+      delay: index * between(0.5, 1.6)
     }))
   };
-}
-
-function cubic(a: number, b: number, c: number, d: number, t: number): number {
-  const inverse = 1 - t;
-  return inverse * inverse * inverse * a
-    + 3 * inverse * inverse * t * b
-    + 3 * inverse * t * t * c
-    + t * t * t * d;
 }
 
 function draw(now: number): void {
@@ -94,51 +75,41 @@ function draw(now: number): void {
     const localTime = elapsed - fly.delay;
     if (localTime < 0 || localTime >= flight.duration) continue;
 
-    const linear = localTime / flight.duration;
-    // A gently changing pace: slow, quick, then slow again, always progressing.
-    const progress = Math.max(0, Math.min(1,
-      linear + (0.105 / (Math.PI * 4)) * Math.sin(linear * Math.PI * 4)
-    ));
-    const x = cubic(
-      width * flight.start.x,
-      width * flight.control1.x,
-      width * flight.control2.x,
-      width * flight.end.x,
-      progress
-    ) + width * fly.xOffset;
-    const baseY = cubic(
-      height * flight.start.y,
-      height * flight.control1.y,
-      height * flight.control2.y,
-      height * flight.end.y,
-      progress
-    );
+    const progress = localTime / flight.duration;
+    const angle = fly.phase + localTime * fly.orbitSpeed;
+    // A slowly precessing orbital plane gives each path a gyroscope-like feel.
+    const tilt = fly.tilt + Math.sin(localTime * fly.precession) * 0.12;
+    const cosTilt = Math.cos(tilt);
+    const sinTilt = Math.sin(tilt);
+    const orbitX = Math.cos(angle) * fly.radiusX;
+    const orbitY = Math.sin(angle) * fly.radiusY;
+    const normalizedX = fly.centerX + orbitX * cosTilt - orbitY * sinTilt;
+    const normalizedY = fly.centerY + orbitX * sinTilt + orbitY * cosTilt;
+    const x = normalizedX * width;
+    const y = normalizedY * height;
 
-    // Small, phase-shifted oscillations make the group weave around one another.
-    const dance = Math.sin(localTime * 0.78 * fly.speedBias + fly.phase) * height * 0.014
-      + Math.sin(localTime * 1.31 * fly.speedBias + fly.phase * 0.7) * height * 0.006;
-    const y = baseY + height * fly.yOffset + dance;
+    // A very slight vertical bob keeps the motion organic without wobbling.
+    const bob = Math.sin(angle * 0.5 + fly.phase) * height * 0.002;
+    const appear = Math.min(1, progress / 0.08);
+    const disappear = Math.max(0, Math.min(1, (progress - 0.88) / 0.12));
+    const fade = appear * (1 - disappear * disappear);
+    const shimmer = 0.72 + Math.sin(now / 850 + fly.phase) * 0.09;
+    const radius = fly.size * (1 - disappear * 0.35);
+    const glowRadius = radius * 5.5;
 
-    // Fade in as the fireflies emerge; burn out as they arrive at the destination edge.
-    const appear = Math.min(1, linear / 0.035);
-    const burnout = Math.max(0, Math.min(1, (linear - 0.84) / 0.16));
-    const fade = appear * (1 - burnout * burnout);
-    const shimmer = 0.78 + Math.sin(now / 390 + fly.phase) * 0.16;
-    const radius = fly.size * (1 - burnout * 0.62);
-    const glowRadius = radius * (7.5 - burnout * 2.5);
-
-    const glow = context.createRadialGradient(x, y, 0, x, y, glowRadius);
-    glow.addColorStop(0, `rgba(220,255,229,${0.82 * fade * shimmer})`);
-    glow.addColorStop(0.22, `rgba(143,245,177,${0.46 * fade})`);
-    glow.addColorStop(1, "rgba(116,225,157,0)");
+    // Muted orchid/lavender complements the console's phosphor green.
+    const glow = context.createRadialGradient(x, y + bob, 0, x, y + bob, glowRadius);
+    glow.addColorStop(0, `rgba(235,211,242,${0.48 * fade * shimmer})`);
+    glow.addColorStop(0.3, `rgba(190,151,207,${0.24 * fade})`);
+    glow.addColorStop(1, "rgba(169,125,190,0)");
     context.fillStyle = glow;
     context.beginPath();
-    context.arc(x, y, glowRadius, 0, Math.PI * 2);
+    context.arc(x, y + bob, glowRadius, 0, Math.PI * 2);
     context.fill();
 
-    context.fillStyle = `rgba(225,255,235,${fade * shimmer})`;
+    context.fillStyle = `rgba(224,199,235,${0.78 * fade * shimmer})`;
     context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.arc(x, y + bob, radius, 0, Math.PI * 2);
     context.fill();
   }
 }
