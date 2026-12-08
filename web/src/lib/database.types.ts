@@ -140,9 +140,9 @@ export type Database = {
         { role?: "member" | "moderator"; status?: "active" | "left" | "removed" }
       >;
       forum_topics: Table<
-        { id: string; forum_id: string; author_id: string; title: string; status: "open" | "locked" | "archived"; pinned_at: string | null; last_activity_at: string; created_at: string; updated_at: string },
-        { id?: string; forum_id: string; author_id: string; title: string; status?: "open" | "locked" | "archived"; pinned_at?: string | null; last_activity_at?: string; created_at?: string; updated_at?: string },
-        { title?: string; status?: "open" | "locked" | "archived"; pinned_at?: string | null; updated_at?: string }
+        { id: string; forum_id: string; author_id: string; title: string; status: "open" | "locked" | "archived"; pinned_at: string | null; last_activity_at: string; created_at: string; updated_at: string; deleted_at: string | null; deleted_by: string | null },
+        { id?: string; forum_id: string; author_id: string; title: string; status?: "open" | "locked" | "archived"; pinned_at?: string | null; last_activity_at?: string; created_at?: string; updated_at?: string; deleted_at?: string | null; deleted_by?: string | null },
+        { title?: string; status?: "open" | "locked" | "archived"; pinned_at?: string | null; updated_at?: string; deleted_at?: string | null; deleted_by?: string | null }
       >;
       forum_posts: Table<
         { id: string; topic_id: string; author_id: string; body: string; edited_at: string | null; created_at: string; updated_at: string },
@@ -179,6 +179,7 @@ export type Database = {
         Args: { p_forum_id: string; p_title: string; p_body: string };
         Returns: string;
       };
+      ua_delete_forum_topic: { Args: { p_topic_id: string }; Returns: undefined; };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

@@ -3,7 +3,7 @@ import { initializePlatform } from "./services/platform";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
-import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection } from "./services/guilds";
+import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, unsubscribeFromChannel } from "./services/realtime";
@@ -444,6 +444,15 @@ function render(): void {
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
+app.addEventListener("contextmenu", (event: MouseEvent) => {
+  const row = (event.target as HTMLElement).closest<HTMLElement>("[data-guild-topic]");
+  if (!row || row.dataset.guildCanDelete !== "true") return;
+  event.preventDefault();
+  const topicId = row.dataset.guildTopic;
+  if (!topicId || !window.confirm("Delete this discussion? It will be hidden, but its history will be retained for moderation.")) return;
+  void deleteGuildForumTopic(topicId).then(() => { notice = "Discussion deleted."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not delete discussion."; render(); });
+});
+
 app.addEventListener("change", (event: Event) => {
   const input = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-guild-upload]");
   const file = input?.files?.[0];
@@ -459,13 +468,13 @@ app.addEventListener("input", (event: Event) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #comms-forum-form, #comms-topic-form, #comms-reply-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form");
   if (!form) return;
   event.preventDefault();
-  if (form.id === "guild-create-form" || form.id === "guild-edit-form" || form.id === "guild-forum-access-form") {
+  if (form.id === "guild-create-form" || form.id === "guild-edit-form" || form.id === "guild-forum-access-form" || form.id === "guild-forum-topic-form" || form.id === "guild-forum-reply-form") {
     try {
       await handleGuildsSubmit(form, identityKind);
-      notice = form.id === "guild-create-form" ? "Guild draft saved on this device." : "Guild settings updated.";
+      notice = form.id === "guild-create-form" ? "Guild draft saved on this device." : form.id === "guild-forum-topic-form" ? "Discussion published." : form.id === "guild-forum-reply-form" ? "Reply posted." : "Guild settings updated.";
     } catch (error) { notice = error instanceof Error ? error.message : "Guild update could not be saved."; }
     render(); return;
   }
@@ -544,7 +553,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("click", (event: MouseEvent) => {
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum]");
   if (!target) return;
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
     void (async () => {
@@ -564,9 +573,11 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
   if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
-  if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => { setGuildSection("Communications"); activeModule = "guilds"; selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
+  if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { activeModule = "guilds"; selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
   if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
-  if (target.dataset.guildSection) { setGuildSection(target.dataset.guildSection); render(); return; }
+  if (target.dataset.guildTopic) { void openGuildForumTopic(target.dataset.guildTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
+  if (target.hasAttribute("data-guild-topic-back")) { void returnToGuildForumTopics().then(() => render()); return; }
+  if (target.dataset.guildSection) { void setGuildSection(target.dataset.guildSection).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not load Guild section."; render(); }); return; }
   if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
   if (target.dataset.action === "open-signup") { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
