@@ -4,6 +4,7 @@ import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmati
 import { updateMyProfile } from "./services/profiles";
 import { fetchWorldMetrics, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection } from "./services/guilds";
+import { listAccessibleForums, listForumTopics, listForumPosts, createForumTopic, replyToForumTopic, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
@@ -42,6 +43,12 @@ let metricsStatus = "CONNECTING";
 let metricsUpdatedAt = "";
 let worldMapEmbedUrl = "";
 let worldMapConfigStatus = "CONNECTING";
+let communicationsForums: CommunicationForum[] = [];
+let communicationsForumId = "";
+let communicationsTopics: ForumTopic[] = [];
+let communicationsTopicId = "";
+let communicationsPosts: ForumPost[] = [];
+let communicationsError = "";
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -241,7 +248,7 @@ function workspace(id: ModuleId): string {
     id === "guilds" ? ["Explore", "My guilds", "Create"] :
     id === "world" ? ["Overview", "Patches", "Places", "Layers"] :
     id === "discovery" ? ["For you", "Nearby", "Unexpected"] :
-    id === "communications" ? ["Inbox", "Guild channels", "Announcements"] :
+    id === "communications" ? ["Inbox", "Forums", "Channels", "Announcements"] :
     id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
     ["Profile", "Identity", "Privacy", "Settings", "Devices"];
   return `
@@ -252,7 +259,7 @@ function workspace(id: ModuleId): string {
         <div class="workspace-title-row"><div><h1><span class="workspace-icon">${item.icon}</span> ${item.name.toUpperCase()}</h1><p>${item.description}</p></div><span class="module-number">UA / 0${modules.indexOf(item)+1}</span></div>
       </div>
       <div class="workspace-tabs" role="tablist">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</div>
-      ${id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : `<div class="workspace-content panel">
+      ${id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
         <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
         <h2>${workspaceHeading(id, selectedTab)}</h2>
         <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
@@ -269,11 +276,40 @@ function workspaceHeading(id: ModuleId, tab: string): string {
     discovery: "Follow the thread.",
     quests: "Find something worth doing.",
     guilds: "Find your people. Make something happen.",
-    communications: "Connection is a practice.",
+    communications: selectedTab === "Forums" ? "Ideas deserve a place to develop." : "Connection is a practice.",
     inventory: "A record of the things you've set in motion.",
     player: "Your identity. Your participation. Your choices."
   };
   return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";
+}
+
+function communicationsWorkspace(tab: string): string {
+  if (tab !== "Forums") {
+    const copy: Record<string, { title: string; body: string; items: string[] }> = {
+      Inbox: { title: "Your incoming signals.", body: "Notifications and direct conversations will meet here. The shared player inbox remains separate from forum history.", items: ["Personal notifications", "Direct conversations", "Mentions and replies"] },
+      Channels: { title: "Coordinate in the moment.", body: "Channels are for ongoing, real-time coordination. They remain distinct from persistent forum discussions.", items: ["Guild coordination channels", "Quest and project channels", "Independent channel access"] },
+      Announcements: { title: "Important things, clearly heard.", body: "Announcements are broadcast communications, not ordinary discussion threads.", items: ["Guild announcements", "Platform notices", "Invitations and public calls"] }
+    };
+    const section = copy[tab] ?? copy.Inbox;
+    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / ${escapeHtml(tab.toUpperCase())}</div><h2>${section.title}</h2><p class="workspace-lead">${section.body}</p><div class="feature-list">${section.items.map((item,i)=>`<div class="feature-row"><span>0${i+1}</span><p>${item}</p><span>↗</span></div>`).join("")}</div><div class="prototype-note"><span class="note-mark">i</span><p><strong>Shared foundation</strong><br/>This area will use the same Communications identity, authorization and delivery contracts as Forums. It is not a separate messaging system.</p></div></section>`;
+  }
+  const forum = communicationsForums.find(item => item.id === communicationsForumId);
+  if (!forum) return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / FORUMS</div><h2>Conversations that can grow.</h2><p class="workspace-lead">Forums hold persistent discussions. They can be attached to a Guild or exist as independent Communications spaces.</p>${communicationsError ? `<p role="alert">${escapeHtml(communicationsError)}</p>` : ""}${communicationsForums.length ? communicationsForums.map(item=>`<button class="guild-card" data-comms-forum="${item.id}"><span class="guild-card-mark">▤</span><span class="guild-card-copy"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.description)}</span><small>${item.access_mode === "public" ? "PUBLIC FORUM" : "RESTRICTED FORUM"} · OPEN ↗</small></span></button>`).join("") : '<div class="guild-empty">No forums are available to this player yet.</div>'}</section>`;
+  const topic = communicationsTopics.find(item => item.id === communicationsTopicId);
+  if (topic) return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="forum">← ${escapeHtml(forum.name)}</button><div class="content-kicker">COMMUNICATIONS / DISCUSSION</div><h2>${escapeHtml(topic.title)}</h2><p class="workspace-lead">Started ${new Date(topic.created_at).toLocaleString()}</p><div class="feature-list">${communicationsPosts.map((post,i)=>`<article class="guild-home-card"><span class="guild-kicker">POST 0${i+1} · PLAYER ${escapeHtml(post.author_id.slice(0,8))}</span><p>${escapeHtml(post.body)}</p><small>${new Date(post.created_at).toLocaleString()}</small></article>`).join("")}</div>${identityKind === "EMAIL-LINKED PLAYER" && topic.status === "open" ? `<form id="comms-reply-form" class="guild-form"><label>REPLY<textarea name="body" rows="4" maxlength="10000" required placeholder="Add something to the discussion…"></textarea></label><button class="guild-primary" type="submit">POST REPLY ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to reply.</p>'}</section>`;
+  return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="list">← ALL FORUMS</button><div class="content-kicker">COMMUNICATIONS / FORUM</div><h2>${escapeHtml(forum.name)}</h2><p class="workspace-lead">${escapeHtml(forum.description)}</p><div class="feature-list">${communicationsTopics.map(item=>`<button class="guild-card" data-comms-topic="${item.id}"><span class="guild-card-mark">◇</span><span class="guild-card-copy"><strong>${escapeHtml(item.title)}</strong><small>${item.status.toUpperCase()} · UPDATED ${new Date(item.last_activity_at).toLocaleString()} · OPEN ↗</small></span></button>`).join("") || '<div class="guild-empty">No discussions yet. Start the first one.</div>'}</div>${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-topic-form" class="guild-form"><label>START A DISCUSSION<input name="title" maxlength="140" required placeholder="A clear question or idea"></label><label>OPENING POST<textarea name="body" rows="5" maxlength="10000" required placeholder="Give people something to respond to…"></textarea></label><button class="guild-primary" type="submit">PUBLISH DISCUSSION ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to start a discussion.</p>'}</section>`;
+}
+
+async function loadCommunicationsForums(): Promise<void> {
+  try { communicationsForums = await listAccessibleForums(); communicationsError = ""; }
+  catch (error) { communicationsError = error instanceof Error ? error.message : "Forums could not be loaded."; }
+}
+async function openCommunicationsForum(id: string): Promise<void> {
+  communicationsForumId = id; communicationsTopicId = ""; communicationsPosts = [];
+  communicationsTopics = await listForumTopics(id);
+}
+async function openCommunicationsTopic(id: string): Promise<void> {
+  communicationsTopicId = id; communicationsPosts = await listForumPosts(id);
 }
 
 function workspaceDescription(id: ModuleId, tab: string): string {
@@ -379,7 +415,7 @@ app.addEventListener("input", (event: Event) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form, #guild-edit-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #comms-topic-form, #comms-reply-form");
   if (!form) return;
   event.preventDefault();
   if (form.id === "guild-create-form") {
@@ -440,8 +476,16 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("click", (event: MouseEvent) => {
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back]");
   if (!target) return;
+  if (target.dataset.openForum) {
+    activeModule = "communications"; selectedTab = "Forums";
+    void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
+    return;
+  }
+  if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
+  if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
+  if (target.dataset.commsBack) { if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
   if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildSection) { setGuildSection(target.dataset.guildSection); render(); return; }
   if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
@@ -461,11 +505,11 @@ app.addEventListener("click", (event: MouseEvent) => {
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
-    if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
+    if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });\n    if (activeModule === "communications") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); });
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
+  if (target.dataset.tab) { selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
 });
 
 document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; render(); });
