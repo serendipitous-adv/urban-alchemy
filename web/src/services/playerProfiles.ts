@@ -104,3 +104,23 @@ export async function deletePlayerAssets(paths: string[]): Promise<void> {
   const { error } = await requireSupabase().storage.from(BUCKET).remove(paths);
   if (error) throw error;
 }
+
+export async function uploadPlayerAssets(
+  requests: Array<{ file: File; folder: "avatar" | "cover" | "updates"; preset: ImagePreset }>
+): Promise<string[]> {
+  if (!requests.length) return [];
+  const prepared = await Promise.all(requests.map(async request => ({
+    ...request,
+    file: await preparePlayerImage(request.file, request.preset)
+  })));
+  const results = await Promise.allSettled(
+    prepared.map(request => uploadPlayerAsset(request.file, request.folder))
+  );
+  const uploaded = results.filter((result): result is PromiseFulfilledResult<string> => result.status === "fulfilled").map(result => result.value);
+  const failure = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+  if (failure) {
+    await deletePlayerAssets(uploaded).catch(() => undefined);
+    throw failure.reason;
+  }
+  return results.map(result => (result as PromiseFulfilledResult<string>).value);
+}
