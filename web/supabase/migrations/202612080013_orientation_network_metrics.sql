@@ -43,7 +43,9 @@ create table if not exists public.site_unique_visitors (
 alter table public.site_unique_visitors enable row level security;
 revoke all on public.site_unique_visitors from public, anon, authenticated;
 
-create or replace function public.record_site_visit()
+drop function if exists public.record_site_visit();
+
+create or replace function public.record_site_visit(visitor_ip text)
 returns void
 language plpgsql
 security definer
@@ -51,27 +53,34 @@ set search_path = public, ua_private, pg_temp
 as $$
 declare
   request_headers jsonb;
-  visitor_ip text;
+  candidate_ip text;
+  normalized_ip inet;
   visitor_secret bytea;
 begin
   request_headers := coalesce(nullif(current_setting('request.headers', true), '')::jsonb, '{}'::jsonb);
-  visitor_ip := coalesce(
+  candidate_ip := coalesce(
+    nullif(trim(visitor_ip), ''),
     nullif(trim(request_headers ->> 'cf-connecting-ip'), ''),
     nullif(trim(split_part(coalesce(request_headers ->> 'x-forwarded-for', ''), ',', 1)), ''),
     nullif(trim(request_headers ->> 'x-real-ip'), '')
   );
 
-  -- If the hosting proxy does not provide a client IP, do not fabricate a visitor.
-  if visitor_ip is null then
+  if candidate_ip is null then
     return;
   end if;
+
+  begin
+    normalized_ip := candidate_ip::inet;
+  exception when invalid_text_representation then
+    return;
+  end;
 
   select secret into visitor_secret
   from ua_private.site_visit_salt
   where singleton = true;
 
   insert into public.site_unique_visitors (visitor_hash)
-  values (hmac(visitor_ip, visitor_secret, 'sha256'))
+  values (hmac(normalized_ip::text, visitor_secret, 'sha256'))
   on conflict (visitor_hash) do nothing;
 end;
 $$;
@@ -96,7 +105,7 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
-  execute 'select count(*) from public.profiles' into player_count;
+  execute 'select count(*) from auth.users where email is not null and email_confirmed_at is not null' into player_count;
 
   if to_regclass('public.patches') is not null then
     execute 'select count(*) from public.patches' into patch_count;
