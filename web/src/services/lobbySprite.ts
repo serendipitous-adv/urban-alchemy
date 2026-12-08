@@ -132,7 +132,12 @@ function draw(now: number): void {
     const signal = reducedMotion
       ? 0.65
       : 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(time * 0.19 + node.phase));
-    const alpha = (0.08 + node.depth * 0.22) * signal;
+    // A rare, soft glint travels through individual junctions without making
+    // the whole network pulse in unison.
+    const twinkle = reducedMotion
+      ? 1
+      : 0.94 + 0.06 * Math.pow(Math.max(0, Math.sin(time * 1.35 + node.phase * 2.7)), 12);
+    const alpha = (0.08 + node.depth * 0.22) * signal * twinkle;
     const radius = node.size * (0.55 + node.depth * 0.55);
 
     if (index % 3 === 0) {
