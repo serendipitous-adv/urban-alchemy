@@ -144,3 +144,10 @@ export async function deleteForumTopic(topicId: string): Promise<void> {
   const { error } = await requireSupabase().rpc("ua_delete_forum_topic", { p_topic_id: topicId });
   if (error) throw error;
 }
+
+export async function editForumPost(postId: string, body: string): Promise<void> {
+  const nextBody = body.trim();
+  if (!nextBody || nextBody.length > 10000) throw new Error("Messages must contain between 1 and 10000 characters.");
+  const { error } = await requireSupabase().rpc("ua_edit_forum_post", { p_post_id: postId, p_body: nextBody });
+  if (error) throw error;
+}
