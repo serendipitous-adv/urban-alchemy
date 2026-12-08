@@ -125,6 +125,31 @@ export type Database = {
         }
       >;
     };
+      communication_forums: Table<
+        { id: string; created_by: string; name: string; description: string; access_mode: "public" | "guild_members" | "invite_only"; status: "active" | "archived"; created_at: string; updated_at: string },
+        { id?: string; created_by: string; name: string; description?: string; access_mode?: "public" | "guild_members" | "invite_only"; status?: "active" | "archived"; created_at?: string; updated_at?: string },
+        { name?: string; description?: string; access_mode?: "public" | "guild_members" | "invite_only"; status?: "active" | "archived"; updated_at?: string }
+      >;
+      guild_forums: Table<
+        { guild_id: string; forum_id: string; is_primary: boolean; created_at: string },
+        { guild_id: string; forum_id: string; is_primary?: boolean; created_at?: string },
+        { is_primary?: boolean }
+      >;
+      forum_memberships: Table<
+        { forum_id: string; user_id: string; role: "member" | "moderator"; status: "active" | "left" | "removed"; created_at: string },
+        { forum_id: string; user_id: string; role?: "member" | "moderator"; status?: "active" | "left" | "removed"; created_at?: string },
+        { role?: "member" | "moderator"; status?: "active" | "left" | "removed" }
+      >;
+      forum_topics: Table<
+        { id: string; forum_id: string; author_id: string; title: string; status: "open" | "locked" | "archived"; pinned_at: string | null; last_activity_at: string; created_at: string; updated_at: string },
+        { id?: string; forum_id: string; author_id: string; title: string; status?: "open" | "locked" | "archived"; pinned_at?: string | null; last_activity_at?: string; created_at?: string; updated_at?: string },
+        { title?: string; status?: "open" | "locked" | "archived"; pinned_at?: string | null; updated_at?: string }
+      >;
+      forum_posts: Table<
+        { id: string; topic_id: string; author_id: string; body: string; edited_at: string | null; created_at: string; updated_at: string },
+        { id?: string; topic_id: string; author_id: string; body: string; edited_at?: string | null; created_at?: string; updated_at?: string },
+        { body?: string; edited_at?: string | null; updated_at?: string }
+      >;
     Views: Record<string, never>;
     Functions: {
       ua_list_my_auth_sessions: {
