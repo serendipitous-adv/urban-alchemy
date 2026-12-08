@@ -844,7 +844,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (!target) return;
   if (target.dataset.playerActions) {
     if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }
-    void openPlayerActionMenu(target.dataset.playerActions, target.dataset.playerName || "Player", target.dataset.playerHandle || ""); return;
+    void openPlayerActionMenu(target.dataset.playerActions, target.dataset.playerName || "Player", target.dataset.playerHandle || "", target.dataset.playerAvatar || ""); return;
   }
   if (target.dataset.playerAction) { void handlePlayerAction(target.dataset.playerAction); return; }
   if (target.dataset.deletePlayerUpdate) {
