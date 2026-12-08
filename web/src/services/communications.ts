@@ -81,6 +81,15 @@ export async function listForumPosts(topicId: string): Promise<ForumPost[]> {
   return (data ?? []) as ForumPost[];
 }
 
+export async function createStandaloneForum(name: string, description: string): Promise<string> {
+  const { data, error } = await requireSupabase().rpc("ua_create_standalone_forum", {
+    p_name: name.trim(),
+    p_description: description.trim(),
+  });
+  if (error) throw error;
+  return data as string;
+}
+
 export async function createForumTopic(forumId: string, title: string, body: string): Promise<string> {
   const { data, error } = await requireSupabase().rpc("ua_create_forum_topic", {
     p_forum_id: forumId,
