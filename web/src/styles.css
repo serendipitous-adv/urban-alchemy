@@ -177,3 +177,11 @@
 .lobby-sprite[data-position="left-mid"]{left:clamp(8px,2vw,28px);top:48%}
 @media(max-width:700px){.lobby-sprite{width:61px;height:103px}.lobby-sprite[data-position="right-low"]{bottom:clamp(100px,16vh,150px)}}
 @media(prefers-reduced-motion:reduce){.mesh-being,.mesh-being *{animation:none!important}.lobby-sprite.is-visible{opacity:.75}}
+
+
+/* Interface actor: a projected triangulated 3D figure with a quiet stage presence. */
+.lobby-actor{position:fixed;left:22px;top:60%;z-index:6;width:150px;height:190px;opacity:0;visibility:hidden;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px #9bd6b866) drop-shadow(0 0 20px #6ec99a22);transition:opacity .35s ease,visibility .35s}
+.lobby-actor.is-visible{opacity:.96;visibility:visible}
+.lobby-actor__punctuation{display:inline-block;transition:opacity .12s ease;color:var(--mint2);text-shadow:0 0 8px #b8f4cf}
+@media(prefers-reduced-motion:reduce){.lobby-actor{opacity:.65!important;filter:none}}
+@media(max-width:700px){.lobby-actor{width:125px;height:165px}}
