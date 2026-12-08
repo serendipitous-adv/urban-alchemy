@@ -36,8 +36,9 @@ function traceMembrane(cx: number, cy: number, t: number): void {
 
 function draw(now: number): void {
   if (!aura || !context) return;
-  const width = aura.width;
-  const height = aura.height;
+  // Draw in CSS-pixel coordinates; the backing store is scaled by DPR.
+  const width = 600;
+  const height = 600;
   context.clearRect(0, 0, width, height);
   const t = now / 1000;
   const cx = width / 2;
