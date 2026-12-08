@@ -244,7 +244,8 @@ alter table public.forum_topics enable row level security;
 alter table public.forum_posts enable row level security;
 
 grant select on public.communication_forums, public.guild_forums, public.forum_memberships, public.forum_topics, public.forum_posts to anon, authenticated;
-grant insert, update on public.communication_forums to authenticated;
+grant insert on public.communication_forums to authenticated;
+grant update (name, description, access_mode, status) on public.communication_forums to authenticated;
 grant insert on public.forum_memberships to authenticated;
 grant insert on public.forum_posts to authenticated;
 
@@ -267,7 +268,7 @@ using (public.ua_can_access_forum(forum_id));
 
 create policy "Guild owners link forums"
 on public.guild_forums for insert to authenticated
-with check (exists (select 1 from public.guilds g where g.id = guild_id and g.owner_id = auth.uid()));
+with check (exists (select 1 from public.guilds g where g.id = guild_id and g.owner_id = auth.uid()) and exists (select 1 from public.communication_forums f where f.id = forum_id and f.created_by = auth.uid()));
 
 create policy "Forum members read their own membership"
 on public.forum_memberships for select to authenticated
