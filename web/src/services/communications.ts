@@ -77,6 +77,7 @@ export async function listForumTopics(forumId: string): Promise<ForumTopic[]> {
     .select("id,forum_id,author_id,title,status,pinned_at,last_activity_at,created_at")
     .eq("forum_id", forumId)
     .order("pinned_at", { ascending: false, nullsFirst: false })
+    .is("deleted_at", null)
     .order("last_activity_at", { ascending: false })
     .limit(50);
   if (error) throw error;
@@ -137,4 +138,9 @@ export async function getCurrentPlayerId(): Promise<string> {
   const { data, error } = await requireSupabase().auth.getUser();
   if (error) throw error;
   return data.user?.id ?? "";
+}
+
+export async function deleteForumTopic(topicId: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("ua_delete_forum_topic", { p_topic_id: topicId });
+  if (error) throw error;
 }
