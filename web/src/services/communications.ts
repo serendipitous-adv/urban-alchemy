@@ -1,0 +1,118 @@
+import { requireSupabase } from "../lib/supabase";
+
+export type ForumAccessMode = "public" | "guild_members" | "invite_only";
+export type CommunicationForum = {
+  id: string;
+  name: string;
+  description: string;
+  access_mode: ForumAccessMode;
+  status: "active" | "archived";
+  created_at: string;
+};
+export type ForumTopic = {
+  id: string;
+  forum_id: string;
+  author_id: string;
+  title: string;
+  status: "open" | "locked" | "archived";
+  pinned_at: string | null;
+  last_activity_at: string;
+  created_at: string;
+};
+export type ForumPost = {
+  id: string;
+  topic_id: string;
+  author_id: string;
+  body: string;
+  edited_at: string | null;
+  created_at: string;
+};
+export type GuildForum = {
+  forum: CommunicationForum;
+  guild_id: string;
+  is_primary: boolean;
+};
+
+export async function listGuildForums(guildId: string): Promise<GuildForum[]> {
+  const { data, error } = await (requireSupabase() as any)
+    .from("guild_forums")
+    .select("guild_id,is_primary,forum:communication_forums(id,name,description,access_mode,status,created_at)")
+    .eq("guild_id", guildId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as any[]).filter(row => row.forum).map(row => ({
+    guild_id: row.guild_id,
+    is_primary: row.is_primary,
+    forum: row.forum as CommunicationForum,
+  }));
+}
+
+export async function listAccessibleForums(limit = 50): Promise<CommunicationForum[]> {
+  const { data, error } = await (requireSupabase() as any)
+    .from("communication_forums")
+    .select("id,name,description,access_mode,status,created_at")
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(Math.max(1, Math.min(limit, 100)));
+  if (error) throw error;
+  return (data ?? []) as CommunicationForum[];
+}
+
+export async function listForumTopics(forumId: string): Promise<ForumTopic[]> {
+  const { data, error } = await (requireSupabase() as any)
+    .from("forum_topics")
+    .select("id,forum_id,author_id,title,status,pinned_at,last_activity_at,created_at")
+    .eq("forum_id", forumId)
+    .order("pinned_at", { ascending: false, nullsFirst: false })
+    .order("last_activity_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data ?? []) as ForumTopic[];
+}
+
+export async function listForumPosts(topicId: string): Promise<ForumPost[]> {
+  const { data, error } = await (requireSupabase() as any)
+    .from("forum_posts")
+    .select("id,topic_id,author_id,body,edited_at,created_at")
+    .eq("topic_id", topicId)
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []) as ForumPost[];
+}
+
+export async function createForumTopic(forumId: string, title: string, body: string): Promise<string> {
+  const { data, error } = await requireSupabase().rpc("ua_create_forum_topic", {
+    p_forum_id: forumId,
+    p_title: title.trim(),
+    p_body: body.trim(),
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function replyToForumTopic(topicId: string, body: string): Promise<void> {
+  const { data: auth, error: authError } = await requireSupabase().auth.getUser();
+  if (authError) throw authError;
+  if (!auth.user || auth.user.is_anonymous || !auth.user.email_confirmed_at) {
+    throw new Error("A verified email-linked player account is required to post.");
+  }
+  const { error } = await (requireSupabase() as any)
+    .from("forum_posts")
+    .insert({ topic_id: topicId, author_id: auth.user.id, body: body.trim() });
+  if (error) throw error;
+}
+
+export async function setForumAccessMode(forumId: string, accessMode: ForumAccessMode): Promise<void> {
+  const { error } = await (requireSupabase() as any)
+    .from("communication_forums")
+    .update({ access_mode: accessMode })
+    .eq("id", forumId);
+  if (error) throw error;
+}
+
+export async function getCurrentPlayerId(): Promise<string> {
+  const { data, error } = await requireSupabase().auth.getUser();
+  if (error) throw error;
+  return data.user?.id ?? "";
+}
