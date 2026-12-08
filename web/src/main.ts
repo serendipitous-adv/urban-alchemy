@@ -462,8 +462,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       } else if (form.id === "comms-topic-form") {
         const topicId = await createForumTopic(communicationsForumId, String(values.get("title") ?? "").trim(), String(values.get("body") ?? "").trim());
         communicationsTopics = await listForumTopics(communicationsForumId);
-        communicationsTopicId = topicId;
-        communicationsPosts = await listForumPosts(topicId);
+        await openCommunicationsTopic(topicId);
         notice = "Discussion published.";
       } else {
         await replyToForumTopic(communicationsTopicId, String(values.get("body") ?? "").trim());
