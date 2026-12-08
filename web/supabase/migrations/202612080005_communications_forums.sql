@@ -365,11 +365,6 @@ with check (
   )
 );
 
-create policy "Authors edit their own forum posts"
-on public.forum_posts for update to authenticated
-using (author_id = auth.uid())
-with check (author_id = auth.uid());
-
 
 -- Enable realtime delivery for forum posts when the standard Supabase publication exists.
 do $ua_realtime$
