@@ -243,3 +243,24 @@
 .player-confirm-actions button:active{transform:scale(.97)}
 @keyframes player-confirm-fade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.player-action-dialog,.player-confirm-dialog,.player-confirm-backdrop{animation:none}}
+
+
+/* Orientation metrics live below the animated field, never on top of it. */
+.situation{display:block!important}
+.world-visual{height:250px}
+.world-metrics{position:relative;inset:auto;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:13px 12px;background:#0b1514;border:0;border-top:1px solid #355044;border-bottom:1px solid #355044;backdrop-filter:none}
+.metric-cell{padding:5px 12px;gap:5px}
+.metric-cell+.metric-cell{border-left:1px solid #355044}
+.metric-label{font-size:8px}
+.metric-value{font-size:clamp(18px,2.2vw,25px)}
+.metric-cell small{font-size:7px}
+@media(max-width:700px){
+  .world-visual{height:220px}
+  .world-metrics{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 5px}
+  .metric-cell{padding:9px 7px}
+  .metric-cell:nth-child(4){border-left:0}
+  .metric-cell:nth-child(n+4){border-top:1px solid #355044}
+  .metric-label{font-size:7px}
+  .metric-value{font-size:18px}
+  .metric-cell small{font-size:6px}
+}
