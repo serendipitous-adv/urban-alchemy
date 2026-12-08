@@ -11,6 +11,44 @@ export type PlayerUpdate = {
 
 const BUCKET = "player-assets";
 const MAX_BYTES = 10 * 1024 * 1024;
+
+type ImagePreset = "avatar" | "cover" | "attachment";
+const IMAGE_LIMITS: Record<ImagePreset, { maxDimension: number; quality: number }> = {
+  avatar: { maxDimension: 512, quality: 0.84 },
+  cover: { maxDimension: 1800, quality: 0.82 },
+  attachment: { maxDimension: 1920, quality: 0.82 }
+};
+
+/** Resize and encode still images locally before uploading. Animated GIFs and
+ * non-image attachments pass through unchanged. Browser failures fall back
+ * to the original file so uploads remain available on older devices. */
+export async function preparePlayerImage(file: File, preset: ImagePreset): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const limit = IMAGE_LIMITS[preset];
+    const scale = Math.min(1, limit.maxDimension / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    if (scale === 1 && file.type === "image/webp" && file.size <= 350 * 1024) {
+      bitmap.close();
+      return file;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) { bitmap.close(); return file; }
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", limit.quality));
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\\.[^.]+$/, "") || "image";
+    return new File([blob], baseName + ".webp", { type: "image/webp", lastModified: Date.now() });
+  } catch {
+    return file;
+  }
+}
 const ALLOWED = new Set(["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain"]);
 
 export async function getPublicPlayerProfile(id: string): Promise<PublicPlayerProfile> {
@@ -60,4 +98,9 @@ export async function uploadPlayerAsset(file: File, folder: "avatar"|"cover"|"up
 }
 export function getPlayerAssetUrl(path: string): string {
   return requireSupabase().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+export async function deletePlayerAssets(paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  const { error } = await requireSupabase().storage.from(BUCKET).remove(paths);
+  if (error) throw error;
 }
