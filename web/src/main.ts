@@ -51,6 +51,8 @@ let communicationsForumId = "";
 let communicationsTopics: ForumTopic[] = [];
 let communicationsTopicId = "";
 let communicationsPosts: ForumPost[] = [];
+let forumPostDialog: { id: string; topicId: string; body: string; canEdit: boolean } | null = null;
+let forumPostDialogMode: "menu" | "edit" | "delete" = "menu";
 let communicationsError = "";
 let communicationsNotifications: PlatformNotification[] = [];
 let forumRealtimeChannel: RealtimeChannel | null = null;
@@ -439,8 +441,61 @@ async function handleSignOutOthers(): Promise<void> {
   }
 }
 
+function forumPostDialogMarkup(): string {
+  if (!forumPostDialog) return "";
+  const post = forumPostDialog;
+  if (forumPostDialogMode === "edit") return `
+    <div class="forum-action-backdrop" data-post-dismiss>
+      <section class="forum-action-dialog" role="dialog" aria-modal="true" aria-labelledby="forum-action-title">
+        <div class="forum-action-grip"></div><span class="guild-kicker">COMMUNICATIONS / EDIT MESSAGE</span>
+        <h2 id="forum-action-title">Make your words clearer.</h2>
+        <textarea id="forum-message-editor" maxlength="10000">${escapeHtml(post.body)}</textarea>
+        <div class="forum-action-buttons"><button type="button" class="forum-action-secondary" data-post-action="cancel">Cancel</button><button type="button" class="forum-action-primary" data-post-action="save">Save changes</button></div>
+      </section>
+    </div>`;
+  if (forumPostDialogMode === "delete") return `
+    <div class="forum-action-backdrop" data-post-dismiss>
+      <section class="forum-action-dialog forum-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="forum-action-title">
+        <div class="forum-action-grip"></div><span class="guild-kicker">COMMUNICATIONS / DELETE MESSAGE</span>
+        <h2 id="forum-action-title">Remove this message?</h2>
+        <p>This message will disappear from the discussion. Its history will be retained for moderation.</p>
+        <div class="forum-action-buttons"><button type="button" class="forum-action-secondary" data-post-action="cancel">Keep message</button><button type="button" class="forum-action-danger" data-post-action="confirm-delete">Delete message</button></div>
+      </section>
+    </div>`;
+  return `
+    <div class="forum-action-backdrop" data-post-dismiss>
+      <section class="forum-action-dialog forum-action-menu" role="dialog" aria-modal="true" aria-labelledby="forum-action-title">
+        <div class="forum-action-grip"></div><span class="guild-kicker">MESSAGE OPTIONS</span>
+        <h2 id="forum-action-title">${post.canEdit ? "Your message" : "Message actions"}</h2>
+        <div class="forum-action-list">
+          ${post.canEdit ? '<button type="button" data-post-action="edit"><span class="forum-action-icon">✎</span><span><strong>Edit message</strong><small>Make a change to what you wrote</small></span></button>' : ""}
+          <button type="button" data-post-action="copy"><span class="forum-action-icon">▢</span><span><strong>Copy message</strong><small>Copy the text to your clipboard</small></span></button>
+          ${post.canEdit ? '<button type="button" class="forum-action-delete" data-post-action="delete"><span class="forum-action-icon">⌫</span><span><strong>Delete message</strong><small>Remove it from this discussion</small></span></button>' : ""}
+        </div>
+        <button type="button" class="forum-action-cancel" data-post-action="cancel">Cancel</button>
+      </section>
+    </div>`;
+}
+async function handleForumPostAction(action: string): Promise<void> {
+  const post = forumPostDialog; if (!post) return;
+  if (action === "cancel") { forumPostDialog = null; render(); return; }
+  if (action === "edit" && post.canEdit) { forumPostDialogMode = "edit"; render(); document.querySelector<HTMLTextAreaElement>("#forum-message-editor")?.focus(); return; }
+  if (action === "delete" && post.canEdit) { forumPostDialogMode = "delete"; render(); return; }
+  if (action === "copy") { try { await navigator.clipboard.writeText(post.body); forumPostDialog = null; notice = "Message copied."; render(); } catch { notice = "Clipboard access is unavailable on this device."; render(); } return; }
+  if (action === "save" && post.canEdit) {
+    const body = document.querySelector<HTMLTextAreaElement>("#forum-message-editor")?.value.trim() ?? "";
+    if (!body) { notice = "A message cannot be empty."; render(); forumPostDialogMode = "edit"; render(); return; }
+    if (body === post.body) { forumPostDialog = null; render(); return; }
+    try { await editForumPost(post.id, body); if (activeModule === "guilds") await refreshGuildForumPosts(post.topicId); else if (communicationsTopicId === post.topicId) communicationsPosts = await listForumPosts(post.topicId); forumPostDialog = null; notice = "Message updated."; render(); }
+    catch (error) { notice = error instanceof Error ? error.message : "Message could not be edited."; render(); } return;
+  }
+  if (action === "confirm-delete" && post.canEdit) {
+    try { await deleteForumPost(post.id); if (activeModule === "guilds") await refreshGuildForumPosts(post.topicId); else if (communicationsTopicId === post.topicId) communicationsPosts = await listForumPosts(post.topicId); forumPostDialog = null; notice = "Message deleted."; render(); }
+    catch (error) { notice = error instanceof Error ? error.message : "Message could not be deleted."; render(); }
+  }
+}
 function render(): void {
-  app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby());
+  app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby()) + forumPostDialogMarkup();
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
@@ -449,35 +504,10 @@ app.addEventListener("contextmenu", (event: MouseEvent) => {
   const post = target.closest<HTMLElement>("[data-forum-post]");
   if (post) {
     event.preventDefault();
-    if (post.dataset.postCanEdit !== "true") {
-      window.alert("You can edit or delete only your own messages.");
-      return;
-    }
-    const postId = post.dataset.forumPost;
-    const topicId = post.dataset.postTopic;
-    const currentBody = post.querySelector("p")?.textContent ?? "";
-    const choice = window.prompt("MESSAGE OPTIONS\n\n1 — Edit message\n2 — Delete message\n\nEnter 1 or 2.", "1");
-    if (choice === null) return;
-    if (choice.trim() === "2") {
-      if (!window.confirm("Delete this message? It will disappear from the discussion, but its history will be retained for moderation.")) return;
-      void deleteForumPost(postId!).then(async () => {
-        if (activeModule === "guilds") await refreshGuildForumPosts(topicId!);
-        else if (communicationsTopicId === topicId) communicationsPosts = await listForumPosts(topicId!);
-        notice = "Message deleted.";
-        render();
-      }).catch(error => { notice = error instanceof Error ? error.message : "Message could not be deleted."; render(); });
-      return;
-    }
-    if (choice.trim() !== "1") return;
-    const editedBody = window.prompt("Edit your message", currentBody);
-    if (editedBody === null || !editedBody.trim() || editedBody.trim() === currentBody) return;
-    void editForumPost(postId!, editedBody).then(async () => {
-      if (activeModule === "guilds") await refreshGuildForumPosts(topicId!);
-      else if (communicationsTopicId === topicId) communicationsPosts = await listForumPosts(topicId!);
-      notice = "Message updated.";
-      render();
-    }).catch(error => { notice = error instanceof Error ? error.message : "Message could not be edited."; render(); });
-    return;
+    const id = post.dataset.forumPost, topicId = post.dataset.postTopic;
+    if (!id || !topicId || forumPostDialog) return;
+    forumPostDialog = { id, topicId, body: post.querySelector("p")?.textContent ?? "", canEdit: post.dataset.postCanEdit === "true" };
+    forumPostDialogMode = "menu"; render(); return;
   }
   const row = target.closest<HTMLElement>("[data-guild-topic]");
   if (!row || row.dataset.guildCanDelete !== "true") return;
@@ -587,8 +617,10 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("click", (event: MouseEvent) => {
+  if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action], [data-module], [data-tab], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum]");
   if (!target) return;
+  if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
     void (async () => {
       if (target.dataset.notificationId) await markNotificationRead(target.dataset.notificationId);
@@ -642,6 +674,7 @@ document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"
 window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
+  if (event.key === "Escape" && forumPostDialog) { forumPostDialog = null; render(); return; }
   if (event.key === "Escape" && activeModule) { void clearForumRealtime(); activeModule = null; selectedTab = "Overview"; render(); }
 });
 
