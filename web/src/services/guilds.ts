@@ -13,6 +13,7 @@ let step = 0;
 let createdGuild: GuildRow | null = null;
 let inviteUrl = "";
 let guilds: GuildRow[] = [];
+let previewGuildId = "";
 let myGuilds: GuildRow[] = [];
 let selectedGuild: GuildRow | null = null;
 let selectedGuildMembers: MemberRow[] = [];
@@ -68,12 +69,29 @@ function guildHome(identityKind: string): string {
   if (guildSection === "Stewardship") body = owner ? `<div class="guild-steward-grid"><div class="guild-home-card"><span class="guild-kicker">GUILD IDENTITY</span><h3>Shape this home</h3>${editingGuild ? `<form id="guild-edit-form" class="guild-form"><label>GUILD NAME<input name="name" maxlength="48" required value="${esc(g.name)}"></label><label>SHORT INTRODUCTION<input name="tagline" maxlength="120" required value="${esc(g.tagline)}"></label><label>PURPOSE<textarea name="purpose" rows="5" maxlength="1200" required>${esc(g.purpose)}</textarea></label><label>FIRST PROJECT<textarea name="firstProject" rows="4" maxlength="1000">${esc(g.first_project || "")}</textarea></label><label>DISCOVERY<select name="visibility"><option value="public" ${g.visibility==="public"?"selected":""}>Public</option><option value="private" ${g.visibility==="private"?"selected":""}>Private</option></select></label><label>JOINING<select name="joinPolicy"><option value="open" ${g.join_policy==="open"?"selected":""}>Open</option><option value="request" ${g.join_policy==="request"?"selected":""}>Request to join</option></select></label><button class="guild-primary" type="submit">SAVE DETAILS</button><button class="guild-secondary" type="button" data-guild-action="cancel-edit">CANCEL</button></form>` : `<p>Edit the Guild's public identity and participation settings.</p><button class="guild-primary" data-guild-action="edit-guild">EDIT GUILD DETAILS</button>`}</div><div class="guild-home-card"><span class="guild-kicker">IMAGES</span><h3>Make it feel like home</h3><p>Profile image and cover image · JPG, PNG or WebP · up to 5 MB.</p><div class="guild-image-actions"><label class="guild-upload">UPLOAD PROFILE IMAGE<input type="file" accept="image/jpeg,image/png,image/webp" data-guild-upload="profile"></label><label class="guild-upload">UPLOAD COVER IMAGE<input type="file" accept="image/jpeg,image/png,image/webp" data-guild-upload="cover"></label></div></div><div class="guild-home-card"><span class="guild-kicker">INVITATIONS</span><h3>Bring someone in</h3><p>Original invitation URLs cannot be recovered because only secure token hashes are stored. Create a fresh link whenever you need one.</p><button class="guild-primary" data-guild-action="create-managed-invite">CREATE NEW INVITE LINK</button>${selectedGuildInvites.map(inv=>`<div class="guild-invite-row"><span><strong>${new Date(inv.created_at).toLocaleDateString()}</strong><small>${inv.revoked_at ? "REVOKED" : inv.expires_at && new Date(inv.expires_at)<new Date() ? "EXPIRED" : "ACTIVE"} · ${inv.use_count} uses${inv.max_uses ? " / "+inv.max_uses : ""}</small></span>${!inv.revoked_at ? `<button data-guild-action="revoke-invite" data-invite-id="${inv.id}">REVOKE</button>` : ""}</div>`).join("")}</div></div>` : '<p>Stewardship controls are available to the Guild owner.</p>';
   return `<section class="guild-home"><button class="guild-back" data-guild-action="back-directory">← ALL GUILDS</button>${hero}<div class="guild-home-nav">${nav.map(n=>`<button class="${guildSection===n?"active":""}" data-guild-section="${n}">${n}</button>`).join("")}</div><div class="guild-home-content">${body}</div></section>`;
 }
+
+export function showGuildPreview(id: string): void { previewGuildId = id; }
+export function closeGuildPreview(): void { previewGuildId = ""; }
+export function renderGuildPreview(): string {
+  const g = [...guilds, ...myGuilds].find(item => item.id === previewGuildId);
+  if (!g) return "";
+  const img = publicImage(g.profile_image_path);
+  return `<div class="guild-preview-backdrop" data-guild-preview-backdrop><section class="guild-preview-tile" role="dialog" aria-modal="true" aria-label="Guild preview">
+    <button class="guild-preview-close" data-guild-preview-close aria-label="Close preview">×</button>
+    <div class="guild-preview-identity"><div class="guild-card-mark">${img ? `<img src="${esc(img)}" alt="">` : "⌘"}</div><div><span class="guild-kicker">GUILD PREVIEW</span><h3>${esc(g.name)}</h3><p>${esc(g.tagline || "A gathering in Urban Alchemy")}</p></div></div>
+    <p class="guild-preview-purpose">${esc(g.purpose || "This Guild is taking shape.")}</p>
+    ${g.first_project ? `<div class="guild-preview-project"><span class="guild-kicker">FIRST PROJECT</span><p>${esc(g.first_project)}</p></div>` : ""}
+    <div class="guild-preview-meta"><span>${g.visibility.toUpperCase()} GUILD</span><span>${g.join_policy === "open" ? "OPEN TO JOIN" : "REQUEST TO JOIN"}</span></div>
+    <button class="guild-primary guild-preview-enter" data-guild-preview-open="${g.id}">VIEW GUILD ↗</button>
+  </section></div>`;
+}
+
 export function renderGuildsTab(tab: string, identityKind: string): string {
   if (pendingInviteToken) return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILD INVITATION</span><h2>Someone saved you a place.</h2><p class="workspace-lead">Accept this invitation to join the Guild. You'll need an email-linked account to become a member.</p>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="guild-primary" data-guild-action="accept-invite">ACCEPT INVITATION ↗</button>' : '<button class="guild-primary" data-guild-action="signup">SIGN UP TO ACCEPT ↗</button>'}</section>`;
   if (selectedGuild) return `<section class="workspace-content panel guilds-panel">${guildHome(identityKind)}</section>`;
   if (tab === "Create") return `<section class="workspace-content panel guilds-panel">${wizard(identityKind)}</section>`;
-  if (tab === "My guilds") return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILDS / YOUR MEMBERSHIPS</span><h2>Where you gather.</h2><p class="workspace-lead">Guilds you belong to will appear here.</p>${myGuilds.length ? myGuilds.map(guildCard).join("") : '<div class="guild-empty">You have not joined a Guild yet.</div>'}<button class="guild-secondary" data-guild-action="refresh">REFRESH</button></section>`;
-  return `<section class="workspace-content panel guilds-panel"><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div><button class="guild-primary" data-guild-action="create">CREATE A GUILD ↗</button></div>${guilds.length ? guilds.map(guildCard).join("") : '<div class="guild-empty">The directory is quiet for now. This is a good moment to start the first Guild.</div>'}</section>`;
+  if (tab === "My guilds") return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILDS / YOUR MEMBERSHIPS</span><h2>Where you gather.</h2><p class="workspace-lead">Guilds you belong to will appear here.</p>${myGuilds.length ? myGuilds.map(guildCard).join("") : '<div class="guild-empty">You have not joined a Guild yet.</div>'}<button class="guild-secondary" data-guild-action="refresh">REFRESH</button>${renderGuildPreview()}</section>`;
+  return `<section class="workspace-content panel guilds-panel"><div class="guild-create-separator"><button class="guild-create-tile" data-guild-action="create"><span class="guild-create-icon">＋</span><span><strong>CREATE A GUILD</strong><small>Start a new gathering</small></span><span class="guild-create-arrow">↗</span></button></div><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div></div>${guilds.length ? guilds.map(guildCard).join("") : '<div class="guild-empty">The directory is quiet for now. This is a good moment to start the first Guild.</div>'}${renderGuildPreview()}</section>`;
 }
 export async function loadGuildDirectory(): Promise<void> {
   try {
@@ -200,3 +218,27 @@ export async function deleteGuildForumPost(postId: string, topicId: string): Pro
   await deleteForumPost(postId);
   await refreshGuildForumPosts(topicId);
 }
+
+
+.guild-create-separator{margin:0 0 26px;padding:0 0 22px;border-bottom:1px solid #30483c}
+.guild-create-tile{display:flex;align-items:center;gap:13px;width:100%;padding:12px 14px;border:1px solid #385746;background:linear-gradient(110deg,rgba(33,58,43,.58),rgba(16,28,23,.28));color:#d8e9dd;text-align:left;cursor:pointer}
+.guild-create-tile:hover{border-color:#739d7e;background:rgba(120,170,135,.09)}
+.guild-create-icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid #638e71;color:#b9e0c4;font:22px var(--mono)}
+.guild-create-tile>span:nth-child(2){display:grid;gap:4px}
+.guild-create-tile strong{font:9px var(--mono);letter-spacing:1px}
+.guild-create-tile small{font:10px var(--mono);color:#829b8b}
+.guild-create-arrow{margin-left:auto;color:#9bc9a7}
+.guild-preview-backdrop{position:fixed;inset:0;z-index:950;display:grid;place-items:center;padding:20px;background:rgba(3,9,8,.76);backdrop-filter:blur(6px)}
+.guild-preview-tile{position:relative;width:min(100%,440px);padding:24px;border:1px solid #45634f;background:linear-gradient(145deg,#192a21,#0d1713);box-shadow:0 24px 80px #000b}
+.guild-preview-close{position:absolute;top:12px;right:14px;border:0;background:none;color:#a9c6b2;font-size:25px;cursor:pointer}
+.guild-preview-identity{display:flex;align-items:center;gap:14px;padding-right:24px}
+.guild-preview-identity h3{margin:5px 0;font:500 23px var(--display);color:#e5f1e9}
+.guild-preview-identity p,.guild-preview-purpose,.guild-preview-project p{margin:0;color:#9bb2a2;font-size:12px;line-height:1.7}
+.guild-preview-purpose{margin:20px 0}
+.guild-preview-project{padding:13px 0;border-top:1px solid #2d4538;border-bottom:1px solid #2d4538}
+.guild-preview-project p{margin-top:7px;white-space:pre-wrap}
+.guild-preview-meta{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;color:#9acbab;font:8px var(--mono);letter-spacing:1px}
+.guild-preview-meta span{padding:6px 8px;border:1px solid #385746}
+.guild-preview-enter{width:100%}
+.guild-card-button{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+@media(max-width:650px){.guild-create-separator{margin-bottom:22px}.guild-preview-tile{padding:20px}}
