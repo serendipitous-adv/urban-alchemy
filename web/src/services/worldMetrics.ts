@@ -5,6 +5,8 @@ export type WorldMetrics = {
   guilds: number | null;
   quests: number | null;
   players: number;
+  nodes: number;
+  uniqueVisitors: number;
 };
 
 export async function fetchWorldMetrics(): Promise<WorldMetrics | null> {
@@ -17,5 +19,12 @@ export async function fetchWorldMetrics(): Promise<WorldMetrics | null> {
     guilds: row.guild_count === null ? null : Number(row.guild_count),
     quests: row.quest_count === null ? null : Number(row.quest_count),
     players: Number(row.player_count),
+    nodes: Number(row.node_count),
+    uniqueVisitors: Number(row.unique_visitor_count),
   };
+}
+
+export async function recordSiteVisit(): Promise<void> {
+  const { error } = await requireSupabase().rpc("record_site_visit");
+  if (error) throw error;
 }
