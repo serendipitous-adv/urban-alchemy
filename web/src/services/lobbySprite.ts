@@ -103,7 +103,7 @@ function drawJoint(p:Point3,yaw:number,pitch:number,r=2.4):void{
 }
 function drawMesh(now:number):void{
   if(!context||!actor)return;
-  const w=actor.width,h=actor.height;context.clearRect(0,0,w,h);
+  const w=actor.width,canvasHeight=actor.height;context.clearRect(0,0,w,canvasHeight);
   const t=(now-poseStarted)/1000;
   const idle=Math.sin(now/720)*.035;
   let bob=Math.sin(now/430)*1.8;
@@ -134,9 +134,9 @@ function drawMesh(now:number):void{
   drawSegment(hip,kneeL,.105,yaw,pitch,now);drawSegment(kneeL,footL,.075,yaw,pitch,now);
   drawSegment(hip,kneeR,.105,yaw,pitch,now);drawSegment(kneeR,footR,.075,yaw,pitch,now);
   drawSegment(neck,head,.11,yaw,pitch,now);
-  const h=project(head,yaw,pitch);context!.beginPath();context!.ellipse(h.x,h.y,13,16,0,0,Math.PI*2);context!.fillStyle="rgba(83,184,128,.12)";context!.fill();context!.strokeStyle="rgba(190,255,214,.85)";context!.lineWidth=1;context!.stroke();
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;context!.beginPath();context!.moveTo(h.x,h.y);context!.lineTo(h.x+Math.cos(a)*13,h.y+Math.sin(a)*16);context!.strokeStyle="rgba(153,235,183,.55)";context!.stroke();}
-  const eyeY=h.y-1;for(const x of [-4.5,4.5]){context!.beginPath();context!.arc(h.x+x,eyeY,1.3,0,Math.PI*2);context!.fillStyle="#d5ffe3";context!.fill();}
+  const headProjection=project(head,yaw,pitch);context!.beginPath();context!.ellipse(headProjection.x,headProjection.y,13,16,0,0,Math.PI*2);context!.fillStyle="rgba(83,184,128,.12)";context!.fill();context!.strokeStyle="rgba(190,255,214,.85)";context!.lineWidth=1;context!.stroke();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;context!.beginPath();context!.moveTo(headProjection.x,headProjection.y);context!.lineTo(headProjection.x+Math.cos(a)*13,headProjection.y+Math.sin(a)*16);context!.strokeStyle="rgba(153,235,183,.55)";context!.stroke();}
+  const eyeY=headProjection.y-1;for(const x of [-4.5,4.5]){context!.beginPath();context!.arc(headProjection.x+x,eyeY,1.3,0,Math.PI*2);context!.fillStyle="#d5ffe3";context!.fill();}
   [hip,neck,shoulderL,shoulderR,elbowL,elbowR,handL,handR,kneeL,kneeR].forEach(p=>drawJoint(p,yaw,pitch));
   if(pose==="tada"){context!.save();context!.globalAlpha=.8;context!.strokeStyle="#c7f6d5";context!.lineWidth=1.2;context!.beginPath();context!.arc(76,72,30,-2.5,-.5);context!.stroke();context!.restore();}
   frame++;
