@@ -56,7 +56,7 @@ function guildHome(identityKind: string): string {
   let body = "";
   if (guildSection === "Overview") body = `<div class="guild-home-columns"><article class="guild-home-card guild-home-purpose"><span class="guild-kicker">WHY WE GATHER</span><h3>Our purpose</h3><p>${esc(g.purpose)}</p></article><article class="guild-home-card"><span class="guild-kicker">AT THE WORKBENCH</span><h3>First project</h3><p>${esc(g.first_project || "No project has been named yet. A shared undertaking can take shape here.")}</p></article><article class="guild-home-card"><span class="guild-kicker">THE PEOPLE</span><h3>${selectedGuildMembers.filter(m=>m.status==="active").length} members</h3><p>${selectedGuildMembers.slice(0,4).map(m=>esc(m.profile?.display_name || m.profile?.handle || "Player")).join(" · ") || "The first gathering is just beginning."}</p><button class="guild-inline-action" data-guild-section="People">MEET THE PEOPLE ↗</button></article></div>`;
   if (guildSection === "Projects") body = `<div class="guild-home-card"><span class="guild-kicker">SHARED WORK</span><h3>First project</h3><p>${esc(g.first_project || "This Guild has not named a first project yet.")}</p><p class="guild-hint">Projects will become shared platform resources. This home currently shows the Guild's introductory project note.</p></div>`;
-  if (guildSection === "People") body = `<div class="guild-home-card"><span class="guild-kicker">THE GATHERING</span><h3>${selectedGuildMembers.length} membership records</h3>${selectedGuildMembers.map(m=>`<div class="guild-person-row"><span class="guild-person-mark">◉</span><span><strong>${esc(m.profile?.display_name || (m.profile?.handle ? "@"+m.profile.handle : "Player"))}</strong><small>${esc(m.role)} · ${esc(m.status)}</small></span></div>`).join("") || "<p>No visible members yet.</p>"}</div>`;
+  if (guildSection === "People") body = `<div class="guild-home-card"><span class="guild-kicker">THE GATHERING</span><h3>${selectedGuildMembers.length} members</h3>${selectedGuildMembers.map(m=>`<div class="guild-person-row"><span class="guild-person-mark">◉</span><span><strong>${esc(m.profile?.display_name || (m.profile?.handle ? "@"+m.profile.handle : "Player"))}</strong><small>${m.role === "founder" ? "FOUNDER" : esc(m.role.toUpperCase())} · ACTIVE</small></span></div>`).join("") || "<p>No visible members yet.</p>"}</div>`;
   if (guildSection === "Communications") {
     const forum = selectedGuildForums.find(item => item.is_primary)?.forum ?? selectedGuildForums[0]?.forum;
     const topic = guildForumTopics.find(item => item.id === guildForumTopicId);
@@ -119,10 +119,15 @@ export async function openGuild(id: string): Promise<void> {
   selectedGuild = data as GuildRow; guildSection = "Overview"; editingGuild = false; guildForumTopics = []; guildForumPosts = []; guildForumTopicId = "";
   try { selectedGuildForums = await listGuildForums(id); }
   catch (error) { console.warn("Guild Communications forums:", error); selectedGuildForums = []; }
-  const { data: memberships } = await client.from("guild_memberships").select("id,user_id,role,status").eq("guild_id",id).order("created_at",{ascending:true});
-  const ids = (memberships || []).map((m:any)=>m.user_id);
-  const { data: profiles } = ids.length ? await client.from("profiles").select("id,display_name,handle").in("id",ids) : { data: [] };
-  selectedGuildMembers = (memberships || []).map((m:any)=>({...m,profile:(profiles || []).find((p:any)=>p.id===m.user_id)}));
+  const { data: memberships, error: membershipError } = await client.rpc("ua_list_public_guild_members", { p_guild_id: id });
+  if (membershipError) throw membershipError;
+  selectedGuildMembers = (memberships || []).map((m:any)=>({
+    id: m.user_id,
+    user_id: m.user_id,
+    role: m.role,
+    status: m.status,
+    profile: { display_name: m.display_name, handle: m.handle }
+  }));
   selectedGuildInvites = [];
   if (currentUserId && currentUserId === selectedGuild.owner_id) {
     const { data: invites } = await client.from("guild_invites").select("id,use_count,max_uses,expires_at,revoked_at,created_at").eq("guild_id",id).order("created_at",{ascending:false});

@@ -182,6 +182,16 @@ export type Database = {
       ua_delete_forum_topic: { Args: { p_topic_id: string }; Returns: undefined; };
       ua_edit_forum_post: { Args: { p_post_id: string; p_body: string }; Returns: undefined; };
       ua_delete_forum_post: { Args: { p_post_id: string }; Returns: undefined; };
+      ua_list_public_guild_members: {
+        Args: { p_guild_id: string };
+        Returns: {
+          user_id: string;
+          display_name: string;
+          handle: string | null;
+          role: string;
+          status: string;
+        }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
