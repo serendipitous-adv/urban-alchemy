@@ -18,7 +18,6 @@ let createdGuild: GuildRow | null = null;
 let inviteUrl = "";
 let guilds: GuildRow[] = [];
 let myGuilds: GuildRow[] = [];
-let directoryLoaded = false;
 let pendingInviteToken = new URLSearchParams(window.location.search).get("guild_invite") || "";
 
 function loadDraft(): GuildDraft {
@@ -91,7 +90,6 @@ export async function loadGuildDirectory(): Promise<void> {
     guilds = (publicRows || []) as GuildRow[];
     const { data: mine } = await client.from("guild_memberships").select("guild:guilds(id,name,slug,tagline,purpose,visibility,owner_id)").eq("status","active");
     myGuilds = (mine || []).map((row: any) => row.guild).filter(Boolean) as GuildRow[];
-    directoryLoaded = true;
   } catch (error) { console.warn("Guild directory:", error); }
 }
 function collectForm(form: HTMLFormElement): void {
@@ -142,7 +140,8 @@ async function makeInvite(): Promise<void> {
 export async function handleGuildsSubmit(form: HTMLFormElement, identityKind: string): Promise<boolean> {
   if (form.id !== "guild-create-form") return false;
   collectForm(form);
-  if (!draft.name || !draft.tagline || !draft.purpose) throw new Error("Complete the guild name, introduction, and purpose before continuing.");
+  if (step === 0 && (!draft.name || !draft.tagline)) throw new Error("Give your guild a name and a short introduction.");
+  if (step === 1 && !draft.purpose) throw new Error("Describe the guild's shared purpose.");
   return true;
 }
 export async function handleGuildsAction(action: string, identityKind: string, onChange: () => void): Promise<boolean> {
@@ -151,7 +150,7 @@ export async function handleGuildsAction(action: string, identityKind: string, o
     const form = document.querySelector<HTMLFormElement>("#guild-create-form");
     if (form) {
       const values = new FormData(form);
-      for (const key of ["name","tagline","purpose"] as const) {
+      for (const key of ["name","tagline","purpose","firstProject"] as const) {
         const value = values.get(key);
         if (value !== null) draft[key] = String(value).trim();
       }
