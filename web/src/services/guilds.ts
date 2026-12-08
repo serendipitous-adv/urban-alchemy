@@ -82,7 +82,8 @@ export async function openGuild(id: string): Promise<void> {
   const { data, error } = await client.from("guilds").select("id,name,slug,tagline,purpose,first_project,visibility,join_policy,owner_id,profile_image_path,cover_image_path").eq("id",id).single();
   if (error) throw error;
   selectedGuild = data as GuildRow; guildSection = "Overview"; editingGuild = false;
-  selectedGuildForums = await listGuildForums(id);
+  try { selectedGuildForums = await listGuildForums(id); }
+  catch (error) { console.warn("Guild Communications forums:", error); selectedGuildForums = []; }
   const { data: memberships } = await client.from("guild_memberships").select("id,user_id,role,status").eq("guild_id",id).order("created_at",{ascending:true});
   const ids = (memberships || []).map((m:any)=>m.user_id);
   const { data: profiles } = ids.length ? await client.from("profiles").select("id,display_name,handle").in("id",ids) : { data: [] };
