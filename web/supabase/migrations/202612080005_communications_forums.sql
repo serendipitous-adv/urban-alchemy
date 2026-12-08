@@ -251,6 +251,38 @@ after insert on public.forum_posts
 for each row execute function public.ua_touch_forum_topic();
 
 
+create or replace function public.ua_user_can_access_forum(p_forum_id uuid, p_user_id uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $ua_user_forum_access$
+  select exists (
+    select 1
+    from public.communication_forums f
+    where f.id = p_forum_id
+      and f.status = 'active'
+      and (
+        f.access_mode = 'public'
+        or f.created_by = p_user_id
+        or (
+          f.access_mode = 'guild_members'
+          and exists (
+            select 1 from public.guild_forums gf
+            join public.guild_memberships gm on gm.guild_id = gf.guild_id
+            where gf.forum_id = f.id and gm.user_id = p_user_id and gm.status = 'active'
+          )
+        )
+        or (
+          f.access_mode = 'invite_only'
+          and exists (
+            select 1 from public.forum_memberships fm
+            where fm.forum_id = f.id and fm.user_id = p_user_id and fm.status = 'active'
+          )
+        )
+      )
+  );
+$ua_user_forum_access$;
+revoke all on function public.ua_user_can_access_forum(uuid, uuid) from public;
+
 create or replace function public.ua_notify_forum_participants()
 returns trigger
 language plpgsql security definer set search_path = ''
@@ -277,7 +309,8 @@ begin
     where p.topic_id = new.topic_id
       and p.author_id <> new.author_id
   ) recipients
-  where recipients.user_id <> new.author_id;
+  where recipients.user_id <> new.author_id
+    and public.ua_user_can_access_forum(v_topic.forum_id, recipients.user_id);
   return new;
 end;
 $ua_notify_forum$;
