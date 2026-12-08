@@ -189,8 +189,10 @@ function profileEditor(): string {
         <input id="profile-handle" name="handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" value="${escapeHtml(playerHandle)}" placeholder="Choose a unique handle" />
         <label for="profile-bio">BIO <span>(UP TO 500 CHARACTERS)</span></label>
         <textarea id="profile-bio" name="bio" rows="4" maxlength="500" placeholder="A little about you, what you are making, or what brings you here…">${escapeHtml(currentPlayerProfile?.bio ?? "")}</textarea>
-        <label for="profile-avatar-file">PROFILE IMAGE</label><input id="profile-avatar-file" type="file" data-player-image="avatar" accept="image/jpeg,image/png,image/webp,image/gif" />
-        <label for="profile-cover-file">COVER IMAGE</label><input id="profile-cover-file" type="file" data-player-image="cover" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <label for="profile-avatar-file">PROFILE IMAGE</label><input id="profile-avatar-file" name="avatarImage" type="file" data-player-image="avatar" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <div class="player-image-preview" data-player-image-preview="avatar">${currentPlayerProfile?.avatar_path ? '<img src="' + escapeHtml(getPlayerAssetUrl(currentPlayerProfile.avatar_path)) + '" alt="Current profile image preview">' : '<span>No profile image selected</span>'}</div>
+        <label for="profile-cover-file">COVER IMAGE</label><input id="profile-cover-file" name="coverImage" type="file" data-player-image="cover" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <div class="player-image-preview player-image-preview--cover" data-player-image-preview="cover">${currentPlayerProfile?.cover_path ? '<img src="' + escapeHtml(getPlayerAssetUrl(currentPlayerProfile.cover_path)) + '" alt="Current cover image preview">' : '<span>No cover image selected</span>'}</div>
         <button class="registration-submit" type="submit">SAVE PROFILE <span>↗</span></button>
         <button class="registration-back" type="button" data-action="cancel-profile-edit">CANCEL</button>
       </form>
@@ -571,23 +573,24 @@ app.addEventListener("contextmenu", (event: MouseEvent) => {
 });
 
 app.addEventListener("change", (event: Event) => {
-  const imageInput = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-player-image]");
+  const target = event.target as HTMLElement;
+  const imageInput = target.closest<HTMLInputElement>("input[data-player-image]");
   const imageFile = imageInput?.files?.[0];
   const imageSlot = imageInput?.dataset.playerImage;
-  if (imageFile && (imageSlot === "avatar" || imageSlot === "cover")) {
-    void (async () => {
-      const path = await uploadPlayerAsset(imageFile, imageSlot);
-      const updated = await updateMyProfile(imageSlot === "avatar" ? { avatar_path: path } : { cover_path: path });
-      currentPlayerProfile = updated;
-      // The profile page renders viewedPlayerProfile when one has been loaded.
-      // Keep that snapshot in sync too, otherwise the stale path masks the new upload.
-      if (viewedPlayerProfile?.id === updated.id) viewedPlayerProfile = updated;
-      notice = imageSlot === "avatar" ? "Profile image updated." : "Cover image updated.";
-      render();
-    })().catch(error => { notice = error instanceof Error ? error.message : "Profile image upload failed."; render(); });
+  if (imageInput && (imageSlot === "avatar" || imageSlot === "cover")) {
+    const preview = app!.querySelector<HTMLElement>('[data-player-image-preview="' + imageSlot + '"]');
+    if (preview) {
+      if (imageFile) {
+        const objectUrl = URL.createObjectURL(imageFile);
+        preview.innerHTML = '<img src="' + objectUrl + '" alt="Selected ' + imageSlot + ' preview">';
+        preview.classList.add("has-image");
+      } else {
+        preview.classList.remove("has-image");
+      }
+    }
     return;
   }
-  const input = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-guild-upload]");
+  const input = target.closest<HTMLInputElement>("input[data-guild-upload]");
   const file = input?.files?.[0];
   const slot = input?.dataset.guildUpload;
   if (file && (slot === "profile" || slot === "cover")) {
@@ -605,17 +608,27 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (!form) return;
   event.preventDefault();
   if (form.id === "player-post-form") {
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const originalLabel = submit?.textContent ?? "PUBLISH UPDATE";
     try {
       const values = new FormData(form);
       const fileInput = form.querySelector<HTMLInputElement>('input[name="attachments"]');
       const files = Array.from(fileInput?.files ?? []);
+      const body = String(values.get("body") ?? "").trim();
+      if (!body && !files.length) throw new Error("Write an update or attach at least one file.");
       if (files.length > 8) throw new Error("Attach no more than 8 files.");
+      if (files.some(file => file.size > 10 * 1024 * 1024)) throw new Error("Each attachment must be 10 MB or smaller.");
+      if (submit) { submit.disabled = true; submit.textContent = "PUBLISHING…"; }
       const paths: string[] = [];
       for (const file of files) paths.push(await uploadPlayerAsset(file, "updates"));
-      await createPlayerUpdate(String(values.get("body") ?? ""), paths);
+      await createPlayerUpdate(body, paths);
       playerUpdates = await listPlayerUpdates(playerId);
       notice = "Update published.";
-    } catch (error) { notice = error instanceof Error ? error.message : "Could not publish update."; }
+    } catch (error) {
+      notice = error instanceof Error ? error.message : "Could not publish update.";
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = originalLabel; }
+    }
     render(); return;
   }
   if (form.id === "guild-create-form" || form.id === "guild-edit-form" || form.id === "guild-forum-access-form" || form.id === "guild-forum-topic-form" || form.id === "guild-forum-reply-form") {
@@ -684,12 +697,21 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       const handle = String(values.get("handle") ?? "").trim();
       if (!displayName) throw new Error("Enter a player name.");
       const bio = String(values.get("bio") ?? "").trim();
-      const updated = await updateMyProfile({ display_name: displayName, handle: handle || null, bio });
-      currentPlayerProfile = { ...updated, cover_path: currentPlayerProfile?.cover_path ?? null };
+      const avatarFile = form.querySelector<HTMLInputElement>("#profile-avatar-file")?.files?.[0];
+      const coverFile = form.querySelector<HTMLInputElement>("#profile-cover-file")?.files?.[0];
+      const avatarPath = avatarFile ? await uploadPlayerAsset(avatarFile, "avatar") : currentPlayerProfile?.avatar_path;
+      const coverPath = coverFile ? await uploadPlayerAsset(coverFile, "cover") : currentPlayerProfile?.cover_path;
+      const updated = await updateMyProfile({
+        display_name: displayName, handle: handle || null, bio,
+        ...(avatarPath ? { avatar_path: avatarPath } : {}),
+        ...(coverPath ? { cover_path: coverPath } : {})
+      });
+      currentPlayerProfile = updated;
+      if (viewedPlayerProfile?.id === updated.id) viewedPlayerProfile = updated;
       playerDisplayName = updated.display_name;
       playerHandle = updated.handle ?? "";
       profileEditOpen = false;
-      notice = "Player profile updated.";
+      notice = "Player profile saved.";
       render();
       return;
     }
