@@ -447,8 +447,7 @@ html,body{overscroll-behavior-y:contain}
   letter-spacing:.1px;
   text-shadow:0 0 18px #a4dfb31c;
 }
-.instrument-console-controls{
-  position:relative;
+.instrument-console-controls{  position:relative;
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:7px;
@@ -876,4 +875,8 @@ html,body{overscroll-behavior-y:contain}
 #messenger-player-suggestions button strong{font:11px var(--mono)}
 #messenger-player-suggestions button small{color:#91aa98;font:10px var(--display)}
 #messenger-player-suggestions p{margin:0;padding:11px;color:#a1b4a6;font:10px/1.5 var(--mono)}
-@media(max-width:520px){#messenger-compose-backdrop{align-items:end;padding:12px}#messenger-compose-modal{padding:18px;border-radius:14px 14px 10px 10px}}
+#messenger-compose-modal textarea{width:100%;min-height:116px;resize:vertical;border:1px solid #52705a;border-radius:8px;background:#0c1711;color:#e2eee6;padding:12px 14px;font:13px/1.55 var(--display);outline:none}
+#messenger-compose-modal textarea:focus{border-color:#a1d5ad;box-shadow:0 0 0 3px #a1d5ad1c}
+#messenger-compose-modal form>button{color:#e2eee6;font-weight:600}
+.messenger-empty-hint{color:#8da493;font:9px var(--mono);letter-spacing:.3px}
+@media(max-width:520px){#messenger-compose-backdrop{place-items:center;padding:16px}#messenger-compose-modal{padding:18px;border-radius:14px;width:min(100%,460px);max-height:calc(100dvh - 32px);overflow-y:auto}}
