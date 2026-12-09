@@ -392,3 +392,110 @@ html,body{overscroll-behavior-y:contain}
 }
 .notification-clear-all:hover{background:#681b2a;border-color:#ff8792}
 @media(max-width:700px){.field-notification-badge{top:6px;right:7px;min-width:19px;height:19px}}
+
+
+/* Field console refinement: the instruments sit together on one inset glass display. */
+.instrument-section-heading{margin-bottom:12px}
+.instrument-section-heading .section-index{letter-spacing:1.3px}
+.instrument-section-heading h2{font-size:clamp(19px,2.2vw,25px)}
+.instrument-console{
+  padding:9px;
+  border:1px solid #41594a;
+  border-radius:5px;
+  background:linear-gradient(145deg,#26352d 0%,#111a17 42%,#202b24 100%);
+  box-shadow:0 22px 58px #0006,inset 0 1px 0 #d9f2df18,inset 0 -2px 0 #0008;
+}
+.instrument-console-bezel{
+  position:relative;
+  overflow:hidden;
+  padding:clamp(12px,2vw,20px);
+  border:1px solid #0a100e;
+  border-radius:3px;
+  background:linear-gradient(145deg,#101916,#0a1110 65%,#101915);
+  box-shadow:inset 0 0 0 1px #9bbba00b,inset 0 10px 28px #0006;
+}
+.instrument-console-topline{
+  min-height:15px;
+  color:#829989;
+  font-size:8px;
+  letter-spacing:1.4px;
+}
+.instrument-console-topline .console-power{color:#a6d8b3}
+.instrument-console-display{
+  min-height:0;
+  margin:12px 0 0;
+  padding:17px 19px 12px;
+  border:1px solid #385747;
+  border-bottom:0;
+  border-radius:4px 4px 0 0;
+  background:
+    linear-gradient(180deg,#b9f1d009 0%,transparent 36%),
+    radial-gradient(ellipse at 50% 0%,#28523b66,transparent 75%),
+    #0c1713;
+  box-shadow:inset 0 1px 0 #c4f2d51c,inset 0 0 24px #0007;
+}
+.instrument-console-display:after{display:none}
+.instrument-console-display h3{
+  margin:0;
+  color:#d6eadb;
+  font:500 clamp(15px,1.8vw,19px) var(--display);
+  letter-spacing:.1px;
+  text-shadow:0 0 18px #a4dfb31c;
+}
+.instrument-console-controls{
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  padding:7px 10px 11px;
+  border:1px solid #385747;
+  border-top:0;
+  border-radius:0 0 4px 4px;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 3px,#c2f0d006 4px),
+    radial-gradient(ellipse at 50% 0%,#1b3a2b66,transparent 75%),
+    #0c1713;
+  box-shadow:inset 0 -12px 24px #0005,0 0 24px #73b8890a;
+}
+.instrument-control{
+  min-height:78px;
+  gap:10px;
+  padding:11px 12px;
+  border:1px solid #294537;
+  border-radius:3px;
+  background:linear-gradient(145deg,#17251eaa,#101a16cc);
+  box-shadow:inset 0 1px 0 #d2f0dc0a,0 2px 5px #0003;
+  transition:border-color .18s,background .18s,box-shadow .18s,transform .18s;
+}
+.instrument-control:hover{
+  border-color:#78a989;
+  background:linear-gradient(145deg,#20382a,#14221a);
+  box-shadow:inset 0 1px 0 #d2f0dc18,0 0 16px #8bc99a18;
+  transform:translateY(-1px);
+}
+.instrument-control-index{display:none}
+.instrument-control .tile-icon{
+  width:37px;height:37px;flex-basis:37px;
+  border:1px solid #456a52;border-radius:3px;
+  background:linear-gradient(145deg,#20372a,#14221b);
+  color:#b9e4c5;
+  box-shadow:inset 0 1px 0 #d5f0dc1a,0 0 12px #8cc99b0c;
+}
+.instrument-control .tile-copy{gap:4px}
+.instrument-control .tile-copy strong{font-size:13px;color:#e0eee4}
+.instrument-control .tile-copy small{font-size:8px;color:#8ba393;white-space:normal;line-height:1.35}
+.instrument-control .tile-arrow{margin-left:auto;color:#71977e}
+.instrument-control .field-notification-badge{top:6px;right:7px}
+@media(max-width:700px){
+  .instrument-console{padding:5px}
+  .instrument-console-bezel{padding:10px}
+  .instrument-console-topline{font-size:7px}
+  .instrument-console-display{margin-top:9px;padding:13px 12px 10px}
+  .instrument-console-display h3{font-size:16px}
+  .instrument-console-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}
+  .instrument-control{min-height:72px;padding:9px 8px;gap:7px}
+  .instrument-control .tile-icon{width:31px;height:31px;flex-basis:31px;font-size:16px}
+  .instrument-control .tile-copy strong{font-size:12px}
+  .instrument-control .tile-copy small{font-size:7px}
+  .instrument-control .tile-arrow{display:none}
+}
