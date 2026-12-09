@@ -447,7 +447,8 @@ html,body{overscroll-behavior-y:contain}
   letter-spacing:.1px;
   text-shadow:0 0 18px #a4dfb31c;
 }
-.instrument-console-controls{  position:relative;
+.instrument-console-controls{
+  position:relative;
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:7px;
