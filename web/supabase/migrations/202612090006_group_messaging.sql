@@ -71,7 +71,7 @@ create policy "Members can send group messages" on public.group_messages for ins
   with check (sender_id=auth.uid() and public.is_group_conversation_member(conversation_id));
 -- Keep conversation ordering current without exposing message contents in a separate log.
 create or replace function public.touch_group_conversation()
-returns trigger language plpgsql security definer set search_path=public as $$$
+returns trigger language plpgsql security definer set search_path=public as $$
 begin
   update public.group_conversations set updated_at=new.created_at where id=new.conversation_id;
   return new;
@@ -82,7 +82,7 @@ for each row execute function public.touch_group_conversation();
 
 -- Group messages appear in the shared notification inbox for every other member.
 create or replace function public.ua_notify_group_message()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $$$
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare
   v_group_name text;
   v_sender_name text;
