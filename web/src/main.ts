@@ -81,22 +81,24 @@ let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
 const lobbyHistoryState = { uaNavigation: "lobby" } as const;
-const lobbyGuardState = { uaNavigation: "lobby-guard" } as const;
-
-function armLobbyExitGuard(): void {
-  window.history.pushState(lobbyGuardState, "", window.location.href);
-}
 
 function returnToLobbyFromNavigation(): void {
-  // Use the existing module history entry to return to the Lobby guard.
-  // The popstate handler performs the state change without adding another entry.
+  // Each module is a same-document history entry above the Lobby entry.
+  // Browser Back therefore returns to the Lobby without leaving the app.
   if (activeModule) window.history.back();
 }
 
-// Keep one same-document history entry behind the active view so browser Back
-// can return to the Lobby before it ever leaves the Urban Alchemy interface.
+// Mark the current document's entry as the Lobby. Module navigation adds
+// entries above it; leaving the Lobby itself is guarded by beforeunload.
 window.history.replaceState(lobbyHistoryState, "", window.location.href);
-armLobbyExitGuard();
+
+window.addEventListener("beforeunload", (event: BeforeUnloadEvent) => {
+  if (activeModule !== null) return;
+  // Use the browser's native leave-page prompt. Custom confirm dialogs from
+  // popstate are suppressed in some mobile browsers, allowing accidental exit.
+  event.preventDefault();
+  event.returnValue = "";
+});
 
 function notificationModuleId(notification: PlatformNotification): ModuleId {
   const key = notification.module_key.toLowerCase().replace(/[^a-z0-9]+/g, "_");
@@ -1210,25 +1212,11 @@ async function refreshCurrentPage(): Promise<void> {
 
 window.addEventListener("popstate", () => {
   if (activeModule) {
-    // Module -> Lobby: the popped module entry reveals the existing Lobby guard.
-    // Do not push another guard; doing so traps Back inside duplicate entries.
+    // Module -> Lobby: this pop returns to the Lobby history entry.
     void clearForumRealtime();
     activeModule = null;
     selectedTab = "Overview";
     render();
-    return;
-  }
-
-  // Lobby -> previous page: the guard has already been popped, so confirming
-  // simply accepts the browser's pending Back navigation. Cancel by restoring it.
-  const leavingUrbanAlchemy = window.confirm("Do you want to leave Urban Alchemy?");
-  if (leavingUrbanAlchemy) {
-    // The first Back only popped the guard entry. Continue one more step
-    // from the Lobby base entry to leave the app for the prior page.
-    window.history.back();
-  } else {
-    // Restore the guard so the next Back attempt asks again.
-    armLobbyExitGuard();
   }
 });
 render();
