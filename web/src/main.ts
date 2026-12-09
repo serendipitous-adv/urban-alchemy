@@ -6,7 +6,7 @@ import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmati
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
-import { findMessageRecipient, listDirectMessages, listMessagePlayers, markDirectMessagesRead, sendDirectMessage, type DirectMessage, type MessagePlayer } from "./services/messenger";
+import { findMessageRecipient, listDirectMessages, listMessagePlayers, searchMessagePlayers, markDirectMessagesRead, sendDirectMessage, type DirectMessage, type MessagePlayer } from "./services/messenger";
 import { createGroupConversation, listMyGroupConversations, listGroupMessages, listGroupMembers, sendGroupMessage, joinGroupTypingPresence, subscribeToGroupMessages, type GroupConversation, type GroupMessage } from "./services/groupMessenger";
 import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger, listMyPlayerFollowers, listMyPlayerFollowing, type PlayerAssociation } from "./services/playerActions";
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
@@ -82,7 +82,7 @@ let activeGroupId = "";
 let groupMessages: GroupMessage[] = [];
 let groupPlayers: Record<string, MessagePlayer> = {};
 let composeOpen = false;
-let composeMode: "direct" | "group" = "direct";
+let composeSearchSequence = 0;
 let typingPresence: { setTyping: (typing: boolean) => Promise<unknown>; leave: () => void } | null = null;
 let groupRealtimeChannel: any = null;
 let messageRealtimeChannel: RealtimeChannel | null = null;
