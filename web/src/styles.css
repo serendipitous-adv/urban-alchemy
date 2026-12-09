@@ -984,3 +984,40 @@ html,body{overscroll-behavior-y:contain}
 @media(prefers-reduced-motion:reduce){
   .landscape-stars,.landscape-ridge-far,.landscape-ridge-mid,.landscape-ridge-near,.telemetry-fact-track{animation:none}
 }
+
+
+/* Telemetry refinement: slow continuous motion and clear metric cards. */
+.telemetry-visual{image-rendering:auto}
+.telemetry-visual:after{animation-duration:55s}
+.landscape-stars{animation:telemetry-stars 100s linear infinite}
+.landscape-ridge{will-change:transform;backface-visibility:hidden;transform:translate3d(0,0,0)}
+.landscape-ridge-far{animation:telemetry-parallax-far 150s linear infinite}
+.landscape-ridge-mid{animation:telemetry-parallax-mid 105s linear infinite}
+.landscape-ridge-near{animation:telemetry-parallax-near 75s linear infinite}
+.telemetry-fact-track{animation:telemetry-fact-scroll 100s linear infinite;will-change:transform;backface-visibility:hidden}
+.telemetry-visual .world-core{animation-duration:12s}
+.telemetry-visual .orbit-a{animation-duration:90s}
+.telemetry-visual .orbit-b{animation-duration:115s}
+.telemetry-visual .orb{animation-duration:8s}
+.telemetry-visual .orb-two{animation-delay:2.5s}
+.telemetry-visual .orb-three{animation-delay:4s}
+.world-state-deck .world-metrics{position:relative;inset:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:13px 14px 15px;padding:0;border:0;background:transparent;backdrop-filter:none}
+.world-state-deck .metric-cell{min-height:86px;align-items:center;justify-content:center;gap:7px;padding:12px 8px;border:1px solid #31523f!important;border-radius:7px;background:linear-gradient(155deg,#10241a,#0a1711);box-shadow:inset 0 1px 0 #a5ffbd0c,0 5px 16px #0002;text-align:center}
+.world-state-deck .metric-cell+.metric-cell{border-left:1px solid #31523f}
+.world-state-deck .metric-label{font-size:8px;letter-spacing:1.2px;color:#8dbca0}
+.world-state-deck .metric-value{font-size:clamp(19px,2.3vw,26px);line-height:1.05}
+.world-state-deck .metric-additions{display:block;margin:0;padding:0;color:#82c99a;font:8px var(--mono);letter-spacing:.3px;white-space:nowrap}
+@media(max-width:900px){
+  .world-state-deck .world-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .world-state-deck .metric-cell{border-top:1px solid #31523f!important}
+}
+@media(max-width:700px){
+  .world-state-deck .world-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 9px 11px}
+  .world-state-deck .metric-cell{min-height:76px;padding:10px 6px}
+  .world-state-deck .metric-value{font-size:21px}
+  .world-state-deck .metric-additions{font-size:7px}
+  .telemetry-fact-track{animation-duration:90s}
+}
+@media(prefers-reduced-motion:reduce){
+  .telemetry-visual:after,.landscape-stars,.landscape-ridge-far,.landscape-ridge-mid,.landscape-ridge-near,.telemetry-fact-track,.telemetry-visual .world-core,.telemetry-visual .orbit-a,.telemetry-visual .orbit-b,.telemetry-visual .orb{animation:none!important}
+}
