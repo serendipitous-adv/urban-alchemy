@@ -1,11 +1,13 @@
 import "./styles.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
+import { requireSupabase } from "./lib/supabase";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { findMessageRecipient, listDirectMessages, listMessagePlayers, markDirectMessagesRead, sendDirectMessage, type DirectMessage, type MessagePlayer } from "./services/messenger";
+import { createGroupConversation, listMyGroupConversations, listGroupMessages, listGroupMembers, sendGroupMessage, joinGroupTypingPresence, subscribeToGroupMessages, type GroupConversation, type GroupMessage } from "./services/groupMessenger";
 import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger, listMyPlayerFollowers, listMyPlayerFollowing, type PlayerAssociation } from "./services/playerActions";
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
@@ -75,6 +77,14 @@ let communicationsNotifications: PlatformNotification[] = [];
 let directMessages: DirectMessage[] = [];
 let messagePlayers: Record<string, MessagePlayer> = {};
 let activeMessagePlayerId = "";
+let groupConversations: GroupConversation[] = [];
+let activeGroupId = "";
+let groupMessages: GroupMessage[] = [];
+let groupPlayers: Record<string, MessagePlayer> = {};
+let composeOpen = false;
+let composeMode: "direct" | "group" = "direct";
+let typingPresence: { setTyping: (typing: boolean) => Promise<unknown>; leave: () => void } | null = null;
+let groupRealtimeChannel: any = null;
 let messageRealtimeChannel: RealtimeChannel | null = null;
 let notificationFeed: PlatformNotification[] = [];
 let notificationSyncInFlight = false;
@@ -129,7 +139,7 @@ function headerNotificationsMenu(): string {
       <strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p>
       <small>${new Date(item.created_at).toLocaleString()} · ${item.read_at ? "READ" : "UNREAD"}</small>
       ${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}
-      ${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}
+      ${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "group_message" && item.payload.conversation_id ? `<button class="guild-inline-action" data-group-thread="${escapeHtml(String(item.payload.conversation_id))}">OPEN GROUP ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}
     </article>`).join("") : '<div class="header-notification-empty">No incoming signals. You are all caught up.</div>'}</div>
     <button class="header-dropdown-footer" data-action="open-notification-inbox">OPEN NOTIFICATION INBOX ↗</button>
   </div>`;
@@ -497,28 +507,18 @@ function forumGuildContextMarkup(forum: CommunicationForum): string {
 
 function communicationsWorkspace(tab: string): string {
   if (tab === "Messages") {
-    const otherIds = [...new Set(directMessages.map(message => message.sender_id === playerId ? message.recipient_id : message.sender_id))];
-    const threadIds = otherIds.sort((a,b) => {
-      const am = directMessages.filter(m => m.sender_id === a || m.recipient_id === a).at(-1)?.created_at || "";
-      const bm = directMessages.filter(m => m.sender_id === b || m.recipient_id === b).at(-1)?.created_at || "";
-      return bm.localeCompare(am);
-    });
+    const otherIds = [...new Set(directMessages.map(m => m.sender_id === playerId ? m.recipient_id : m.sender_id))];
+    const threadIds = otherIds.sort((a,b) => (directMessages.filter(m=>m.sender_id===b||m.recipient_id===b).at(-1)?.created_at||"").localeCompare(directMessages.filter(m=>m.sender_id===a||m.recipient_id===a).at(-1)?.created_at||""));
     const activePlayer = messagePlayers[activeMessagePlayerId];
-    const threadMessages = activeMessagePlayerId ? directMessages.filter(m => m.sender_id === activeMessagePlayerId || m.recipient_id === activeMessagePlayerId) : [];
-    return `<section class="workspace-content panel messenger-workspace">
-      <div class="content-kicker">COMMUNICATIONS / MESSAGES</div>
-      <div class="messenger-heading"><div><h2>Direct messages.</h2><p class="workspace-lead">A simple private line between players.</p></div><span class="messenger-status">PLAYER TO PLAYER</span></div>
-      <div class="messenger-layout">
-        <aside class="messenger-sidebar">
-          <form id="message-new-form" class="messenger-new-form"><label>START A CONVERSATION<input name="handle" maxlength="32" placeholder="@playerhandle" required></label><button class="guild-primary" type="submit">FIND PLAYER ↗</button></form>
-          <div class="messenger-thread-list">${threadIds.map(id => { const person = messagePlayers[id]; const latest = directMessages.filter(m => m.sender_id === id || m.recipient_id === id).at(-1)!; return `<button class="messenger-thread ${id === activeMessagePlayerId ? "is-active" : ""}" data-message-thread="${id}"><strong>${escapeHtml(person?.display_name || "Player")}</strong><small>${escapeHtml(person?.handle ? "@" + person.handle : "PLAYER")}</small><span>${escapeHtml(latest.body.slice(0,72))}</span></button>`; }).join("") || `<div class="guild-empty">No conversations yet. Start one by player handle.</div>`}</div>
-        </aside>
-        <div class="messenger-conversation">
-          ${activePlayer ? `<div class="messenger-person"><strong>${escapeHtml(activePlayer.display_name)}</strong><small>${escapeHtml(activePlayer.handle ? "@" + activePlayer.handle : "PLAYER")}</small></div><div class="messenger-messages">${threadMessages.map(message => `<article class="messenger-bubble ${message.sender_id === playerId ? "is-mine" : ""}"><p>${escapeHtml(message.body)}</p><small>${new Date(message.created_at).toLocaleString()}</small></article>`).join("") || `<div class="guild-empty">Say hello.</div>`}</div><form id="message-send-form" class="messenger-compose"><textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…" required></textarea><button class="guild-primary" type="submit">SEND ↗</button></form>` : `<div class="messenger-empty"><span>⌁</span><h3>Your conversations live here.</h3><p>Choose a conversation or find a player by handle to begin.</p></div>`}
-        </div>
-      </div>
-      ${identityKind !== "EMAIL-LINKED PLAYER" ? `<p class="guild-hint">Link a verified email to send direct messages.</p>` : ""}
-    </section>`;
+    const activeGroup = groupConversations.find(g=>g.id===activeGroupId);
+    const directHistory = directMessages.filter(m=>m.sender_id===activeMessagePlayerId||m.recipient_id===activeMessagePlayerId);
+    const groupRows = groupConversations.map(g=>`<button class="messenger-thread messenger-group-thread ${g.id===activeGroupId?"is-active":""}" data-group-thread="${g.id}"><strong>◉ ${escapeHtml(g.name)}</strong><small>GROUP CONVERSATION</small><span>Updated ${new Date(g.updated_at).toLocaleString()}</span></button>`).join("");
+    const directRows = threadIds.map(id=>{const person=messagePlayers[id];const latest=directMessages.filter(m=>m.sender_id===id||m.recipient_id===id).at(-1)!;return `<button class="messenger-thread ${id===activeMessagePlayerId&&!activeGroupId?"is-active":""}" data-message-thread="${id}"><strong>${escapeHtml(person?.display_name||"Player")}</strong><small>${escapeHtml(person?.handle?"@"+person.handle:"PLAYER")}</small><span>${escapeHtml(latest.body.slice(0,72))}</span></button>`;}).join("");
+    const composer = composeOpen ? `<div class="messenger-compose-panel"><div class="messenger-compose-panel-heading"><strong>NEW CONVERSATION</strong><button data-action="close-compose">×</button></div><div class="messenger-compose-mode"><button data-compose-mode="direct" class="${composeMode==="direct"?"is-active":""}">DIRECT</button><button data-compose-mode="group" class="${composeMode==="group"?"is-active":""}">GROUP</button></div>${composeMode==="group"?`<form id="group-new-form"><label>GROUP NAME<input name="name" maxlength="80" placeholder="Quest team, adventure party…"></label><label>ADD PLAYERS<input name="handles" placeholder="@handle, @handle" required></label><small>Separate handles with commas. You are included automatically.</small><button class="guild-primary" type="submit">CREATE GROUP ↗</button></form>`:`<form id="message-new-form"><label>TO<input name="handle" maxlength="32" placeholder="@playerhandle" required></label><button class="guild-primary" type="submit">OPEN CONVERSATION ↗</button></form>`}</div>`:"";
+    const history = activeGroupId ? groupMessages.map(m=>`<article class="messenger-bubble ${m.sender_id===playerId?"is-mine":""}"><p>${escapeHtml(m.body)}</p><small>${escapeHtml(groupPlayers[m.sender_id]?.display_name||"PLAYER")} · ${new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</small></article>`).join("") : directHistory.map(m=>`<article class="messenger-bubble ${m.sender_id===playerId?"is-mine":""}"><p>${escapeHtml(m.body)}</p><small>${new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</small></article>`).join("");
+    const currentTitle = activeGroupId ? activeGroup?.name||"Group conversation" : activePlayer?.display_name||"";
+    const active = activeGroupId ? Boolean(activeGroup) : Boolean(activePlayer);
+    return `<section class="workspace-content panel messenger-workspace messenger-modern"><div class="content-kicker">COMMUNICATIONS / MESSAGES</div><div class="messenger-heading"><div><h2>Messages.</h2><p class="workspace-lead">Private lines, shared plans, and the people making things happen.</p></div><button class="messenger-compose-trigger" data-action="compose">＋ COMPOSE</button></div><div class="messenger-layout"><aside class="messenger-sidebar">${composer}<div class="messenger-list-heading"><span>RECENT CONVERSATIONS</span><small>NEWEST FIRST</small></div><div class="messenger-thread-list">${groupRows}${directRows}${!groupRows&&!directRows?'<div class="guild-empty">No conversations yet. Compose a message to begin.</div>':""}</div></aside><div class="messenger-conversation">${active?`<div class="messenger-person"><div><strong>${escapeHtml(currentTitle)}</strong><small>${activeGroupId?"GROUP CONVERSATION":escapeHtml(activePlayer?.handle?"@"+activePlayer.handle:"PLAYER")}</small></div><span class="messenger-status">${activeGroupId?"GROUP":"PRIVATE"}</span></div><div class="messenger-messages" id="messenger-messages">${history||'<div class="guild-empty">This is the beginning of the conversation.</div>'}</div><div class="messenger-typing" id="messenger-typing" hidden><i></i><i></i><i></i><span>typing</span></div><form id="${activeGroupId?"group-message-send-form":"message-send-form"}" class="messenger-compose"><textarea name="body" rows="1" maxlength="4000" placeholder="${activeGroupId?"Message the group…":"Write a message…"}" required></textarea><button class="guild-primary" type="submit" aria-label="Send message">↑</button></form>`:`<div class="messenger-empty"><span>⌁</span><h3>Your conversations live here.</h3><p>Choose a conversation or compose a new message. Groups are ready for quests and adventures.</p><button class="messenger-compose-trigger" data-action="compose">＋ START A CONVERSATION</button></div>`}</div></div>${identityKind!=="EMAIL-LINKED PLAYER"?'<p class="guild-hint">Link a verified email to send messages and create groups.</p>':""}</section>`;
   }
   if (tab === "Inbox") {
     return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
@@ -555,6 +555,7 @@ function communicationsWorkspace(tab: string): string {
 async function loadMessenger(): Promise<void> {
   try {
     directMessages = await listDirectMessages();
+    groupConversations = await listMyGroupConversations();
     const otherIds = [...new Set(directMessages.map(message => message.sender_id === playerId ? message.recipient_id : message.sender_id))];
     messagePlayers = await listMessagePlayers(otherIds);
     if (activeMessagePlayerId && !messagePlayers[activeMessagePlayerId]) activeMessagePlayerId = "";
@@ -991,21 +992,15 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     } catch (error) { notice = error instanceof Error ? error.message : "Guild update could not be saved."; }
     render(); return;
   }
-  if (form.id === "message-new-form" || form.id === "message-send-form") {
+  if (["message-new-form","message-send-form","group-new-form","group-message-send-form"].includes(form.id)) {
     try {
-      const values = new FormData(form);
-      if (form.id === "message-new-form") {
-        const recipient = await findMessageRecipient(String(values.get("handle") ?? ""));
-        messagePlayers[recipient.id] = recipient; activeMessagePlayerId = recipient.id;
-        directMessages = await listDirectMessages();
-        notice = `Conversation opened with ${recipient.display_name}.`;
-      } else {
-        await sendDirectMessage(activeMessagePlayerId, String(values.get("body") ?? ""));
-        directMessages = await listDirectMessages();
-        notice = "Message sent.";
-      }
-    } catch (error) { notice = error instanceof Error ? error.message : "Message could not be sent."; }
-    render(); return;
+      const values=new FormData(form);
+      if(form.id==="message-new-form"){const recipient=await findMessageRecipient(String(values.get("handle")??""));messagePlayers[recipient.id]=recipient;activeMessagePlayerId=recipient.id;activeGroupId="";directMessages=await listDirectMessages();composeOpen=false;notice=`Conversation opened with ${recipient.display_name}.`;}
+      else if(form.id==="message-send-form"){await sendDirectMessage(activeMessagePlayerId,String(values.get("body")??""));directMessages=await listDirectMessages();notice="Message sent.";}
+      else if(form.id==="group-new-form"){const handles=String(values.get("handles")??"").split(",").map(v=>v.trim()).filter(Boolean);activeGroupId=await createGroupConversation(String(values.get("name")??""),handles);activeMessagePlayerId="";groupConversations=await listMyGroupConversations();const loaded=await listGroupMembers(activeGroupId);groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=[];composeOpen=false;notice="Group conversation created.";}
+      else {await sendGroupMessage(activeGroupId,String(values.get("body")??""));groupMessages=await listGroupMessages(activeGroupId);groupConversations=await listMyGroupConversations();notice="Message sent.";}
+    }catch(error){notice=error instanceof Error?error.message:"Message could not be sent.";}
+    render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;return;
   }
   if (form.id === "comms-forum-form" || form.id === "comms-topic-form" || form.id === "comms-reply-form") {
     try {
@@ -1107,13 +1102,27 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   }
 });
 
+let typingStopTimer: number | null = null;
+app.addEventListener("input", event => {
+  const target = event.target as HTMLElement;
+  if (!(target instanceof HTMLTextAreaElement) || !target.closest(".messenger-compose")) return;
+  if (typingPresence) {
+    void typingPresence.setTyping(Boolean(target.value.trim()));
+    if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
+    typingStopTimer = window.setTimeout(() => { void typingPresence?.setTyping(false); }, 1400);
+  }
+});
+app.addEventListener("focusout", event => {
+  const target = event.target as HTMLElement;
+  if (target instanceof HTMLTextAreaElement && target.closest(".messenger-compose")) void typingPresence?.setTyping(false);
+});
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
   if ((event.target as HTMLElement).matches("[data-player-menu-dismiss]")) { playerActionMenu = null; playerActionConfirm = null; render(); return; }
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-compose-mode], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -1201,10 +1210,14 @@ app.addEventListener("click", (event: MouseEvent) => {
     void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
     return;
   }
+  if(target.dataset.action==="compose"){composeOpen=true;composeMode="direct";render();return;}
+  if(target.dataset.action==="close-compose"){composeOpen=false;render();return;}
+  if(target.dataset.composeMode){composeMode=target.dataset.composeMode==="group"?"group":"direct";render();return;}
+  if(target.dataset.groupThread){activeGroupId=target.dataset.groupThread;activeMessagePlayerId="";typingPresence?.leave();typingPresence=null;if(groupRealtimeChannel){void requireSupabase().removeChannel(groupRealtimeChannel);groupRealtimeChannel=null;}void Promise.all([listGroupMessages(activeGroupId),listGroupMembers(activeGroupId)]).then(async([messages,members])=>{groupMessages=messages;groupPlayers=Object.fromEntries(members.players.map(person=>[person.id,person]));groupRealtimeChannel=await subscribeToGroupMessages(activeGroupId,message=>{if(message.sender_id===playerId)return;groupMessages=[...groupMessages,message];render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;});typingPresence=await joinGroupTypingPresence(activeGroupId,playerId,typing=>{const indicator=document.querySelector<HTMLElement>("#messenger-typing");if(indicator)indicator.hidden=!typing;});render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;}).catch(error=>{notice=error instanceof Error?error.message:"Could not open group.";render();});return;}
   if (target.dataset.messageThread) {
-    activeMessagePlayerId = target.dataset.messageThread;
+    activeMessagePlayerId = target.dataset.messageThread; activeGroupId = ""; typingPresence?.leave(); typingPresence = null; if (groupRealtimeChannel) { void requireSupabase().removeChannel(groupRealtimeChannel); groupRealtimeChannel = null; }
     headerMenuOpen = null; activeModule = "communications"; selectedTab = "Messages";
-    void loadMessenger().then(() => { void markDirectMessagesRead(activeMessagePlayerId).catch(() => undefined); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
+    void loadMessenger().then(async () => { void markDirectMessagesRead(activeMessagePlayerId).catch(() => undefined); const pair = [playerId, activeMessagePlayerId].sort().join(":"); typingPresence = await joinGroupTypingPresence("direct-" + pair, playerId, typing => { const indicator=document.querySelector<HTMLElement>("#messenger-typing"); if(indicator) indicator.hidden=!typing; }); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
     return;
   }
   if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
