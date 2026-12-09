@@ -8,13 +8,13 @@ export type DirectMessage = {
   created_at: string;
   read_at: string | null;
 };
-export type MessagePlayer = { id: string; display_name: string; handle: string | null };
+export type MessagePlayer = { id: string; display_name: string; handle: string | null; avatar_path: string | null };
 
 export async function findMessageRecipient(handle: string): Promise<MessagePlayer> {
   const normalized = handle.trim().replace(/^@/, "").toLowerCase();
   if (!normalized) throw new Error("Enter a player handle.");
   const { data, error } = await (requireSupabase() as any)
-    .from("profiles").select("id,display_name,handle")
+    .from("profiles").select("id,display_name,handle,avatar_path")
     .ilike("handle", normalized).limit(2);
   if (error) throw error;
   if (!data?.length) throw new Error("No player found with that handle.");
@@ -32,7 +32,7 @@ export async function searchMessagePlayers(query: string): Promise<MessagePlayer
   if (authError) throw authError;
   if (!auth.user) throw new Error("Sign in to search for players.");
   const { data, error } = await (client as any).from("profiles")
-    .select("id,display_name,handle").ilike("handle", normalized + "%")
+    .select("id,display_name,handle,avatar_path").ilike("handle", normalized + "%")
     .neq("id", auth.user.id).order("handle", { ascending: true }).limit(6);
   if (error) throw error;
   return (data ?? []) as MessagePlayer[];
@@ -58,7 +58,7 @@ export async function listMessagePlayers(ids: string[]): Promise<Record<string, 
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return {};
   const { data, error } = await (requireSupabase() as any).from("profiles")
-    .select("id,display_name,handle").in("id", unique);
+    .select("id,display_name,handle,avatar_path").in("id", unique);
   if (error) throw error;
   return Object.fromEntries((data ?? []).map((player: MessagePlayer) => [player.id, player]));
 }

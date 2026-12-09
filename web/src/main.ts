@@ -954,7 +954,7 @@ app.addEventListener("input", (event: Event) => {
       if (sequence !== composeSearchSequence || !composeOpen) return;
       const current = document.querySelector<HTMLElement>("#messenger-player-suggestions");
       if (!current) return;
-      current.innerHTML = players.length ? players.map(person => "<button type=button data-player-suggestion=\"" + escapeHtml(person.handle ?? "") + "\"><strong>@" + escapeHtml(person.handle ?? "") + "</strong><small>" + escapeHtml(person.display_name || "Player") + "</small></button>").join("") : "<p>No matching players. Check the handle and try again.</p>";
+      current.innerHTML = players.length ? players.map(person => { const avatar = person.avatar_path ? `<img class="messenger-suggestion-avatar" src="${escapeHtml(getPlayerAssetUrl(person.avatar_path))}" alt="" loading="lazy">` : `<span class="messenger-suggestion-avatar messenger-suggestion-avatar-fallback" aria-hidden="true">◉</span>`; return `<button type="button" class="messenger-player-suggestion" data-player-suggestion="${escapeHtml(person.handle ?? "")}">${avatar}<span class="messenger-suggestion-copy"><strong>${escapeHtml(person.display_name || "Player")}</strong><small>@${escapeHtml(person.handle ?? "")}</small></span></button>`; }).join("") : "<p>No matching players. Check the handle and try again.</p>";
       current.hidden = false;
     }).catch(() => {
       if (sequence !== composeSearchSequence) return;

@@ -881,3 +881,11 @@ html,body{overscroll-behavior-y:contain}
 #messenger-compose-modal form>button{color:#e2eee6;font-weight:600}
 .messenger-empty-hint{color:#8da493;font:9px var(--mono);letter-spacing:.3px}
 @media(max-width:520px){#messenger-compose-backdrop{place-items:center;padding:16px}#messenger-compose-modal{padding:18px;border-radius:14px;width:min(100%,460px);max-height:calc(100dvh - 32px);overflow-y:auto}}
+
+/* Player avatars in the message recipient autocomplete */
+#messenger-player-suggestions .messenger-player-suggestion { display:flex; align-items:center; gap:10px; width:100%; text-align:left; }
+.messenger-suggestion-avatar { width:38px; height:38px; flex:0 0 38px; border-radius:50%; object-fit:cover; background:var(--panel-raised, #202820); border:1px solid var(--line, rgba(150,180,150,.25)); }
+.messenger-suggestion-avatar-fallback { display:grid; place-items:center; color:var(--muted, #9aab9a); font-size:19px; }
+.messenger-suggestion-copy { display:flex; flex-direction:column; min-width:0; gap:2px; }
+.messenger-suggestion-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.messenger-suggestion-copy small { opacity:.72; }
