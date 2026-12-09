@@ -956,9 +956,123 @@ window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === "Escape" && activeModule) { void clearForumRealtime(); activeModule = null; selectedTab = "Overview"; render(); }
 });
 
+async function refreshCurrentPage(): Promise<void> {
+  if (!activeModule) {
+    await refreshWorldMetrics();
+    render();
+    return;
+  }
+  try {
+    if (activeModule === "world") {
+      await Promise.all([refreshWorldMetrics(), loadWorldMapConfig()]);
+    } else if (activeModule === "guilds") {
+      await loadGuildDirectory();
+      render();
+    } else if (activeModule === "communications") {
+      if (selectedTab === "Inbox") {
+        await loadCommunicationsInbox();
+      } else if (selectedTab === "Forums") {
+        if (communicationsTopicId) {
+          const topicId = communicationsTopicId;
+          const posts = await listForumPosts(topicId);
+          const profiles = await getForumAuthorProfiles(posts.map(post => post.author_id));
+          if (communicationsTopicId === topicId) {
+            communicationsPosts = posts;
+            communicationsAuthorProfiles = profiles;
+          }
+        } else if (communicationsForumId) {
+          communicationsTopics = await listForumTopics(communicationsForumId);
+        } else {
+          await loadCommunicationsForums();
+        }
+      }
+      render();
+    } else if (activeModule === "player") {
+      if (selectedTab === "Profile") {
+        const profileId = viewedPlayerProfile?.id ?? playerId;
+        if (profileId) await loadPlayerProfile(profileId);
+        else render();
+      } else if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") {
+        await refreshPlayerSessions();
+      } else {
+        render();
+      }
+    } else {
+      // Quests, Discovery and Inventory currently contain prototype content.
+      // Refresh their active view without changing the selected module or tab.
+      render();
+    }
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "This page could not be refreshed.";
+    render();
+  }
+}
+
 window.addEventListener("popstate", () => { void clearForumRealtime(); activeModule = null; selectedTab = "Overview"; render(); });
 render();
 void loadWorldMapConfig();
+
+// Replace the browser's reload-to-Lobby pull gesture with an in-app refresh
+// that keeps the current module, tab, and open forum context intact.
+let pullStartY = 0;
+let pullDistance = 0;
+let pullTracking = false;
+let pullRefreshing = false;
+const pullIndicator = document.createElement("div");
+pullIndicator.className = "ua-pull-indicator";
+pullIndicator.setAttribute("role", "status");
+pullIndicator.setAttribute("aria-live", "polite");
+pullIndicator.textContent = "RELEASE TO REFRESH";
+document.body.appendChild(pullIndicator);
+
+function resetPullIndicator(): void {
+  pullDistance = 0;
+  pullTracking = false;
+  pullIndicator.classList.remove("visible", "ready", "refreshing");
+  pullIndicator.style.setProperty("--pull-progress", "0px");
+}
+
+document.addEventListener("touchstart", (event: TouchEvent) => {
+  if (pullRefreshing || event.touches.length !== 1) return;
+  const atTop = window.scrollY <= 0 && document.documentElement.scrollTop <= 0;
+  const inOverlay = !!(event.target as HTMLElement).closest(".forum-action-backdrop, .player-action-backdrop, .guild-preview-backdrop");
+  if (!atTop || inOverlay) return;
+  pullStartY = event.touches[0].clientY;
+  pullDistance = 0;
+  pullTracking = true;
+}, { passive: true });
+
+document.addEventListener("touchmove", (event: TouchEvent) => {
+  if (!pullTracking || pullRefreshing || event.touches.length !== 1) return;
+  const delta = event.touches[0].clientY - pullStartY;
+  if (delta <= 0) { resetPullIndicator(); return; }
+  pullDistance = Math.min(delta * 0.55, 96);
+  if (pullDistance > 4) {
+    event.preventDefault();
+    pullIndicator.classList.add("visible");
+    pullIndicator.classList.toggle("ready", pullDistance >= 68);
+    pullIndicator.textContent = pullDistance >= 68 ? "RELEASE TO REFRESH" : "PULL TO REFRESH";
+    pullIndicator.style.setProperty("--pull-progress", `${pullDistance}px`);
+  }
+}, { passive: false });
+
+document.addEventListener("touchend", () => {
+  if (!pullTracking) return;
+  const shouldRefresh = pullDistance >= 68 && !pullRefreshing;
+  resetPullIndicator();
+  if (!shouldRefresh) return;
+  pullRefreshing = true;
+  pullIndicator.classList.add("visible", "refreshing");
+  pullIndicator.textContent = "REFRESHING CURRENT PAGE";
+  void refreshCurrentPage().finally(() => {
+    pullRefreshing = false;
+    pullIndicator.textContent = "PAGE UPDATED";
+    window.setTimeout(() => pullIndicator.classList.remove("visible", "refreshing"), 650);
+  });
+}, { passive: true });
+
+document.addEventListener("touchcancel", resetPullIndicator, { passive: true });
+
 
 async function refreshWorldMetrics(): Promise<void> {
   try {
