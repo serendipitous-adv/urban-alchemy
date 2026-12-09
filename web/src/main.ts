@@ -252,7 +252,7 @@ function lobby(): string {
             </div>
           </div>
           <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
-            ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\"metric-cell\"><span class=\"metric-label\">"+label+"</span><strong class=\"metric-value\" data-metric=\""+key+"\">"+(value ?? "—")+"</strong><span class=\"metric-additions\" aria-label=\""+addedLabel+" additions in the past 24 hours\">+"+addedLabel+" / 24H</span></div>";}).join("")}
+            ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\"metric-cell\"><span class=\"metric-label\">"+label+"</span><strong class=\"metric-value\" data-metric=\""+key+"\">"+(value ?? "—")+"</strong><span class=\"metric-additions\" data-metric-additions=\""+addedKey+"\" aria-label=\""+addedLabel+" additions in the past 24 hours\">+"+addedLabel+" / 24H</span></div>";}).join("")}
           </div>
         </div>
       </section>
@@ -1383,7 +1383,6 @@ window.addEventListener("keydown", (event: KeyboardEvent) => {
 async function refreshCurrentPage(): Promise<void> {
   if (!activeModule) {
     await refreshWorldMetrics();
-    render();
     return;
   }
   try {
@@ -1506,6 +1505,27 @@ document.addEventListener("touchend", () => {
 document.addEventListener("touchcancel", resetPullIndicator, { passive: true });
 
 
+function updateWorldTelemetryDisplay(): void {
+  const liveLabel = app?.querySelector<HTMLElement>(".situation-section-heading .live-label");
+  if (liveLabel) {
+    liveLabel.innerHTML = `<i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}`;
+  }
+
+  if (!worldMetrics) return;
+  app?.querySelectorAll<HTMLElement>("[data-metric]").forEach(element => {
+    const key = element.dataset.metric as keyof WorldMetrics | undefined;
+    if (key) element.textContent = String(worldMetrics?.[key] ?? "—");
+  });
+  app?.querySelectorAll<HTMLElement>("[data-metric-additions]").forEach(element => {
+    const key = element.dataset.metricAdditions as keyof WorldMetrics | undefined;
+    if (!key) return;
+    const added = worldMetrics?.[key];
+    const label = added === null || added === undefined ? "—" : String(added);
+    element.textContent = `+${label} / 24H`;
+    element.setAttribute("aria-label", `${label} additions in the past 24 hours`);
+  });
+}
+
 async function refreshWorldMetrics(): Promise<void> {
   try {
     worldMetrics = await fetchWorldMetrics();
@@ -1515,7 +1535,9 @@ async function refreshWorldMetrics(): Promise<void> {
     console.warn("Urban Alchemy world metrics:", error);
     metricsStatus = "METRICS UNAVAILABLE";
   }
-  if (!activeModule) render();
+  // Patch only the telemetry readouts. Re-rendering the Lobby every 30 seconds
+  // destroys the panorama and ticker nodes, restarting both CSS animations.
+  if (!activeModule) updateWorldTelemetryDisplay();
 }
 
 void applyPlatformState().then(async () => {
