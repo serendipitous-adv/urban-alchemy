@@ -7,6 +7,7 @@ export type PublicPlayerProfile = {
 export type PlayerUpdate = {
   id: string; author_id: string; body: string; attachment_paths: string[];
   created_at: string; updated_at: string;
+  thumbs_up_count: number; thumbs_down_count: number; my_reaction: "up" | "down" | null;
 };
 
 const BUCKET = "player-assets";
@@ -63,7 +64,24 @@ export async function listPlayerUpdates(id: string): Promise<PlayerUpdate[]> {
     .select("id,author_id,body,attachment_paths,created_at,updated_at")
     .eq("author_id",id).order("created_at",{ascending:false}).limit(50);
   if (error) throw error;
-  return (data ?? []) as PlayerUpdate[];
+  const posts = (data ?? []) as PlayerUpdate[];
+  if (!posts.length) return posts;
+  const { data: reactions, error: reactionsError } = await requireSupabase().rpc("ua_list_player_post_reactions", {
+    p_post_ids: posts.map(post => post.id)
+  });
+  if (reactionsError) throw reactionsError;
+  const byPost = new Map((reactions ?? []).map((row: { post_id: string; thumbs_up_count: number; thumbs_down_count: number; my_reaction: "up" | "down" | null }) => [row.post_id, row]));
+  return posts.map(post => {
+    const reaction = byPost.get(post.id);
+    return { ...post, thumbs_up_count: Number(reaction?.thumbs_up_count ?? 0), thumbs_down_count: Number(reaction?.thumbs_down_count ?? 0), my_reaction: reaction?.my_reaction ?? null };
+  });
+}
+export async function togglePlayerUpdateReaction(postId: string, reaction: "up" | "down"): Promise<void> {
+  const { error } = await requireSupabase().rpc("ua_toggle_player_post_reaction", {
+    p_post_id: postId,
+    p_reaction: reaction
+  });
+  if (error) throw error;
 }
 export async function createPlayerUpdate(body: string, attachmentPaths: string[]): Promise<PlayerUpdate> {
   const client = requireSupabase();
