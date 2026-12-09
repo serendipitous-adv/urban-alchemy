@@ -46,3 +46,10 @@ export function subscribeToForumTopicPosts(
     )
     .subscribe();
 }
+
+export function subscribeToDirectMessages(onMessage: (message: { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null }) => void): RealtimeChannel {
+  return requireSupabase().channel("my-direct-messages")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" },
+      payload => onMessage(payload.new as { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null }))
+    .subscribe();
+}
