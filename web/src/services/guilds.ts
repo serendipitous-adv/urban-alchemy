@@ -49,7 +49,12 @@ function wizard(identityKind: string): string {
 }
 function guildCard(g: GuildRow): string {
   const img = publicImage(g.profile_image_path);
-  return `<button class="guild-card guild-card-button" data-guild-id="${g.id}"><span class="guild-card-mark">${img ? `<img src="${esc(img)}" alt="">` : "⌘"}</span><span class="guild-card-copy"><strong>${esc(g.name)}</strong><span>${esc(g.tagline || g.purpose || "A guild in the making.")}</span><small>${g.visibility.toUpperCase()} GUILD · ENTER HOME ↗</small></span></button>`;
+  const cover = publicImage(g.cover_image_path);
+  const coverStyle = cover ? ` style="background-image:linear-gradient(180deg,rgba(5,13,9,.02) 10%,rgba(5,13,9,.72) 100%),url('${esc(cover)}')"` : "";
+  return `<button class="guild-card guild-card-button guild-explore-card" data-guild-id="${g.id}">
+    <span class="guild-explore-cover${cover ? " has-cover" : ""}"${coverStyle}><span class="guild-explore-cover-label">GUILD / ${g.visibility.toUpperCase()}</span></span>
+    <span class="guild-explore-content"><span class="guild-explore-avatar">${img ? `<img src="${esc(img)}" alt="">` : "⌘"}</span><span class="guild-card-copy"><strong>${esc(g.name)}</strong><span>${esc(g.tagline || g.purpose || "A guild in the making.")}</span><small>ENTER GUILD HOME ↗</small></span></span>
+  </button>`;
 }
 function guildHome(identityKind: string): string {
   if (!selectedGuild) return "";
@@ -102,7 +107,7 @@ export function renderGuildsTab(tab: string, identityKind: string): string {
   if (selectedGuild) return `<section class="workspace-content panel guilds-panel">${guildHome(identityKind)}</section>`;
   if (tab === "Create") return `<section class="workspace-content panel guilds-panel"><div class="guild-create-separator"><button class="guild-create-tile" data-guild-action="create"><span class="guild-create-icon">＋</span><span><strong>CREATE A GUILD</strong><small>Start a new gathering</small></span><span class="guild-create-arrow">↗</span></button></div>${wizard(identityKind)}</section>`;
   if (tab === "My guilds") return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILDS / YOUR MEMBERSHIPS</span><h2>Where you gather.</h2><p class="workspace-lead">Guilds you belong to will appear here.</p>${myGuilds.length ? myGuilds.map(guildCard).join("") : '<div class="guild-empty">You have not joined a Guild yet.</div>'}<button class="guild-secondary" data-guild-action="refresh">REFRESH</button>${renderGuildPreview(identityKind)}</section>`;
-  return `<section class="workspace-content panel guilds-panel"><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div></div>${guilds.length ? guilds.map(guildCard).join("") : '<div class="guild-empty">The directory is quiet for now. This is a good moment to start the first Guild.</div>'}${renderGuildPreview(identityKind)}</section>`;
+  return `<section class="workspace-content panel guilds-panel"><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div></div>${guilds.length ? `<div class="guild-explore-grid">${guilds.map(guildCard).join("")}</div>` : '<div class="guild-empty">The directory is quiet for now. This is a good moment to start the first Guild.</div>'}${renderGuildPreview(identityKind)}</section>`;
 }
 export async function loadGuildDirectory(): Promise<void> {
   try {
