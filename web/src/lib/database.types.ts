@@ -186,7 +186,11 @@ export type Database = {
           unique_visitor_count: number;
         }[];
       };
-      ua_list_my_player_followers: {
+      ua_touch_guest_session: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      ua_list_my_player_followers:
         Args: Record<PropertyKey, never>;
         Returns: {
           id: string;
