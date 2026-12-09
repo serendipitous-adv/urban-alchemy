@@ -499,3 +499,44 @@ html,body{overscroll-behavior-y:contain}
   .instrument-control .tile-copy small{font-size:7px}
   .instrument-control .tile-arrow{display:none}
 }
+
+
+/* Player Network: profile and relationship navigation. */
+.immersive-player-tabs{gap:clamp(17px,3vw,30px)}
+.immersive-player-tabs button{white-space:nowrap}
+.immersive-player-account-tabs{
+  display:flex;flex-wrap:wrap;gap:17px;
+  padding:8px clamp(18px,4vw,64px);
+  border-bottom:1px solid #20312d;background:#091110;
+}
+.immersive-player-account-tabs button{
+  border:0;background:none;padding:4px 1px;
+  color:#647d70;font:8px var(--mono);letter-spacing:1px;
+}
+.immersive-player-account-tabs button.active{color:#b8ddc3}
+.player-network-directory{
+  width:100%;max-width:1120px;min-height:55vh;margin:0 auto;
+  padding:clamp(20px,4vw,42px);
+  border:1px solid #2a4038;
+  background:linear-gradient(145deg,#14211f,#0e1717);
+}
+.player-network-intro{margin-bottom:22px}
+.player-network-intro h2{margin:8px 0 5px;color:#e1eee5;font:500 clamp(25px,4vw,36px) var(--display)}
+.player-network-intro p{margin:0;color:#8ba394;font-size:13px;line-height:1.6}
+.player-network-directory .player-association-panel{
+  max-width:850px;margin:0 auto;border:0;border-top:1px solid #294238;
+  padding:8px 0;background:transparent;
+}
+.player-network-directory .player-association-heading{display:none}
+.player-network-directory .player-association-row{min-height:68px;padding:12px 8px}
+.player-network-directory .player-association-avatar{width:42px;height:42px;flex-basis:42px}
+.player-network-directory .player-association-copy strong{font-size:13px}
+.player-network-directory .player-association-copy small{font-size:9px}
+.player-profile-network-action{display:flex;justify-content:flex-start;margin:17px 0 24px}
+.player-profile-network-action button:disabled{opacity:.6;cursor:wait}
+@media(max-width:700px){
+  .immersive-player-tabs{gap:20px;overflow-x:auto}
+  .immersive-player-account-tabs{gap:13px;overflow-x:auto;flex-wrap:nowrap}
+  .immersive-player-account-tabs button{white-space:nowrap}
+  .player-network-directory{padding:18px 13px;min-height:60vh}
+}
