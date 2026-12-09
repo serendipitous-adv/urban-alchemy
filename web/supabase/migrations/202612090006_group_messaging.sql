@@ -79,3 +79,39 @@ end; $$;
 drop trigger if exists group_message_touch_conversation on public.group_messages;
 create trigger group_message_touch_conversation after insert on public.group_messages
 for each row execute function public.touch_group_conversation();
+
+-- Group messages appear in the shared notification inbox for every other member.
+create or replace function public.ua_notify_group_message()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+declare
+  v_group_name text;
+  v_sender_name text;
+begin
+  select coalesce(nullif(trim(name),''),'Group conversation') into v_group_name
+  from public.group_conversations where id=new.conversation_id;
+  select coalesce(nullif(trim(display_name),''),'A player') into v_sender_name
+  from public.profiles where id=new.sender_id;
+  insert into public.platform_notifications
+    (user_id,actor_id,module_key,event_type,title,body,href,payload)
+  select m.user_id,new.sender_id,'communications','group_message',
+    v_sender_name || ' in ' || v_group_name,left(new.body,180),
+    '/?module=communications&tab=Messages',
+    jsonb_build_object('conversation_id',new.conversation_id,'message_id',new.id,'sender_id',new.sender_id)
+  from public.group_conversation_members m
+  where m.conversation_id=new.conversation_id and m.user_id<>new.sender_id;
+  return new;
+end; $$;
+revoke all on function public.ua_notify_group_message() from public,anon,authenticated;
+drop trigger if exists group_messages_notify_members on public.group_messages;
+create trigger group_messages_notify_members after insert on public.group_messages
+for each row execute function public.ua_notify_group_message();
+
+-- Enable Postgres Changes delivery for open group-chat views.
+do $ua_group_realtime$
+begin
+  if exists (select 1 from pg_publication where pubname='supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='group_messages') then
+    alter publication supabase_realtime add table public.group_messages;
+  end if;
+end
+$ua_group_realtime$;
