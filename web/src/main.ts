@@ -73,6 +73,7 @@ let communicationsError = "";
 let communicationsNotifications: PlatformNotification[] = [];
 let notificationFeed: PlatformNotification[] = [];
 let notificationSyncInFlight = false;
+let headerMenuOpen: "notifications" | "profile" | null = null;
 let forumRealtimeChannel: RealtimeChannel | null = null;
 let notificationRealtimeChannel: RealtimeChannel | null = null;
 let playerActionMenu: { id: string; name: string; handle: string; avatar: string; following: boolean | null; loading: boolean } | null = null;
@@ -112,6 +113,22 @@ function notificationModuleId(notification: PlatformNotification): ModuleId {
 }
 function unreadNotifications(): PlatformNotification[] { return notificationFeed.filter(item => !item.read_at); }
 function unreadCountForModule(moduleId: ModuleId): number { return unreadNotifications().filter(item => notificationModuleId(item) === moduleId).length; }
+function headerNotificationsMenu(): string {
+  const items = notificationFeed;
+  return `<div class="header-dropdown header-notifications-menu" role="region" aria-label="Notifications">
+    <div class="header-dropdown-heading"><div><span class="section-index">YOUR SIGNALS</span><strong>Notifications</strong></div><span class="header-menu-count">${unreadNotifications().length} UNREAD</span></div>
+    ${unreadNotifications().length ? '<button class="notification-clear-all header-clear-all" data-clear-notifications>CLEAR ALL UNREAD</button>' : ""}
+    <div class="header-notification-list">${items.length ? items.slice(0, 8).map(item => `<article class="header-notification-item ${item.read_at ? "is-read" : "is-unread"}">
+      <span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span>
+      <strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p>
+      <small>${new Date(item.created_at).toLocaleString()} · ${item.read_at ? "READ" : "UNREAD"}</small>
+      ${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}
+      ${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}
+    </article>`).join("") : '<div class="header-notification-empty">No incoming signals. You are all caught up.</div>'}</div>
+    <button class="header-dropdown-footer" data-action="open-notification-inbox">OPEN NOTIFICATION INBOX ↗</button>
+  </div>`;
+}
+
 async function refreshNotificationFeed(): Promise<void> {
   if (!playerId || notificationSyncInFlight) return;
   notificationSyncInFlight = true;
@@ -150,9 +167,19 @@ function shell(content: string): string {
       </a>
       <div class="topbar-right">
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
-        ${identityKind === "GUEST PLAYER" ? '<div class="auth-actions"><button data-action="open-login">SIGN IN</button><button data-action="open-signup">SIGN UP</button></div>' : ""}
-        <button class="icon-button notification-trigger" data-action="notifications" aria-label="Notifications" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
-        <button class="player-chip" data-module="player" data-identity-kind="${escapeHtml(identityKind)}" aria-label="${identityLabel}: ${escapeHtml(playerDisplayName)}" title="${identityLabel}: ${escapeHtml(playerDisplayName)}"><span class="avatar" aria-hidden="true">${avatarMarkup}${identityKind === "EMAIL-LINKED PLAYER" ? '<i class="avatar-status"></i>' : ""}</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
+
+        <div class="header-menu-anchor">
+          <button class="icon-button notification-trigger ${headerMenuOpen === "notifications" ? "is-open" : ""}" data-action="notifications" aria-label="Notifications" aria-expanded="${headerMenuOpen === "notifications"}" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
+          ${headerMenuOpen === "notifications" ? headerNotificationsMenu() : ""}
+        </div>
+        <div class="header-menu-anchor">
+          <button class="player-chip ${headerMenuOpen === "profile" ? "is-open" : ""}" data-action="header-profile" aria-expanded="${headerMenuOpen === "profile"}" aria-label="${identityLabel}: ${escapeHtml(playerDisplayName)}" title="${identityLabel}: ${escapeHtml(playerDisplayName)}"><span class="avatar" aria-hidden="true">${avatarMarkup}${identityKind === "EMAIL-LINKED PLAYER" ? '<i class="avatar-status"></i>' : ""}</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
+          ${headerMenuOpen === "profile" ? `<div class="header-dropdown header-profile-menu" role="menu" aria-label="Player menu">
+            <div class="header-profile-summary"><span class="avatar">${avatarMarkup}</span><span><strong>${escapeHtml(playerDisplayName)}</strong><small>${identityKind === "EMAIL-LINKED PLAYER" ? "EMAIL-LINKED PLAYER" : "GUEST PLAYER"}</small></span></div>
+            <button class="header-menu-item" data-module="player">VIEW PLAYER PROFILE <span>↗</span></button>
+            ${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="header-menu-item" data-action="profile-settings">ACCOUNT SETTINGS <span>↗</span></button><button class="header-menu-item" data-action="logout">SIGN OUT <span>↗</span></button>' : '<button class="header-menu-item" data-action="open-login">SIGN IN <span>↗</span></button><button class="header-menu-item" data-action="open-signup">SIGN UP <span>↗</span></button>'}
+          </div>` : ""}
+        </div>
       </div>
     </header>
     <main id="workspace">${content}</main>
@@ -1024,7 +1051,11 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
-  if (!target) return;
+  if (!target) {
+    if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
+    return;
+  }
+  if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
   if (target.dataset.playerActions) {
     if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }
     void openPlayerActionMenu(target.dataset.playerActions, target.dataset.playerName || "Player", target.dataset.playerHandle || "", target.dataset.playerAvatar || ""); return;
@@ -1130,7 +1161,10 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "home") { returnToLobbyFromNavigation(); notice = ""; return; }
-  if (target.dataset.action === "notifications") { void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
+  if (target.dataset.action === "notifications") { headerMenuOpen = headerMenuOpen === "notifications" ? null : "notifications"; if (headerMenuOpen === "notifications") void refreshNotificationFeed().then(() => render()); render(); return; }
+  if (target.dataset.action === "header-profile") { headerMenuOpen = headerMenuOpen === "profile" ? null : "profile"; render(); return; }
+  if (target.dataset.action === "open-notification-inbox") { headerMenuOpen = null; void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
+  if (target.dataset.action === "profile-settings") { headerMenuOpen = null; activeModule = "player"; selectedTab = "Settings"; signupOpen = false; loginOpen = false; if (playerId) void loadPlayerProfile(playerId); render(); return; }
   if (target.dataset.module) {
     if (target.dataset.module !== "communications") void clearForumRealtime();
     if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); }
