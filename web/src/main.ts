@@ -97,7 +97,8 @@ function shell(content: string): string {
 
 function lobby(): string {
   const tiles = modules.map((item, index) => `
-    <button class="module-tile" data-module="${item.id}" style="--tile-index:${index}">
+    <button class="instrument-control" data-module="${item.id}" style="--tile-index:${index}">
+      <span class="instrument-control-index">0${index + 1}</span>
       <span class="tile-icon">${item.icon}</span>
       <span class="tile-copy"><strong>${item.name}</strong><small>${item.description}</small></span>
       <span class="tile-arrow">↗</span>
@@ -130,8 +131,19 @@ function lobby(): string {
         <div class="situation-bottom"><span>THE WORLD IS NOT WAITING FOR PERMISSION.</span><button class="text-action" data-module="world">ENTER WORLD <span>↗</span></button></div>
       </section>
 
-      <div class="section-heading"><div><span class="section-index">02 / INSTRUMENT DECK</span><h2>Choose your destination</h2></div><span class="muted">SELECT A MODULE TO ENTER</span></div>
-      <section class="module-grid">${tiles}</section>
+      <div class="section-heading"><div><span class="section-index">02 / INSTRUMENT DECK</span><h2>One console. Many instruments.</h2></div><span class="muted">SELECT AN INSTRUMENT</span></div>
+      <section class="instrument-console" aria-label="Urban Alchemy instrument deck">
+        <div class="instrument-console-bezel">
+          <div class="instrument-console-topline"><span><i></i> UA / FIELD CONSOLE</span><span>MODULAR SYSTEM · 07 INSTRUMENTS</span><span class="console-power">● ONLINE</span></div>
+          <div class="instrument-console-display">
+            <div class="console-display-mark">UA<span> / </span>OS</div>
+            <div><span class="section-index">INSTRUMENT BUS / READY</span><h3>What will you set in motion?</h3><p>Choose an instrument. The world is waiting on the other side.</p></div>
+            <div class="console-display-readout"><span>CORE</span><strong>01—07</strong><small>CONNECTED</small></div>
+          </div>
+          <div class="instrument-console-controls">${tiles}</div>
+          <div class="instrument-console-bottomline"><span>LESS SYSTEMS. MORE POTLUCKS.</span><span>ALL INSTRUMENTS MODULAR / SHARED FOUNDATION</span><span>END OF BUS</span></div>
+        </div>
+      </section>
 
       <section class="lower-grid">
         <div class="panel operations">
@@ -616,8 +628,26 @@ async function handleForumPostAction(action: string): Promise<void> {
     catch (error) { notice = error instanceof Error ? error.message : "Message could not be deleted."; render(); }
   }
 }
+function immersivePlayerPage(): string {
+  const profile = viewedPlayerProfile ?? currentPlayerProfile;
+  const owner = !!profile && profile.id === playerId;
+  const tabs = owner ? `<nav class="immersive-player-tabs" aria-label="Player navigation">${["Profile","Identity","Privacy","Settings","Devices"].map(tab => `<button type="button" data-tab="${tab}" class="${tab === "Profile" ? "active" : ""}">${tab}</button>`).join("")}</nav>` : "";
+  return `
+    <main class="immersive-player">
+      <header class="immersive-player-bar">
+        <button type="button" class="immersive-lobby-return" data-action="home"><span>←</span><span><strong>THE LOBBY</strong><small>RETURN TO THE WORLD</small></span></button>
+        <div class="immersive-player-wordmark"><span>UA</span><small>PLAYER SPACE</small></div>
+        <span class="immersive-player-signal"><i></i> ${escapeHtml(platformStatus)}</span>
+      </header>
+      ${tabs}
+      <div class="immersive-player-content">${renderPlayerProfile()}</div>
+      <footer class="immersive-player-footer"><span>URBAN ALCHEMY / PLAYER SPACE</span><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span></footer>
+    </main>`;
+}
+
 function render(): void {
-  app!.innerHTML = shell(activeModule ? workspace(activeModule) : lobby()) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup();
+  const immersivePlayer = activeModule === "player" && selectedTab === "Profile";
+  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup();
   // render() replaces the interface markup; reattach the persistent atmosphere
   // canvas to the shared app root so every module inherits the same web layer.
   initializeLobbySprite();
