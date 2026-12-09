@@ -1023,33 +1023,25 @@ html,body{overscroll-behavior-y:contain}
 }
 
 
-/* Living 16-bit countryside: layered terrain, tree silhouettes, grasses and birds. */
-.telemetry-landscape{background:linear-gradient(180deg,#172e3c 0%,#38566a 35%,#84916d 62%,#334d31 100%)}
-.landscape-sky{background:linear-gradient(180deg,#172c3d 0%,#49677a 48%,#c1a77b 100%);opacity:.92}
-.landscape-stars{opacity:.12}
+/* Living 16-bit countryside: preserve the original phosphor-green palette;
+   add depth through tonal shading, texture and parallax rather than new colors. */
+.telemetry-landscape{background:linear-gradient(180deg,#020b0b 0%,#062018 62%,#07150e 100%)}
+.landscape-sky{background:linear-gradient(180deg,#020b0b 0%,#052719 48%,#073d2c 100%);opacity:.96}
+.landscape-stars{opacity:.9}
 .landscape-hills{position:absolute;inset:auto 0 0;width:220%;image-rendering:pixelated;will-change:transform}
-.landscape-hills-far{height:76%;opacity:.95;background:linear-gradient(180deg,#71836e 0%,#506b55 70%,#3d5c43 100%);clip-path:polygon(0 58%,5% 51%,10% 55%,15% 39%,20% 45%,25% 34%,30% 43%,35% 30%,40% 42%,46% 35%,52% 49%,58% 38%,64% 45%,70% 32%,76% 43%,82% 36%,88% 50%,94% 41%,100% 53%,100% 100%,0 100%);animation:telemetry-parallax-far 190s linear infinite}
-.landscape-hills-mid{height:53%;background:linear-gradient(180deg,#526d48 0%,#355a3b 70%,#294832 100%);clip-path:polygon(0 47%,5% 42%,10% 49%,15% 34%,20% 43%,25% 27%,30% 38%,35% 31%,40% 45%,45% 35%,50% 42%,55% 25%,60% 39%,65% 33%,70% 46%,75% 29%,80% 39%,85% 34%,90% 48%,95% 38%,100% 45%,100% 100%,0 100%);animation:telemetry-parallax-mid 125s linear infinite}
-.landscape-tree-line{position:absolute;left:0;right:0;bottom:12%;height:43%;opacity:.95;background:
- linear-gradient(90deg,transparent 0 3%,#1e3c2b 3% 3.5%,transparent 3.5% 6%,#25442d 6% 7.4%,transparent 7.4% 10%,#1c3928 10% 10.6%,transparent 10.6% 14%,#294a31 14% 15.8%,transparent 15.8% 20%,#1d3a29 20% 20.7%,transparent 20.7% 24%,#294831 24% 26%,transparent 26% 30%,#1d3b2a 30% 31%,transparent 31% 35%,#2c4c32 35% 37%,transparent 37% 41%,#1d3b29 41% 42%,transparent 42% 47%,#29472f 47% 49%,transparent 49% 54%,#1d3b29 54% 55%,transparent 55% 60%,#2a4931 60% 62%,transparent 62% 67%,#1e3d2b 67% 68%,transparent 68% 73%,#294a32 73% 75%,transparent 75% 80%,#1e3b29 80% 81%,transparent 81% 86%,#2a4b32 86% 88%,transparent 88% 93%,#1e3b29 93% 94%,transparent 94%);
- clip-path:polygon(0 100%,0 58%,3% 58%,3% 32%,5% 32%,5% 54%,7% 54%,7% 18%,10% 18%,10% 54%,12% 54%,12% 38%,15% 38%,15% 56%,18% 56%,18% 24%,21% 24%,21% 55%,24% 55%,24% 35%,27% 35%,27% 56%,31% 56%,31% 17%,34% 17%,34% 55%,38% 55%,38% 30%,41% 30%,41% 57%,45% 57%,45% 22%,48% 22%,48% 55%,52% 55%,52% 34%,55% 34%,55% 56%,59% 56%,59% 18%,62% 18%,62% 55%,66% 55%,66% 30%,69% 30%,69% 57%,73% 57%,73% 20%,76% 20%,76% 56%,80% 56%,80% 34%,83% 34%,83% 56%,87% 56%,87% 18%,90% 18%,90% 55%,94% 55%,94% 32%,97% 32%,97% 58%,100% 58%,100% 100%)}
-.landscape-ground{height:22%;background:linear-gradient(180deg,#45683a 0%,#2d4e2d 60%,#1d3927 100%);opacity:1}
-.landscape-vegetation{position:absolute;inset:auto 0 0;height:20%;background:
- repeating-linear-gradient(78deg,transparent 0 18px,#9aa65b 18px 20px,transparent 20px 27px),
- repeating-linear-gradient(102deg,transparent 0 31px,#6d8c48 31px 33px,transparent 33px 42px),
- linear-gradient(180deg,transparent 0 42%,#263f27 42% 100%);clip-path:polygon(0 42%,2% 20%,3% 48%,6% 8%,7% 52%,10% 26%,11% 60%,14% 15%,15% 52%,18% 31%,19% 56%,22% 12%,23% 52%,26% 24%,27% 58%,30% 8%,31% 54%,34% 28%,35% 60%,38% 16%,39% 54%,42% 22%,43% 58%,46% 10%,47% 55%,50% 26%,51% 58%,54% 12%,55% 55%,58% 25%,59% 60%,62% 9%,63% 55%,66% 28%,67% 59%,70% 13%,71% 55%,74% 24%,75% 60%,78% 10%,79% 54%,82% 26%,83% 60%,86% 12%,87% 55%,90% 22%,91% 59%,94% 8%,95% 55%,98% 23%,100% 50%,100% 100%,0 100%);animation:telemetry-parallax-near 75s linear infinite}
+.landscape-hills-far{height:76%;opacity:.8;background-color:#073d2c;background-image:linear-gradient(90deg,#37ff9b28 2px,transparent 2px),linear-gradient(0deg,#37ff9b20 2px,transparent 2px);background-size:32px 32px;clip-path:polygon(0 58%,5% 51%,10% 55%,15% 39%,20% 45%,25% 34%,30% 43%,35% 30%,40% 42%,46% 35%,52% 49%,58% 38%,64% 45%,70% 32%,76% 43%,82% 36%,88% 50%,94% 41%,100% 53%,100% 100%,0 100%);animation:telemetry-parallax-far 190s linear infinite}
+.landscape-hills-mid{height:56%;background:linear-gradient(180deg,#0a8b52 0%,#06452e 68%,#032319 100%);filter:drop-shadow(0 0 8px #00ff8a55);clip-path:polygon(0 47%,5% 42%,10% 49%,15% 34%,20% 43%,25% 27%,30% 38%,35% 31%,40% 45%,45% 35%,50% 42%,55% 25%,60% 39%,65% 33%,70% 46%,75% 29%,80% 39%,85% 34%,90% 48%,95% 38%,100% 45%,100% 100%,0 100%);animation:telemetry-parallax-mid 125s linear infinite}
+.landscape-tree-line{position:absolute;left:0;right:0;bottom:12%;height:43%;opacity:.96;background:repeating-linear-gradient(90deg,transparent 0 22px,#032319 22px 29px,transparent 29px 43px);clip-path:polygon(0 100%,0 58%,3% 58%,3% 32%,5% 32%,5% 54%,7% 54%,7% 18%,10% 18%,10% 54%,12% 54%,12% 38%,15% 38%,15% 56%,18% 56%,18% 24%,21% 24%,21% 55%,24% 55%,24% 35%,27% 35%,27% 56%,31% 56%,31% 17%,34% 17%,34% 55%,38% 55%,38% 30%,41% 30%,41% 57%,45% 57%,45% 22%,48% 22%,48% 55%,52% 55%,52% 34%,55% 34%,55% 56%,59% 56%,59% 18%,62% 18%,62% 55%,66% 55%,66% 30%,69% 30%,69% 57%,73% 57%,73% 20%,76% 20%,76% 56%,80% 56%,80% 34%,83% 34%,83% 56%,87% 56%,87% 18%,90% 18%,90% 55%,94% 55%,94% 32%,97% 32%,97% 58%,100% 58%,100% 100%)}
+.landscape-ground{height:23%;background:linear-gradient(180deg,#0a8b52 0%,#06452e 48%,#02180f 100%);opacity:1;box-shadow:inset 0 8px 18px #00ff8a18}
+.landscape-vegetation{position:absolute;inset:auto 0 0;height:20%;background:repeating-linear-gradient(78deg,transparent 0 18px,#36ff9b55 18px 20px,transparent 20px 27px),repeating-linear-gradient(102deg,transparent 0 31px,#0a8b52 31px 33px,transparent 33px 42px),linear-gradient(180deg,transparent 0 42%,#02180f 42% 100%);clip-path:polygon(0 42%,2% 20%,3% 48%,6% 8%,7% 52%,10% 26%,11% 60%,14% 15%,15% 52%,18% 31%,19% 56%,22% 12%,23% 52%,26% 24%,27% 58%,30% 8%,31% 54%,34% 28%,35% 60%,38% 16%,39% 54%,42% 22%,43% 58%,46% 10%,47% 55%,50% 26%,51% 58%,54% 12%,55% 55%,58% 25%,59% 60%,62% 9%,63% 55%,66% 28%,67% 59%,70% 13%,71% 55%,74% 24%,75% 60%,78% 10%,79% 54%,82% 26%,83% 60%,86% 12%,87% 55%,90% 22%,91% 59%,94% 8%,95% 55%,98% 23%,100% 50%,100% 100%,0 100%);animation:telemetry-parallax-near 75s linear infinite}
 .landscape-birds{position:absolute;top:19%;left:0;width:100%;height:22%;z-index:1;pointer-events:none}
-.landscape-birds i{position:absolute;width:13px;height:5px;border-top:2px solid #172b2d;border-radius:50%;transform:rotate(-12deg);animation:telemetry-bird-flight 42s linear infinite}
-.landscape-birds i:after{content:"";position:absolute;left:7px;top:-2px;width:9px;height:5px;border-top:2px solid #172b2d;border-radius:50%;transform:rotate(25deg)}
+.landscape-birds i{position:absolute;width:13px;height:5px;border-top:2px solid #8dffba;border-radius:50%;transform:rotate(-12deg);animation:telemetry-bird-flight 42s linear infinite;filter:drop-shadow(0 0 3px #00ff8a88)}
+.landscape-birds i:after{content:"";position:absolute;left:7px;top:-2px;width:9px;height:5px;border-top:2px solid #8dffba;border-radius:50%;transform:rotate(25deg)}
 .landscape-birds i:nth-child(1){top:22%;left:-5%;animation-delay:-9s}
 .landscape-birds i:nth-child(2){top:48%;left:-12%;transform:scale(.7);animation-delay:-25s}
 .landscape-birds i:nth-child(3){top:8%;left:-18%;transform:scale(.55);animation-delay:-34s}
 @keyframes telemetry-bird-flight{from{translate:0 0}to{translate:115vw -12px}}
-.telemetry-visual:after{background:linear-gradient(180deg,#071a2440 0%,transparent 42%,#101e1640 100%),repeating-linear-gradient(0deg,#d7e8d008 0 1px,transparent 1px 4px)}
-.telemetry-fact-stream{background:linear-gradient(90deg,#07130fee,#10271eeF 12%,#10271eef 88%,#07130fee);border-color:#87b88c88;box-shadow:0 0 12px #142d1c55}
+/* Give every definition enough time to pass while retaining its original green styling. */
 .telemetry-fact-track{animation-duration:180s}
-.telemetry-fact{border-left-color:#9bbd83;background:linear-gradient(90deg,#1c3828f2,#12281cf0);box-shadow:none}
-.telemetry-fact b{color:#c3dda0;text-shadow:none}
-.telemetry-fact small{color:#e0e8d5}
 @media(max-width:700px){.telemetry-fact-track{animation-duration:180s}.landscape-tree-line{bottom:13%;height:38%}}
 @media(prefers-reduced-motion:reduce){.landscape-hills-far,.landscape-hills-mid,.landscape-vegetation,.landscape-birds i{animation:none!important}}
