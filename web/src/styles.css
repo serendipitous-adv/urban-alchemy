@@ -1508,7 +1508,7 @@ html,body{overscroll-behavior-y:contain}
     radial-gradient(circle at calc(100% - 9px) 9px,#f0d49a 0 2px,#a8793e 2.5px 4px,#3a2618 4.5px 5.5px,transparent 6px),
     radial-gradient(circle at 9px calc(100% - 9px),#f0d49a 0 2px,#a8793e 2.5px 4px,#3a2618 4.5px 5.5px,transparent 6px),
     radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#f0d49a 0 2px,#a8793e 2.5px 4px,#3a2618 4.5px 5.5px,transparent 6px),
-    repeating-linear-gradient( પટ 0deg,transparent 0 7px,#d5a16a0b 8px,#160d080d 10px,transparent 13px),
+    repeating-linear-gradient(0deg,transparent 0 7px,#d5a16a0b 8px,#160d080d 10px,transparent 13px),
     linear-gradient(112deg,#765039 0%,#3b2518 17%,#67432c 32%,#2c1b12 53%,#68452d 76%,#321f15 100%);
   box-shadow:
     0 18px 42px #0009,
