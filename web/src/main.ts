@@ -751,7 +751,18 @@ function immersivePlayerPage(): string {
         <span class="immersive-player-signal"><i></i> ${escapeHtml(platformStatus)}</span>
       </header>
       ${tabs}
-      <div class="immersive-player-content">${content}</div>
+      <div class="immersive-player-content">
+        <section class="player-space-deck" aria-label="Player console">
+          <div class="module-deck-topline"><span><i></i> UA / PLAYER NETWORK</span><span>CONSOLE 07 <b>●</b> ONLINE</span></div>
+          <div class="module-deck-display">
+            <div class="module-deck-mark" aria-hidden="true">◉</div>
+            <div class="module-deck-title"><span class="section-index">INSTRUMENT / 07</span><h1>PLAYER SPACE</h1><p>Your identity, relationships, and activity across Urban Alchemy.</p></div>
+            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>07</strong><small>${selectedTab.toUpperCase()}</small></div>
+          </div>
+          <div class="module-deck-content">${content}</div>
+          <div class="module-deck-bottomline"><span>URBAN ALCHEMY / PLAYER NETWORK</span><span>LOCAL CONSOLE <i></i></span></div>
+        </section>
+      </div>
       <footer class="immersive-player-footer"><span>URBAN ALCHEMY / PLAYER SPACE</span><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span></footer>
     </main>`;
 }
