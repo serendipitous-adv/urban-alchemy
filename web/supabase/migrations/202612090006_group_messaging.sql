@@ -1,0 +1,64 @@
+-- Group conversations are first-class alongside existing one-to-one messages.
+create table if not exists public.group_conversations (
+  id uuid primary key default gen_random_uuid(),
+  name text not null default '',
+  created_by uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.group_conversation_members (
+  conversation_id uuid not null references public.group_conversations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role text not null default 'member' check (role in ('owner','member')),
+  joined_at timestamptz not null default now(),
+  last_read_at timestamptz,
+  primary key (conversation_id,user_id)
+);
+create table if not exists public.group_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.group_conversations(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create index if not exists group_messages_conversation_created_idx
+  on public.group_messages(conversation_id, created_at desc);
+create index if not exists group_members_user_idx
+  on public.group_conversation_members(user_id, conversation_id);
+alter table public.group_conversations enable row level security;
+alter table public.group_conversation_members enable row level security;
+alter table public.group_messages enable row level security;
+drop policy if exists "Group members can view conversations" on public.group_conversations;
+create policy "Group members can view conversations" on public.group_conversations for select
+  using (exists (select 1 from public.group_conversation_members m where m.conversation_id=id and m.user_id=auth.uid()));
+drop policy if exists "Verified players can create groups" on public.group_conversations;
+create policy "Verified players can create groups" on public.group_conversations for insert
+  with check (created_by=auth.uid() and auth.email() is not null);
+drop policy if exists "Members can view group membership" on public.group_conversation_members;
+create policy "Members can view group membership" on public.group_conversation_members for select
+  using (exists (select 1 from public.group_conversation_members mine where mine.conversation_id=conversation_id and mine.user_id=auth.uid()));
+drop policy if exists "Creator can add initial group members" on public.group_conversation_members;
+create policy "Creator can add initial group members" on public.group_conversation_members for insert
+  with check (
+    user_id=auth.uid()
+    or exists (select 1 from public.group_conversations c where c.id=conversation_id and c.created_by=auth.uid())
+  );
+drop policy if exists "Members can update own read state" on public.group_conversation_members;
+create policy "Members can update own read state" on public.group_conversation_members for update
+  using (user_id=auth.uid()) with check (user_id=auth.uid());
+drop policy if exists "Members can read group messages" on public.group_messages;
+create policy "Members can read group messages" on public.group_messages for select
+  using (exists (select 1 from public.group_conversation_members m where m.conversation_id=conversation_id and m.user_id=auth.uid()));
+drop policy if exists "Members can send group messages" on public.group_messages;
+create policy "Members can send group messages" on public.group_messages for insert
+  with check (sender_id=auth.uid() and exists (select 1 from public.group_conversation_members m where m.conversation_id=conversation_id and m.user_id=auth.uid()));
+-- Keep conversation ordering current without exposing message contents in a separate log.
+create or replace function public.touch_group_conversation()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  update public.group_conversations set updated_at=new.created_at where id=new.conversation_id;
+  return new;
+end; $$;
+drop trigger if exists group_message_touch_conversation on public.group_messages;
+create trigger group_message_touch_conversation after insert on public.group_messages
+for each row execute function public.touch_group_conversation();
