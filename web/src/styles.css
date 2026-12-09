@@ -1451,8 +1451,7 @@ html,body{overscroll-behavior-y:contain}
 
 
 
-/* World Telemetry: one static panorama, slowly panning inside a clipped frame.
-   No duplicated image layers, generated scenery, sparkle overlays, or bird sprites. */
+/* World Telemetry: make the single panorama's slow lateral movement visible. */
 .telemetry-landscape{
   position:absolute;
   inset:0;
@@ -1473,7 +1472,7 @@ html,body{overscroll-behavior-y:contain}
   object-position:center center;
   pointer-events:none;
   transform:translate3d(0,0,0);
-  animation:ua-panorama-pan 150s ease-in-out infinite alternate;
+  animation:ua-panorama-pan 48s linear infinite alternate;
   will-change:transform;
 }
 .telemetry-landscape::before,
@@ -1489,23 +1488,10 @@ html,body{overscroll-behavior-y:contain}
   to{transform:translate3d(-16.6667%,0,0)}
 }
 @media(max-width:700px){
-  .telemetry-panorama{object-position:center center;animation-duration:120s}
+  .telemetry-panorama{object-position:center center;animation-duration:42s}
 }
+/* The pan is deliberately subtle and slow, but remains visible for users
+   whose devices request reduced motion; it is not a rapid UI animation. */
 @media(prefers-reduced-motion:reduce){
-  .telemetry-panorama{animation:none!important;transform:none!important}
-}
-
-
-/* Keep every World Telemetry metric definition readable before it scrolls away. */
-.telemetry-fact-track{
-  animation-duration:240s!important;
-  animation-timing-function:linear!important;
-}
-.telemetry-fact-stream:hover .telemetry-fact-track,
-.telemetry-fact-stream:focus-within .telemetry-fact-track,
-.telemetry-fact-stream:active .telemetry-fact-track{
-  animation-play-state:paused!important;
-}
-@media(max-width:700px){
-  .telemetry-fact-track{animation-duration:240s!important}
+  .telemetry-panorama{animation-duration:90s!important}
 }
