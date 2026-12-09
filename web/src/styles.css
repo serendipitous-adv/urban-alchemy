@@ -371,3 +371,24 @@ html,body{overscroll-behavior-y:contain}
   overflow-y:auto;
   overscroll-behavior:contain;
 }
+
+
+/* Field Console notification signals */
+.instrument-control{position:relative}
+.field-notification-badge,.notification-count{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:21px;height:21px;padding:0 6px;border-radius:999px;
+  background:#ff263f;color:#fff;font:700 9px/1 var(--mono);
+  letter-spacing:0;box-shadow:0 0 0 2px #101a17,0 0 13px #ff263f88;
+}
+.field-notification-badge{position:absolute;top:8px;right:9px;z-index:2}
+.notification-trigger{position:relative}
+.notification-count{position:absolute;top:-7px;right:-8px;min-width:19px;height:19px;padding:0 5px;border:1px solid #0b1414}
+.notification-clear-all{
+  display:inline-flex;align-items:center;justify-content:center;min-height:38px;
+  margin:4px 0 17px;padding:0 14px;border:1px solid #ff5264;
+  background:#4b1420;color:#fff;font:9px var(--mono);letter-spacing:1px;
+  box-shadow:0 0 16px #ff263f20;cursor:pointer
+}
+.notification-clear-all:hover{background:#681b2a;border-color:#ff8792}
+@media(max-width:700px){.field-notification-badge{top:6px;right:7px;min-width:19px;height:19px}}
