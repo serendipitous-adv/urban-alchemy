@@ -230,10 +230,6 @@ function lobby(): string {
       <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / WORLD TELEMETRY</span><h2>World telemetry</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
       <section class="situation world-state-deck" aria-label="World telemetry cyberdeck">
         <div class="deck-bezel">
-          <div class="deck-topline">
-            <span class="deck-brand"><i></i> UA / WORLD TELEMETRY</span>
-            <span class="deck-channel">SYS.01 <b>●</b> LIVE FEED</span>
-          </div>
           <div class="world-visual telemetry-visual">
             <div class="telemetry-landscape" aria-hidden="true">
               <div class="landscape-layer landscape-stars"></div>
@@ -264,12 +260,10 @@ function lobby(): string {
                 <span class="telemetry-fact" aria-hidden="true"><b>VISITORS</b><small>Unique visitors counted using privacy-preserving hashes.</small></span>
               </div>
             </div>
-            <span class="telemetry-scene-caption">FIELD SCAN / SHARED TERRAIN</span>
           </div>
           <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
             ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\"metric-cell\"><span class=\"metric-label\">"+label+"</span><strong class=\"metric-value\" data-metric=\""+key+"\">"+(value ?? "—")+"</strong><span class=\"metric-additions\" aria-label=\""+addedLabel+" additions in the past 24 hours\">+"+addedLabel+" / 24H</span></div>";}).join("")}
           </div>
-          <div class="deck-bottomline"><span>METRIC WINDOW / ROLLING 24 HOURS</span><span>PRIVACY-PRESERVING COUNTS <i></i></span></div>
         </div>
       </section>
 
