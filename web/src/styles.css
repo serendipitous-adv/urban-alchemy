@@ -1665,3 +1665,72 @@ html,body{overscroll-behavior-y:contain}
   .instrument-console:after,.lobby-utility-deck:after,
   .world-state-deck:after,.module-deck-shell:after,.player-space-deck:after{right:3px;bottom:3px}
 }
+
+
+/* Hand-carved wood enclosures: sculptural, organic, and deeply polished.
+   No visible fasteners or industrial metal trim. The interface is the inlay;
+   the surrounding object should feel carved from one continuous piece of wood. */
+.instrument-console,
+.lobby-utility-deck,
+.world-state-deck,
+.module-deck-shell,
+.player-space-deck{
+  border:0;
+  border-radius:18px 12px 20px 14px;
+  background:
+    linear-gradient(118deg,#ffffff30 0%,transparent 12%,transparent 76%,#08040255 100%),
+    radial-gradient(ellipse at 24% 7%,#f3d4a65c 0%,transparent 30%),
+    radial-gradient(ellipse at 76% 92%,#170b06a8 0%,transparent 40%),
+    repeating-linear-gradient(7deg,transparent 0 8px,#e5b77a12 9px,#160a061c 11px,transparent 15px),
+    repeating-linear-gradient(173deg,transparent 0 31px,#f3d1a012 33px,transparent 38px),
+    linear-gradient(112deg,#251309 0%,#754326 13%,#3c1e10 27%,#925d37 43%,#4a2815 58%,#281309 73%,#80502d 88%,#32180c 100%);
+  box-shadow:
+    0 24px 48px #000b,
+    0 7px 14px #0008,
+    inset 0 2px 2px #fff2d7a6,
+    inset 0 5px 12px #f4d3a022,
+    inset 0 -4px 8px #100602cc,
+    inset 0 0 0 2px #160a06,
+    inset 0 0 0 5px #c28a523b,
+    inset 0 0 0 7px #1c0d07;
+  position:relative;
+  isolation:isolate;
+}
+/* The former pseudo-element fasteners are deliberately removed. */
+.instrument-console:before,.instrument-console:after,
+.lobby-utility-deck:before,.lobby-utility-deck:after,
+.world-state-deck:before,.world-state-deck:after,
+.module-deck-shell:before,.module-deck-shell:after,
+.player-space-deck:before,.player-space-deck:after{
+  content:none!important;
+  display:none!important;
+}
+/* A carved, rounded lip around the screen: dark wood, not brass. */
+.instrument-console-bezel,
+.deck-bezel,.module-deck-bezel{
+  border:0;
+  border-radius:10px 7px 12px 8px;
+  background:linear-gradient(145deg,#130d09,#050907 62%,#17100a);
+  box-shadow:
+    0 2px 0 #d1a16a55,
+    0 5px 9px #090502aa,
+    inset 0 3px 7px #000e,
+    inset 0 -2px 0 #9b66352c,
+    inset 0 0 0 2px #170c06,
+    inset 0 0 0 5px #75472855,
+    inset 0 0 0 7px #1a0e08;
+}
+.instrument-console-display,.instrument-console-controls,
+.module-deck-display,.module-deck-mark,.module-deck-tabs,.module-deck-content{
+  border-color:#6e472b;
+}
+.instrument-console-topline,.instrument-console-bottomline,
+.deck-topline,.deck-bottomline,
+.module-deck-topline,.module-deck-bottomline{
+  color:#e0bd8a;
+}
+@media(max-width:700px){
+  .instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck{
+    border-radius:13px 9px 15px 10px;
+  }
+}
