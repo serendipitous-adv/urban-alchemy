@@ -241,12 +241,6 @@ function lobby(): string {
               <div class="landscape-layer landscape-vegetation"></div>
               <div class="landscape-birds"><i></i><i></i><i></i></div>
             </div>
-            <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
-            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-            <div class="world-core"><span>UA</span><small>ONE SHARED WORLD</small></div>
-            <div class="world-label label-one"><i></i><span>PATCHES</span><small>LOCAL WORLDS</small></div>
-            <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
-            <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
             <div class="telemetry-fact-stream" aria-label="Metric definitions">
               <div class="telemetry-fact-track">
                 <span class="telemetry-fact"><b>PATCHES</b><small>Distinct local worlds created by communities.</small></span>
