@@ -111,6 +111,17 @@ function startNotificationRealtime(): void {
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
 function shell(content: string): string {
+  const avatarUrl = currentPlayerProfile?.avatar_path
+    ? getPlayerAssetUrl(currentPlayerProfile.avatar_path)
+    : "";
+  const avatarMarkup = avatarUrl
+    ? `<img src="${escapeHtml(avatarUrl)}" alt="" />`
+    : "◉";
+  const identityLabel = identityKind === "EMAIL-LINKED PLAYER"
+    ? "Signed-in player profile"
+    : identityKind === "GUEST PLAYER"
+      ? "Guest player profile"
+      : "Player profile";
   return `
     <header class="topbar">
       <a class="brand" href="#" data-action="home" aria-label="Urban Alchemy home">
@@ -121,7 +132,7 @@ function shell(content: string): string {
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
         ${identityKind === "GUEST PLAYER" ? '<div class="auth-actions"><button data-action="open-login">SIGN IN</button><button data-action="open-signup">SIGN UP</button></div>' : ""}
         <button class="icon-button notification-trigger" data-action="notifications" aria-label="Notifications" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
-        <button class="player-chip" data-module="player"><span class="avatar" aria-hidden="true">◉</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
+        <button class="player-chip" data-module="player" data-identity-kind="${escapeHtml(identityKind)}" aria-label="${identityLabel}: ${escapeHtml(playerDisplayName)}" title="${identityLabel}: ${escapeHtml(playerDisplayName)}"><span class="avatar" aria-hidden="true">${avatarMarkup}${identityKind === "EMAIL-LINKED PLAYER" ? '<i class="avatar-status"></i>' : ""}</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
       </div>
     </header>
     <main id="workspace">${content}</main>
