@@ -944,7 +944,26 @@ app.addEventListener("change", (event: Event) => {
 });
 
 app.addEventListener("input", (event: Event) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#guild-create-form");
+  const target = event.target as HTMLInputElement;
+  if (target.id === "messenger-recipient-input") {
+    const sequence = ++composeSearchSequence;
+    const query = target.value.split(",").at(-1)?.trim() ?? "";
+    const list = document.querySelector<HTMLElement>("#messenger-player-suggestions");
+    if (list) { list.hidden = true; list.innerHTML = ""; }
+    if (!query.replace(/^@/, "")) return;
+    void searchMessagePlayers(query).then(players => {
+      if (sequence !== composeSearchSequence || !composeOpen) return;
+      const current = document.querySelector<HTMLElement>("#messenger-player-suggestions");
+      if (!current) return;
+      current.innerHTML = players.length ? players.map(person => "<button type=button data-player-suggestion=\"" + escapeHtml(person.handle ?? "") + "\"><strong>@" + escapeHtml(person.handle ?? "") + "</strong><small>" + escapeHtml(person.display_name || "Player") + "</small></button>").join("") : "<p>No matching players. Check the handle and try again.</p>";
+      current.hidden = false;
+    }).catch(() => {
+      if (sequence !== composeSearchSequence) return;
+      const current = document.querySelector<HTMLElement>("#messenger-player-suggestions");
+      if (current) { current.textContent = "Player search is temporarily unavailable. You can still enter an exact handle."; current.hidden = false; }
+    });
+  }
+  const form = target.closest<HTMLFormElement>("#guild-create-form");
   if (form) saveGuildDraftFromForm(form);
 });
 
