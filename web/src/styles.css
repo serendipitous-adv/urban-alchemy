@@ -1495,3 +1495,18 @@ html,body{overscroll-behavior-y:contain}
 @media(prefers-reduced-motion:reduce){
   .telemetry-panorama{animation-duration:90s!important}
 }
+
+
+/* Keep every World Telemetry metric definition readable before it scrolls away. */
+.telemetry-fact-track{
+  animation-duration:240s!important;
+  animation-timing-function:linear!important;
+}
+.telemetry-fact-stream:hover .telemetry-fact-track,
+.telemetry-fact-stream:focus-within .telemetry-fact-track,
+.telemetry-fact-stream:active .telemetry-fact-track{
+  animation-play-state:paused!important;
+}
+@media(max-width:700px){
+  .telemetry-fact-track{animation-duration:240s!important}
+}
