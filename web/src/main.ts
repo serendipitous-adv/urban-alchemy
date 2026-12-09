@@ -151,20 +151,25 @@ function lobby(): string {
       </div>
 
       <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World state</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
-      <section class="situation panel">
-        <div class="world-visual">
-          <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
-          <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-          <div class="world-core"><span>UA</span><small>ONE SHARED WORLD</small></div>
-          <div class="world-label label-one"><i></i><span>PATCHES</span><small>LOCAL WORLDS</small></div>
-          <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
-          <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
-          <div class="visual-caption">A MAP IS ONE WAY TO SEE THE WORLD.<br/>IT IS NOT THE WHOLE WORLD.</div>
-        </div>
+      <section class="situation world-state-deck" aria-label="World state cyberdeck">
+        <div class="deck-bezel">
+          <div class="deck-topline">
+            <span class="deck-brand"><i></i> UA / WORLD TELEMETRY</span>
+            <span class="deck-channel">SYS.01 <b>●</b> LIVE FEED</span>
+          </div>
+          <div class="world-visual">
+            <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
+            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+            <div class="world-core"><span>UA</span><small>ONE SHARED WORLD</small></div>
+            <div class="world-label label-one"><i></i><span>PATCHES</span><small>LOCAL WORLDS</small></div>
+            <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
+            <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
+          </div>
           <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
             ${["patches|PATCHES|LOCAL WORLDS","guilds|GUILDS|PEOPLE & PURPOSE","quests|QUESTS|SHARED ACTIVITY","players|PLAYERS|EMAIL-VERIFIED ACCOUNTS","nodes|NODES|TOTAL NETWORK NODES","uniqueVisitors|VISITORS|UNIQUE IP ADDRESSES"].map(s=>{const [key,label,caption]=s.split("|");const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";return `<div class="metric-cell"><span class="metric-label">${label}</span><strong class="metric-value" data-metric="${key}">${value ?? "—"}</strong><small>${caption}</small></div>`;}).join("")}
           </div>
-        <div class="situation-bottom"><span>THE WORLD IS NOT WAITING FOR PERMISSION.</span><button class="text-action" data-module="world">ENTER WORLD <span>↗</span></button></div>
+          <div class="deck-bottomline"><span>WORLD STATE / CONTINUOUSLY OBSERVED</span><span>END OF TRANSMISSION <i></i></span></div>
+        </div>
       </section>
 
       <div class="section-heading instrument-section-heading"><div><span class="section-index">02 / INSTRUMENTS</span><h2>Field console</h2></div></div>
