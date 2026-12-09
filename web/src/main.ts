@@ -168,7 +168,6 @@ function lobby(): string {
           <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
             ${["patches|PATCHES|LOCAL WORLDS","guilds|GUILDS|PEOPLE & PURPOSE","quests|QUESTS|SHARED ACTIVITY","players|PLAYERS|EMAIL-VERIFIED ACCOUNTS","nodes|NODES|TOTAL NETWORK NODES","uniqueVisitors|VISITORS|UNIQUE IP ADDRESSES"].map(s=>{const [key,label,caption]=s.split("|");const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";return `<div class="metric-cell"><span class="metric-label">${label}</span><strong class="metric-value" data-metric="${key}">${value ?? "—"}</strong><small>${caption}</small></div>`;}).join("")}
           </div>
-          <div class="deck-bottomline"><span>WORLD STATE / CONTINUOUSLY OBSERVED</span><span>END OF TRANSMISSION <i></i></span></div>
         </div>
       </section>
 
