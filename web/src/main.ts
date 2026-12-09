@@ -227,28 +227,7 @@ function lobby(): string {
         </div>
       </div>
 
-      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World state</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
-      <section class="situation world-state-deck" aria-label="World state cyberdeck">
-        <div class="deck-bezel">
-          <div class="deck-topline">
-            <span class="deck-brand"><i></i> UA / WORLD TELEMETRY</span>
-            <span class="deck-channel">SYS.01 <b>●</b> LIVE FEED</span>
-          </div>
-          <div class="world-visual">
-            <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
-            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-            <div class="world-core"><span>UA</span><small>ONE SHARED WORLD</small></div>
-            <div class="world-label label-one"><i></i><span>PATCHES</span><small>LOCAL WORLDS</small></div>
-            <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
-            <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
-          </div>
-          <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
-            ${[["patches","PATCHES","LOCAL WORLDS","patchesAdded24h"],["guilds","GUILDS","PEOPLE & PURPOSE","guildsAdded24h"],["quests","QUESTS","SHARED ACTIVITY","questsAdded24h"],["players","PLAYERS","EMAIL-VERIFIED ACCOUNTS","playersAdded24h"],["nodes","NODES","TOTAL NETWORK NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","UNIQUE IP ADDRESSES","visitorsAdded24h"]].map(([key,label,caption,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\"metric-cell\"><span class=\"metric-label\">"+label+"</span><strong class=\"metric-value\" data-metric=\""+key+"\">"+(value ?? "—")+"</strong><small>"+caption+"</small><span class=\"metric-additions\" aria-label=\""+addedLabel+" additions in the past 24 hours\">+"+addedLabel+" today</span></div>";}).join("")}
-          </div>
-        </div>
-      </section>
-
-      <div class="section-heading instrument-section-heading"><div><span class="section-index">02 / INSTRUMENTS</span><h2>Field console</h2></div></div>
+      <div class="section-heading instrument-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div></div>
       <section class="instrument-console" aria-label="Urban Alchemy field console">
         <div class="instrument-console-bezel">
           <div class="instrument-console-topline"><span><i></i> FIELD CONSOLE</span><span class="console-power">● ONLINE</span></div>
@@ -259,17 +238,67 @@ function lobby(): string {
         </div>
       </section>
 
-      <section class="lower-grid">
-        <div class="panel operations">
-          <div class="panel-heading"><div><span class="section-index">03 / ACTIVITY</span><h2>Current operations</h2></div><span class="quiet-tag">YOUR WORLD</span></div>
-          <div class="empty-state"><span class="empty-symbol">◇</span><div><strong>Your next adventure is unwritten.</strong><p>Quests you join and activities you host will appear here.</p></div></div>
-          <button class="text-action" data-module="quests">EXPLORE QUESTS <span>↗</span></button>
+      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">02 / WORLD TELEMETRY</span><h2>World telemetry</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
+      <section class="situation world-state-deck" aria-label="World telemetry cyberdeck">
+        <div class="deck-bezel">
+          <div class="deck-topline">
+            <span class="deck-brand"><i></i> UA / WORLD TELEMETRY</span>
+            <span class="deck-channel">SYS.02 <b>●</b> LIVE FEED</span>
+          </div>
+          <div class="world-visual telemetry-visual">
+            <div class="telemetry-landscape" aria-hidden="true">
+              <div class="landscape-layer landscape-stars"></div>
+              <div class="landscape-layer landscape-ridge landscape-ridge-far"></div>
+              <div class="landscape-layer landscape-ridge landscape-ridge-mid"></div>
+              <div class="landscape-layer landscape-ridge landscape-ridge-near"></div>
+              <div class="landscape-layer landscape-ground"></div>
+            </div>
+            <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
+            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+            <div class="world-core"><span>UA</span><small>ONE SHARED WORLD</small></div>
+            <div class="world-label label-one"><i></i><span>PATCHES</span><small>LOCAL WORLDS</small></div>
+            <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
+            <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
+            <span class="telemetry-scene-caption">FIELD SCAN / SHARED TERRAIN</span>
+          </div>
+          <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
+            ${[["patches","PATCHES","PUBLISHED LOCAL WORLDS","patchesAdded24h","Distinct community Patches created across the network."],["guilds","GUILDS","COMMUNITY GROUPS","guildsAdded24h","Guilds are player-organized groups built around a shared purpose."],["quests","QUESTS","PUBLISHED ACTIVITIES","questsAdded24h","Quests are activities, experiences, or projects people can take part in."],["players","PLAYERS","EMAIL-VERIFIED ACCOUNTS","playersAdded24h","Player accounts with a confirmed email address; guest-only identities are not included."],["nodes","NODES","NETWORK INFRASTRUCTURE","nodesAdded24h","Known network nodes registered with the Urban Alchemy platform."],["uniqueVisitors","VISITORS","UNIQUE VISITORS","visitorsAdded24h","Distinct visitors counted with privacy-preserving hashed identifiers. Raw IP addresses are not displayed."]].map(([key,label,caption,addedKey,definition])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\"metric-cell\" title=\""+definition+"\"><span class=\"metric-label\">"+label+"</span><strong class=\"metric-value\" data-metric=\""+key+"\">"+(value ?? "—")+"</strong><small>"+caption+"</small><span class=\"metric-definition\">"+definition+"</span><span class=\"metric-additions\" aria-label=\""+addedLabel+" additions in the past 24 hours\">+"+addedLabel+" / 24H</span></div>";}).join("")}
+          </div>
+          <div class="deck-bottomline"><span>METRIC WINDOW / ROLLING 24 HOURS</span><span>PRIVACY-PRESERVING COUNTS <i></i></span></div>
         </div>
-        <div class="panel signal-panel">
-          <div class="panel-heading"><div><span class="section-index">04 / SIGNAL</span><h2>Communications</h2></div><span class="signal-count">—</span></div>
-          <div class="signal-empty"><span class="signal-glyph">⌁</span><p>No incoming signals.<br/><span>When someone has something to share, you'll find it here.</span></p></div>
-          <button class="text-action" data-module="communications">OPEN COMMS <span>↗</span></button>
-        </div>
+      </section>
+
+      <section class="lower-grid" aria-label="Lobby activity and communications">
+        <section class="lobby-utility-deck module-deck-shell operations" aria-label="Current operations cyberdeck">
+          <div class="module-deck-bezel">
+            <div class="module-deck-topline"><span><i></i> UA / ACTIVITY MONITOR</span><span>SYS.03 <b>●</b> STANDBY</span></div>
+            <div class="module-deck-display lobby-utility-display">
+              <span class="module-deck-mark">◇</span>
+              <div class="module-deck-title"><span class="section-index">03 / ACTIVITY</span><h2>Current operations</h2><p>Your active quests, hosted activities, and shared work will surface here.</p></div>
+              <div class="module-deck-readout"><span>STATUS</span><strong>—</strong><small>AWAITING ACTIVITY</small></div>
+            </div>
+            <div class="module-deck-content lobby-utility-content">
+              <div class="empty-state"><span class="empty-symbol">◇</span><div><strong>Your next adventure is unwritten.</strong><p>Quests you join and activities you host will appear here.</p></div></div>
+              <button class="text-action" data-module="quests">EXPLORE QUESTS <span>↗</span></button>
+            </div>
+            <div class="module-deck-bottomline"><span>ACTIVITY STREAM / PERSONAL VIEW</span><span>READY <i></i></span></div>
+          </div>
+        </section>
+        <section class="lobby-utility-deck module-deck-shell signal-panel" aria-label="Communications cyberdeck">
+          <div class="module-deck-bezel">
+            <div class="module-deck-topline"><span><i></i> UA / SIGNAL RECEIVER</span><span>SYS.04 <b>●</b> LISTENING</span></div>
+            <div class="module-deck-display lobby-utility-display">
+              <span class="module-deck-mark">⌁</span>
+              <div class="module-deck-title"><span class="section-index">04 / SIGNAL</span><h2>Communications</h2><p>Messages, invitations, and incoming signals from your network.</p></div>
+              <div class="module-deck-readout"><span>INBOX</span><strong>—</strong><small>INCOMING SIGNALS</small></div>
+            </div>
+            <div class="module-deck-content lobby-utility-content">
+              <div class="signal-empty"><span class="signal-glyph">⌁</span><p>No incoming signals.<br/><span>When someone has something to share, you'll find it here.</span></p></div>
+              <button class="text-action" data-module="communications">OPEN COMMS <span>↗</span></button>
+            </div>
+            <div class="module-deck-bottomline"><span>COMMUNICATIONS / PERSONAL CHANNEL</span><span>LISTENING <i></i></span></div>
+          </div>
+        </section>
       </section>
       <div class="lobby-footnote"><span>YOU ARE HERE.</span><span>THE REST IS AN INVITATION.</span></div>
     </section>`;
