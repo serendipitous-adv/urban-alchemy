@@ -318,3 +318,11 @@ body:has(.immersive-player) #app{min-height:100vh}
 .instrument-control .tile-arrow{font-size:13px}
 .instrument-console-bottomline{padding-top:12px;margin-top:10px;border-top:1px solid #22362d;font-size:7px}
 @media(max-width:700px){.instrument-console{padding:5px}.instrument-console-bezel{padding:10px}.instrument-console-topline{font-size:7px}.instrument-console-topline span:nth-child(2){display:none}.instrument-console-display{min-height:112px;grid-template-columns:auto 1fr;gap:13px;padding:14px 12px}.console-display-mark{font-size:26px}.instrument-console-display h3{font-size:17px}.instrument-console-display p{font-size:9px;line-height:1.5}.console-display-readout{display:none}.instrument-console-controls{grid-template-columns:1fr;gap:5px}.instrument-control{min-height:58px;padding:8px 10px;gap:9px}.instrument-control .tile-copy small{font-size:8px}.instrument-console-bottomline{font-size:6px}.instrument-console-bottomline span:nth-child(2){display:none}}
+
+
+/* Native-style pull gesture, handled in-app so the current destination survives. */
+html,body{overscroll-behavior-y:contain}
+.ua-pull-indicator{position:fixed;z-index:10000;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-150%);opacity:0;pointer-events:none;padding:9px 15px;border:1px solid #355443;background:#101b18ed;color:#b8ddc3;font:8px var(--mono);letter-spacing:1px;white-space:nowrap;box-shadow:0 8px 28px #0007;transition:transform .18s ease,opacity .18s ease}
+.ua-pull-indicator.visible{transform:translate(-50%,0);opacity:1}
+.ua-pull-indicator.ready{border-color:#8fcea9;color:#d5f0dc}
+.ua-pull-indicator.refreshing{border-color:#8fcea9;box-shadow:0 0 18px #8fcea933}
