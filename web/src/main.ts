@@ -370,6 +370,8 @@ async function loadWorldMapConfig(): Promise<void> {
 
 function workspace(id: ModuleId): string {
   const item = moduleById(id);
+  const moduleIndex = modules.indexOf(item) + 1;
+  const moduleCode = `0${moduleIndex}`;
   const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
     id === "guilds" ? ["Explore", "My guilds", "Create"] :
     id === "world" ? ["Overview", "Patches", "Places", "Layers"] :
@@ -377,21 +379,36 @@ function workspace(id: ModuleId): string {
     id === "communications" ? ["Inbox", "Forums", "Channels", "Announcements"] :
     id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
     ["Profile", "Following", "Followers", "Identity", "Privacy", "Settings", "Devices"];
+  const content = id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
+    <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
+    <h2>${workspaceHeading(id, selectedTab)}</h2>
+    <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
+    <div class="feature-list">${item.detail.map((line, i) => `<div class="feature-row"><span>0${i+1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div>
+    <div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div>
+  </div>`;
   return `
-    <section class="module-workspace">
+    <section class="module-workspace" data-module-deck="${id}">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
-      <div class="workspace-title">
-        <div class="eyebrow"><span class="eyebrow-line"></span> MODULE / ${item.eyebrow}</div>
-        <div class="workspace-title-row"><div><h1><span class="workspace-icon">${item.icon}</span> ${item.name.toUpperCase()}</h1><p>${item.description}</p></div><span class="module-number">UA / 0${modules.indexOf(item)+1}</span></div>
-      </div>
-      <div class="workspace-tabs" role="tablist">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</div>
-      ${id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
-        <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
-        <h2>${workspaceHeading(id, selectedTab)}</h2>
-        <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
-        <div class="feature-list">${item.detail.map((line, i) => `<div class="feature-row"><span>0${i+1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div>
-        <div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div>
-      </div>`}
+      <section class="module-deck-shell" aria-label="${item.name} console">
+        <div class="module-deck-bezel">
+          <div class="module-deck-topline">
+            <span><i></i> UA / ${item.eyebrow}</span>
+            <span>CONSOLE ${moduleCode} <b>●</b> ONLINE</span>
+          </div>
+          <div class="module-deck-display">
+            <div class="module-deck-mark" aria-hidden="true">${item.icon}</div>
+            <div class="module-deck-title">
+              <span class="section-index">INSTRUMENT / ${moduleCode}</span>
+              <h1>${item.name.toUpperCase()}</h1>
+              <p>${item.description}</p>
+            </div>
+            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>${selectedTab.toUpperCase()}</small></div>
+          </div>
+          <nav class="workspace-tabs module-deck-tabs" role="tablist" aria-label="${item.name} sections">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</nav>
+          <div class="module-deck-content">${content}</div>
+          <div class="module-deck-bottomline"><span>URBAN ALCHEMY / ${item.name.toUpperCase()}</span><span>LOCAL CONSOLE <i></i></span></div>
+        </div>
+      </section>
       <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
     </section>`;
 }
@@ -734,7 +751,18 @@ function immersivePlayerPage(): string {
         <span class="immersive-player-signal"><i></i> ${escapeHtml(platformStatus)}</span>
       </header>
       ${tabs}
-      <div class="immersive-player-content">${content}</div>
+      <div class="immersive-player-content">
+        <section class="player-space-deck" aria-label="Player console">
+          <div class="module-deck-topline"><span><i></i> UA / PLAYER NETWORK</span><span>CONSOLE 07 <b>●</b> ONLINE</span></div>
+          <div class="module-deck-display">
+            <div class="module-deck-mark" aria-hidden="true">◉</div>
+            <div class="module-deck-title"><span class="section-index">INSTRUMENT / 07</span><h1>PLAYER SPACE</h1><p>Your identity, relationships, and activity across Urban Alchemy.</p></div>
+            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>07</strong><small>${selectedTab.toUpperCase()}</small></div>
+          </div>
+          <div class="module-deck-content">${content}</div>
+          <div class="module-deck-bottomline"><span>URBAN ALCHEMY / PLAYER NETWORK</span><span>LOCAL CONSOLE <i></i></span></div>
+        </section>
+      </div>
       <footer class="immersive-player-footer"><span>URBAN ALCHEMY / PLAYER SPACE</span><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span></footer>
     </main>`;
 }
