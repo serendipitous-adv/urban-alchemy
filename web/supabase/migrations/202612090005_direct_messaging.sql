@@ -25,6 +25,8 @@ drop policy if exists "Recipients can mark direct messages read" on public.direc
 create policy "Recipients can mark direct messages read" on public.direct_messages
   for update to authenticated using (auth.uid() = recipient_id)
   with check (auth.uid() = recipient_id);
+revoke update on public.direct_messages from anon, authenticated;
+grant update (read_at) on public.direct_messages to authenticated;
 
 create or replace function public.ua_notify_direct_message()
 returns trigger
@@ -50,6 +52,7 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.ua_notify_direct_message() from public, anon, authenticated;
 drop trigger if exists direct_messages_notify_recipient on public.direct_messages;
 create trigger direct_messages_notify_recipient
   after insert on public.direct_messages
