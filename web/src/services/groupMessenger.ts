@@ -79,15 +79,44 @@ export async function subscribeToGroupMessages(conversationId: string, onMessage
   return channel;
 }
 export async function joinGroupTypingPresence(conversationId: string, userId: string, onTyping: (typing: boolean) => void) {
-  const channel = requireSupabase().channel(`group-typing:${conversationId}`, { config: { presence: { key: userId } } });
+  const client = requireSupabase();
+  const topic = `group-typing:${conversationId}`;
+  // A fast conversation switch can race the previous channel's async teardown.
+  // Remove any existing channel for this topic before creating/registering callbacks.
+  const existing = client.getChannels().filter(item => item.topic === `realtime:${topic}`);
+  if (existing.length) await Promise.all(existing.map(item => client.removeChannel(item)));
+
+  const channel = client.channel(topic, { config: { presence: { key: userId } } });
   const update = () => {
     const state = channel.presenceState<{ typing?: boolean }>();
     onTyping(Object.entries(state).some(([key, entries]) => key !== userId && entries.some(entry => entry.typing === true)));
   };
-  channel.on("presence", { event: "sync" }, update).on("presence", { event: "join" }, update).on("presence", { event: "leave" }, update);
-  await new Promise<void>(resolve => channel.subscribe(async status => { if (status === "SUBSCRIBED") { await channel.track({ typing: false, user_id: userId }); resolve(); } }));
+
+  // Presence handlers must be attached while the channel is still CLOSED.
+  channel.on("presence", { event: "sync" }, update);
+  channel.on("presence", { event: "join" }, update);
+  channel.on("presence", { event: "leave" }, update);
+
+  await new Promise<void>((resolve, reject) => {
+    channel.subscribe(async status => {
+      if (status === "SUBSCRIBED") {
+        try {
+          await channel.track({ typing: false, user_id: userId });
+          update();
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        reject(new Error(`Typing presence channel failed: ${status}`));
+      }
+    });
+  });
+
   return {
     setTyping: (typing: boolean) => channel.track({ typing, user_id: userId }),
-    leave: () => { void channel.untrack(); void requireSupabase().removeChannel(channel); }
+    leave: async () => {
+      try { await channel.untrack(); } finally { await client.removeChannel(channel); }
+    }
   };
 }
