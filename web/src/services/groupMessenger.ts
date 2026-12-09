@@ -69,3 +69,25 @@ export async function sendGroupMessage(conversationId: string, body: string): Pr
   const { error } = await (client as any).from("group_messages").insert({ conversation_id: conversationId, sender_id: auth.user.id, body: text });
   if (error) throw error;
 }
+
+export async function subscribeToGroupMessages(conversationId: string, onMessage: (message: GroupMessage) => void) {
+  const client = requireSupabase();
+  const channel = client.channel(`group-messages:${conversationId}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages", filter: `conversation_id=eq.${conversationId}` },
+      payload => onMessage(payload.new as GroupMessage))
+    .subscribe();
+  return channel;
+}
+export async function joinGroupTypingPresence(conversationId: string, userId: string, onTyping: (typing: boolean) => void) {
+  const channel = requireSupabase().channel(`group-typing:${conversationId}`, { config: { presence: { key: userId } } });
+  const update = () => {
+    const state = channel.presenceState<{ typing?: boolean }>();
+    onTyping(Object.entries(state).some(([key, entries]) => key !== userId && entries.some(entry => entry.typing === true)));
+  };
+  channel.on("presence", { event: "sync" }, update).on("presence", { event: "join" }, update).on("presence", { event: "leave" }, update);
+  await new Promise<void>(resolve => channel.subscribe(async status => { if (status === "SUBSCRIBED") { await channel.track({ typing: false, user_id: userId }); resolve(); } }));
+  return {
+    setTyping: (typing: boolean) => channel.track({ typing, user_id: userId }),
+    leave: () => { void channel.untrack(); void requireSupabase().removeChannel(channel); }
+  };
+}
