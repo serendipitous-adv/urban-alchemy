@@ -33,7 +33,14 @@ create policy "Group members can view conversations" on public.group_conversatio
   using (exists (select 1 from public.group_conversation_members m where m.conversation_id=id and m.user_id=auth.uid()));
 drop policy if exists "Verified players can create groups" on public.group_conversations;
 create policy "Verified players can create groups" on public.group_conversations for insert
-  with check (created_by=auth.uid() and auth.email() is not null);
+  with check (created_by=auth.uid() and coalesce((auth.jwt()->>'email_verified')::boolean,false));
+create or replace function public.is_group_conversation_creator(target_conversation_id uuid, target_user_id uuid default auth.uid())
+returns boolean language sql stable security definer set search_path=public as $
+  select exists (select 1 from public.group_conversations c where c.id=target_conversation_id and c.created_by=target_user_id);
+$;
+revoke all on function public.is_group_conversation_creator(uuid,uuid) from public;
+grant execute on function public.is_group_conversation_creator(uuid,uuid) to authenticated;
+
 create or replace function public.is_group_conversation_member(target_conversation_id uuid, target_user_id uuid default auth.uid())
 returns boolean language sql stable security definer set search_path=public as $
   select exists (
@@ -51,7 +58,7 @@ drop policy if exists "Creator can add initial group members" on public.group_co
 create policy "Creator can add initial group members" on public.group_conversation_members for insert
   with check (
     user_id=auth.uid()
-    or exists (select 1 from public.group_conversations c where c.id=conversation_id and c.created_by=auth.uid())
+    or public.is_group_conversation_creator(conversation_id)
   );
 drop policy if exists "Members can update own read state" on public.group_conversation_members;
 create policy "Members can update own read state" on public.group_conversation_members for update
