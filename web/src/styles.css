@@ -889,3 +889,10 @@ html,body{overscroll-behavior-y:contain}
 .messenger-suggestion-copy { display:flex; flex-direction:column; min-width:0; gap:2px; }
 .messenger-suggestion-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .messenger-suggestion-copy small { opacity:.72; }
+
+
+/* Separate the active thread from the conversation collection on compact screens. */
+.messenger-back-to-list{display:none;border:1px solid #345344;background:transparent;color:#a9cbb3;padding:7px 9px;font:8px var(--mono);letter-spacing:.6px;white-space:nowrap}
+.messenger-list-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #2c4539;color:#a8c7b1;font:8px var(--mono);letter-spacing:.7px}
+.messenger-list-heading small{color:#789485;font-size:7px}
+@media(max-width:700px){.messenger-layout:has(.messenger-person) .messenger-sidebar{display:none}.messenger-layout:has(.messenger-person){display:block}.messenger-layout:has(.messenger-person) .messenger-conversation{min-height:420px}.messenger-person{justify-content:flex-start;flex-wrap:wrap}.messenger-back-to-list{display:inline-flex;align-items:center}}
