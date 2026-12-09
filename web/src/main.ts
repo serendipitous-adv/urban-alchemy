@@ -9,7 +9,7 @@ import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrig
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
-import { listMyNotifications, markNotificationRead, type PlatformNotification } from "./services/notifications";
+import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, unsubscribeFromChannel } from "./services/realtime";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -69,6 +69,8 @@ let forumPostDialog: { id: string; topicId: string; body: string; canEdit: boole
 let forumPostDialogMode: "menu" | "edit" | "delete" = "menu";
 let communicationsError = "";
 let communicationsNotifications: PlatformNotification[] = [];
+let notificationFeed: PlatformNotification[] = [];
+let notificationSyncInFlight = false;
 let forumRealtimeChannel: RealtimeChannel | null = null;
 let notificationRealtimeChannel: RealtimeChannel | null = null;
 let playerActionMenu: { id: string; name: string; handle: string; avatar: string; following: boolean | null; loading: boolean } | null = null;
@@ -76,6 +78,34 @@ let playerActionConfirm: "follow" | "unfollow" | null = null;
 let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
+function notificationModuleId(notification: PlatformNotification): ModuleId {
+  const key = notification.module_key.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  if (key.includes("guild")) return "guilds";
+  if (key.includes("quest") || key.includes("campaign")) return "quests";
+  if (key.includes("discover")) return "discovery";
+  if (key.includes("inventory") || key.includes("reward") || key.includes("balloon") || key.includes("scaf")) return "inventory";
+  if (key.includes("player") || key.includes("profile") || key.includes("follow") || key.includes("account")) return "player";
+  if (key.includes("world") || key.includes("patch") || key.includes("node") || key.includes("map")) return "world";
+  return "communications";
+}
+function unreadNotifications(): PlatformNotification[] { return notificationFeed.filter(item => !item.read_at); }
+function unreadCountForModule(moduleId: ModuleId): number { return unreadNotifications().filter(item => notificationModuleId(item) === moduleId).length; }
+async function refreshNotificationFeed(): Promise<void> {
+  if (!playerId || notificationSyncInFlight) return;
+  notificationSyncInFlight = true;
+  try { notificationFeed = await listMyNotifications(100); }
+  catch (error) { console.warn("Urban Alchemy notifications:", error); }
+  finally { notificationSyncInFlight = false; }
+}
+function startNotificationRealtime(): void {
+  if (!playerId || notificationRealtimeChannel) return;
+  notificationRealtimeChannel = subscribeToMyNotifications(notification => {
+    if (notification.user_id !== playerId) return;
+    notificationFeed = [notification, ...notificationFeed.filter(item => item.id !== notification.id)].slice(0, 100);
+    if (activeModule === "communications" && selectedTab === "Inbox") communicationsNotifications = notificationFeed;
+    render();
+  });
+}
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
 function shell(content: string): string {
@@ -88,7 +118,7 @@ function shell(content: string): string {
       <div class="topbar-right">
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
         ${identityKind === "GUEST PLAYER" ? '<div class="auth-actions"><button data-action="open-login">SIGN IN</button><button data-action="open-signup">SIGN UP</button></div>' : ""}
-        <button class="icon-button" data-action="notifications" aria-label="Notifications" title="Notifications">♧<b class="notification-dot"></b></button>
+        <button class="icon-button notification-trigger" data-action="notifications" aria-label="Notifications" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
         <button class="player-chip" data-module="player"><span class="avatar" aria-hidden="true">◉</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
       </div>
     </header>
@@ -105,6 +135,7 @@ function lobby(): string {
       <span class="tile-icon">${item.icon}</span>
       <span class="tile-copy"><strong>${item.name}</strong><small>${item.description}</small></span>
       <span class="tile-arrow">↗</span>
+      ${unreadCountForModule(item.id) ? `<span class="field-notification-badge" aria-label="${unreadCountForModule(item.id)} unread notifications">${unreadCountForModule(item.id) > 99 ? "99+" : unreadCountForModule(item.id)}</span>` : ""}
     </button>`).join("");
 
   return `
@@ -380,7 +411,7 @@ function forumGuildContextMarkup(forum: CommunicationForum): string {
 
 function communicationsWorkspace(tab: string): string {
   if (tab === "Inbox") {
-    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
+    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
   }
   if (tab !== "Forums") {
     const copy: Record<string, { title: string; body: string; items: string[] }> = {
@@ -411,7 +442,7 @@ function communicationsWorkspace(tab: string): string {
 }
 
 async function loadCommunicationsInbox(): Promise<void> {
-  try { communicationsNotifications = await listMyNotifications(50); }
+  try { communicationsNotifications = await listMyNotifications(100); notificationFeed = communicationsNotifications; }
   catch (error) { communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded."; }
 }
 async function loadCommunicationsForums(): Promise<void> {
@@ -524,6 +555,8 @@ async function applyPlatformState(): Promise<void> {
   playerId = platform.playerId ?? "";
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
+  await refreshNotificationFeed();
+  startNotificationRealtime();
   render();
 }
 
@@ -940,9 +973,13 @@ app.addEventListener("click", (event: MouseEvent) => {
     return;
   }
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
+  if (target.hasAttribute("data-clear-notifications")) {
+    void markAllNotificationsRead().then(async () => { await refreshNotificationFeed(); communicationsNotifications = notificationFeed; notice = "Field console cleared. Notification history is preserved."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not clear notifications."; render(); });
+    return;
+  }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
     void (async () => {
-      if (target.dataset.notificationId) await markNotificationRead(target.dataset.notificationId);
+      if (target.dataset.notificationId) { await markNotificationRead(target.dataset.notificationId); notificationFeed = notificationFeed.map(item => item.id === target.dataset.notificationId ? { ...item, read_at: new Date().toISOString() } : item); }
       await loadCommunicationsForums();
       await openCommunicationsForum(target.dataset.notificationForum!);
       await openCommunicationsTopic(target.dataset.notificationTopic!);
