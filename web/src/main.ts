@@ -165,17 +165,14 @@ function lobby(): string {
         <div class="situation-bottom"><span>THE WORLD IS NOT WAITING FOR PERMISSION.</span><button class="text-action" data-module="world">ENTER WORLD <span>↗</span></button></div>
       </section>
 
-      <div class="section-heading"><div><span class="section-index">02 / INSTRUMENT DECK</span><h2>One console. Many instruments.</h2></div><span class="muted">SELECT AN INSTRUMENT</span></div>
-      <section class="instrument-console" aria-label="Urban Alchemy instrument deck">
+      <div class="section-heading instrument-section-heading"><div><span class="section-index">02 / INSTRUMENTS</span><h2>Field console</h2></div></div>
+      <section class="instrument-console" aria-label="Urban Alchemy field console">
         <div class="instrument-console-bezel">
-          <div class="instrument-console-topline"><span><i></i> UA / FIELD CONSOLE</span><span>MODULAR SYSTEM · 07 INSTRUMENTS</span><span class="console-power">● ONLINE</span></div>
+          <div class="instrument-console-topline"><span><i></i> FIELD CONSOLE</span><span class="console-power">● ONLINE</span></div>
           <div class="instrument-console-display">
-            <div class="console-display-mark">UA<span> / </span>OS</div>
-            <div><span class="section-index">INSTRUMENT BUS / READY</span><h3>What will you set in motion?</h3><p>Choose an instrument. The world is waiting on the other side.</p></div>
-            <div class="console-display-readout"><span>CORE</span><strong>01—07</strong><small>CONNECTED</small></div>
+            <h3>Choose an instrument.</h3>
           </div>
           <div class="instrument-console-controls">${tiles}</div>
-          <div class="instrument-console-bottomline"><span>LESS SYSTEMS. MORE POTLUCKS.</span><span>ALL INSTRUMENTS MODULAR / SHARED FOUNDATION</span><span>END OF BUS</span></div>
         </div>
       </section>
 
