@@ -86,5 +86,3 @@
   .forum-action-dialog{width:100%;max-height:calc(90dvh - env(safe-area-inset-top));}
 }
 
-.guild-person-mark{flex:0 0 34px;overflow:hidden;border:1px solid #385646;border-radius:50%;}
-.guild-person-mark img{width:100%;height:100%;display:block;object-fit:cover;}
