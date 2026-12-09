@@ -31,10 +31,10 @@ export async function listDirectMessages(otherPlayerId?: string): Promise<Direct
   if (!auth.user) throw new Error("Sign in to use messages.");
   let query = (client as any).from("direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at")
     .or(`sender_id.eq.${auth.user.id},recipient_id.eq.${auth.user.id}`)
-    .order("created_at", { ascending: true }).limit(250);
+    .order("created_at", { ascending: false }).limit(250);
   const { data, error } = await query;
   if (error) throw error;
-  const messages = (data ?? []) as DirectMessage[];
+  const messages = ((data ?? []) as DirectMessage[]).reverse();
   return otherPlayerId ? messages.filter(message =>
     message.sender_id === otherPlayerId || message.recipient_id === otherPlayerId
   ) : messages;
