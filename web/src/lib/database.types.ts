@@ -184,6 +184,12 @@ export type Database = {
           player_count: number;
           node_count: number;
           unique_visitor_count: number;
+          patch_additions_24h: number | null;
+          guild_additions_24h: number | null;
+          quest_additions_24h: number | null;
+          player_additions_24h: number;
+          node_additions_24h: number;
+          visitor_additions_24h: number;
         }[];
       };
       ua_touch_guest_session: {

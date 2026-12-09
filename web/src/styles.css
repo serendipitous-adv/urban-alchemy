@@ -769,3 +769,7 @@ html,body{overscroll-behavior-y:contain}
 .header-menu-item{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 9px;border:1px solid transparent;background:transparent;text-align:left;color:#c6d9cd;font:9px var(--mono);letter-spacing:.8px}
 .header-menu-item span{color:#84b392}
 @media(max-width:700px){.header-dropdown{top:calc(100% + 10px);right:0;width:min(360px,calc(100vw - 24px));max-height:72vh;padding:12px}.player-chip{gap:6px}}
+
+
+/* Small activity deltas beneath each World State total. */
+.metric-additions{font:7px var(--mono);letter-spacing:.45px;color:#a8d8b6;opacity:.82;white-space:nowrap;font-variant-numeric:tabular-nums}
