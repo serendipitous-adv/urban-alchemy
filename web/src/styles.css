@@ -574,3 +574,8 @@ html,body{overscroll-behavior-y:contain}
  .world-state-deck .metric-value{font-size:17px}
  .deck-bottomline{font-size:6px;letter-spacing:.7px;padding:0 5px}
 }
+.player-update-reactions{display:flex;align-items:center;gap:8px;margin-top:14px}
+.player-reaction-button{display:inline-flex;align-items:center;gap:6px;min-width:48px;padding:6px 9px;border:1px solid #293d35;background:#0b1513;color:#91a99b;font:11px var(--mono);cursor:pointer;transition:border-color .15s ease,background .15s ease,color .15s ease}
+.player-reaction-button:hover{border-color:#668c75;color:#d8e9df}
+.player-reaction-button.is-selected{border-color:#7caf8a;background:#183024;color:#c7f0d1}
+.player-reaction-button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
