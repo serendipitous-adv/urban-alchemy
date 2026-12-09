@@ -112,6 +112,7 @@ function notificationModuleId(notification: PlatformNotification): ModuleId {
   if (key.includes("quest") || key.includes("campaign")) return "quests";
   if (key.includes("discover")) return "discovery";
   if (key.includes("inventory") || key.includes("reward") || key.includes("balloon") || key.includes("scaf")) return "inventory";
+  if (key.includes("communications") || key.includes("message") || key.includes("forum")) return "communications";
   if (key.includes("player") || key.includes("profile") || key.includes("follow") || key.includes("account")) return "player";
   if (key.includes("world") || key.includes("patch") || key.includes("node") || key.includes("map")) return "world";
   return "communications";
@@ -128,7 +129,7 @@ function headerNotificationsMenu(): string {
       <strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p>
       <small>${new Date(item.created_at).toLocaleString()} · ${item.read_at ? "READ" : "UNREAD"}</small>
       ${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}
-      ${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}
+      ${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}
     </article>`).join("") : '<div class="header-notification-empty">No incoming signals. You are all caught up.</div>'}</div>
     <button class="header-dropdown-footer" data-action="open-notification-inbox">OPEN NOTIFICATION INBOX ↗</button>
   </div>`;
