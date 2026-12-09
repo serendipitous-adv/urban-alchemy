@@ -70,10 +70,10 @@ export async function listPlayerUpdates(id: string): Promise<PlayerUpdate[]> {
     p_post_ids: posts.map(post => post.id)
   });
   if (reactionsError) throw reactionsError;
-  const byPost = new Map((reactions ?? []).map((row: { post_id: string; thumbs_up_count: number; thumbs_down_count: number; my_reaction: "up" | "down" | null }) => [row.post_id, row]));
+  const byPost = new Map((reactions ?? []).map((row: { post_id: string; thumbs_up_count: number; thumbs_down_count: number; my_reaction: string | null }) => [row.post_id, row]));
   return posts.map(post => {
     const reaction = byPost.get(post.id);
-    return { ...post, thumbs_up_count: Number(reaction?.thumbs_up_count ?? 0), thumbs_down_count: Number(reaction?.thumbs_down_count ?? 0), my_reaction: reaction?.my_reaction ?? null };
+    return { ...post, thumbs_up_count: Number(reaction?.thumbs_up_count ?? 0), thumbs_down_count: Number(reaction?.thumbs_down_count ?? 0), my_reaction: (reaction?.my_reaction === "up" || reaction?.my_reaction === "down" ? reaction.my_reaction : null) };
   });
 }
 export async function togglePlayerUpdateReaction(postId: string, reaction: "up" | "down"): Promise<void> {
