@@ -1451,53 +1451,29 @@ html,body{overscroll-behavior-y:contain}
 
 
 
-/* World Telemetry: make the single panorama's slow lateral movement visible. */
-.telemetry-landscape{
-  position:absolute;
-  inset:0;
-  overflow:hidden;
-  background:#03150d;
-  isolation:isolate;
-}
+/* World Telemetry: one real panorama, one clipped viewport, one simple pan. */
+.telemetry-visual{position:relative;overflow:hidden;background:#03150d}
+.telemetry-landscape{position:absolute;inset:0;z-index:0;overflow:hidden;background:#03150d;pointer-events:none}
 .telemetry-panorama{
-  position:absolute;
-  z-index:0;
-  display:block;
-  top:0;
-  left:-10%;
-  width:120%;
-  height:100%;
-  max-width:none;
-  object-fit:cover;
-  object-position:center center;
-  pointer-events:none;
-  transform:translate3d(0,0,0);
-  animation:ua-panorama-pan 48s linear infinite alternate;
+  position:absolute;top:0;left:0;display:block;
+  width:140%;max-width:none;height:100%;
+  object-fit:cover;object-position:center 56%;
+  animation:ua-telemetry-pan 32s linear infinite alternate;
   will-change:transform;
 }
-.telemetry-landscape::before,
-.telemetry-landscape::after,
-.telemetry-landscape .landscape-stars,
-.telemetry-landscape .landscape-birds{
-  display:none!important;
-  content:none!important;
-  animation:none!important;
+@keyframes ua-telemetry-pan{
+  from{transform:translateX(0)}
+  to{transform:translateX(-28.5714%)}
 }
-@keyframes ua-panorama-pan{
-  from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(-16.6667%,0,0)}
-}
+.telemetry-fact-stream{z-index:2}
 @media(max-width:700px){
-  .telemetry-panorama{object-position:center center;animation-duration:42s}
+  .telemetry-panorama{object-position:center 58%;animation-duration:28s}
 }
-/* The pan is deliberately subtle and slow, but remains visible for users
-   whose devices request reduced motion; it is not a rapid UI animation. */
 @media(prefers-reduced-motion:reduce){
-  .telemetry-panorama{animation-duration:90s!important}
+  .telemetry-panorama{animation-duration:60s}
 }
 
-
-/* Keep every World Telemetry metric definition readable before it scrolls away. */
+/* Metric definitions remain independent of the landscape animation. */
 .telemetry-fact-track{
   animation-duration:240s!important;
   animation-timing-function:linear!important;
