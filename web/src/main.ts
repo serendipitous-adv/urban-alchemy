@@ -6,7 +6,7 @@ import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { findMessageRecipient, listDirectMessages, listMessagePlayers, markDirectMessagesRead, sendDirectMessage, type DirectMessage, type MessagePlayer } from "./services/messenger";
-import { createGroupConversation, listMyGroupConversations, listGroupMessages, listGroupMembers, sendGroupMessage, type GroupConversation, type GroupMessage } from "./services/groupMessenger";
+import { createGroupConversation, listMyGroupConversations, listGroupMessages, listGroupMembers, sendGroupMessage, joinGroupTypingPresence, subscribeToGroupMessages, type GroupConversation, type GroupMessage } from "./services/groupMessenger";
 import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger, listMyPlayerFollowers, listMyPlayerFollowing, type PlayerAssociation } from "./services/playerActions";
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
@@ -82,6 +82,8 @@ let groupMessages: GroupMessage[] = [];
 let groupPlayers: Record<string, MessagePlayer> = {};
 let composeOpen = false;
 let composeMode: "direct" | "group" = "direct";
+let typingPresence: { setTyping: (typing: boolean) => Promise<unknown>; leave: () => void } | null = null;
+let groupRealtimeChannel: any = null;
 let messageRealtimeChannel: RealtimeChannel | null = null;
 let notificationFeed: PlatformNotification[] = [];
 let notificationSyncInFlight = false;
@@ -1099,6 +1101,20 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   }
 });
 
+let typingStopTimer: number | null = null;
+app.addEventListener("input", event => {
+  const target = event.target as HTMLElement;
+  if (!(target instanceof HTMLTextAreaElement) || !target.closest(".messenger-compose")) return;
+  if (typingPresence) {
+    void typingPresence.setTyping(Boolean(target.value.trim()));
+    if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
+    typingStopTimer = window.setTimeout(() => { void typingPresence?.setTyping(false); }, 1400);
+  }
+});
+app.addEventListener("focusout", event => {
+  const target = event.target as HTMLElement;
+  if (target instanceof HTMLTextAreaElement && target.closest(".messenger-compose")) void typingPresence?.setTyping(false);
+});
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
   if ((event.target as HTMLElement).matches("[data-player-menu-dismiss]")) { playerActionMenu = null; playerActionConfirm = null; render(); return; }
@@ -1196,11 +1212,11 @@ app.addEventListener("click", (event: MouseEvent) => {
   if(target.dataset.action==="compose"){composeOpen=true;composeMode="direct";render();return;}
   if(target.dataset.action==="close-compose"){composeOpen=false;render();return;}
   if(target.dataset.composeMode){composeMode=target.dataset.composeMode==="group"?"group":"direct";render();return;}
-  if(target.dataset.groupThread){activeGroupId=target.dataset.groupThread;activeMessagePlayerId="";void Promise.all([listGroupMessages(activeGroupId),listGroupMembers(activeGroupId)]).then(([messages,members])=>{groupMessages=messages;groupPlayers=Object.fromEntries(members.players.map(person=>[person.id,person]));render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;}).catch(error=>{notice=error instanceof Error?error.message:"Could not open group.";render();});return;}
+  if(target.dataset.groupThread){activeGroupId=target.dataset.groupThread;activeMessagePlayerId="";typingPresence?.leave();typingPresence=null;if(groupRealtimeChannel){void requireSupabase().removeChannel(groupRealtimeChannel);groupRealtimeChannel=null;}void Promise.all([listGroupMessages(activeGroupId),listGroupMembers(activeGroupId)]).then(async([messages,members])=>{groupMessages=messages;groupPlayers=Object.fromEntries(members.players.map(person=>[person.id,person]));groupRealtimeChannel=await subscribeToGroupMessages(activeGroupId,message=>{if(message.sender_id===playerId)return;groupMessages=[...groupMessages,message];render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;});typingPresence=await joinGroupTypingPresence(activeGroupId,playerId,typing=>{const indicator=document.querySelector<HTMLElement>("#messenger-typing");if(indicator)indicator.hidden=!typing;});render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;}).catch(error=>{notice=error instanceof Error?error.message:"Could not open group.";render();});return;}
   if (target.dataset.messageThread) {
-    activeMessagePlayerId = target.dataset.messageThread; activeGroupId = "";
+    activeMessagePlayerId = target.dataset.messageThread; activeGroupId = ""; typingPresence?.leave(); typingPresence = null; if (groupRealtimeChannel) { void requireSupabase().removeChannel(groupRealtimeChannel); groupRealtimeChannel = null; }
     headerMenuOpen = null; activeModule = "communications"; selectedTab = "Messages";
-    void loadMessenger().then(() => { void markDirectMessagesRead(activeMessagePlayerId).catch(() => undefined); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
+    void loadMessenger().then(async () => { void markDirectMessagesRead(activeMessagePlayerId).catch(() => undefined); const pair = [playerId, activeMessagePlayerId].sort().join(":"); typingPresence = await joinGroupTypingPresence("direct-" + pair, playerId, typing => { const indicator=document.querySelector<HTMLElement>("#messenger-typing"); if(indicator) indicator.hidden=!typing; }); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
     return;
   }
   if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
