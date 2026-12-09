@@ -232,11 +232,14 @@ function lobby(): string {
         <div class="deck-bezel">
           <div class="world-visual telemetry-visual">
             <div class="telemetry-landscape" aria-hidden="true">
+              <div class="landscape-layer landscape-sky"></div>
               <div class="landscape-layer landscape-stars"></div>
-              <div class="landscape-layer landscape-ridge landscape-ridge-far"></div>
-              <div class="landscape-layer landscape-ridge landscape-ridge-mid"></div>
-              <div class="landscape-layer landscape-ridge landscape-ridge-near"></div>
+              <div class="landscape-layer landscape-hills landscape-hills-far"></div>
+              <div class="landscape-layer landscape-hills landscape-hills-mid"></div>
+              <div class="landscape-layer landscape-tree-line"></div>
               <div class="landscape-layer landscape-ground"></div>
+              <div class="landscape-layer landscape-vegetation"></div>
+              <div class="landscape-birds"><i></i><i></i><i></i></div>
             </div>
             <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
             <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
