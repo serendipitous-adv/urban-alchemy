@@ -7,6 +7,12 @@ export type WorldMetrics = {
   players: number;
   nodes: number;
   uniqueVisitors: number;
+  patchesAdded24h: number | null;
+  guildsAdded24h: number | null;
+  questsAdded24h: number | null;
+  playersAdded24h: number;
+  nodesAdded24h: number;
+  visitorsAdded24h: number;
 };
 
 export async function fetchWorldMetrics(): Promise<WorldMetrics | null> {
@@ -21,6 +27,12 @@ export async function fetchWorldMetrics(): Promise<WorldMetrics | null> {
     players: Number(row.player_count),
     nodes: Number(row.node_count),
     uniqueVisitors: Number(row.unique_visitor_count),
+    patchesAdded24h: row.patch_additions_24h === null ? null : Number(row.patch_additions_24h),
+    guildsAdded24h: row.guild_additions_24h === null ? null : Number(row.guild_additions_24h),
+    questsAdded24h: row.quest_additions_24h === null ? null : Number(row.quest_additions_24h),
+    playersAdded24h: Number(row.player_additions_24h),
+    nodesAdded24h: Number(row.node_additions_24h),
+    visitorsAdded24h: Number(row.visitor_additions_24h),
   };
 }
 
