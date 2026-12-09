@@ -86,3 +86,19 @@
   .forum-action-dialog{width:100%;max-height:calc(90dvh - env(safe-area-inset-top));}
 }
 
+
+/* Guild Explorer: each Guild's cover image is the visual frame for its identity. */
+.guild-explore-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px;margin-top:24px}
+.guild-card.guild-explore-card{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;padding:0;overflow:hidden;border:1px solid #30483b;background:linear-gradient(155deg,#15251d,#0c1512);text-align:left;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.guild-card.guild-explore-card:hover{border-color:#719b7c;background:linear-gradient(155deg,#192d22,#0c1512);transform:translateY(-2px);box-shadow:0 12px 30px #0005}
+.guild-explore-cover{position:relative;display:block;width:100%;height:clamp(132px,18vw,180px);background:radial-gradient(ellipse at 78% 20%,rgba(126,177,139,.48),transparent 44%),linear-gradient(135deg,#263e30,#101b16 72%);background-position:center;background-size:cover}
+.guild-explore-cover-label{position:absolute;top:12px;left:13px;padding:6px 8px;border:1px solid #ffffff42;background:#09120fb8;color:#d2e7d8;font:8px var(--mono);letter-spacing:1px}
+.guild-explore-content{display:flex;align-items:flex-start;gap:13px;padding:0 16px 17px}
+.guild-explore-avatar{position:relative;display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;margin-top:-24px;overflow:hidden;border:3px solid #122019;background:#20372a;color:#b9e1c5;font-size:22px;z-index:1}
+.guild-explore-avatar img{width:100%;height:100%;object-fit:cover}
+.guild-explore-content .guild-card-copy{min-width:0;padding-top:10px}
+.guild-explore-content .guild-card-copy strong{font-size:18px;line-height:1.2}
+.guild-explore-content .guild-card-copy>span{line-height:1.55}
+.guild-explore-content .guild-card-copy small{margin-top:5px;color:#9acbab}
+@media(max-width:650px){.guild-explore-grid{grid-template-columns:1fr;gap:14px}.guild-explore-cover{height:150px}}
+@media(prefers-reduced-motion:reduce){.guild-card.guild-explore-card{transition:none}.guild-card.guild-explore-card:hover{transform:none}}
