@@ -190,7 +190,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
-      ua_list_my_player_followers:
+      ua_list_my_player_followers: {
         Args: Record<PropertyKey, never>;
         Returns: {
           id: string;
