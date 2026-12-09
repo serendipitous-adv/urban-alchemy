@@ -34,9 +34,19 @@ create policy "Group members can view conversations" on public.group_conversatio
 drop policy if exists "Verified players can create groups" on public.group_conversations;
 create policy "Verified players can create groups" on public.group_conversations for insert
   with check (created_by=auth.uid() and auth.email() is not null);
+create or replace function public.is_group_conversation_member(target_conversation_id uuid, target_user_id uuid default auth.uid())
+returns boolean language sql stable security definer set search_path=public as $
+  select exists (
+    select 1 from public.group_conversation_members m
+    where m.conversation_id=target_conversation_id and m.user_id=target_user_id
+  );
+$;
+revoke all on function public.is_group_conversation_member(uuid,uuid) from public;
+grant execute on function public.is_group_conversation_member(uuid,uuid) to authenticated;
 drop policy if exists "Members can view group membership" on public.group_conversation_members;
 create policy "Members can view group membership" on public.group_conversation_members for select
-  using (exists (select 1 from public.group_conversation_members mine where mine.conversation_id=conversation_id and mine.user_id=auth.uid()));
+  using (public.is_group_conversation_member(conversation_id));
+
 drop policy if exists "Creator can add initial group members" on public.group_conversation_members;
 create policy "Creator can add initial group members" on public.group_conversation_members for insert
   with check (
@@ -48,10 +58,10 @@ create policy "Members can update own read state" on public.group_conversation_m
   using (user_id=auth.uid()) with check (user_id=auth.uid());
 drop policy if exists "Members can read group messages" on public.group_messages;
 create policy "Members can read group messages" on public.group_messages for select
-  using (exists (select 1 from public.group_conversation_members m where m.conversation_id=conversation_id and m.user_id=auth.uid()));
+  using (public.is_group_conversation_member(conversation_id));
 drop policy if exists "Members can send group messages" on public.group_messages;
 create policy "Members can send group messages" on public.group_messages for insert
-  with check (sender_id=auth.uid() and exists (select 1 from public.group_conversation_members m where m.conversation_id=conversation_id and m.user_id=auth.uid()));
+  with check (sender_id=auth.uid() and public.is_group_conversation_member(conversation_id));
 -- Keep conversation ordering current without exposing message contents in a separate log.
 create or replace function public.touch_group_conversation()
 returns trigger language plpgsql security definer set search_path=public as $$
