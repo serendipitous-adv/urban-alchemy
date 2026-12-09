@@ -5,7 +5,7 @@ import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmati
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
-import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger } from "./services/playerActions";
+import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger, listMyPlayerFollowers, listMyPlayerFollowing, type PlayerAssociation } from "./services/playerActions";
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
@@ -48,6 +48,9 @@ let currentPlayerProfile: (PlayerProfile & { cover_path?: string | null }) | nul
 let viewedPlayerProfile: PublicPlayerProfile | null = null;
 let playerUpdates: PlayerUpdate[] = [];
 let playerProfileLoading = false;
+let playerAssociations: { followers: PlayerAssociation[]; following: PlayerAssociation[] } | null = null;
+let playerAssociationsLoading = false;
+let playerAssociationsError = "";
 let playerSessions: PlayerSession[] = [];
 let sessionsLoading = false;
 let sessionsError = "";
@@ -216,6 +219,28 @@ function profileEditor(): string {
     </div>`;
 }
 
+function renderPlayerAssociationList(title: string, people: PlayerAssociation[], emptyMessage: string): string {
+  const rows = people.map(person => {
+    const avatar = person.avatar_path ? getPlayerAssetUrl(person.avatar_path) : "";
+    return `<button type="button" class="player-association-row" data-player-profile="${escapeHtml(person.id)}" aria-label="Open ${escapeHtml(person.display_name)} profile">
+      <span class="player-association-avatar">${avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉'}</span>
+      <span class="player-association-copy"><strong>${escapeHtml(person.display_name || "Player")}</strong><small>${person.handle ? "@" + escapeHtml(person.handle) : "URBAN ALCHEMY PLAYER"}</small></span>
+      <span class="player-association-open">↗</span>
+    </button>`;
+  }).join("");
+  return `<section class="player-association-panel"><div class="player-association-heading"><span class="section-index">${title.toUpperCase()}</span></div>${rows || '<p class="player-association-empty">' + emptyMessage + '</p>'}</section>`;
+}
+
+function renderPlayerAssociations(): string {
+  if (playerAssociationsLoading) return '<section class="player-associations"><p class="player-association-empty">Loading your associations…</p></section>';
+  if (playerAssociationsError) return '<section class="player-associations"><p class="player-association-empty" role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
+  if (!playerAssociations) return "";
+  return '<section class="player-associations" aria-label="Your private player associations">' +
+    renderPlayerAssociationList("Followers", playerAssociations.followers, "No one follows this profile yet.") +
+    renderPlayerAssociationList("Following", playerAssociations.following, "You are not following anyone yet.") +
+    '</section>';
+}
+
 function renderPlayerProfile(): string {
   const profile = viewedPlayerProfile ?? currentPlayerProfile;
   if (playerProfileLoading) return '<section class="workspace-content panel"><p>Loading player profile…</p></section>';
@@ -234,7 +259,7 @@ function renderPlayerProfile(): string {
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
     '<div class="player-profile-heading"><div><h2>' + escapeHtml(profile.display_name) + '</h2><span>' + (profile.handle ? '@' + escapeHtml(profile.handle) : 'PLAYER') + '</span></div>' + (owner ? '<button class="registration-open" data-action="edit-profile">EDIT PROFILE ↗</button>' : '<button class="registration-open" data-action="my-profile">MY PROFILE ↗</button>') + '</div>' +
-    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (profileEditOpen && owner ? profileEditor() : '') +
+    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (owner ? renderPlayerAssociations() : '') + (profileEditOpen && owner ? profileEditor() : '') +
     '<div class="player-updates-heading"><span class="section-index">PLAYER / JOURNAL</span><h3>Updates</h3></div>' +
     (owner ? '<form id="player-post-form" class="player-post-form"><textarea name="body" rows="3" maxlength="5000" placeholder="Share an update with the world…"></textarea><div class="player-post-actions"><label>＋ ATTACH FILES<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain"></label><button class="registration-submit" type="submit">PUBLISH UPDATE ↗</button></div><small>Up to 8 attachments · 10 MB each</small></form>' : '') +
     '<div class="player-updates-list">' + (updates || '<div class="guild-empty">No updates yet.</div>') + '</div></div></section>';
@@ -463,9 +488,30 @@ async function refreshPlayerSessions(): Promise<void> {
 }
 
 async function loadPlayerProfile(id: string): Promise<void> {
-  playerProfileLoading = true; render();
-  try { viewedPlayerProfile = await getPublicPlayerProfile(id); playerUpdates = await listPlayerUpdates(id); }
-  finally { playerProfileLoading = false; render(); }
+  playerProfileLoading = true;
+  playerAssociationsLoading = id === playerId;
+  playerAssociationsError = "";
+  if (id !== playerId) playerAssociations = null;
+  render();
+  try {
+    viewedPlayerProfile = await getPublicPlayerProfile(id);
+    playerUpdates = await listPlayerUpdates(id);
+    if (id === playerId) {
+      try {
+        const [followers, following] = await Promise.all([
+          listMyPlayerFollowers(),
+          listMyPlayerFollowing()
+        ]);
+        playerAssociations = { followers, following };
+      } catch (error) {
+        playerAssociationsError = error instanceof Error ? error.message : "Associations could not be loaded.";
+      }
+    }
+  } finally {
+    playerProfileLoading = false;
+    playerAssociationsLoading = false;
+    render();
+  }
 }
 
 async function applyPlatformState(): Promise<void> {

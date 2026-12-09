@@ -44,3 +44,31 @@ export async function unfollowPlayer(targetId: string): Promise<void> {
     .eq("follower_id", followerId).eq("followed_id", targetId);
   if (error) throw error;
 }
+
+
+/** A profile in the signed-in player's private association lists. */
+export type PlayerAssociation = {
+  id: string;
+  handle: string | null;
+  display_name: string;
+  avatar_path: string | null;
+  followed_at: string;
+};
+
+/** Incoming follows are private to the profile owner. */
+export async function listMyPlayerFollowers(): Promise<PlayerAssociation[]> {
+  const { error: authError } = await requireSupabase().auth.getUser();
+  if (authError) throw authError;
+  const { data, error } = await requireSupabase().rpc("ua_list_my_player_followers");
+  if (error) throw error;
+  return (data ?? []) as PlayerAssociation[];
+}
+
+/** Outgoing follows are private to the signed-in player. */
+export async function listMyPlayerFollowing(): Promise<PlayerAssociation[]> {
+  const { error: authError } = await requireSupabase().auth.getUser();
+  if (authError) throw authError;
+  const { data, error } = await requireSupabase().rpc("ua_list_my_player_following");
+  if (error) throw error;
+  return (data ?? []) as PlayerAssociation[];
+}

@@ -186,6 +186,26 @@ export type Database = {
           unique_visitor_count: number;
         }[];
       };
+      ua_list_my_player_followers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          handle: string | null;
+          display_name: string;
+          avatar_path: string | null;
+          followed_at: string;
+        }[];
+      };
+      ua_list_my_player_following: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          handle: string | null;
+          display_name: string;
+          avatar_path: string | null;
+          followed_at: string;
+        }[];
+      };
       record_site_visit: {
         Args: { visitor_ip: string };
         Returns: undefined;
