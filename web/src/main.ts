@@ -23,7 +23,7 @@ const modules: ModuleInfo[] = [
   { id: "guilds", icon: "⌘", name: "Guilds", eyebrow: "SOCIAL ORGANIZATION", description: "People organizing around a shared purpose.", detail: ["Explore guilds and their projects", "Manage memberships and invitations", "Coordinate shared work"] },
   { id: "communications", icon: "▤", name: "Communications", eyebrow: "COORDINATION", description: "Keep in touch with the people and activities that matter.", detail: ["Personal inbox and direct conversations", "Forums and coordination channels", "Announcements, mentions and invitations"] },
   { id: "inventory", icon: "▣", name: "Inventory", eyebrow: "YOUR COLLECTION", description: "Your items, rewards, and progression.", detail: ["Balloons and collectibles", "Achievements and quest history", "SCAF balance and reward history"] },
-  { id: "player", icon: "◉", name: "Player", eyebrow: "PERSONAL IDENTITY", description: "Your identity and place in Urban Alchemy.", detail: ["Player profile and privacy", "Account and security settings", "Memberships and personal history"] }
+  { id: "player", icon: "◉", name: "Players", eyebrow: "PLAYER NETWORK", description: "Your profile and the people connected to you.", detail: ["Your player profile and identity", "Players you follow and players following you", "Your personal updates and activity"] }
 ];
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -51,6 +51,8 @@ let playerProfileLoading = false;
 let playerAssociations: { followers: PlayerAssociation[]; following: PlayerAssociation[] } | null = null;
 let playerAssociationsLoading = false;
 let playerAssociationsError = "";
+let viewedPlayerFollowing = false;
+let playerFollowActionLoading = false;
 let playerSessions: PlayerSession[] = [];
 let sessionsLoading = false;
 let sessionsError = "";
@@ -259,14 +261,15 @@ function renderPlayerAssociationList(title: string, people: PlayerAssociation[],
   return `<section class="player-association-panel"><div class="player-association-heading"><span class="section-index">${title.toUpperCase()}</span></div>${rows || '<p class="player-association-empty">' + emptyMessage + '</p>'}</section>`;
 }
 
-function renderPlayerAssociations(): string {
-  if (playerAssociationsLoading) return '<section class="player-associations"><p class="player-association-empty">Loading your associations…</p></section>';
+function renderPlayerAssociations(view: "Followers" | "Following"): string {
+  if (playerAssociationsLoading) return '<section class="player-associations"><p class="player-association-empty">Loading your player network…</p></section>';
   if (playerAssociationsError) return '<section class="player-associations"><p class="player-association-empty" role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
-  if (!playerAssociations) return "";
-  return '<section class="player-associations" aria-label="Your private player associations">' +
-    renderPlayerAssociationList("Followers", playerAssociations.followers, "No one follows this profile yet.") +
-    renderPlayerAssociationList("Following", playerAssociations.following, "You are not following anyone yet.") +
-    '</section>';
+  if (!playerAssociations) return '<section class="player-associations"><p class="player-association-empty">Your player network is not available right now.</p></section>';
+  const people = view === "Followers" ? playerAssociations.followers : playerAssociations.following;
+  const empty = view === "Followers" ? "No one follows your profile yet." : "You are not following any players yet.";
+  return '<section class="player-network-directory" aria-label="Players you ' + (view === "Followers" ? "are followed by" : "follow") + '">' +
+    '<div class="player-network-intro"><span class="section-index">YOUR NETWORK</span><h2>' + view + '</h2><p>' + (view === "Followers" ? "Players who have chosen to follow your profile." : "Profiles you have chosen to keep up with.") + '</p></div>' +
+    renderPlayerAssociationList(view, people, empty) + '</section>';
 }
 
 function renderPlayerProfile(): string {
@@ -287,7 +290,7 @@ function renderPlayerProfile(): string {
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
     '<div class="player-profile-heading"><div><h2>' + escapeHtml(profile.display_name) + '</h2><span>' + (profile.handle ? '@' + escapeHtml(profile.handle) : 'PLAYER') + '</span></div>' + (owner ? '<button class="registration-open" data-action="edit-profile">EDIT PROFILE ↗</button>' : '<button class="registration-open" data-action="my-profile">MY PROFILE ↗</button>') + '</div>' +
-    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (owner ? renderPlayerAssociations() : '') + (profileEditOpen && owner ? profileEditor() : '') +
+    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') +
     '<div class="player-updates-heading"><span class="section-index">PLAYER / JOURNAL</span><h3>Updates</h3></div>' +
     (owner ? '<form id="player-post-form" class="player-post-form"><textarea name="body" rows="3" maxlength="5000" placeholder="Share an update with the world…"></textarea><div class="player-post-actions"><label>＋ ATTACH FILES<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain"></label><button class="registration-submit" type="submit">PUBLISH UPDATE ↗</button></div><small>Up to 8 attachments · 10 MB each</small></form>' : '') +
     '<div class="player-updates-list">' + (updates || '<div class="guild-empty">No updates yet.</div>') + '</div></div></section>';
@@ -295,6 +298,7 @@ function renderPlayerProfile(): string {
 
 function playerSectionContent(): string {
   if (selectedTab === "Profile") return renderPlayerProfile();
+  if (selectedTab === "Following" || selectedTab === "Followers") return renderPlayerAssociations(selectedTab);
   if (selectedTab === "Identity") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div><div class="identity-details"><div><small>PLAYER NAME</small><strong>${escapeHtml(currentPlayerProfile?.display_name || playerDisplayName || "PLAYER")}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(currentPlayerProfile?.handle ? "@" + currentPlayerProfile.handle : playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div><div><small>PLAYER ID · PERMANENT</small><strong class="player-id">${escapeHtml(playerId || "Unavailable")}</strong></div><div><small>ACCOUNT TYPE</small><strong>${escapeHtml(identityKind || "Unknown")}</strong></div></div><p class="identity-note">This is your persistent player identity. Changing your email, display name, or handle does not create a new player or reset your progress.</p><p class="identity-note">${identityKind === "GUEST PLAYER" ? "This guest identity is not recoverable if you lose access to this device. Link an email in Settings to secure it." : "Your player identity is linked to an email account."}</p></section>`;
   if (selectedTab === "Devices") return devicesContent();
   if (selectedTab === "Privacy") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / PRIVACY</div><h2>Know what the platform keeps.</h2><p class="workspace-lead">Urban Alchemy uses account identity and profile information to maintain your player account and connect your participation across the platform.</p><div class="feature-list"><div class="feature-row"><span>01</span><p><strong>Account identity</strong><br/>Your player ID and account type keep your player identity consistent.</p></div><div class="feature-row"><span>02</span><p><strong>Profile information</strong><br/>Your display name, handle, and linked email are used to operate your account.</p></div><div class="feature-row"><span>03</span><p><strong>Participation</strong><br/>Progress and activity data may be stored as platform features are connected.</p></div></div><p class="identity-note">Privacy controls, personal-data export, and account deletion are not available in this interface yet.</p></section>`;
@@ -368,7 +372,7 @@ function workspace(id: ModuleId): string {
     id === "discovery" ? ["For you", "Nearby", "Unexpected"] :
     id === "communications" ? ["Inbox", "Forums", "Channels", "Announcements"] :
     id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
-    ["Profile", "Identity", "Privacy", "Settings", "Devices"];
+    ["Profile", "Following", "Followers", "Identity", "Privacy", "Settings", "Devices"];
   return `
     <section class="module-workspace">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
@@ -518,12 +522,17 @@ async function refreshPlayerSessions(): Promise<void> {
 async function loadPlayerProfile(id: string): Promise<void> {
   playerProfileLoading = true;
   playerAssociationsLoading = id === playerId;
+  viewedPlayerFollowing = false;
   playerAssociationsError = "";
   if (id !== playerId) playerAssociations = null;
   render();
   try {
     viewedPlayerProfile = await getPublicPlayerProfile(id);
     playerUpdates = await listPlayerUpdates(id);
+    if (id !== playerId) {
+      try { viewedPlayerFollowing = await isFollowingPlayer(id); }
+      catch (error) { console.warn("Could not read follow state:", error); }
+    }
     if (id === playerId) {
       try {
         const [followers, following] = await Promise.all([
@@ -707,7 +716,12 @@ async function handleForumPostAction(action: string): Promise<void> {
 function immersivePlayerPage(): string {
   const profile = viewedPlayerProfile ?? currentPlayerProfile;
   const owner = !!profile && profile.id === playerId;
-  const tabs = owner ? `<nav class="immersive-player-tabs" aria-label="Player navigation">${["Profile","Identity","Privacy","Settings","Devices"].map(tab => `<button type="button" data-tab="${tab}" class="${tab === "Profile" ? "active" : ""}">${tab}</button>`).join("")}</nav>` : "";
+  const primaryTabs = owner ? ["Profile", "Following", "Followers"] : [];
+  const accountTabs = owner ? ["Identity", "Privacy", "Settings", "Devices"] : [];
+  const tabs = owner
+    ? `<nav class="immersive-player-tabs" aria-label="Player network navigation">${primaryTabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "active" : ""}">${tab === "Profile" ? "MY PROFILE" : tab.toUpperCase()}</button>`).join("")}</nav><nav class="immersive-player-account-tabs" aria-label="Player account navigation">${accountTabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "active" : ""}">${tab}</button>`).join("")}</nav>`
+    : `<nav class="immersive-player-tabs" aria-label="Player navigation"><button type="button" data-action="my-profile">← MY PROFILE</button></nav>`;
+  const content = owner && (selectedTab === "Following" || selectedTab === "Followers") ? renderPlayerAssociations(selectedTab) : owner && selectedTab !== "Profile" ? playerSectionContent() : renderPlayerProfile();
   return `
     <main class="immersive-player">
       <header class="immersive-player-bar">
@@ -716,13 +730,13 @@ function immersivePlayerPage(): string {
         <span class="immersive-player-signal"><i></i> ${escapeHtml(platformStatus)}</span>
       </header>
       ${tabs}
-      <div class="immersive-player-content">${renderPlayerProfile()}</div>
+      <div class="immersive-player-content">${content}</div>
       <footer class="immersive-player-footer"><span>URBAN ALCHEMY / PLAYER SPACE</span><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span></footer>
     </main>`;
 }
 
 function render(): void {
-  const immersivePlayer = activeModule === "player" && selectedTab === "Profile";
+  const immersivePlayer = activeModule === "player" && ["Profile", "Following", "Followers"].includes(selectedTab);
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup();
   // render() replaces the interface markup; reattach the persistent atmosphere
   // canvas to the shared app root so every module inherits the same web layer.
@@ -976,7 +990,28 @@ app.addEventListener("click", (event: MouseEvent) => {
   }
   if (target.dataset.action === "my-profile") {
     viewedPlayerProfile = null;
+    selectedTab = "Profile";
     if (playerId) void loadPlayerProfile(playerId);
+    else render();
+    return;
+  }
+  if (target.dataset.action === "toggle-profile-follow") {
+    if (!viewedPlayerProfile || viewedPlayerProfile.id === playerId || playerFollowActionLoading) return;
+    playerFollowActionLoading = true;
+    render();
+    void (async () => {
+      try {
+        if (viewedPlayerFollowing) await unfollowPlayer(viewedPlayerProfile!.id);
+        else await followPlayer(viewedPlayerProfile!.id);
+        viewedPlayerFollowing = !viewedPlayerFollowing;
+        notice = viewedPlayerFollowing ? "You are now following this player." : "You unfollowed this player.";
+      } catch (error) {
+        notice = error instanceof Error ? error.message : "Follow action could not be completed.";
+      } finally {
+        playerFollowActionLoading = false;
+        render();
+      }
+    })();
     return;
   }
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
