@@ -1257,3 +1257,127 @@ html,body{overscroll-behavior-y:contain}
   .telemetry-visual .landscape-tree-line,.telemetry-visual .landscape-vegetation,
   .telemetry-visual .landscape-birds i{animation:none!important}
 }
+
+
+/* World Telemetry — reference-led 16-bit phosphor landscape.
+   Restore the saturated original green; make depth legible through hard-edged
+   pixel facets, strong parallax separation, and high-contrast terrain shading. */
+.telemetry-visual{background:#020b08;overflow:hidden}
+.telemetry-landscape{background:#020b08;image-rendering:pixelated}
+.telemetry-visual .landscape-sky{
+  opacity:1;
+  background:
+    radial-gradient(ellipse at 72% 18%,#0b5a36 0 1%,transparent 23%),
+    linear-gradient(180deg,#010806 0%,#032016 56%,#06452b 100%);
+}
+.telemetry-visual .landscape-stars{
+  opacity:.65;
+  background-image:
+    radial-gradient(circle,#8dffba 0 1px,transparent 1.8px),
+    radial-gradient(circle,#37ff9b 0 1px,transparent 1.8px);
+  background-size:47px 39px,83px 61px;
+  animation:ua-reference-stars 42s linear infinite;
+}
+.telemetry-visual .landscape-hills{
+  width:220%;
+  image-rendering:pixelated;
+  will-change:transform;
+  backface-visibility:hidden;
+}
+.telemetry-visual .landscape-hills-far{
+  height:86%;
+  opacity:1;
+  background:
+    repeating-linear-gradient(164deg,transparent 0 18px,#37ff9b22 19px 20px,transparent 21px 33px),
+    linear-gradient(180deg,#0b633e 0%,#06452d 47%,#032719 100%);
+  filter:none;
+  animation:ua-reference-far 78s linear infinite!important;
+}
+.telemetry-visual .landscape-hills-far:before{
+  inset:5% 0 22%;
+  background:
+    linear-gradient(145deg,transparent 0 31%,#8dffba 31.2% 31.8%,transparent 32.1%),
+    linear-gradient(35deg,transparent 0 55%,#37ff9b99 55.2% 55.8%,transparent 56.1%),
+    repeating-linear-gradient(155deg,transparent 0 13px,#02180f99 14px 16px,transparent 17px 25px);
+  image-rendering:pixelated;
+}
+.telemetry-visual .landscape-hills-mid{
+  height:67%;
+  opacity:1;
+  background:
+    repeating-linear-gradient(165deg,transparent 0 13px,#8dffba33 14px 15px,transparent 16px 25px),
+    linear-gradient(180deg,#18a866 0%,#087343 43%,#043820 100%);
+  filter:drop-shadow(0 -3px 0 #37ff9b55);
+  animation:ua-reference-mid 43s linear infinite!important;
+}
+.telemetry-visual .landscape-hills-mid:before,
+.telemetry-visual .landscape-hills-mid:after{
+  background:
+    linear-gradient(155deg,transparent 0 34%,#b0ffc9 34.2% 34.8%,transparent 35.1%),
+    linear-gradient(25deg,transparent 0 57%,#02180fdd 57.2% 58.4%,transparent 58.7%),
+    repeating-linear-gradient(90deg,transparent 0 21px,#37ff9b38 22px 24px,transparent 25px 41px);
+  image-rendering:pixelated;
+}
+.telemetry-visual .landscape-tree-line{
+  width:200%;
+  height:44%;
+  bottom:12%;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 9px,#02180f 10px 15px,transparent 16px 23px),
+    repeating-linear-gradient(90deg,transparent 0 31px,#06452b 32px 37px,transparent 38px 49px),
+    linear-gradient(180deg,transparent 0 40%,#02180f 41% 100%);
+  filter:drop-shadow(0 -2px 0 #37ff9b66);
+  animation:ua-reference-forest 25s linear infinite!important;
+}
+.telemetry-visual .landscape-ground{
+  height:25%;
+  background:
+    repeating-linear-gradient(90deg,#37ff9b22 0 2px,transparent 2px 11px),
+    repeating-linear-gradient(0deg,#02180f88 0 2px,transparent 2px 10px),
+    linear-gradient(180deg,#0b8c50 0%,#07512f 44%,#010d08 100%);
+  box-shadow:inset 0 4px 0 #37ff9b88;
+}
+.telemetry-visual .landscape-vegetation{
+  width:200%;
+  height:23%;
+  background:
+    repeating-linear-gradient(78deg,transparent 0 13px,#8dffba 14px 16px,transparent 17px 23px),
+    repeating-linear-gradient(102deg,transparent 0 25px,#0a8b52 26px 30px,transparent 31px 39px),
+    linear-gradient(180deg,transparent 0 42%,#010d08 43% 100%);
+  filter:drop-shadow(0 -2px 0 #37ff9b66);
+  animation:ua-reference-near 13s linear infinite!important;
+}
+.telemetry-visual .landscape-birds i,
+.telemetry-visual .landscape-birds i:after{
+  border-color:#8dffba;
+  filter:drop-shadow(0 0 4px #37ff9b);
+}
+.telemetry-visual:after{
+  background:linear-gradient(180deg,#01080622 0%,transparent 30%,#01080644 100%);
+}
+.telemetry-fact-stream{
+  background:linear-gradient(90deg,#010d08f2,#06351fe8 12%,#06351fe8 88%,#010d08f2);
+  border-color:#37ff9b99;
+  box-shadow:0 0 14px #00ff8a44;
+}
+.telemetry-fact{border-left-color:#37ff9b;background:linear-gradient(90deg,#0a6339ee,#032719ee);box-shadow:inset 0 0 10px #37ff9b22}
+.telemetry-fact b{color:#8dffba;text-shadow:0 0 6px #37ff9b88}
+.telemetry-fact small{color:#d2ffe1}
+@keyframes ua-reference-stars{from{background-position:0 0,23px 11px}to{background-position:-94px 0,-143px 11px}}
+@keyframes ua-reference-far{from{transform:translate3d(0,0,0)}to{transform:translate3d(-25%,0,0)}}
+@keyframes ua-reference-mid{from{transform:translate3d(0,0,0)}to{transform:translate3d(-25%,0,0)}}
+@keyframes ua-reference-forest{from{transform:translate3d(0,0,0)}to{transform:translate3d(-25%,0,0)}}
+@keyframes ua-reference-near{from{transform:translate3d(0,0,0)}to{transform:translate3d(-25%,0,0)}}
+@media(max-width:700px){
+  .telemetry-visual .landscape-hills-far{animation-duration:78s!important}
+  .telemetry-visual .landscape-hills-mid{animation-duration:43s!important}
+  .telemetry-visual .landscape-tree-line{animation-duration:25s!important}
+  .telemetry-visual .landscape-vegetation{animation-duration:13s!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .telemetry-visual .landscape-stars{animation:none!important}
+  .telemetry-visual .landscape-hills-far{animation:ua-reference-far 78s linear infinite!important}
+  .telemetry-visual .landscape-hills-mid{animation:ua-reference-mid 43s linear infinite!important}
+  .telemetry-visual .landscape-tree-line{animation:ua-reference-forest 25s linear infinite!important}
+  .telemetry-visual .landscape-vegetation{animation:ua-reference-near 13s linear infinite!important}
+}
