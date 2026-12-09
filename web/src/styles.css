@@ -1447,3 +1447,95 @@ html,body{overscroll-behavior-y:contain}
     animation:none!important;transform:none!important
   }
 }
+
+
+/* Telemetry panorama polish: restrained, layered motion over the real artwork. */
+.telemetry-panorama{
+  inset:0 auto 0 -4%;
+  width:108%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 56%;
+  transform-origin:center center;
+  animation:ua-panorama-breathe 140s ease-in-out infinite alternate;
+  will-change:transform;
+}
+.telemetry-landscape::before,
+.telemetry-landscape::after{
+  background-size:108% 100%;
+  background-position:center 56%;
+  background-repeat:no-repeat;
+  pointer-events:none;
+  backface-visibility:hidden;
+}
+.telemetry-landscape::before{
+  /* Distant ridgelines: barely perceptible drift, separated from the valley. */
+  clip-path:polygon(0 13%,100% 10%,100% 54%,0 60%);
+  opacity:.18;
+  animation:ua-panorama-ridges 92s ease-in-out infinite alternate;
+}
+.telemetry-landscape::after{
+  /* Near hills and stream: a little more movement creates depth. */
+  clip-path:polygon(0 58%,100% 55%,100% 100%,0 100%);
+  opacity:.13;
+  animation:ua-panorama-foreground 48s ease-in-out infinite alternate;
+}
+.telemetry-landscape .landscape-stars{
+  opacity:.12;
+  mix-blend-mode:screen;
+  animation:telemetry-stars 150s linear infinite;
+}
+.telemetry-landscape .landscape-stars::after{
+  /* A restrained pixel-scale glint across the stream and waterfall. */
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.24;
+  mix-blend-mode:screen;
+  clip-path:polygon(53% 88%,65% 85%,78% 91%,83% 100%,55% 100%);
+  background:
+    linear-gradient(108deg,transparent 0 34%,#c7ffd8 35% 35.35%,transparent 36% 48%,#8dffba 49% 49.25%,transparent 50% 100%);
+  background-size:190% 100%;
+  animation:ua-water-glint 13s ease-in-out infinite alternate;
+}
+.telemetry-landscape .landscape-birds{
+  opacity:.34;
+}
+.telemetry-landscape .landscape-birds i{
+  animation-duration:68s;
+  filter:none;
+}
+@keyframes ua-panorama-breathe{
+  from{transform:translate3d(.15%,0,0) scale(1.018)}
+  to{transform:translate3d(-.65%,0,0) scale(1.035)}
+}
+@keyframes ua-panorama-ridges{
+  from{transform:translate3d(.18%,0,0)}
+  to{transform:translate3d(-.48%,0,0)}
+}
+@keyframes ua-panorama-foreground{
+  from{transform:translate3d(.35%,0,0)}
+  to{transform:translate3d(-.9%,0,0)}
+}
+@keyframes ua-water-glint{
+  from{background-position:100% 0;opacity:.12}
+  to{background-position:0 0;opacity:.3}
+}
+@media(max-width:700px){
+  .telemetry-panorama{object-position:center 58%}
+  .telemetry-landscape::before{opacity:.14}
+  .telemetry-landscape::after{opacity:.1}
+  .telemetry-landscape .landscape-stars::after{opacity:.16}
+}
+@media(prefers-reduced-motion:reduce){
+  .telemetry-panorama,
+  .telemetry-landscape::before,
+  .telemetry-landscape::after,
+  .telemetry-landscape .landscape-stars,
+  .telemetry-landscape .landscape-stars::after,
+  .telemetry-landscape .landscape-birds i{
+    animation:none!important;
+    transform:none!important;
+  }
+}
