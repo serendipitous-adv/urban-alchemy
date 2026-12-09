@@ -170,7 +170,6 @@ function shell(content: string): string {
 
         <div class="header-menu-anchor">
           <button class="icon-button notification-trigger ${headerMenuOpen === "notifications" ? "is-open" : ""}" data-action="notifications" aria-label="Notifications" aria-expanded="${headerMenuOpen === "notifications"}" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
-          ${headerMenuOpen === "notifications" ? headerNotificationsMenu() : ""}
         </div>
         <div class="header-menu-anchor">
           <button class="player-chip ${headerMenuOpen === "profile" ? "is-open" : ""}" data-action="header-profile" aria-expanded="${headerMenuOpen === "profile"}" aria-label="${identityLabel}: ${escapeHtml(playerDisplayName)}" title="${identityLabel}: ${escapeHtml(playerDisplayName)}"><span class="avatar" aria-hidden="true">${avatarMarkup}${identityKind === "EMAIL-LINKED PLAYER" ? '<i class="avatar-status"></i>' : ""}</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
@@ -180,6 +179,7 @@ function shell(content: string): string {
             ${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="header-menu-item" data-action="profile-settings">ACCOUNT SETTINGS <span>↗</span></button><button class="header-menu-item" data-action="logout">SIGN OUT <span>↗</span></button>' : '<button class="header-menu-item" data-action="open-login">SIGN IN <span>↗</span></button><button class="header-menu-item" data-action="open-signup">SIGN UP <span>↗</span></button>'}
           </div>` : ""}
         </div>
+        ${headerMenuOpen === "notifications" ? headerNotificationsMenu() : ""}
       </div>
     </header>
     <main id="workspace">${content}</main>
