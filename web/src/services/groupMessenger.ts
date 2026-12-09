@@ -34,7 +34,7 @@ export async function listGroupMembers(conversationId: string): Promise<{ player
   if (error) throw error;
   const ids = (members ?? []).map((member: GroupMember) => member.user_id);
   const { data: players, error: playersError } = ids.length
-    ? await (client as any).from("profiles").select("id,display_name,handle").in("id", ids)
+    ? await (client as any).from("profiles").select("id,display_name,handle,avatar_path").in("id", ids)
     : { data: [], error: null };
   if (playersError) throw playersError;
   return { players: (players ?? []) as MessagePlayer[], members: (members ?? []) as GroupMember[] };
