@@ -496,8 +496,32 @@ function forumGuildContextMarkup(forum: CommunicationForum): string {
 }
 
 function communicationsWorkspace(tab: string): string {
+  if (tab === "Messages") {
+    const otherIds = [...new Set(directMessages.map(message => message.sender_id === playerId ? message.recipient_id : message.sender_id))];
+    const threadIds = otherIds.sort((a,b) => {
+      const am = directMessages.filter(m => m.sender_id === a || m.recipient_id === a).at(-1)?.created_at || "";
+      const bm = directMessages.filter(m => m.sender_id === b || m.recipient_id === b).at(-1)?.created_at || "";
+      return bm.localeCompare(am);
+    });
+    const activePlayer = messagePlayers[activeMessagePlayerId];
+    const threadMessages = activeMessagePlayerId ? directMessages.filter(m => m.sender_id === activeMessagePlayerId || m.recipient_id === activeMessagePlayerId) : [];
+    return `<section class="workspace-content panel messenger-workspace">
+      <div class="content-kicker">COMMUNICATIONS / MESSAGES</div>
+      <div class="messenger-heading"><div><h2>Direct messages.</h2><p class="workspace-lead">A simple private line between players.</p></div><span class="messenger-status">PLAYER TO PLAYER</span></div>
+      <div class="messenger-layout">
+        <aside class="messenger-sidebar">
+          <form id="message-new-form" class="messenger-new-form"><label>START A CONVERSATION<input name="handle" maxlength="32" placeholder="@playerhandle" required></label><button class="guild-primary" type="submit">FIND PLAYER ↗</button></form>
+          <div class="messenger-thread-list">${threadIds.map(id => { const person = messagePlayers[id]; const latest = directMessages.filter(m => m.sender_id === id || m.recipient_id === id).at(-1)!; return `<button class="messenger-thread ${id === activeMessagePlayerId ? "is-active" : ""}" data-message-thread="${id}"><strong>${escapeHtml(person?.display_name || "Player")}</strong><small>${escapeHtml(person?.handle ? "@" + person.handle : "PLAYER")}</small><span>${escapeHtml(latest.body.slice(0,72))}</span></button>`; }).join("") || `<div class="guild-empty">No conversations yet. Start one by player handle.</div>`}</div>
+        </aside>
+        <div class="messenger-conversation">
+          ${activePlayer ? `<div class="messenger-person"><strong>${escapeHtml(activePlayer.display_name)}</strong><small>${escapeHtml(activePlayer.handle ? "@" + activePlayer.handle : "PLAYER")}</small></div><div class="messenger-messages">${threadMessages.map(message => `<article class="messenger-bubble ${message.sender_id === playerId ? "is-mine" : ""}"><p>${escapeHtml(message.body)}</p><small>${new Date(message.created_at).toLocaleString()}</small></article>`).join("") || `<div class="guild-empty">Say hello.</div>`}</div><form id="message-send-form" class="messenger-compose"><textarea name="body" rows="2" maxlength="4000" placeholder="Write a message…" required></textarea><button class="guild-primary" type="submit">SEND ↗</button></form>` : `<div class="messenger-empty"><span>⌁</span><h3>Your conversations live here.</h3><p>Choose a conversation or find a player by handle to begin.</p></div>`}
+        </div>
+      </div>
+      ${identityKind !== "EMAIL-LINKED PLAYER" ? `<p class="guild-hint">Link a verified email to send direct messages.</p>` : ""}
+    </section>`;
+  }
   if (tab === "Inbox") {
-    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
+    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
   }
   if (tab !== "Forums") {
     const copy: Record<string, { title: string; body: string; items: string[] }> = {
@@ -708,7 +732,7 @@ function playerActionMenuMarkup(): string {
       <div class="player-action-list" role="menu">
         <button type="button" data-player-action="profile" role="menuitem"><strong>See profile</strong><small>Open this player's public page</small></button>
         <button type="button" data-player-action="follow" role="menuitem" ${isSelf || target.loading ? "disabled" : ""}><strong>${isSelf ? "This is you" : followLabel}</strong><small>${isSelf ? "Your own player identity" : target.loading ? "Loading follow status" : target.following ? "Stop following this player" : "Add this player to your follows"}</small></button>
-        <button type="button" class="player-action-unavailable" data-player-action="message" role="menuitem" disabled><strong>Message</strong><small>Direct messages are being built into Communications</small></button>
+        <button type="button" data-message-thread="${target.id}" role="menuitem"><strong>Message</strong><small>Start or continue a private conversation</small></button>
       </div>
       <button type="button" class="forum-action-cancel" data-player-menu-dismiss>Close</button>
     </section>
