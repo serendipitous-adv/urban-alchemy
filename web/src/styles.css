@@ -1451,38 +1451,36 @@ html,body{overscroll-behavior-y:contain}
 
 
 
-/* World Telemetry: one real panorama, one clipped viewport, one simple pan. */
+/* World Telemetry: uninterrupted panorama and definition loops. */
 .telemetry-visual{position:relative;overflow:hidden;background:#03150d}
 .telemetry-landscape{position:absolute;inset:0;z-index:0;overflow:hidden;background:#03150d;pointer-events:none}
 .telemetry-panorama{
   position:absolute;top:0;left:0;display:block;
-  width:140%;max-width:none;height:100%;
+  width:160%;max-width:none;height:100%;
   object-fit:cover;object-position:center 56%;
-  animation:ua-telemetry-pan 32s linear infinite alternate;
+  animation:ua-telemetry-pan 72s ease-in-out infinite alternate!important;
   will-change:transform;
 }
 @keyframes ua-telemetry-pan{
-  from{transform:translateX(0)}
-  to{transform:translateX(-28.5714%)}
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-37.5%,0,0)}
 }
 .telemetry-fact-stream{z-index:2}
-@media(max-width:700px){
-  .telemetry-panorama{object-position:center 58%;animation-duration:28s}
-}
-@media(prefers-reduced-motion:reduce){
-  .telemetry-panorama{animation-duration:60s}
-}
-
-/* Metric definitions remain independent of the landscape animation. */
 .telemetry-fact-track{
-  animation-duration:240s!important;
-  animation-timing-function:linear!important;
+  animation:telemetry-fact-scroll 72s linear infinite!important;
+  animation-play-state:running!important;
+  will-change:transform;
 }
 .telemetry-fact-stream:hover .telemetry-fact-track,
 .telemetry-fact-stream:focus-within .telemetry-fact-track,
 .telemetry-fact-stream:active .telemetry-fact-track{
-  animation-play-state:paused!important;
+  animation-play-state:running!important;
 }
 @media(max-width:700px){
-  .telemetry-fact-track{animation-duration:240s!important}
+  .telemetry-panorama{object-position:center 58%;animation-duration:64s!important}
+  .telemetry-fact-track{animation-duration:64s!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .telemetry-panorama{animation-duration:100s!important}
+  .telemetry-fact-track{animation-duration:100s!important}
 }
