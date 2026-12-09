@@ -1574,3 +1574,94 @@ html,body{overscroll-behavior-y:contain}
   .world-state-deck:before,.module-deck-shell:before,.player-space-deck:before{top:3px;left:3px}
   .world-state-deck:after,.module-deck-shell:after,.player-space-deck:after{right:3px;bottom:3px}
 }
+
+
+/* High-gloss figured walnut: apply the same crafted enclosure to the Lobby console
+   and utility deck as the World, module, and player-space instruments. */
+.instrument-console,
+.lobby-utility-deck,
+.world-state-deck,
+.module-deck-shell,
+.player-space-deck{
+  position:relative;
+  isolation:isolate;
+  border:1px solid #b1844e;
+  border-radius:8px;
+  background:
+    radial-gradient(ellipse at 17% 5%,#f7d9a044 0%,transparent 24%),
+    radial-gradient(ellipse at 82% 96%,#08040288 0%,transparent 34%),
+    repeating-linear-gradient(92deg,transparent 0 3px,#e9bd7b0b 3.5px 4px,transparent 4.5px 8px),
+    repeating-linear-gradient(88deg,transparent 0 17px,#12090426 18px 19px,transparent 20px 31px),
+    repeating-linear-gradient(178deg,transparent 0 29px,#f2c88b0b 30px 31px,transparent 32px 49px),
+    linear-gradient(112deg,#1b100b 0%,#704329 8%,#321b10 18%,#875638 29%,#3b2114 43%,#21120b 52%,#75472b 67%,#30190e 81%,#6b4025 94%,#1b100b 100%);
+  box-shadow:
+    0 20px 48px #000b,
+    0 3px 8px #0008,
+    inset 0 1px 0 #fff0ceaa,
+    inset 0 3px 0 #f4d4a044,
+    inset 0 -2px 0 #120904,
+    inset 0 0 0 2px #24140d,
+    inset 0 0 0 3px #c0925a66;
+}
+.instrument-console:before,.instrument-console:after,
+.lobby-utility-deck:before,.lobby-utility-deck:after,
+.world-state-deck:before,.world-state-deck:after,
+.module-deck-shell:before,.module-deck-shell:after,
+.player-space-deck:before,.player-space-deck:after{
+  content:"";
+  position:absolute;
+  z-index:4;
+  width:14px;height:14px;
+  border:1px solid #4d3019;
+  border-radius:50%;
+  pointer-events:none;
+  background:
+    linear-gradient(145deg,transparent 44%,#54391e 46% 54%,transparent 56%),
+    radial-gradient(circle at 31% 25%,#fff4d4 0 7%,#e6c58a 17%,#b17e43 48%,#69431f 76%,#2b1a0d 100%);
+  box-shadow:0 1px 3px #080402,inset 0 1px 1px #fff5d288,0 0 0 1px #e3bd7b55;
+}
+.instrument-console:before,.lobby-utility-deck:before,
+.world-state-deck:before,.module-deck-shell:before,.player-space-deck:before{top:6px;left:6px}
+.instrument-console:after,.lobby-utility-deck:after,
+.world-state-deck:after,.module-deck-shell:after,.player-space-deck:after{right:6px;bottom:6px}
+
+/* The console's inner surround is machined brass; its working surface stays glass-dark. */
+.instrument-console-bezel{
+  border:1px solid #bd965f;
+  border-radius:4px;
+  background:linear-gradient(145deg,#171b17,#080e0c 68%,#171711);
+  box-shadow:
+    inset 0 0 0 2px #090d0b,
+    inset 0 0 0 3px #d0a66a35,
+    inset 0 12px 28px #000b,
+    0 1px 0 #fff0c344;
+}
+.deck-bezel,.module-deck-bezel{
+  border-color:#c19a62;
+  box-shadow:
+    inset 0 0 0 2px #090d0b,
+    inset 0 0 0 3px #d0a66a35,
+    inset 0 12px 28px #000b,
+    0 1px 0 #fff0c344;
+}
+.instrument-console-topline,.instrument-console-bottomline,
+.deck-topline,.deck-bottomline,
+.module-deck-topline,.module-deck-bottomline{
+  color:#d0b17d;
+}
+.instrument-console-topline .console-power{color:#c5e3c8}
+.instrument-console-display,.instrument-console-controls{
+  border-color:#6d5133;
+}
+.instrument-console-controls{
+  box-shadow:inset 0 1px 0 #f4d49a18,inset 0 -12px 24px #0007,0 0 24px #0005;
+}
+@media(max-width:700px){
+  .instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck{
+    border-radius:6px;
+  }
+  .instrument-console:before,.lobby-utility-deck:before,
+  .world-state-deck:before,.module-deck-shell:before,.player-space-deck:before{top:3px;left:3px}
+  .instrument-console:after,.lobby-utility-deck:after,
+  .world-state-deck:after,.module-deck-shell:after,.player-space-deck:after{right:3px;bottom:3px}
+}
