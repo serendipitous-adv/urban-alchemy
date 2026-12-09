@@ -497,8 +497,7 @@ function workspaceHeading(id: ModuleId, tab: string): string {
     inventory: "A record of the things you've set in motion.",
     player: "Your identity. Your participation. Your choices."
   };
-  return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";
-}
+  return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";}
 
 function forumGuildContextMarkup(forum: CommunicationForum): string {
   if (!forum.guilds.length) return '<span class="guild-kicker">INDEPENDENT COMMUNICATIONS FORUM</span>';
@@ -518,7 +517,7 @@ function communicationsWorkspace(tab: string): string {
     const history = activeGroupId ? groupMessages.map(m=>`<article class="messenger-bubble ${m.sender_id===playerId?"is-mine":""}"><p>${escapeHtml(m.body)}</p><small>${escapeHtml(groupPlayers[m.sender_id]?.display_name||"PLAYER")} · ${new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</small></article>`).join("") : directHistory.map(m=>`<article class="messenger-bubble ${m.sender_id===playerId?"is-mine":""}"><p>${escapeHtml(m.body)}</p><small>${new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</small></article>`).join("");
     const currentTitle = activeGroupId ? activeGroup?.name||"Group conversation" : activePlayer?.display_name||"";
     const active = activeGroupId ? Boolean(activeGroup) : Boolean(activePlayer);
-    return `<section class="workspace-content panel messenger-workspace messenger-modern"><div class="content-kicker">COMMUNICATIONS / MESSAGES</div><div class="messenger-heading"><div><h2>Messages.</h2><p class="workspace-lead">Private lines, shared plans, and the people making things happen.</p></div><button class="messenger-compose-trigger" type="button" data-action="compose">＋ NEW MESSAGE</button></div><div class="messenger-layout"><aside class="messenger-sidebar"><div class="messenger-list-heading"><span>RECENT CONVERSATIONS</span><small>NEWEST FIRST</small></div><div class="messenger-thread-list">${groupRows}${directRows}${!groupRows&&!directRows?'<div class="guild-empty">No conversations yet. Compose a message to begin.</div>':""}</div></aside><div class="messenger-conversation">${active?`<div class="messenger-person"><div><strong>${escapeHtml(currentTitle)}</strong><small>${activeGroupId?"GROUP CONVERSATION":escapeHtml(activePlayer?.handle?"@"+activePlayer.handle:"PLAYER")}</small></div><span class="messenger-status">${activeGroupId?"GROUP":"PRIVATE"}</span></div><div class="messenger-messages" id="messenger-messages">${history||'<div class="guild-empty">This is the beginning of the conversation.</div>'}</div><div class="messenger-typing" id="messenger-typing" hidden><i></i><i></i><i></i><span>typing</span></div><form id="${activeGroupId?"group-message-send-form":"message-send-form"}" class="messenger-compose"><textarea name="body" rows="1" maxlength="4000" placeholder="${activeGroupId?"Message the group…":"Write a message…"}" required></textarea><button class="guild-primary" type="submit" aria-label="Send message">↑</button></form>`:`<div class="messenger-empty"><span>⌁</span><h3>Your conversations live here.</h3><p>Choose a conversation or compose a new message. Groups are ready for quests and adventures.</p><p class="messenger-empty-hint">Use NEW MESSAGE above to start a conversation.</p></div>`}</div></div>${composerModal}${identityKind!=="EMAIL-LINKED PLAYER"?'<p class="guild-hint">Link a verified email to send messages and create groups.</p>':""}</section>`;
+    return `<section class="workspace-content panel messenger-workspace messenger-modern"><div class="content-kicker">COMMUNICATIONS / MESSAGES</div><div class="messenger-heading"><div><h2>Messages.</h2><p class="workspace-lead">Private lines, shared plans, and the people making things happen.</p></div><button class="messenger-compose-trigger" type="button" data-action="compose">＋ START A CONVERSATION</button></div><div class="messenger-layout"><aside class="messenger-sidebar"><div class="messenger-list-heading"><span>RECENT CONVERSATIONS</span><small>NEWEST FIRST</small></div><div class="messenger-thread-list">${groupRows}${directRows}${!groupRows&&!directRows?'<div class="guild-empty">No conversations yet. Compose a message to begin.</div>':""}</div></aside><div class="messenger-conversation">${active?`<div class="messenger-person"><div><strong>${escapeHtml(currentTitle)}</strong><small>${activeGroupId?"GROUP CONVERSATION":escapeHtml(activePlayer?.handle?"@"+activePlayer.handle:"PLAYER")}</small></div><span class="messenger-status">${activeGroupId?"GROUP":"PRIVATE"}</span></div><div class="messenger-messages" id="messenger-messages">${history||'<div class="guild-empty">This is the beginning of the conversation.</div>'}</div><div class="messenger-typing" id="messenger-typing" hidden><i></i><i></i><i></i><span>typing</span></div><form id="${activeGroupId?"group-message-send-form":"message-send-form"}" class="messenger-compose"><textarea name="body" rows="1" maxlength="4000" placeholder="${activeGroupId?"Message the group…":"Write a message…"}" required></textarea><button class="guild-primary" type="submit" aria-label="Send message">↑</button></form>`:`<div class="messenger-empty"><span>⌁</span><h3>Your conversations live here.</h3><p>Choose a conversation or compose a new message. Groups are ready for quests and adventures.</p></div>`}</div></div>${composerModal}${identityKind!=="EMAIL-LINKED PLAYER"?'<p class="guild-hint">Link a verified email to send messages and create groups.</p>':""}</section>`;
   }
   if (tab === "Inbox") {
     return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
@@ -997,8 +996,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       }
       playerUpdates = await listPlayerUpdates(playerId);
       notice = "Update published.";
-    } catch (error) {
-      notice = error instanceof Error ? error.message : "Could not publish update.";
+    } catch (error) {      notice = error instanceof Error ? error.message : "Could not publish update.";
     } finally {
       if (submit) { submit.disabled = false; submit.textContent = originalLabel; }
     }
@@ -1141,19 +1139,19 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   }
 });
 
-let typingStopTimer: number | null = null;
-app.addEventListener("input", event => {
+// Presence follows the active message composer, not whether its draft contains text.
+// On mobile, focus means the on-screen keyboard is open; blur hides the typing signal.
+app.addEventListener("focusin", event => {
   const target = event.target as HTMLElement;
-  if (!(target instanceof HTMLTextAreaElement) || !target.closest(".messenger-compose")) return;
-  if (typingPresence) {
-    void typingPresence.setTyping(Boolean(target.value.trim()));
-    if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
-    typingStopTimer = window.setTimeout(() => { void typingPresence?.setTyping(false); }, 1400);
+  if (target instanceof HTMLTextAreaElement && target.closest(".messenger-compose")) {
+    void typingPresence?.setTyping(true);
   }
 });
 app.addEventListener("focusout", event => {
   const target = event.target as HTMLElement;
-  if (target instanceof HTMLTextAreaElement && target.closest(".messenger-compose")) void typingPresence?.setTyping(false);
+  if (target instanceof HTMLTextAreaElement && target.closest(".messenger-compose")) {
+    void typingPresence?.setTyping(false);
+  }
 });
 app.addEventListener("click", (event: MouseEvent) => {
   if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
