@@ -40,6 +40,12 @@ begin
     using stale_guests g
     where f.follower_id = g.id or f.followed_id = g.id
     returning f.follower_id
+  ),
+  removed_activity as (
+    delete from public.guest_session_activity a
+    using stale_guests g
+    where a.user_id = g.id
+    returning a.user_id
   )
   select count(*) into v_removed from removed_follows;
 
