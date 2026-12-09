@@ -1142,3 +1142,118 @@ html,body{overscroll-behavior-y:contain}
   .telemetry-visual .landscape-tree-line{animation:ua-parallax-treeline 35s linear infinite!important}
   .telemetry-visual .landscape-vegetation{animation:ua-parallax-near 19s linear infinite!important}
 }
+
+
+/* World Telemetry art direction: natural terrain detail, restrained phosphor. */
+.telemetry-visual{background:#06130e}
+.telemetry-landscape{
+  background:linear-gradient(180deg,#06130e 0%,#0a2419 43%,#0b2a1b 68%,#06170f 100%);
+}
+.landscape-sky{
+  opacity:1;
+  background:
+    radial-gradient(ellipse at 17% 24%,#315b3a44 0 8%,transparent 30%),
+    radial-gradient(ellipse at 78% 18%,#294f3540 0 10%,transparent 32%),
+    linear-gradient(180deg,#071710 0%,#0d2b1c 58%,#16412a 100%);
+}
+.landscape-stars{
+  opacity:.22;
+  background-image:
+    radial-gradient(ellipse at 22% 40%,#a8c78b33 0 1px,transparent 2px),
+    radial-gradient(ellipse at 68% 29%,#a8c78b2b 0 1px,transparent 2px);
+  background-size:113px 83px,157px 109px;
+  animation:telemetry-stars 130s linear infinite;
+}
+.telemetry-visual .landscape-hills-far{
+  height:82%;
+  opacity:.94;
+  background-color:#183e2a;
+  background-image:
+    linear-gradient(158deg,transparent 0 41%,#71915a55 41.2% 42%,transparent 42.3%),
+    linear-gradient(22deg,transparent 0 56%,#8da76a38 56.2% 57%,transparent 57.3%),
+    repeating-linear-gradient(166deg,transparent 0 24px,#a0b77a18 25px 26px,transparent 27px 43px),
+    linear-gradient(180deg,#294e34 0%,#173c28 52%,#0b281a 100%);
+  filter:brightness(.9);
+}
+.telemetry-visual .landscape-hills-far::before{
+  content:"";
+  position:absolute;
+  inset:8% 0 28%;
+  background:
+    linear-gradient(145deg,transparent 0 29%,#b3c18a44 29.3% 30%,transparent 30.4%),
+    linear-gradient(35deg,transparent 0 54%,#b3c18a32 54.3% 55%,transparent 55.4%),
+    repeating-linear-gradient(155deg,transparent 0 17px,#071d1450 18px 20px,transparent 21px 33px);
+  clip-path:polygon(0 74%,8% 57%,14% 64%,23% 25%,31% 54%,39% 12%,48% 58%,57% 31%,66% 66%,75% 20%,84% 55%,92% 34%,100% 63%,100% 100%,0 100%);
+}
+.telemetry-visual .landscape-hills-mid{
+  height:63%;
+  opacity:.98;
+  background:
+    repeating-linear-gradient(165deg,transparent 0 18px,#9db77a20 19px 20px,transparent 21px 36px),
+    linear-gradient(180deg,#477044 0%,#245333 46%,#102d1c 100%);
+  filter:none;
+}
+.telemetry-visual .landscape-hills-mid::before,
+.telemetry-visual .landscape-hills-mid::after{
+  content:"";
+  position:absolute;
+  inset:12% 0 0;
+  background:
+    linear-gradient(155deg,transparent 0 35%,#a8b77a55 35.3% 36%,transparent 36.4%),
+    linear-gradient(25deg,transparent 0 58%,#0a2518aa 58.3% 59%,transparent 59.4%),
+    repeating-linear-gradient(90deg,transparent 0 35px,#b0bf8130 36px 37px,transparent 38px 64px);
+  clip-path:polygon(0 68%,9% 46%,17% 57%,27% 24%,35% 48%,44% 12%,52% 52%,61% 30%,70% 61%,79% 18%,88% 47%,100% 34%,100% 100%,0 100%);
+}
+.telemetry-visual .landscape-hills-mid::after{
+  inset:34% 0 0;
+  opacity:.65;
+  transform:scaleX(-1);
+  background:repeating-linear-gradient(158deg,transparent 0 13px,#071d1455 14px 16px,transparent 17px 27px);
+}
+.telemetry-visual .landscape-tree-line{
+  bottom:12%;
+  height:38%;
+  opacity:1;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 12px,#0a2618 13px 16px,transparent 17px 25px),
+    repeating-linear-gradient(90deg,transparent 0 37px,#183e26 38px 42px,transparent 43px 56px),
+    linear-gradient(180deg,transparent 0 42%,#092318 43% 100%);
+  filter:none;
+}
+.telemetry-visual .landscape-ground{
+  height:24%;
+  background:
+    repeating-linear-gradient(78deg,transparent 0 22px,#9ab87638 23px 24px,transparent 25px 39px),
+    repeating-linear-gradient(0deg,transparent 0 13px,#06190f55 14px 16px),
+    linear-gradient(180deg,#315b31 0%,#1c4025 45%,#081b10 100%);
+  box-shadow:none;
+}
+.telemetry-visual .landscape-vegetation{
+  height:22%;
+  background:
+    repeating-linear-gradient(78deg,transparent 0 18px,#8eaa663f 19px 20px,transparent 21px 29px),
+    repeating-linear-gradient(102deg,transparent 0 31px,#668c4b55 32px 34px,transparent 35px 46px),
+    linear-gradient(180deg,transparent 0 44%,#06180e 45% 100%);
+  filter:none;
+}
+.telemetry-visual .landscape-birds i,
+.telemetry-visual .landscape-birds i:after{
+  border-color:#9eb783;
+  filter:none;
+}
+.telemetry-visual:after{
+  background:linear-gradient(180deg,#04110b35 0%,transparent 35%,#04110b30 100%);
+}
+.telemetry-fact-stream{
+  background:linear-gradient(90deg,#07150feF,#10291de0 12%,#10291de0 88%,#07150feF);
+  border-color:#54734c66;
+  box-shadow:none;
+}
+.telemetry-fact{border-left-color:#648d55;background:linear-gradient(90deg,#1a3825e8,#10251ae0);box-shadow:none}
+.telemetry-fact b{color:#a8c98e;text-shadow:none}
+.telemetry-fact small{color:#d0dfc3}
+@media(prefers-reduced-motion:reduce){
+  .telemetry-visual .landscape-hills-far,.telemetry-visual .landscape-hills-mid,
+  .telemetry-visual .landscape-tree-line,.telemetry-visual .landscape-vegetation,
+  .telemetry-visual .landscape-birds i{animation:none!important}
+}
