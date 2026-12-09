@@ -227,23 +227,12 @@ function lobby(): string {
         </div>
       </div>
 
-      <div class="section-heading instrument-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div></div>
-      <section class="instrument-console" aria-label="Urban Alchemy field console">
-        <div class="instrument-console-bezel">
-          <div class="instrument-console-topline"><span><i></i> FIELD CONSOLE</span><span class="console-power">● ONLINE</span></div>
-          <div class="instrument-console-display">
-            <h3>Choose an instrument.</h3>
-          </div>
-          <div class="instrument-console-controls">${tiles}</div>
-        </div>
-      </section>
-
-      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">02 / WORLD TELEMETRY</span><h2>World telemetry</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
+      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / WORLD TELEMETRY</span><h2>World telemetry</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
       <section class="situation world-state-deck" aria-label="World telemetry cyberdeck">
         <div class="deck-bezel">
           <div class="deck-topline">
             <span class="deck-brand"><i></i> UA / WORLD TELEMETRY</span>
-            <span class="deck-channel">SYS.02 <b>●</b> LIVE FEED</span>
+            <span class="deck-channel">SYS.01 <b>●</b> LIVE FEED</span>
           </div>
           <div class="world-visual telemetry-visual">
             <div class="telemetry-landscape" aria-hidden="true">
@@ -259,12 +248,39 @@ function lobby(): string {
             <div class="world-label label-one"><i></i><span>PATCHES</span><small>LOCAL WORLDS</small></div>
             <div class="world-label label-two"><i></i><span>QUESTS</span><small>SHARED ACTIVITY</small></div>
             <div class="world-label label-three"><i></i><span>GUILDS</span><small>PEOPLE & PURPOSE</small></div>
+            <div class="telemetry-fact-stream" aria-label="Metric definitions">
+              <div class="telemetry-fact-track">
+                <span class="telemetry-fact"><b>PATCHES</b><small>Distinct local worlds created by communities.</small></span>
+                <span class="telemetry-fact"><b>GUILDS</b><small>Player-organized groups with a shared purpose.</small></span>
+                <span class="telemetry-fact"><b>QUESTS</b><small>Published activities, experiences, and projects.</small></span>
+                <span class="telemetry-fact"><b>PLAYERS</b><small>Accounts with a confirmed email address.</small></span>
+                <span class="telemetry-fact"><b>NODES</b><small>Known network infrastructure registered on the platform.</small></span>
+                <span class="telemetry-fact"><b>VISITORS</b><small>Unique visitors counted using privacy-preserving hashes.</small></span>
+                <span class="telemetry-fact" aria-hidden="true"><b>PATCHES</b><small>Distinct local worlds created by communities.</small></span>
+                <span class="telemetry-fact" aria-hidden="true"><b>GUILDS</b><small>Player-organized groups with a shared purpose.</small></span>
+                <span class="telemetry-fact" aria-hidden="true"><b>QUESTS</b><small>Published activities, experiences, and projects.</small></span>
+                <span class="telemetry-fact" aria-hidden="true"><b>PLAYERS</b><small>Accounts with a confirmed email address.</small></span>
+                <span class="telemetry-fact" aria-hidden="true"><b>NODES</b><small>Known network infrastructure registered on the platform.</small></span>
+                <span class="telemetry-fact" aria-hidden="true"><b>VISITORS</b><small>Unique visitors counted using privacy-preserving hashes.</small></span>
+              </div>
+            </div>
             <span class="telemetry-scene-caption">FIELD SCAN / SHARED TERRAIN</span>
           </div>
           <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
-            ${[["patches","PATCHES","PUBLISHED LOCAL WORLDS","patchesAdded24h","Distinct community Patches created across the network."],["guilds","GUILDS","COMMUNITY GROUPS","guildsAdded24h","Guilds are player-organized groups built around a shared purpose."],["quests","QUESTS","PUBLISHED ACTIVITIES","questsAdded24h","Quests are activities, experiences, or projects people can take part in."],["players","PLAYERS","EMAIL-VERIFIED ACCOUNTS","playersAdded24h","Player accounts with a confirmed email address; guest-only identities are not included."],["nodes","NODES","NETWORK INFRASTRUCTURE","nodesAdded24h","Known network nodes registered with the Urban Alchemy platform."],["uniqueVisitors","VISITORS","UNIQUE VISITORS","visitorsAdded24h","Distinct visitors counted with privacy-preserving hashed identifiers. Raw IP addresses are not displayed."]].map(([key,label,caption,addedKey,definition])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\"metric-cell\" title=\""+definition+"\"><span class=\"metric-label\">"+label+"</span><strong class=\"metric-value\" data-metric=\""+key+"\">"+(value ?? "—")+"</strong><small>"+caption+"</small><span class=\"metric-definition\">"+definition+"</span><span class=\"metric-additions\" aria-label=\""+addedLabel+" additions in the past 24 hours\">+"+addedLabel+" / 24H</span></div>";}).join("")}
+            ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\\"metric-cell\\"><span class=\\"metric-label\\">"+label+"</span><strong class=\\"metric-value\\" data-metric=\\""+key+"\\">"+(value ?? "—")+"</strong><span class=\\"metric-additions\\" aria-label=\\""+addedLabel+" additions in the past 24 hours\\">+"+addedLabel+" / 24H</span></div>";}).join("")}
           </div>
           <div class="deck-bottomline"><span>METRIC WINDOW / ROLLING 24 HOURS</span><span>PRIVACY-PRESERVING COUNTS <i></i></span></div>
+        </div>
+      </section>
+
+      <div class="section-heading instrument-section-heading"><div><span class="section-index">02 / INSTRUMENTS</span><h2>Field console</h2></div></div>
+      <section class="instrument-console" aria-label="Urban Alchemy field console">
+        <div class="instrument-console-bezel">
+          <div class="instrument-console-topline"><span><i></i> FIELD CONSOLE</span><span class="console-power">● ONLINE</span></div>
+          <div class="instrument-console-display">
+            <h3>Choose an instrument.</h3>
+          </div>
+          <div class="instrument-console-controls">${tiles}</div>
         </div>
       </section>
 
