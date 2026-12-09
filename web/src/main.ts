@@ -1222,7 +1222,14 @@ window.addEventListener("popstate", () => {
   // Lobby -> previous page: the guard has already been popped, so confirming
   // simply accepts the browser's pending Back navigation. Cancel by restoring it.
   const leavingUrbanAlchemy = window.confirm("Do you want to leave Urban Alchemy?");
-  if (!leavingUrbanAlchemy) armLobbyExitGuard();
+  if (leavingUrbanAlchemy) {
+    // The first Back only popped the guard entry. Continue one more step
+    // from the Lobby base entry to leave the app for the prior page.
+    window.history.back();
+  } else {
+    // Restore the guard so the next Back attempt asks again.
+    armLobbyExitGuard();
+  }
 });
 render();
 void loadWorldMapConfig();
