@@ -225,6 +225,14 @@ export type Database = {
       ua_delete_forum_topic: { Args: { p_topic_id: string }; Returns: undefined; };
       ua_edit_forum_post: { Args: { p_post_id: string; p_body: string }; Returns: undefined; };
       ua_delete_forum_post: { Args: { p_post_id: string }; Returns: undefined; };
+      ua_list_player_post_reactions: {
+        Args: { p_post_ids: string[] };
+        Returns: { post_id: string; thumbs_up_count: number; thumbs_down_count: number; my_reaction: string | null }[];
+      };
+      ua_toggle_player_post_reaction: {
+        Args: { p_post_id: string; p_reaction: string };
+        Returns: undefined;
+      };
       ua_list_public_guild_members: {
         Args: { p_guild_id: string };
         Returns: {
