@@ -5,12 +5,13 @@ import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmati
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { getPublicPlayerProfile, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
+import { findMessageRecipient, listDirectMessages, listMessagePlayers, markDirectMessagesRead, sendDirectMessage, type DirectMessage, type MessagePlayer } from "./services/messenger";
 import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger, listMyPlayerFollowers, listMyPlayerFollowing, type PlayerAssociation } from "./services/playerActions";
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
 import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
-import { subscribeToForumTopicPosts, subscribeToMyNotifications, unsubscribeFromChannel } from "./services/realtime";
+import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
@@ -71,6 +72,10 @@ let forumPostDialog: { id: string; topicId: string; body: string; canEdit: boole
 let forumPostDialogMode: "menu" | "edit" | "delete" = "menu";
 let communicationsError = "";
 let communicationsNotifications: PlatformNotification[] = [];
+let directMessages: DirectMessage[] = [];
+let messagePlayers: Record<string, MessagePlayer> = {};
+let activeMessagePlayerId = "";
+let messageRealtimeChannel: RealtimeChannel | null = null;
 let notificationFeed: PlatformNotification[] = [];
 let notificationSyncInFlight = false;
 let headerMenuOpen: "notifications" | "profile" | null = null;
@@ -434,7 +439,7 @@ function workspace(id: ModuleId): string {
     id === "guilds" ? ["Explore", "My guilds", "Create"] :
     id === "world" ? ["Overview", "Patches", "Places", "Layers"] :
     id === "discovery" ? ["For you", "Nearby", "Unexpected"] :
-    id === "communications" ? ["Inbox", "Forums", "Channels", "Announcements"] :
+    id === "communications" ? ["Messages", "Inbox", "Forums", "Channels", "Announcements"] :
     id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
     ["Profile", "Following", "Followers", "Identity", "Privacy", "Settings", "Devices"];
   const content = id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
@@ -521,7 +526,23 @@ function communicationsWorkspace(tab: string): string {
   return `<section class="workspace-content panel"><button class="guild-back" data-comms-back="list">← ALL FORUMS</button>${forumGuildContextMarkup(forum)}<div class="content-kicker">COMMUNICATIONS / FORUM</div><h2>${escapeHtml(forum.name)}</h2><p class="workspace-lead">${escapeHtml(forum.description)}</p><div class="feature-list">${communicationsTopics.map(item=>`<button class="guild-card" data-comms-topic="${item.id}"><span class="guild-card-mark">◇</span><span class="guild-card-copy"><strong>${escapeHtml(item.title)}</strong><small>${item.status.toUpperCase()} · UPDATED ${new Date(item.last_activity_at).toLocaleString()} · OPEN ↗</small></span></button>`).join("") || '<div class="guild-empty">No discussions yet. Start the first one.</div>'}</div>${identityKind === "EMAIL-LINKED PLAYER" ? `<form id="comms-topic-form" class="guild-form"><label>START A DISCUSSION<input name="title" maxlength="140" required placeholder="A clear question or idea"></label><label>OPENING POST<textarea name="body" rows="5" maxlength="10000" required placeholder="Give people something to respond to…"></textarea></label><button class="guild-primary" type="submit">PUBLISH DISCUSSION ↗</button></form>` : '<p class="guild-hint">An email-linked player account is required to start a discussion.</p>'}</section>`;
 }
 
-async function loadCommunicationsInbox(): Promise<void> {
+
+async function loadMessenger(): Promise<void> {
+  try {
+    directMessages = await listDirectMessages();
+    const otherIds = [...new Set(directMessages.map(message => message.sender_id === playerId ? message.recipient_id : message.sender_id))];
+    messagePlayers = await listMessagePlayers(otherIds);
+    if (activeMessagePlayerId && !messagePlayers[activeMessagePlayerId]) activeMessagePlayerId = "";
+    if (!messageRealtimeChannel && playerId) messageRealtimeChannel = subscribeToDirectMessages(message => {
+      if (message.sender_id !== playerId && message.recipient_id !== playerId) return;
+      void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); });
+      void refreshNotificationFeed();
+    });
+  } catch (error) {
+    communicationsError = error instanceof Error ? error.message : "Messages could not be loaded.";
+  }
+}
+\nasync function loadCommunicationsInbox(): Promise<void> {
   try { communicationsNotifications = await listMyNotifications(100); notificationFeed = communicationsNotifications; }
   catch (error) { communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded."; }
 }
@@ -944,7 +965,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     } catch (error) { notice = error instanceof Error ? error.message : "Guild update could not be saved."; }
     render(); return;
   }
-  if (form.id === "comms-forum-form" || form.id === "comms-topic-form" || form.id === "comms-reply-form") {
+  if (form.id === "message-new-form" || form.id === "message-send-form") {\n    try {\n      const values = new FormData(form);\n      if (form.id === "message-new-form") {\n        const recipient = await findMessageRecipient(String(values.get("handle") ?? ""));\n        messagePlayers[recipient.id] = recipient; activeMessagePlayerId = recipient.id;\n        directMessages = await listDirectMessages();\n        notice = `Conversation opened with ${recipient.display_name}.`;\n      } else {\n        await sendDirectMessage(activeMessagePlayerId, String(values.get("body") ?? ""));\n        directMessages = await listDirectMessages();\n        notice = "Message sent.";\n      }\n    } catch (error) { notice = error instanceof Error ? error.message : "Message could not be sent."; }\n    render(); return;\n  }\n  if (form.id === "comms-forum-form" || form.id === "comms-topic-form" || form.id === "comms-reply-form") {
     try {
       const values = new FormData(form);
       if (form.id === "comms-forum-form") {
@@ -1050,7 +1071,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -1138,7 +1159,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
     return;
   }
-  if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
+  if (target.dataset.messageThread) {\n    activeMessagePlayerId = target.dataset.messageThread;\n    void markDirectMessagesRead(activeMessagePlayerId).catch(() => undefined);\n    render(); return;\n  }\n  if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
   if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
   if (target.hasAttribute("data-guild-preview-close") || target.hasAttribute("data-guild-preview-backdrop")) { closeGuildPreview(); render(); return; }
@@ -1173,15 +1194,15 @@ app.addEventListener("click", (event: MouseEvent) => {
     if (activeModule) window.history.replaceState(nextNavigationState, "", window.location.href);
     else window.history.pushState(nextNavigationState, "", window.location.href);
     activeModule = nextModule;
-    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
+    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Messages" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
-    if (activeModule === "communications") { if (selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); }); else void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); }); }
+    if (activeModule === "communications") { if (selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); }); else if (selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications") render(); }); else void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); }); }
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
+  if (target.dataset.tab) { if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
 });
 
 document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; render(); });
