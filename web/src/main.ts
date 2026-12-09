@@ -151,7 +151,7 @@ function lobby(): string {
       </div>
 
       <section class="situation panel">
-        <div class="panel-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World situation</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
+        <div class="panel-heading"><div><span class="section-index">01 / ORIENTATION</span><h2>World state</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
         <div class="world-visual">
           <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
           <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
