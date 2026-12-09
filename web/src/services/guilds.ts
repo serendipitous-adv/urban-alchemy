@@ -1,11 +1,12 @@
 import "./guilds.css";
 import { requireSupabase } from "../lib/supabase";
 import { renderPlayerActionTrigger } from "./playerActions";
+import { getPlayerAssetUrl } from "./playerProfiles";
 import { listGuildForums, setForumAccessMode, listForumTopics, listForumPosts, createForumTopic, replyToForumTopic, deleteForumTopic, deleteForumPost, getForumAuthorProfiles, type GuildForum, type ForumTopic, type ForumPost, type ForumAuthorProfile } from "./communications";
 
 type GuildDraft = { name: string; tagline: string; purpose: string; firstProject: string; visibility: "public" | "private"; joinPolicy: "open" | "request" };
 type GuildRow = { id: string; name: string; slug: string; tagline: string; purpose: string; first_project?: string | null; visibility: string; join_policy?: string; owner_id: string; profile_image_path?: string | null; cover_image_path?: string | null };
-type MemberRow = { id: string; user_id: string; role: string; status: string; profile?: { display_name?: string; handle?: string | null } };
+type MemberRow = { id: string; user_id: string; role: string; status: string; profile?: { display_name?: string; handle?: string | null; avatar_path?: string | null } };
 type InviteRow = { id: string; use_count: number; max_uses: number | null; expires_at: string | null; revoked_at: string | null; created_at: string };
 const DRAFT_KEY = "ua.guilds.draft.v1";
 const emptyDraft = (): GuildDraft => ({ name: "", tagline: "", purpose: "", firstProject: "", visibility: "public", joinPolicy: "open" });
@@ -63,7 +64,7 @@ function guildHome(identityKind: string): string {
   let body = "";
   if (guildSection === "Overview") body = `<div class="guild-home-columns"><article class="guild-home-card guild-home-purpose"><span class="guild-kicker">WHY WE GATHER</span><h3>Our purpose</h3><p>${esc(g.purpose)}</p></article><article class="guild-home-card"><span class="guild-kicker">AT THE WORKBENCH</span><h3>First project</h3><p>${esc(g.first_project || "No project has been named yet. A shared undertaking can take shape here.")}</p></article><article class="guild-home-card"><span class="guild-kicker">THE PEOPLE</span><h3>${selectedGuildMembers.filter(m=>m.status==="active").length} members</h3><p>${selectedGuildMembers.slice(0,4).map(m=>renderPlayerActionTrigger(m.user_id, m.profile?.display_name || "Player", m.profile?.handle)).join(" · ") || "The first gathering is just beginning."}</p><button class="guild-inline-action" data-guild-section="People">MEET THE PEOPLE ↗</button></article></div>`;
   if (guildSection === "Projects") body = `<div class="guild-home-card"><span class="guild-kicker">SHARED WORK</span><h3>First project</h3><p>${esc(g.first_project || "This Guild has not named a first project yet.")}</p><p class="guild-hint">Projects will become shared platform resources. This home currently shows the Guild's introductory project note.</p></div>`;
-  if (guildSection === "People") body = `<div class="guild-home-card"><span class="guild-kicker">THE GATHERING</span><h3>${selectedGuildMembers.length} members</h3>${selectedGuildMembers.map(m=>`<div class="guild-person-row"><span class="guild-person-mark">◉</span><span><strong>${renderPlayerActionTrigger(m.user_id, m.profile?.display_name || "Player", m.profile?.handle)}</strong><small>${m.role === "founder" ? "FOUNDER" : esc(m.role.toUpperCase())} · ACTIVE</small></span></div>`).join("") || "<p>No visible members yet.</p>"}</div>`;
+  if (guildSection === "People") body = `<div class="guild-home-card"><span class="guild-kicker">THE GATHERING</span><h3>${selectedGuildMembers.length} members</h3>${selectedGuildMembers.map(m=>{const avatar=m.profile?.avatar_path?getPlayerAssetUrl(m.profile.avatar_path):"";return `<div class="guild-person-row"><span class="guild-person-mark">${avatar?`<img src="${esc(avatar)}" alt="">`:"◉"}</span><span><strong>${renderPlayerActionTrigger(m.user_id, m.profile?.display_name || "Player", m.profile?.handle, m.profile?.avatar_path)}</strong><small>${m.role === "founder" ? "FOUNDER" : esc(m.role.toUpperCase())} · ACTIVE</small></span></div>`;}).join("") || "<p>No visible members yet.</p>"}</div>`;
   if (guildSection === "Communications") {
     const forum = selectedGuildForums.find(item => item.is_primary)?.forum ?? selectedGuildForums[0]?.forum;
     const topic = guildForumTopics.find(item => item.id === guildForumTopicId);
@@ -133,7 +134,7 @@ export async function openGuild(id: string): Promise<void> {
     user_id: m.user_id,
     role: m.role,
     status: m.status,
-    profile: { display_name: m.display_name, handle: m.handle }
+    profile: { display_name: m.display_name, handle: m.handle, avatar_path: m.avatar_path }
   }));
   selectedGuildInvites = [];
   if (currentUserId && currentUserId === selectedGuild.owner_id) {
