@@ -342,3 +342,32 @@ html,body{overscroll-behavior-y:contain}
 .player-association-open{color:var(--mint);font-size:13px}
 .player-association-empty{margin:0;padding:12px 2px;color:#789587;font-size:12px;line-height:1.6}
 @media(max-width:700px){.player-associations{grid-template-columns:1fr;gap:12px;margin:22px 0 28px}.player-association-panel{padding:13px}}
+
+
+/* Keep every app-level notice and confirmation inside the actual mobile viewport. */
+#app>.toast{
+  position:fixed;
+  z-index:1100;
+  right:max(12px,env(safe-area-inset-right));
+  bottom:max(12px,env(safe-area-inset-bottom));
+  width:max-content;
+  max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;
+  overflow-wrap:anywhere;
+}
+.player-action-backdrop,.player-confirm-backdrop{
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding-top:max(12px,env(safe-area-inset-top));
+  padding-right:max(12px,env(safe-area-inset-right));
+  padding-bottom:max(12px,env(safe-area-inset-bottom));
+  padding-left:max(12px,env(safe-area-inset-left));
+}
+.player-action-dialog,.player-confirm-dialog{
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
