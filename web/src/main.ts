@@ -1014,7 +1014,12 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (["message-new-form","message-send-form","group-new-form","group-message-send-form"].includes(form.id)) {
     try {
       const values=new FormData(form);
-      if(form.id==="message-new-form"){const recipient=await findMessageRecipient(String(values.get("handle")??""));messagePlayers[recipient.id]=recipient;activeMessagePlayerId=recipient.id;activeGroupId="";directMessages=await listDirectMessages();composeOpen=false;notice=`Conversation opened with ${recipient.display_name}.`;}
+      if(form.id==="message-new-form"){
+        const handles=[...new Set(String(values.get("handles")??"").split(",").map(v=>v.trim().replace(/^@/,"").toLowerCase()).filter(Boolean))];
+        if(!handles.length) throw new Error("Enter at least one player handle.");
+        if(handles.length===1){const recipient=await findMessageRecipient(handles[0]);messagePlayers[recipient.id]=recipient;activeMessagePlayerId=recipient.id;activeGroupId="";directMessages=await listDirectMessages();composeOpen=false;notice=`Conversation opened with ${recipient.display_name}.`;}
+        else{activeGroupId=await createGroupConversation("New group",handles);activeMessagePlayerId="";groupConversations=await listMyGroupConversations();const loaded=await listGroupMembers(activeGroupId);groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=[];composeOpen=false;notice=`Group conversation created with ${handles.length} players.`;}
+      }
       else if(form.id==="message-send-form"){await sendDirectMessage(activeMessagePlayerId,String(values.get("body")??""));directMessages=await listDirectMessages();notice="Message sent.";}
       else if(form.id==="group-new-form"){const handles=String(values.get("handles")??"").split(",").map(v=>v.trim()).filter(Boolean);activeGroupId=await createGroupConversation(String(values.get("name")??""),handles);activeMessagePlayerId="";groupConversations=await listMyGroupConversations();const loaded=await listGroupMembers(activeGroupId);groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=[];composeOpen=false;notice="Group conversation created.";}
       else {await sendGroupMessage(activeGroupId,String(values.get("body")??""));groupMessages=await listGroupMessages(activeGroupId);groupConversations=await listMyGroupConversations();notice="Message sent.";}
