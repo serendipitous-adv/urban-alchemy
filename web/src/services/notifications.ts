@@ -34,3 +34,19 @@ export async function markNotificationRead(id: string): Promise<void> {
 
   if (error) throw error;
 }
+
+/** Mark every unread notification belonging to the current player as read. */
+export async function markAllNotificationsRead(): Promise<void> {
+  const client = requireSupabase();
+  const { data: { user }, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!user) throw new Error("No signed-in player.");
+
+  const { error } = await client
+    .from("platform_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+
+  if (error) throw error;
+}
