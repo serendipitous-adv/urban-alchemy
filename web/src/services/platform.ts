@@ -10,6 +10,19 @@ export type PlatformBootstrap = {
   email: string | null;
 };
 
+let guestHeartbeatTimer: number | null = null;
+
+async function touchGuestSession(): Promise<void> {
+  try {
+    const { error } = await requireSupabase().rpc("ua_touch_guest_session");
+    if (error) throw error;
+  } catch (error) {
+    // Keep the application usable during a staged deployment before the
+    // cleanup migration has been applied.
+    console.warn("Urban Alchemy guest-session heartbeat:", error);
+  }
+}
+
 export async function initializePlatform(): Promise<PlatformBootstrap> {
   if (!isSupabaseConfigured) {
     return { status: "LOCAL PREVIEW", profile: null, playerId: null, identityKind: null, email: null };
@@ -24,6 +37,15 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
     const { data: { user }, error: userError } = await requireSupabase().auth.getUser();
     if (userError) throw userError;
     if (!user) throw new Error("Supabase did not return a signed-in player.");
+
+    if (user.is_anonymous) {
+      await touchGuestSession();
+      if (guestHeartbeatTimer !== null) window.clearInterval(guestHeartbeatTimer);
+      guestHeartbeatTimer = window.setInterval(() => { void touchGuestSession(); }, 10 * 60 * 1000);
+    } else if (guestHeartbeatTimer !== null) {
+      window.clearInterval(guestHeartbeatTimer);
+      guestHeartbeatTimer = null;
+    }
 
     try {
       const profile = await getMyProfile();
