@@ -88,11 +88,9 @@ function armLobbyExitGuard(): void {
 }
 
 function returnToLobbyFromNavigation(): void {
-  void clearForumRealtime();
-  activeModule = null;
-  selectedTab = "Overview";
-  window.history.replaceState(lobbyGuardState, "", window.location.href);
-  render();
+  // Use the existing module history entry to return to the Lobby guard.
+  // The popstate handler performs the state change without adding another entry.
+  if (activeModule) window.history.back();
 }
 
 // Keep one same-document history entry behind the active view so browser Back
@@ -1210,30 +1208,21 @@ async function refreshCurrentPage(): Promise<void> {
   }
 }
 
-window.addEventListener("popstate", (event: PopStateEvent) => {
+window.addEventListener("popstate", () => {
   if (activeModule) {
-    // Back from a module always lands in the Lobby and re-arms the exit guard.
+    // Module -> Lobby: the popped module entry reveals the existing Lobby guard.
+    // Do not push another guard; doing so traps Back inside duplicate entries.
     void clearForumRealtime();
     activeModule = null;
     selectedTab = "Overview";
-    armLobbyExitGuard();
     render();
     return;
   }
 
+  // Lobby -> previous page: the guard has already been popped, so confirming
+  // simply accepts the browser's pending Back navigation. Cancel by restoring it.
   const leavingUrbanAlchemy = window.confirm("Do you want to leave Urban Alchemy?");
-  if (!leavingUrbanAlchemy) {
-    armLobbyExitGuard();
-    return;
-  }
-
-  // A direct Lobby exit is one history step; after returning from a module,
-  // skip both same-document guard entries so the confirmed Back actually exits.
-  if ((event.state as { uaNavigation?: string } | null)?.uaNavigation === "lobby-guard") {
-    window.history.go(-2);
-  } else {
-    window.history.back();
-  }
+  if (!leavingUrbanAlchemy) armLobbyExitGuard();
 });
 render();
 void loadWorldMapConfig();
