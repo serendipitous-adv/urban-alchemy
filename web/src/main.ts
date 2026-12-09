@@ -497,7 +497,8 @@ function workspaceHeading(id: ModuleId, tab: string): string {
     inventory: "A record of the things you've set in motion.",
     player: "Your identity. Your participation. Your choices."
   };
-  return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";}
+  return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";
+}
 
 function forumGuildContextMarkup(forum: CommunicationForum): string {
   if (!forum.guilds.length) return '<span class="guild-kicker">INDEPENDENT COMMUNICATIONS FORUM</span>';
@@ -996,7 +997,8 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       }
       playerUpdates = await listPlayerUpdates(playerId);
       notice = "Update published.";
-    } catch (error) {      notice = error instanceof Error ? error.message : "Could not publish update.";
+    } catch (error) {
+      notice = error instanceof Error ? error.message : "Could not publish update.";
     } finally {
       if (submit) { submit.disabled = false; submit.textContent = originalLabel; }
     }
