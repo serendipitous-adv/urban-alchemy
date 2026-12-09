@@ -85,3 +85,4 @@
 @media(max-width:699px){
   .forum-action-dialog{width:100%;max-height:calc(90dvh - env(safe-area-inset-top));}
 }
+
