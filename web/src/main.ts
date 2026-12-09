@@ -80,6 +80,26 @@ let playerActionConfirm: "follow" | "unfollow" | null = null;
 let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
+const lobbyHistoryState = { uaNavigation: "lobby" } as const;
+const lobbyGuardState = { uaNavigation: "lobby-guard" } as const;
+
+function armLobbyExitGuard(): void {
+  window.history.pushState(lobbyGuardState, "", window.location.href);
+}
+
+function returnToLobbyFromNavigation(): void {
+  void clearForumRealtime();
+  activeModule = null;
+  selectedTab = "Overview";
+  window.history.replaceState(lobbyGuardState, "", window.location.href);
+  render();
+}
+
+// Keep one same-document history entry behind the active view so browser Back
+// can return to the Lobby before it ever leaves the Urban Alchemy interface.
+window.history.replaceState(lobbyHistoryState, "", window.location.href);
+armLobbyExitGuard();
+
 function notificationModuleId(notification: PlatformNotification): ModuleId {
   const key = notification.module_key.toLowerCase().replace(/[^a-z0-9]+/g, "_");
   if (key.includes("guild")) return "guilds";
@@ -1109,12 +1129,16 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "refresh-sessions") { void refreshPlayerSessions(); return; }
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
-  if (target.dataset.action === "home") { void clearForumRealtime(); activeModule = null; notice = ""; selectedTab = "Overview"; render(); return; }
+  if (target.dataset.action === "home") { returnToLobbyFromNavigation(); notice = ""; return; }
   if (target.dataset.action === "notifications") { void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
   if (target.dataset.module) {
     if (target.dataset.module !== "communications") void clearForumRealtime();
     if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); }
-    activeModule = target.dataset.module as ModuleId;
+    const nextModule = target.dataset.module as ModuleId;
+    const nextNavigationState = { uaNavigation: "module", module: nextModule };
+    if (activeModule) window.history.replaceState(nextNavigationState, "", window.location.href);
+    else window.history.pushState(nextNavigationState, "", window.location.href);
+    activeModule = nextModule;
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : "Overview";
     notice = "";
     render();
@@ -1131,7 +1155,7 @@ window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === "Escape" && forumPostDialog) { forumPostDialog = null; render(); return; }
-  if (event.key === "Escape" && activeModule) { void clearForumRealtime(); activeModule = null; selectedTab = "Overview"; render(); }
+  if (event.key === "Escape" && activeModule) { returnToLobbyFromNavigation(); }
 });
 
 async function refreshCurrentPage(): Promise<void> {
@@ -1186,7 +1210,31 @@ async function refreshCurrentPage(): Promise<void> {
   }
 }
 
-window.addEventListener("popstate", () => { void clearForumRealtime(); activeModule = null; selectedTab = "Overview"; render(); });
+window.addEventListener("popstate", (event: PopStateEvent) => {
+  if (activeModule) {
+    // Back from a module always lands in the Lobby and re-arms the exit guard.
+    void clearForumRealtime();
+    activeModule = null;
+    selectedTab = "Overview";
+    armLobbyExitGuard();
+    render();
+    return;
+  }
+
+  const leavingUrbanAlchemy = window.confirm("Do you want to leave Urban Alchemy?");
+  if (!leavingUrbanAlchemy) {
+    armLobbyExitGuard();
+    return;
+  }
+
+  // A direct Lobby exit is one history step; after returning from a module,
+  // skip both same-document guard entries so the confirmed Back actually exits.
+  if ((event.state as { uaNavigation?: string } | null)?.uaNavigation === "lobby-guard") {
+    window.history.go(-2);
+  } else {
+    window.history.back();
+  }
+});
 render();
 void loadWorldMapConfig();
 
