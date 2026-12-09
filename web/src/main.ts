@@ -543,7 +543,8 @@ async function loadMessenger(): Promise<void> {
     communicationsError = error instanceof Error ? error.message : "Messages could not be loaded.";
   }
 }
-\nasync function loadCommunicationsInbox(): Promise<void> {
+
+async function loadCommunicationsInbox(): Promise<void> {
   try { communicationsNotifications = await listMyNotifications(100); notificationFeed = communicationsNotifications; }
   catch (error) { communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded."; }
 }
@@ -966,7 +967,23 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     } catch (error) { notice = error instanceof Error ? error.message : "Guild update could not be saved."; }
     render(); return;
   }
-  if (form.id === "message-new-form" || form.id === "message-send-form") {\n    try {\n      const values = new FormData(form);\n      if (form.id === "message-new-form") {\n        const recipient = await findMessageRecipient(String(values.get("handle") ?? ""));\n        messagePlayers[recipient.id] = recipient; activeMessagePlayerId = recipient.id;\n        directMessages = await listDirectMessages();\n        notice = `Conversation opened with ${recipient.display_name}.`;\n      } else {\n        await sendDirectMessage(activeMessagePlayerId, String(values.get("body") ?? ""));\n        directMessages = await listDirectMessages();\n        notice = "Message sent.";\n      }\n    } catch (error) { notice = error instanceof Error ? error.message : "Message could not be sent."; }\n    render(); return;\n  }\n  if (form.id === "comms-forum-form" || form.id === "comms-topic-form" || form.id === "comms-reply-form") {
+  if (form.id === "message-new-form" || form.id === "message-send-form") {
+    try {
+      const values = new FormData(form);
+      if (form.id === "message-new-form") {
+        const recipient = await findMessageRecipient(String(values.get("handle") ?? ""));
+        messagePlayers[recipient.id] = recipient; activeMessagePlayerId = recipient.id;
+        directMessages = await listDirectMessages();
+        notice = `Conversation opened with ${recipient.display_name}.`;
+      } else {
+        await sendDirectMessage(activeMessagePlayerId, String(values.get("body") ?? ""));
+        directMessages = await listDirectMessages();
+        notice = "Message sent.";
+      }
+    } catch (error) { notice = error instanceof Error ? error.message : "Message could not be sent."; }
+    render(); return;
+  }
+  if (form.id === "comms-forum-form" || form.id === "comms-topic-form" || form.id === "comms-reply-form") {
     try {
       const values = new FormData(form);
       if (form.id === "comms-forum-form") {
@@ -1160,7 +1177,13 @@ app.addEventListener("click", (event: MouseEvent) => {
     void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
     return;
   }
-  if (target.dataset.messageThread) {\n    activeMessagePlayerId = target.dataset.messageThread;\n    void markDirectMessagesRead(activeMessagePlayerId).catch(() => undefined);\n    render(); return;\n  }\n  if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
+  if (target.dataset.messageThread) {
+    activeMessagePlayerId = target.dataset.messageThread;
+    headerMenuOpen = null; activeModule = "communications"; selectedTab = "Messages";
+    void loadMessenger().then(() => { void markDirectMessagesRead(activeMessagePlayerId).catch(() => undefined); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
+    return;
+  }
+  if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
   if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
   if (target.hasAttribute("data-guild-preview-close") || target.hasAttribute("data-guild-preview-backdrop")) { closeGuildPreview(); render(); return; }
