@@ -35,19 +35,19 @@ drop policy if exists "Verified players can create groups" on public.group_conve
 create policy "Verified players can create groups" on public.group_conversations for insert
   with check (created_by=auth.uid() and coalesce((auth.jwt()->>'email_verified')::boolean,false));
 create or replace function public.is_group_conversation_creator(target_conversation_id uuid, target_user_id uuid default auth.uid())
-returns boolean language sql stable security definer set search_path=public as $
+returns boolean language sql stable security definer set search_path=public as $$
   select exists (select 1 from public.group_conversations c where c.id=target_conversation_id and c.created_by=target_user_id);
-$;
+$$;
 revoke all on function public.is_group_conversation_creator(uuid,uuid) from public;
 grant execute on function public.is_group_conversation_creator(uuid,uuid) to authenticated;
 
 create or replace function public.is_group_conversation_member(target_conversation_id uuid, target_user_id uuid default auth.uid())
-returns boolean language sql stable security definer set search_path=public as $
+returns boolean language sql stable security definer set search_path=public as $$
   select exists (
     select 1 from public.group_conversation_members m
     where m.conversation_id=target_conversation_id and m.user_id=target_user_id
   );
-$;
+$$;
 revoke all on function public.is_group_conversation_member(uuid,uuid) from public;
 grant execute on function public.is_group_conversation_member(uuid,uuid) to authenticated;
 drop policy if exists "Members can view group membership" on public.group_conversation_members;
