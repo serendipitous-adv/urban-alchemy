@@ -1450,71 +1450,62 @@ html,body{overscroll-behavior-y:contain}
 
 
 
-/* Telemetry landscape: keep the single illustrated panorama clean.
-   A single flattened image cannot provide true depth parallax; avoid offset
-   duplicate copies, which create ghosting. Use only restrained ambient motion. */
+
+/* World Telemetry: one static panorama, slowly panning inside a clipped frame.
+   No duplicated image layers, generated scenery, sparkle overlays, or bird sprites. */
+.telemetry-landscape{
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  background:#03150d;
+  isolation:isolate;
+}
 .telemetry-panorama{
-  inset:0 auto 0 -2%;
-  width:104%;
+  position:absolute;
+  z-index:0;
+  display:block;
+  top:0;
+  left:-10%;
+  width:120%;
   height:100%;
+  max-width:none;
   object-fit:cover;
-  object-position:center 56%;
-  transform-origin:center center;
-  animation:ua-panorama-breathe 180s ease-in-out infinite alternate;
+  object-position:center center;
+  pointer-events:none;
+  transform:translate3d(0,0,0);
+  animation:ua-panorama-pan 150s ease-in-out infinite alternate;
   will-change:transform;
 }
 .telemetry-landscape::before,
-.telemetry-landscape::after{
+.telemetry-landscape::after,
+.telemetry-landscape .landscape-stars,
+.telemetry-landscape .landscape-birds{
   display:none!important;
   content:none!important;
+  animation:none!important;
 }
-.telemetry-landscape .landscape-stars{
-  opacity:.1;
-  mix-blend-mode:screen;
-  animation:telemetry-stars 180s linear infinite;
-}
-.telemetry-landscape .landscape-stars::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  opacity:.18;
-  mix-blend-mode:screen;
-  clip-path:polygon(54% 89%,64% 87%,76% 91%,83% 100%,55% 100%);
-  background:linear-gradient(108deg,transparent 0 44%,#c7ffd8 45% 45.25%,transparent 46% 100%);
-  background-size:240% 100%;
-  animation:ua-water-glint 18s ease-in-out infinite alternate;
-}
-.telemetry-landscape .landscape-birds{opacity:.38}
-.telemetry-landscape .landscape-birds i{
-  animation-duration:68s;
-  filter:none;
-}
-@keyframes ua-panorama-breathe{
-  from{transform:translate3d(.08%,0,0) scale(1.008)}
-  to{transform:translate3d(-.12%,0,0) scale(1.018)}
-}
-@keyframes ua-water-glint{
-  from{background-position:100% 0;opacity:.08}
-  to{background-position:0 0;opacity:.22}
+@keyframes ua-panorama-pan{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-16.6667%,0,0)}
 }
 @media(max-width:700px){
-  .telemetry-panorama{object-position:center 58%}
-  .telemetry-landscape .landscape-stars::after{opacity:.12}
+  .telemetry-panorama{object-position:center center;animation-duration:120s}
 }
 @media(prefers-reduced-motion:reduce){
-  .telemetry-panorama,
-  .telemetry-landscape::before,
-  .telemetry-landscape::after,
-  .telemetry-landscape .landscape-stars,
-  .telemetry-landscape .landscape-stars::after,
-  .telemetry-landscape .landscape-birds,
-  .telemetry-landscape .landscape-birds i,
-  .telemetry-visual .landscape-hills-far,
-  .telemetry-visual .landscape-hills-mid,
-  .telemetry-visual .landscape-tree-line,
-  .telemetry-visual .landscape-vegetation{
-    animation:none!important;
-    transform:none!important;
-  }
+  .telemetry-panorama{animation:none!important;transform:none!important}
+}
+
+
+/* Keep every World Telemetry metric definition readable before it scrolls away. */
+.telemetry-fact-track{
+  animation-duration:240s!important;
+  animation-timing-function:linear!important;
+}
+.telemetry-fact-stream:hover .telemetry-fact-track,
+.telemetry-fact-stream:focus-within .telemetry-fact-track,
+.telemetry-fact-stream:active .telemetry-fact-track{
+  animation-play-state:paused!important;
+}
+@media(max-width:700px){
+  .telemetry-fact-track{animation-duration:240s!important}
 }
