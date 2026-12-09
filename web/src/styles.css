@@ -726,3 +726,11 @@ html,body{overscroll-behavior-y:contain}
   .player-space-deck{padding:6px}
   .player-space-deck .module-deck-content{padding:7px}
 }
+
+/* Persistent player identity in the top bar. */
+.player-chip{min-height:39px;transition:border-color .18s ease,background .18s ease}
+.player-chip:hover,.player-chip:focus-visible{border-color:#638e71;background:#17251f}
+.player-chip .avatar{position:relative;overflow:visible;flex:0 0 27px;width:27px;height:27px;border:1px solid #557b68}
+.player-chip .avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.player-chip .avatar-status{position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border:2px solid #101a1a;border-radius:50%;background:#8fcea9;box-shadow:0 0 7px #8fcea988}
+@media(max-width:700px){.player-chip{min-width:39px;min-height:39px;justify-content:center;padding:5px}.player-chip .avatar{width:27px;height:27px;flex-basis:27px}}
