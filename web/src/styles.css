@@ -1045,3 +1045,100 @@ html,body{overscroll-behavior-y:contain}
 .telemetry-fact-track{animation-duration:180s}
 @media(max-width:700px){.telemetry-fact-track{animation-duration:180s}.landscape-tree-line{bottom:13%;height:38%}}
 @media(prefers-reduced-motion:reduce){.landscape-hills-far,.landscape-hills-mid,.landscape-vegetation,.landscape-birds i{animation:none!important}}
+
+
+/* World Telemetry: restore visible, independent parallax and deepen the
+   monochrome 16-bit night-vision landscape. All values stay phosphor green. */
+.telemetry-visual .landscape-hills{
+  width:220%;
+  image-rendering:pixelated;
+  will-change:transform;
+  backface-visibility:hidden;
+}
+.telemetry-visual .landscape-hills-far{
+  height:82%;
+  opacity:.72;
+  background-color:#06251b;
+  background-image:
+    linear-gradient(90deg,#37ff9b24 1px,transparent 1px),
+    linear-gradient(0deg,#37ff9b18 1px,transparent 1px),
+    repeating-linear-gradient(90deg,transparent 0 15px,#0a8b5222 15px 16px,transparent 16px 31px);
+  background-size:24px 24px,24px 24px,64px 64px;
+  filter:brightness(.78);
+  animation:ua-parallax-far 92s linear infinite!important;
+}
+.telemetry-visual .landscape-hills-mid{
+  height:65%;
+  opacity:.92;
+  background-color:#06452e;
+  background-image:
+    linear-gradient(180deg,#0a8b52 0%,#075b39 52%,#032319 100%),
+    repeating-linear-gradient(90deg,transparent 0 19px,#37ff9b1c 19px 20px,transparent 20px 39px);
+  background-blend-mode:screen;
+  filter:drop-shadow(0 0 7px #00ff8a38);
+  animation:ua-parallax-mid 59s linear infinite!important;
+}
+.telemetry-visual .landscape-tree-line{
+  width:200%;
+  left:0;
+  right:auto;
+  bottom:12%;
+  height:43%;
+  background-color:#02180f;
+  background-image:
+    repeating-linear-gradient(90deg,transparent 0 17px,#032319 17px 23px,transparent 23px 31px),
+    repeating-linear-gradient(90deg,transparent 0 39px,#06452e 39px 44px,transparent 44px 57px),
+    linear-gradient(180deg,transparent 0 48%,#02180f 48% 100%);
+  filter:drop-shadow(0 -2px 3px #0a8b5233);
+  will-change:transform;
+  animation:ua-parallax-treeline 35s linear infinite!important;
+}
+.telemetry-visual .landscape-ground{
+  background:
+    repeating-linear-gradient(90deg,#37ff9b13 0 1px,transparent 1px 8px),
+    repeating-linear-gradient(0deg,#37ff9b12 0 1px,transparent 1px 8px),
+    linear-gradient(180deg,#0a8b52 0%,#06452e 48%,#02180f 100%);
+  image-rendering:pixelated;
+}
+.telemetry-visual .landscape-vegetation{
+  width:200%;
+  background:
+    repeating-linear-gradient(78deg,transparent 0 17px,#37ff9b66 17px 19px,transparent 19px 27px),
+    repeating-linear-gradient(102deg,transparent 0 29px,#0a8b5266 29px 32px,transparent 32px 41px),
+    linear-gradient(180deg,transparent 0 42%,#02180f 42% 100%);
+  animation:ua-parallax-near 19s linear infinite!important;
+}
+@keyframes ua-parallax-far{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-25%,0,0)}
+}
+@keyframes ua-parallax-mid{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-25%,0,0)}
+}
+@keyframes ua-parallax-treeline{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-25%,0,0)}
+}
+@keyframes ua-parallax-near{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-25%,0,0)}
+}
+.telemetry-visual .landscape-birds i{
+  border-color:#8dffba;
+  filter:drop-shadow(0 0 3px #00ff8a99);
+}
+@media(max-width:700px){
+  .telemetry-visual .landscape-hills-far{animation-duration:92s!important}
+  .telemetry-visual .landscape-hills-mid{animation-duration:59s!important}
+  .telemetry-visual .landscape-tree-line{bottom:13%;height:38%;animation-duration:35s!important}
+  .telemetry-visual .landscape-vegetation{animation-duration:19s!important}
+}
+/* The landscape remains animated even when system-level motion reduction is on:
+   the movement is slow ambient scenery, not interface motion. */
+@media(prefers-reduced-motion:reduce){
+  .telemetry-visual .landscape-hills-far{animation:ua-parallax-far 92s linear infinite!important}
+  .telemetry-visual .landscape-hills-mid{animation:ua-parallax-mid 59s linear infinite!important}
+  .telemetry-visual .landscape-tree-line{animation:ua-parallax-treeline 35s linear infinite!important}
+  .telemetry-visual .landscape-vegetation{animation:ua-parallax-near 19s linear infinite!important}
+}
