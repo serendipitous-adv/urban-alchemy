@@ -921,27 +921,34 @@ html,body{overscroll-behavior-y:contain}
 @media(max-width:700px){.messenger-modern .messenger-person{gap:9px;padding:12px}.messenger-modern .messenger-back-to-list{flex-basis:36px;width:36px;height:36px}.messenger-modern .messenger-compose{padding:10px;gap:8px}.messenger-new-conversation,.messenger-send-button{flex-basis:40px;width:40px;height:40px}.messenger-modern .messenger-compose textarea{font-size:12px}}
 
 
-/* Lobby console order, telemetry landscape parallax, and utility cyberdecks. */
+/* Lobby telemetry: neon pixel-art parallax and lightweight metric tiles. */
 .lobby>.instrument-console{margin-bottom:38px}
 .lobby>.situation.world-state-deck{margin-bottom:40px}
-.telemetry-visual{isolation:isolate;background:linear-gradient(180deg,#081310 0%,#10251d 52%,#142c21 100%)}
-.telemetry-landscape{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.telemetry-visual{isolation:isolate;overflow:hidden;background:#020b08;image-rendering:pixelated}
+.telemetry-landscape{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:linear-gradient(180deg,#020b0b 0%,#062018 62%,#07150e 100%)}
 .landscape-layer{position:absolute;inset:0}
-.landscape-stars{opacity:.45;background-image:radial-gradient(circle,#b6e8c4 1px,transparent 1.8px),radial-gradient(circle,#7bb58e 1px,transparent 1.8px);background-size:83px 67px,137px 101px;background-position:13px 18px,61px 43px;animation:telemetry-stars 42s linear infinite}
-.landscape-ridge{inset:auto 0 0;width:200%;height:76%;transform:translateX(0);will-change:transform}
-.landscape-ridge-far{height:78%;opacity:.42;background:linear-gradient(180deg,#244d38,#173526);clip-path:polygon(0 63%,8% 43%,15% 57%,24% 26%,33% 57%,42% 35%,50% 62%,59% 30%,68% 57%,77% 39%,86% 61%,94% 33%,100% 57%,100% 100%,0 100%);animation:telemetry-parallax-far 54s linear infinite}
-.landscape-ridge-mid{height:57%;opacity:.62;background:linear-gradient(180deg,#1e4932,#10291e);clip-path:polygon(0 55%,9% 34%,17% 59%,27% 24%,37% 60%,48% 36%,58% 64%,68% 29%,78% 58%,88% 37%,100% 61%,100% 100%,0 100%);animation:telemetry-parallax-mid 34s linear infinite}
-.landscape-ridge-near{height:36%;opacity:.85;background:linear-gradient(180deg,#173d29,#0b2117);clip-path:polygon(0 43%,12% 24%,23% 49%,34% 17%,46% 48%,57% 29%,69% 54%,81% 20%,91% 46%,100% 30%,100% 100%,0 100%);animation:telemetry-parallax-near 21s linear infinite}
-.landscape-ground{inset:auto 0 0;height:19%;background:repeating-linear-gradient(174deg,transparent 0 16px,#76b88a16 17px 18px),linear-gradient(180deg,#0b2117,#07120e);opacity:.9}
-.telemetry-visual:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#06100c15 0%,#07110b12 48%,#07100c80 100%);pointer-events:none}
-.telemetry-visual>.world-core,.telemetry-visual>.world-label,.telemetry-visual>.orb,.telemetry-visual>.orbit,.telemetry-scene-caption{z-index:2}
-.telemetry-visual>.world-core{background:radial-gradient(circle,#244b35ed,#10281eeb 66%,#0c1c15ed);box-shadow:0 0 65px #8acb9b30,inset 0 0 30px #9bd6b81b}
-.telemetry-visual>.orbit{border-color:#9ac9a033}
-.telemetry-scene-caption{position:absolute;right:13px;bottom:9px;color:#9ac4a1;font:7px var(--mono);letter-spacing:1px;opacity:.75}
-.metric-definition{display:block;min-height:31px;margin-top:5px;color:#86a895;font:8px/1.45 var(--display);letter-spacing:0;white-space:normal}
-.world-state-deck .metric-cell{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
-.world-state-deck .metric-cell small{min-height:20px}
-.world-state-deck .metric-additions{margin-top:auto;padding-top:6px}
+.landscape-stars{opacity:.9;background-image:radial-gradient(circle,#b8ffd0 1px,transparent 1.8px),radial-gradient(circle,#36ff9b 1px,transparent 2px),linear-gradient(90deg,#39ff9b12 1px,transparent 1px);background-size:67px 53px,113px 79px,32px 32px;background-position:13px 18px,61px 43px,0 0;animation:telemetry-stars 22s steps(18,end) infinite}
+.landscape-ridge{position:absolute;inset:auto 0 0;width:200%;transform:translateX(0);will-change:transform;image-rendering:pixelated}
+.landscape-ridge-far{height:82%;opacity:.8;background-color:#073d2c;background-image:linear-gradient(90deg,#37ff9b28 2px,transparent 2px),linear-gradient(0deg,#37ff9b20 2px,transparent 2px);background-size:32px 32px;clip-path:polygon(0 58%,5% 58%,5% 48%,10% 48%,10% 38%,16% 38%,16% 50%,21% 50%,21% 32%,28% 32%,28% 45%,34% 45%,34% 54%,40% 54%,40% 35%,46% 35%,46% 46%,52% 46%,52% 28%,58% 28%,58% 42%,65% 42%,65% 55%,72% 55%,72% 37%,78% 37%,78% 48%,84% 48%,84% 30%,91% 30%,91% 46%,96% 46%,96% 58%,100% 58%,100% 100%,0 100%);animation:telemetry-parallax-far 68s linear infinite}
+.landscape-ridge-mid{height:60%;opacity:.95;background:linear-gradient(180deg,#0a8b52,#06452e 68%,#032319);filter:drop-shadow(0 0 8px #00ff8a55);clip-path:polygon(0 54%,7% 54%,7% 40%,13% 40%,13% 28%,19% 28%,19% 42%,25% 42%,25% 55%,31% 55%,31% 35%,38% 35%,38% 22%,45% 22%,45% 40%,52% 40%,52% 52%,59% 52%,59% 32%,66% 32%,66% 45%,73% 45%,73% 56%,80% 56%,80% 37%,87% 37%,87% 25%,94% 25%,94% 46%,100% 46%,100% 100%,0 100%);animation:telemetry-parallax-mid 25s linear infinite}
+.landscape-ridge-near{height:36%;opacity:1;background:linear-gradient(180deg,#12ff83,#08753e 45%,#031b12);filter:drop-shadow(0 0 13px #00ff8a88);clip-path:polygon(0 42%,8% 42%,8% 28%,16% 28%,16% 48%,24% 48%,24% 20%,32% 20%,32% 39%,40% 39%,40% 55%,48% 55%,48% 30%,56% 30%,56% 16%,64% 16%,64% 42%,72% 42%,72% 58%,80% 58%,80% 27%,88% 27%,88% 43%,96% 43%,96% 31%,100% 31%,100% 100%,0 100%);animation:telemetry-parallax-near 10s linear infinite}
+.landscape-ground{inset:auto 0 0;height:17%;background:repeating-linear-gradient(90deg,#38ff9b33 0 2px,transparent 2px 24px),repeating-linear-gradient(0deg,transparent 0 12px,#38ff9b25 12px 14px),linear-gradient(180deg,#064126,#020b07);opacity:1}
+.telemetry-visual:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#020a0870 0%,transparent 35%,#020a0870 100%),repeating-linear-gradient(0deg,#8affb008 0 1px,transparent 1px 4px)}
+.telemetry-visual>.world-core,.telemetry-visual>.world-label,.telemetry-visual>.orb,.telemetry-visual>.orbit,.telemetry-scene-caption,.telemetry-fact-stream{z-index:2}
+.telemetry-visual>.world-core{background:radial-gradient(circle,#0b4a30f2,#03180ff2 70%);border:1px solid #44ff9b88;box-shadow:0 0 16px #00ff8a88,0 0 55px #00ff8a45,inset 0 0 24px #00ff8a35}
+.telemetry-visual>.world-core span{color:#baffd0;text-shadow:0 0 8px #00ff8a}
+.telemetry-visual>.orbit{border-color:#54ffad88;box-shadow:0 0 10px #00ff8a44}
+.telemetry-visual>.orb{background:#66ffad;box-shadow:0 0 10px #00ff8a,0 0 24px #00ff8a}
+.telemetry-visual .world-label{color:#c1ffda;text-shadow:0 0 7px #00ff8a}
+.telemetry-scene-caption{position:absolute;right:13px;top:9px;color:#8dffc0;font:7px var(--mono);letter-spacing:1px;text-shadow:0 0 8px #00ff8a}
+.telemetry-fact-stream{position:absolute;left:0;right:0;bottom:8px;overflow:hidden;padding:5px 0;background:linear-gradient(90deg,#020b08f2,#052719d9 12%,#052719d9 88%,#020b08f2);border-top:1px solid #36ff9b88;border-bottom:1px solid #36ff9b55;box-shadow:0 0 16px #00ff8a33}
+.telemetry-fact-track{display:flex;align-items:stretch;gap:9px;width:max-content;animation:telemetry-fact-scroll 58s linear infinite}
+.telemetry-fact{display:flex;flex:0 0 220px;flex-direction:column;gap:4px;min-height:42px;padding:6px 10px;border-left:2px solid #36ff9b;background:linear-gradient(90deg,#0c422aee,#082116dd);box-shadow:inset 0 0 12px #00ff8a18}
+.telemetry-fact b{color:#8dffba;font:8px var(--mono);letter-spacing:1.2px;text-shadow:0 0 7px #00ff8a}
+.telemetry-fact small{color:#d0f8dc;font:9px/1.35 var(--display);white-space:normal}
+.world-state-deck .metric-cell{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+.world-state-deck .metric-cell small{min-height:0;color:#7f9e8b;font-size:7px;letter-spacing:.6px}
+.world-state-deck .metric-additions{margin-top:0;padding-top:0;color:#80e9a7}
 .lobby-utility-deck{margin:0;min-width:0;padding:8px;border-radius:5px}
 .lobby-utility-deck .module-deck-bezel{height:100%;display:flex;flex-direction:column}
 .lobby-utility-display{grid-template-columns:58px minmax(0,1fr) auto;min-height:132px;margin-top:7px}
@@ -955,18 +962,18 @@ html,body{overscroll-behavior-y:contain}
 @keyframes telemetry-parallax-far{from{transform:translateX(0)}to{transform:translateX(-25%)}}
 @keyframes telemetry-parallax-mid{from{transform:translateX(0)}to{transform:translateX(-25%)}}
 @keyframes telemetry-parallax-near{from{transform:translateX(0)}to{transform:translateX(-25%)}}
-@keyframes telemetry-stars{from{background-position:13px 18px,61px 43px}to{background-position:-70px 18px,-76px 43px}}
-@media(max-width:900px){.world-state-deck .world-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.world-state-deck .metric-cell:nth-child(n+4){border-top:1px solid #355044}.world-state-deck .metric-cell:nth-child(4){border-left:0}.metric-definition{min-height:0}}
+@keyframes telemetry-stars{from{background-position:13px 18px,61px 43px,0 0}to{background-position:-54px 18px,-52px 43px,-32px 0}}
+@keyframes telemetry-fact-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:900px){.world-state-deck .world-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.world-state-deck .metric-cell:nth-child(n+4){border-top:1px solid #355044}.world-state-deck .metric-cell:nth-child(4){border-left:0}}
 @media(max-width:700px){
   .lobby>.instrument-console{margin-bottom:29px}
   .lobby>.situation.world-state-deck{margin-bottom:30px}
   .world-state-deck .world-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
   .world-state-deck .metric-cell{padding:9px 7px}
-  .world-state-deck .metric-cell:nth-child(3){border-top:1px solid #355044}
-  .world-state-deck .metric-cell:nth-child(4){border-top:1px solid #355044}
-  .world-state-deck .metric-cell:nth-child(5),.world-state-deck .metric-cell:nth-child(6){border-top:1px solid #355044}
+  .world-state-deck .metric-cell:nth-child(3),.world-state-deck .metric-cell:nth-child(4),.world-state-deck .metric-cell:nth-child(5),.world-state-deck .metric-cell:nth-child(6){border-top:1px solid #355044}
   .world-state-deck .metric-cell:nth-child(odd){border-left:0}
-  .world-state-deck .metric-definition{font-size:7px;line-height:1.4}
+  .telemetry-fact{flex-basis:190px}
+  .telemetry-fact-track{animation-duration:48s}
   .lobby-utility-deck{padding:5px}
   .lobby-utility-display{grid-template-columns:39px minmax(0,1fr);min-height:105px;padding:12px 10px}
   .lobby-utility-display .module-deck-mark{width:37px;height:37px;font-size:20px}
@@ -975,5 +982,5 @@ html,body{overscroll-behavior-y:contain}
   .lobby-utility-display .module-deck-title p{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
-  .landscape-stars,.landscape-ridge-far,.landscape-ridge-mid,.landscape-ridge-near{animation:none}
+  .landscape-stars,.landscape-ridge-far,.landscape-ridge-mid,.landscape-ridge-near,.telemetry-fact-track{animation:none}
 }
