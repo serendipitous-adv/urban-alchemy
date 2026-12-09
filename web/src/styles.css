@@ -851,3 +851,9 @@ html,body{overscroll-behavior-y:contain}
 @keyframes messenger-dot{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
 @media(max-width:700px){.messenger-modern .messenger-layout{grid-template-columns:1fr;height:auto;min-height:0}.messenger-modern .messenger-sidebar{max-height:280px;border-right:0;border-bottom:1px solid #30483c}.messenger-modern .messenger-thread-list{max-height:190px}.messenger-modern .messenger-conversation{height: min(62vh,600px);min-height:390px}.messenger-modern .messenger-messages{max-height:none;padding:14px}.messenger-modern .messenger-bubble{max-width:88%}.messenger-modern .messenger-heading{display:flex;align-items:flex-start;flex-wrap:wrap}.messenger-compose-trigger{min-height:36px}}
 @media(prefers-reduced-motion:reduce){.messenger-typing i{animation:none}}
+
+@media(max-width:700px){
+  .messenger-modern .messenger-thread-list{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;max-height:190px}
+  .messenger-modern .messenger-thread{flex:0 0 auto;max-width:none;width:100%}
+  .messenger-modern .messenger-sidebar{max-height:310px}
+}
