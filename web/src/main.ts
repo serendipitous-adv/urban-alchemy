@@ -232,15 +232,7 @@ function lobby(): string {
         <div class="deck-bezel">
           <div class="world-visual telemetry-visual">
             <div class="telemetry-landscape" aria-hidden="true">
-              <img class="telemetry-panorama" src="/assets/telemetry-valley.png" alt="" fetchpriority="high" />
-              <div class="landscape-layer landscape-sky"></div>
-              <div class="landscape-layer landscape-stars"></div>
-              <div class="landscape-layer landscape-hills landscape-hills-far"></div>
-              <div class="landscape-layer landscape-hills landscape-hills-mid"></div>
-              <div class="landscape-layer landscape-tree-line"></div>
-              <div class="landscape-layer landscape-ground"></div>
-              <div class="landscape-layer landscape-vegetation"></div>
-              <div class="landscape-birds"><i></i><i></i><i></i></div>
+              <img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" fetchpriority="high" />
             </div>
             <div class="telemetry-fact-stream" aria-label="Metric definitions">
               <div class="telemetry-fact-track">
