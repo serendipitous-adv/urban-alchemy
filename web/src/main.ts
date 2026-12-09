@@ -232,6 +232,7 @@ function lobby(): string {
         <div class="deck-bezel">
           <div class="world-visual telemetry-visual">
             <div class="telemetry-landscape" aria-hidden="true">
+              <img class="telemetry-panorama" src="/assets/telemetry-valley.png" alt="" fetchpriority="high" />
               <div class="landscape-layer landscape-sky"></div>
               <div class="landscape-layer landscape-stars"></div>
               <div class="landscape-layer landscape-hills landscape-hills-far"></div>
