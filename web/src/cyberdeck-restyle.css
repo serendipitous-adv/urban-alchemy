@@ -1611,7 +1611,6 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   min-height: 0 !important;
   height: 100% !important;
 }
-\n
 /* Paired instrument surfaces: the control side names and switches the exact
    context currently rendered on the output side. */
 .module-keyboard-content {
