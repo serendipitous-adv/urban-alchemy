@@ -192,7 +192,7 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   return `<div class="module-surface-section" data-surface-section="${tab}">${markup}</div>`;
 }
 
-function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string } {
+function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string; hasInput: boolean } {
   const sections = [...new Set([...moduleScreens[id].readout, ...moduleScreens[id].inputs])];
   const template = document.createElement("template");
   template.innerHTML = sections.map(tab => renderInstrumentSection(id, tab)).join("");
@@ -204,12 +204,15 @@ function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string
     if (!element.closest("form") && !element.closest("[role=dialog]") && !element.closest("[data-compose-dismiss]")) keyboard.append(element);
   });
   const monitorMarkup = template.innerHTML.trim() || '<div class="module-surface-empty">No information is available yet.</div>';
-  const keyboardMarkup = keyboard.innerHTML.trim() || '<div class="module-surface-empty">No player input is required for this instrument.</div>';
+  const hasInput = keyboard.innerHTML.trim().length > 0;
+  const keyboardMarkup = keyboard.innerHTML.trim();
   return {
     monitor: `<div class="module-monitor-content">${monitorMarkup}</div>`,
-    keyboard: `<div class="module-keyboard-content">${keyboardMarkup}</div>`
+    keyboard: hasInput ? `<div class="module-keyboard-content">${keyboardMarkup}</div>` : "",
+    hasInput
   };
 }
+
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -468,24 +471,24 @@ function workspace(id: ModuleId): string {
           <h1><em>${item.name}</em></h1>
           <p class="intro">${item.description}</p>
         </div>
-      </div>
       <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
-        <div><span class="section-index">${moduleCode} / ${item.eyebrow}</span><h2>${item.name}</h2></div>
+        <div><span class="section-index">${moduleCode} / ${item.eyebrow}</span></div>
       </div>
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
-          <div class="module-deck-content" aria-label="${item.name} monitor and keyboard">
+          <div class="module-deck-content ${surfaces.hasInput ? "has-keyboard" : "monitor-only"}" aria-label="${surfaces.hasInput ? item.name + " monitor and keyboard" : item.name + " monitor"}">
             <section class="module-deck-surface module-monitor-surface" aria-labelledby="module-monitor-heading">
               <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / MONITOR · INFORMATION</span><small>WORLD → PLAYER</small></div>
               ${surfaces.monitor}
             </section>
-            <section class="module-deck-surface module-keyboard-surface" aria-labelledby="module-keyboard-heading">
+            ${surfaces.hasInput ? `<section class="module-deck-surface module-keyboard-surface" aria-labelledby="module-keyboard-heading">
               <div class="module-deck-surface-heading"><span id="module-keyboard-heading">02 / KEYBOARD · PLAYER INPUTS</span><small>PLAYER → WORLD</small></div>
               ${surfaces.keyboard}
-            </section>
+            </section>` : ""}
           </div>
         </div>
       </section>
+  </section>
       <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
     </section>`;
 }
