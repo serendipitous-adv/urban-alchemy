@@ -612,20 +612,18 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 }
 
 
-/* FINAL SURFACE MATCH: Field Console tiles use the exact Telemetry tile fill.
-   Remove the legacy pale sheen and inset highlight that made them read lighter. */
+/* Single source of truth: Field Console tiles use the same surface as Telemetry. */
 .instrument-console-controls .instrument-control,
 .instrument-console-controls .instrument-control:hover,
 .instrument-console-controls .instrument-control:focus-visible,
 .instrument-console-controls .instrument-control:active {
-  background: linear-gradient(155deg, #10241a 0%, #0a1711 100%) !important;
-  background-image: linear-gradient(155deg, #10241a 0%, #0a1711 100%) !important;
-  box-shadow: none !important;
+  border: 1px solid #31523f !important;
+  border-radius: 7px !important;
+  background: linear-gradient(155deg, #10241a, #0a1711) !important;
+  box-shadow: inset 0 1px 0 #a5ffbd0c, 0 5px 16px #0002 !important;
 }
 
-.instrument-console-controls .instrument-control:hover,
 .instrument-console-controls .instrument-control:focus-visible {
-  background: linear-gradient(155deg, #142b1e 0%, #0d1d14 100%) !important;
-  background-image: linear-gradient(155deg, #142b1e 0%, #0d1d14 100%) !important;
-  box-shadow: inset 0 0 0 1px #50715e66 !important;
+  outline: 1px solid var(--telemetry-focus) !important;
+  outline-offset: -2px !important;
 }
