@@ -467,7 +467,6 @@ function workspaceHeading(id: ModuleId, tab: string): string {
     communications: selectedTab === "Forums" ? "Ideas deserve a place to develop." : "Connection is a practice.",
     inventory: "A record of the things you've set in motion.",
     player: "Your identity. Your participation. Your choices.",
-    telemetry: "Live network activity and world metrics."
   };
   return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";}
 
