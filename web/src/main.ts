@@ -172,11 +172,30 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   discovery: { readout: ["For you", "Unexpected"], inputs: ["Nearby"] },
   quests: { readout: ["Discover", "My quests", "Hosted"], inputs: ["Create"] },
   guilds: { readout: ["Explore", "My guilds"], inputs: ["Create"] },
-  communications: { readout: ["Inbox", "Channels", "Announcements"], inputs: ["Messages", "Forums"] },
+  communications: { readout: ["Inbox", "Channels", "Announcements", "Forums"], inputs: ["Messages"] },
   inventory: { readout: ["Overview", "Balloons", "Achievements"], inputs: ["Rewards"] },
   player: { readout: ["Profile", "Following", "Followers", "Identity", "Privacy"], inputs: ["Settings", "Devices"] },
   telemetry: { readout: ["Overview"], inputs: [] },
 };
+
+function renderInstrumentSection(id: ModuleId, tab: string): string {
+  const previousTab = selectedTab;
+  selectedTab = tab;
+  let markup: string;
+  if (id === "player") markup = playerSectionContent();
+  else if (id === "telemetry") markup = telemetryWorkspace();
+  else if (id === "world" && tab === "Overview") markup = worldMapContent();
+  else if (id === "guilds") markup = renderGuildsTab(tab, identityKind);
+  else if (id === "communications") markup = communicationsWorkspace(tab);
+  else markup = `<section class="workspace-content panel"><div class="content-kicker">THE ${moduleById(id).name.toUpperCase()} MODULE <span>/ ${tab.toUpperCase()}</span></div><h2>${workspaceHeading(id, tab)}</h2><p class="workspace-lead">${workspaceDescription(id, tab)}</p><div class="feature-list">${moduleById(id).detail.map((line, i) => `<div class="feature-row"><span>0${i + 1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div><div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div></section>`;
+  selectedTab = previousTab;
+  return `<div class="module-surface-section" data-surface-section="${tab}">${markup}</div>`;
+}
+
+function moduleSurfaceContent(id: ModuleId, screen: "readout" | "inputs"): string {
+  const sections = moduleScreens[id][screen];
+  return `<div class="module-surface-content" data-active-surface="${screen}">${sections.map(tab => renderInstrumentSection(id, tab)).join("")}</div>`;
+}
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
@@ -428,38 +447,25 @@ function workspace(id: ModuleId): string {
   const moduleCode = `0${moduleIndex}`;
   const screens = moduleScreens[id];
   const activeScreen = screens.inputs.includes(selectedTab) ? "inputs" : "readout";
-  const tabs = activeScreen === "inputs" ? screens.inputs : screens.readout;
-  const content = id === "player" ? playerSectionContent() : id === "telemetry" ? telemetryWorkspace() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
-    <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
-    <h2>${workspaceHeading(id, selectedTab)}</h2>
-    <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
-    <div class="feature-list">${item.detail.map((line, i) => `<div class="feature-row"><span>0${i+1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div>
-    <div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div>
-  </div>`;
+  const screenMarkup = screens.inputs.length
+    ? `<nav class="module-deck-screens" aria-label="${item.name} console screens">
+        <button type="button" class="module-screen-button ${activeScreen === "readout" ? "active" : ""}" aria-pressed="${activeScreen === "readout"}" data-screen="readout"><span>01</span><strong>INFORMATION</strong><small>WORLD → PLAYER</small></button>
+        <button type="button" class="module-screen-button ${activeScreen === "inputs" ? "active" : ""}" aria-pressed="${activeScreen === "inputs"}" data-screen="inputs"><span>02</span><strong>PLAYER INPUTS</strong><small>PLAYER → WORLD</small></button>
+      </nav>`
+    : `<div class="module-readout-label"><span>01 / INFORMATION</span><small>WORLD → PLAYER</small></div>`;
   return `
     <section class="module-workspace" data-module-deck="${id}">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
-          <div class="module-deck-topline">
-            <span>UA / ${item.eyebrow}</span>
-            <span>CONSOLE ${moduleCode}</span>
-          </div>
+          <div class="module-deck-topline"><span>UA / ${item.eyebrow}</span><span>CONSOLE ${moduleCode}</span></div>
           <div class="module-deck-display">
             <div class="module-deck-mark" aria-hidden="true">${item.icon}</div>
-            <div class="module-deck-title">
-              <span class="section-index">INSTRUMENT / ${moduleCode}</span>
-              <h1>${item.name.toUpperCase()}</h1>
-              <p>${item.description}</p>
-            </div>
-            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>${selectedTab.toUpperCase()}</small></div>
+            <div class="module-deck-title"><span class="section-index">INSTRUMENT / ${moduleCode}</span><h1>${item.name.toUpperCase()}</h1><p>${item.description}</p></div>
+            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>${activeScreen === "inputs" ? "PLAYER INPUTS" : "INFORMATION"}</small></div>
           </div>
-          ${screens.inputs.length ? `<nav class="module-deck-screens" role="tablist" aria-label="${item.name} console screens">
-            <button type="button" role="tab" aria-selected="${activeScreen === "readout"}" class="module-screen-button ${activeScreen === "readout" ? "active" : ""}" data-screen="readout"><span>01</span><strong>INFORMATION</strong><small>WORLD → PLAYER</small></button>
-            <button type="button" role="tab" aria-selected="${activeScreen === "inputs"}" class="module-screen-button ${activeScreen === "inputs" ? "active" : ""}" data-screen="inputs"><span>02</span><strong>PLAYER INPUTS</strong><small>PLAYER → WORLD</small></button>
-          </nav>` : `<div class="module-readout-label"><span>01 / INFORMATION</span><small>WORLD → PLAYER</small></div>`}
-          <nav class="workspace-tabs module-deck-tabs" role="tablist" aria-label="${item.name} ${activeScreen === "inputs" ? "player input" : "information"} sections">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</nav>
-          <div class="module-deck-content">${content}</div>
+          ${screenMarkup}
+          <div class="module-deck-content">${moduleSurfaceContent(id, activeScreen)}</div>
           <div class="module-deck-bottomline"><span>URBAN ALCHEMY / ${item.name.toUpperCase()}</span><span>LOCAL CONSOLE <i></i></span></div>
         </div>
       </section>
@@ -886,7 +892,7 @@ function immersivePlayerPage(): string {
 }
 
 function render(): void {
-  const immersivePlayer = activeModule === "player" && ["Profile", "Following", "Followers"].includes(selectedTab);
+  const immersivePlayer = false;
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup();
   // render() replaces the interface markup; reattach the persistent atmosphere
   // canvas to the shared app root so every module inherits the same web layer.
@@ -1314,7 +1320,11 @@ app.addEventListener("click", (event: MouseEvent) => {
     notice = "";
     render();
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
-    if (activeModule === "communications") { if (selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); }); else if (selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications") render(); }); else void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); }); }
+    if (activeModule === "communications") {
+      void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); });
+      void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); });
+      void loadMessenger().then(() => { if (activeModule === "communications") render(); });
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
