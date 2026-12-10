@@ -868,3 +868,50 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 .instrument-console-controls .instrument-control + .instrument-control {
   border-left-color: #555d59 !important;
 }
+
+
+/* Field Console finish: near-black charcoal with a quiet cypher-green undertone.
+   Keep the wood enclosure untouched; the landscape/ticker and tile bank remain
+   distinct functional sections, joined by a substantial walnut crosspiece. */
+.instrument-console-controls {
+  background:
+    radial-gradient(ellipse at 50% 16%, #26352a35 0%, transparent 70%),
+    repeating-linear-gradient(112deg, #ffffff04 0 1px, transparent 1px 5px),
+    linear-gradient(155deg, #121914 0%, #0e1511 52%, #0b110d 100%) !important;
+  border-color: #53634f !important;
+  box-shadow:
+    inset 0 1px 3px #000c,
+    inset 0 0 18px #0008 !important;
+}
+
+.instrument-console-controls .instrument-control,
+.instrument-console-controls .instrument-control:hover,
+.instrument-console-controls .instrument-control:focus-visible,
+.instrument-console-controls .instrument-control:active {
+  background: linear-gradient(155deg, #1d241f 0%, #151c17 58%, #101611 100%) !important;
+  border-color: #586653 !important;
+}
+
+.instrument-console-controls .instrument-control:hover,
+.instrument-console-controls .instrument-control:focus-visible {
+  background: linear-gradient(155deg, #252e27 0%, #19231c 100%) !important;
+  border-color: #8a9b85 !important;
+}
+
+/* The panorama and scrolling fact rail are one visual section. Give their
+   lower edge a real carved-walnut divider, as deep as the surrounding frame. */
+.world-state-deck .world-visual {
+  position: relative;
+  border-bottom: 9px solid transparent !important;
+  border-image: repeating-linear-gradient(
+    0deg,
+    #28160d 0 2px,
+    #75472b 2px 4px,
+    #3b2114 4px 6px,
+    #925d37 6px 8px,
+    #4a2815 8px 9px
+  ) 9 stretch !important;
+  box-shadow:
+    inset 0 -1px 0 #f0d0a05c,
+    0 3px 6px #0009 !important;
+}
