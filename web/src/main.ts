@@ -193,9 +193,12 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
 }
 
 function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string; hasInput: boolean } {
+  // Both physical surfaces are derived from one active view. Never render
+  // unrelated sections together and then collect their controls into a pile.
   const sections = [...new Set([...moduleScreens[id].readout, ...moduleScreens[id].inputs])];
+  const activeTab = sections.includes(selectedTab) ? selectedTab : moduleScreens[id].readout[0];
   const template = document.createElement("template");
-  template.innerHTML = sections.map(tab => renderInstrumentSection(id, tab)).join("");
+  template.innerHTML = renderInstrumentSection(id, activeTab);
   const keyboard = document.createElement("div");
   keyboard.className = "module-keyboard-controls";
   template.content.querySelectorAll("[role=dialog], [data-compose-dismiss]").forEach(element => keyboard.append(element));
@@ -204,11 +207,15 @@ function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string
     if (!element.closest("form") && !element.closest("[role=dialog]") && !element.closest("[data-compose-dismiss]")) keyboard.append(element);
   });
   const monitorMarkup = template.innerHTML.trim() || '<div class="module-surface-empty">No information is available yet.</div>';
-  const hasInput = keyboard.innerHTML.trim().length > 0;
-  const keyboardMarkup = keyboard.innerHTML.trim();
+  const contextNavigation = id === "telemetry" ? "" : `<nav class="module-context-navigation" aria-label="Choose information displayed on the output screen">
+    <span class="module-context-label">DISPLAY CONTEXT</span>
+    ${sections.map(tab => `<button type="button" class="module-context-choice ${tab === activeTab ? "is-active" : ""}" data-context-tab="${escapeHtml(tab)}" aria-current="${tab === activeTab ? "page" : "false"}">${escapeHtml(tab)}</button>`).join("")}
+  </nav>`;
+  const controlsMarkup = keyboard.innerHTML.trim() || '<p class="module-controls-empty">No additional action is available for this view.</p>';
+  const hasInput = id !== "telemetry";
   return {
-    monitor: `<div class="module-monitor-content">${monitorMarkup}</div>`,
-    keyboard: hasInput ? `<div class="module-keyboard-content">${keyboardMarkup}</div>` : "",
+    monitor: `<div class="module-monitor-content" data-active-context="${escapeHtml(activeTab)}">${monitorMarkup}</div>`,
+    keyboard: hasInput ? `<div class="module-keyboard-content" data-controls-context="${escapeHtml(activeTab)}">${contextNavigation}<div class="module-context-controls">${controlsMarkup}</div></div>` : "",
     hasInput
   };
 }
@@ -479,11 +486,11 @@ function workspace(id: ModuleId): string {
         <div class="module-deck-bezel">
           <div class="module-deck-content ${surfaces.hasInput ? "has-keyboard" : "monitor-only"}" aria-label="${surfaces.hasInput ? item.name + " monitor and keyboard" : item.name + " monitor"}">
             <section class="module-deck-surface module-monitor-surface" aria-labelledby="module-monitor-heading">
-              <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / MONITOR · INFORMATION</span><small>WORLD → PLAYER</small></div>
+              <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / OUTPUT · ${escapeHtml(selectedTab.toUpperCase())}</span><small>INFORMATION</small></div>
               ${surfaces.monitor}
             </section>
             ${surfaces.hasInput ? `<section class="module-deck-surface module-keyboard-surface" aria-labelledby="module-keyboard-heading">
-              <div class="module-deck-surface-heading"><span id="module-keyboard-heading">02 / KEYBOARD · PLAYER INPUTS</span><small>PLAYER → WORLD</small></div>
+              <div class="module-deck-surface-heading"><span id="module-keyboard-heading">02 / CONTROL · ${escapeHtml(selectedTab.toUpperCase())}</span><small>MATCHED TO OUTPUT</small></div>
               ${surfaces.keyboard}
             </section>` : ""}
           </div>
@@ -1200,12 +1207,15 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
   }
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
+  // Context selectors live on the control surface but choose the exact view
+  // rendered by the output surface. Existing tab loading handlers remain shared.
+  if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
   if (target.dataset.playerActions) {
     if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }
     void openPlayerActionMenu(target.dataset.playerActions, target.dataset.playerName || "Player", target.dataset.playerHandle || "", target.dataset.playerAvatar || ""); return;
