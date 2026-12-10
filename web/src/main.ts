@@ -1,4 +1,5 @@
 import "./styles.css";
+import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { requireSupabase } from "./lib/supabase";
