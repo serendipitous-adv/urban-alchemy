@@ -898,62 +898,6 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   border-color: #8a9b85 !important;
 }
 
-/* The panorama and scrolling fact rail are one visual section. Give their
-   lower edge a real carved-walnut divider, as deep as the surrounding frame. */
-.world-state-deck .world-visual {
-  position: relative;
-  border-bottom: 9px solid transparent !important;
-  border-image: repeating-linear-gradient(
-    0deg,
-    #28160d 0 2px,
-    #75472b 2px 4px,
-    #3b2114 4px 6px,
-    #925d37 6px 8px,
-    #4a2815 8px 9px
-  ) 9 stretch !important;
-  box-shadow:
-    inset 0 -1px 0 #f0d0a05c,
-    0 3px 6px #0009 !important;
-}
-
-
-/* VISUAL FIX: make the landscape/control crosspiece read as continuous walnut.
-   Use a bottom-only inlay rather than border-image: border-image was painting
-   its repeating grain onto the vertical edges as well, creating the
-   light-brown marching-ant artifact beside the panorama. */
-.world-state-deck .world-visual {
-  position: relative;
-  border-bottom: 0 !important;
-  border-image: none !important;
-  box-shadow: none !important;
-}
-
-/* The separator is part of the original control-bay frame, not a
-   separate element. Its walnut top rail forms the lower edge of the screen. */
-.world-state-deck .deck-bezel {
-  display: flex;
-  flex-direction: column;
-}
-
-.world-state-deck .instrument-console-controls {
-  border-top: 9px solid transparent !important;
-  border-image: linear-gradient(
-    90deg,
-    #251309 0%,
-    #754326 13%,
-    #3c1e10 27%,
-    #925d37 43%,
-    #4a2815 58%,
-    #281309 73%,
-    #80502d 88%,
-    #32180c 100%
-  ) 9 stretch !important;
-  box-shadow:
-    inset 0 1px 0 #fff2d7a6,
-    inset 0 3px 5px #100602aa !important;
-}
-
-
 /* FIELD CONSOLE — one continuous walnut bezel.
    The bezel itself is the wood: its exposed surface forms the perimeter
    rails and the crosspiece between the recessed display and button bank. */
@@ -977,8 +921,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
     0 3px 8px #0009 !important;
 }
 
-/* Recess the display inside the same continuous wooden surround.
-   No independent bottom rail or green side borders may interrupt the wood. */
+/* The display is recessed; its own border cannot cut across the walnut frame. */
 .world-state-deck .world-visual {
   flex: 0 0 auto;
   width: 100%;
@@ -992,8 +935,8 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   overflow: hidden;
 }
 
-/* The controls sit in the same bezel cavity; the 10px exposed wood gap above
-   them is the crosspiece, not a separately painted border. */
+/* The gap above the controls exposes the very same bezel surface as one
+   continuous crosspiece; the control bank has no separate top border. */
 .world-state-deck .instrument-console-controls {
   flex: 0 0 auto;
   width: 100%;
@@ -1003,6 +946,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   box-shadow: none !important;
   margin: 0 !important;
 }
+
 @media (max-width: 700px) {
   .world-state-deck .deck-bezel {
     gap: 8px !important;
