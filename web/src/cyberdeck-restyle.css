@@ -1561,3 +1561,40 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   .module-workspace .module-instrument-heading { margin-bottom: 10px !important; }
   .module-workspace .module-instrument-heading p { font-size: 11px !important; }
 }
+
+
+/* Instrument pages use the Lobby hero hierarchy: prominent accent title and concise description. */
+.module-workspace .module-hero {
+  display: block !important;
+  margin: 22px 0 25px !important;
+}
+.module-workspace .module-hero-eyebrow {
+  margin: 0 !important;
+  color: var(--telemetry-label) !important;
+  font: 10px var(--mono) !important;
+  letter-spacing: 1.1px !important;
+}
+.module-workspace .module-hero h1 {
+  margin: 12px 0 10px !important;
+  color: #eff7f1 !important;
+  font: 600 clamp(38px, 6vw, 66px)/1 var(--display) !important;
+  letter-spacing: -3px !important;
+}
+.module-workspace .module-hero h1 em {
+  color: var(--mint) !important;
+  font-style: normal !important;
+}
+.module-workspace .module-hero .intro {
+  max-width: 520px !important;
+  margin: 0 !important;
+  color: #9eb2a8 !important;
+  font: 14px/1.5 var(--sans) !important;
+}
+@media (max-width: 700px) {
+  .module-workspace .module-hero { margin: 18px 0 22px !important; }
+  .module-workspace .module-hero h1 {
+    font-size: 49px !important;
+    letter-spacing: -2px !important;
+  }
+  .module-workspace .module-hero .intro { font-size: 13px !important; }
+}
