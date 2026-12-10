@@ -1991,3 +1991,40 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
   filter:blur(17px)!important;
   opacity:.9!important;
 }
+
+
+/* WOOD FRAME CLEANUP — keep all interface copy on dark digital surfaces.
+   The enclosure exposes only its wood and bezel; header/footer text rails
+   receive their own opaque circuit-dark panel so no lettering sits on grain. */
+:is(.instrument-console-topline,.instrument-console-bottomline,
+    .deck-topline,.deck-bottomline,
+    .module-deck-topline,.module-deck-bottomline){
+  box-sizing:border-box;
+  min-width:0;
+  padding:7px 10px!important;
+  border:1px solid #385743!important;
+  border-radius:3px!important;
+  color:#91b9a0!important;
+  background:linear-gradient(145deg,#101e17 0%,#09140f 100%)!important;
+  box-shadow:inset 0 1px 0 #dcefe012,inset 0 0 12px #0008!important;
+  text-shadow:none!important;
+}
+:is(.instrument-console-topline,.instrument-console-bottomline,
+    .deck-topline,.deck-bottomline,
+    .module-deck-topline,.module-deck-bottomline) :is(span,b,small){
+  color:inherit!important;
+  text-shadow:none!important;
+}
+:is(.instrument-console-topline,.deck-topline,.module-deck-topline) i,
+:is(.instrument-console-bottomline,.deck-bottomline,.module-deck-bottomline) i{
+  color:#a9dfb8!important;
+  background:#a9dfb8!important;
+  box-shadow:0 0 8px #a9dfb855!important;
+}
+@media(max-width:700px){
+  :is(.instrument-console-topline,.instrument-console-bottomline,
+      .deck-topline,.deck-bottomline,
+      .module-deck-topline,.module-deck-bottomline){
+    padding:6px 7px!important;
+  }
+}
