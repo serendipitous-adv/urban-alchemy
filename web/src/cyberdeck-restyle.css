@@ -1598,3 +1598,16 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   }
   .module-workspace .module-hero .intro { font-size: 13px !important; }
 }
+
+
+/* A read-only instrument has one display, but retains the complete two-bay
+   console footprint. Let its monitor occupy the full height formerly shared
+   by the monitor and keyboard; interactive instruments keep the split. */
+.module-workspace .module-deck-content.monitor-only {
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+.module-workspace .module-deck-content.monitor-only .module-monitor-surface {
+  grid-row: 1 / -1 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
