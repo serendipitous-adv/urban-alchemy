@@ -1653,3 +1653,47 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   .module-context-navigation { gap: 5px; }
   .module-context-choice { min-height: 36px; padding: 8px 9px; }
 }
+
+
+/* COMMUNICATIONS: one adaptive workspace, never a permanent output/control split. */
+.communications-workspace{width:min(100%,1180px);margin-inline:auto}
+.communications-workspace .module-hero{margin-bottom:14px}
+.communications-workspace .module-hero p{max-width:680px}
+.communications-navigation{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:0 0 12px;margin:0 0 14px;border-bottom:1px solid var(--telemetry-divider);scrollbar-width:none}
+.communications-navigation::-webkit-scrollbar{display:none}
+.communications-navigation button{flex:0 0 auto;min-height:38px;padding:8px 14px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--telemetry-muted);font:500 11px var(--mono);letter-spacing:.35px;cursor:pointer}
+.communications-navigation button:hover{background:rgba(120,170,135,.07);color:var(--telemetry-value)}
+.communications-navigation button.is-active{border-color:var(--telemetry-line);background:var(--telemetry-surface);color:var(--telemetry-value);box-shadow:inset 0 -2px 0 #a6d1ad}
+.communications-workspace .workspace-content{width:100%;max-width:none;margin:0}
+.communications-workspace .conversation-browser,.communications-workspace .conversation-directory{grid-template-columns:minmax(0,1fr);gap:18px}
+.communications-workspace .conversation-compose-panel{width:100%;max-width:none}
+.communications-workspace .conversation-topic-list,.communications-workspace .guild-forum-topic-list{max-height:none;overflow:visible}
+.communications-workspace .conversation-history,.communications-workspace .conversation-topic-studio .conversation-history{max-height:none;overflow:visible;overscroll-behavior:auto}
+.communications-workspace .conversation-thread{display:flex;flex-direction:column;min-height:0}
+.communications-workspace .conversation-thread .conversation-composer{margin-top:4px}
+.communications-workspace .conversation-directory-list{display:grid;gap:14px}
+.communications-workspace .conversation-directory-list .forum-origin-group+.forum-origin-group{margin-top:0}
+.communications-workspace .conversation-create-forum{margin-top:0}
+.communications-workspace .messenger-layout{display:block}
+.communications-workspace .messenger-directory{display:flex;flex-direction:column;gap:12px;width:100%}
+.communications-workspace .messenger-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 10px;border-bottom:1px solid var(--telemetry-divider)}
+.communications-workspace .messenger-thread-list{display:grid;grid-template-columns:minmax(0,1fr);max-height:none;overflow:visible}
+.communications-workspace .messenger-thread{width:100%;min-height:68px}
+.communications-workspace .messenger-directory-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--telemetry-divider);color:var(--telemetry-muted);font-size:11px}
+.communications-workspace .messenger-single-view{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0}
+.communications-workspace .messenger-person{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 12px;border-bottom:1px solid var(--telemetry-divider)}
+.communications-workspace .messenger-person-identity{flex:1;min-width:0}
+.communications-workspace .messenger-back-to-list{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 10px;border:1px solid var(--telemetry-line);border-radius:6px;background:var(--telemetry-surface);color:var(--telemetry-value);font:10px var(--mono);cursor:pointer}
+.communications-workspace .messenger-messages{display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:none;overflow:visible;padding:4px 0 10px}
+.communications-workspace .messenger-compose{position:relative;bottom:auto}
+.communications-workspace .messenger-empty{max-width:560px}
+@media(max-width:700px){
+ .communications-workspace{padding-inline:0}
+ .communications-navigation{gap:3px;margin-bottom:10px}
+ .communications-navigation button{min-height:36px;padding:7px 10px;font-size:10px}
+ .communications-workspace .messenger-directory-footer{align-items:flex-start;flex-direction:column}
+ .communications-workspace .messenger-directory-footer .guild-primary{width:100%}
+ .communications-workspace .messenger-person{align-items:flex-start}
+ .communications-workspace .messenger-back-to-list{order:0}
+ .communications-workspace .conversation-compose-panel{padding:14px}
+}
