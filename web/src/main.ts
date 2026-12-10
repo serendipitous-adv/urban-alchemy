@@ -474,7 +474,7 @@ function workspace(id: ModuleId): string {
       </div>
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
-                    <div class="module-deck-content" aria-label="${item.name} monitor and keyboard">
+          <div class="module-deck-content" aria-label="${item.name} monitor and keyboard">
             <section class="module-deck-surface module-monitor-surface" aria-labelledby="module-monitor-heading">
               <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / MONITOR · INFORMATION</span><small>WORLD → PLAYER</small></div>
               ${surfaces.monitor}
