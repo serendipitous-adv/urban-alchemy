@@ -463,17 +463,19 @@ function workspace(id: ModuleId): string {
   return `
     <section class="module-workspace" data-module-deck="${id}">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
+      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
+        <div>
+          <span class="section-index">${moduleCode} / ${item.eyebrow}</span>
+          <h2>${item.name}</h2>
+          <p>${item.description}</p>
+        </div>
+      </div>
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
           <div class="module-deck-topline"><span>UA / ${item.eyebrow}</span><span>CONSOLE ${moduleCode}</span></div>
           <div class="module-deck-content" aria-label="${item.name} monitor and keyboard">
             <section class="module-deck-surface module-monitor-surface" aria-labelledby="module-monitor-heading">
               <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / MONITOR · INFORMATION</span><small>WORLD → PLAYER</small></div>
-              <div class="module-deck-display">
-                <div class="module-deck-mark" aria-hidden="true">${item.icon}</div>
-                <div class="module-deck-title"><span class="section-index">INSTRUMENT / ${moduleCode}</span><h1>${item.name.toUpperCase()}</h1><p>${item.description}</p></div>
-                <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>CONSOLE ONLINE</small></div>
-              </div>
               ${surfaces.monitor}
             </section>
             <section class="module-deck-surface module-keyboard-surface" aria-labelledby="module-keyboard-heading">
