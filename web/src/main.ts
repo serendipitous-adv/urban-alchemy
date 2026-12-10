@@ -172,7 +172,7 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   discovery: { readout: ["For you", "Unexpected"], inputs: ["Nearby"] },
   quests: { readout: ["Discover", "My quests", "Hosted"], inputs: ["Create"] },
   guilds: { readout: ["Explore", "My guilds"], inputs: ["Create"] },
-  communications: { readout: ["Messages", "Inbox", "Forums", "Announcements"], inputs: ["Channels"] },
+  communications: { readout: ["Inbox", "Channels", "Announcements"], inputs: ["Messages", "Forums"] },
   inventory: { readout: ["Overview", "Balloons", "Achievements"], inputs: ["Rewards"] },
   player: { readout: ["Profile", "Following", "Followers", "Identity", "Privacy"], inputs: ["Settings", "Devices"] },
   telemetry: { readout: ["Overview"], inputs: [] },
@@ -1310,7 +1310,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     if (activeModule) window.history.replaceState(nextNavigationState, "", window.location.href);
     else window.history.pushState(nextNavigationState, "", window.location.href);
     activeModule = nextModule;
-    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Messages" : activeModule === "player" ? "Profile" : "Overview";
+    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : activeModule === "discovery" ? "For you" : "Overview";
     notice = "";
     render();
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
