@@ -1978,3 +1978,69 @@ html,body{overscroll-behavior-y:contain}
     inset 0 0 0 3px #c49a5b30,
     inset 0 -4px 8px #100702aa;
 }
+
+
+/* VISUAL CORRECTION: enforce digital control surfaces and a visible enclosure backlight. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab){
+  border:1px solid #82b58b!important;
+  color:#d8f4df!important;
+  background:
+    linear-gradient(135deg,#ffffff0b,transparent 42%),
+    linear-gradient(145deg,#1b3324 0%,#102219 58%,#09160f 100%)!important;
+  background-image:
+    linear-gradient(135deg,#ffffff0b,transparent 42%),
+    linear-gradient(145deg,#1b3324 0%,#102219 58%,#09160f 100%)!important;
+  box-shadow:
+    inset 0 1px 0 #d9f5df35,
+    inset 0 -2px 0 #020905cc,
+    0 0 0 1px #78b88a24,
+    0 3px 9px #0009!important;
+  text-shadow:0 0 9px #9be9b833!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):hover,
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):focus-visible{
+  border-color:#b4e6ad!important;
+  color:#f0fff1!important;
+  background:
+    linear-gradient(135deg,#ffffff12,transparent 42%),
+    linear-gradient(145deg,#294c32 0%,#193523 58%,#102419 100%)!important;
+  box-shadow:
+    inset 0 1px 0 #efffe45c,
+    0 0 0 1px #9be9b855,
+    0 0 18px #79e89b44!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):active{
+  background:linear-gradient(145deg,#102219,#09160f)!important;
+  box-shadow:inset 0 2px 6px #000b!important;
+}
+
+/* Stronger green spill light around the outside of every wooden cyberdeck. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck){
+  box-shadow:
+    0 0 0 1px #83d99b55,
+    0 0 24px 5px #65df8b55,
+    0 0 58px 12px #45bd7540,
+    0 22px 46px #000b,
+    inset 0 1px 0 #f0d7a866,
+    inset 0 0 0 1px #1b0e07,
+    inset 0 0 0 3px #c49a5b30,
+    inset 0 -4px 8px #100702aa!important;
+  position:relative;
+  isolation:isolate;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck):before{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:-1!important;
+  inset:-16px!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+  background:radial-gradient(ellipse at 50% 50%,#72e99a66 0%,#4bc77b38 42%,transparent 74%)!important;
+  filter:blur(17px)!important;
+  opacity:.9!important;
+}
