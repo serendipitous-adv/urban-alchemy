@@ -1734,3 +1734,192 @@ html,body{overscroll-behavior-y:contain}
     border-radius:13px 9px 15px 10px;
   }
 }
+
+
+/* Balanced wood + circuitry interface finish.
+   Visual-only layer: preserve all markup, behavior, content, and world animation. */
+:root{
+  --ua-circuit-ink:#09140f;
+  --ua-circuit-panel:#101e17;
+  --ua-circuit-raised:#192a20;
+  --ua-circuit-line:#385743;
+  --ua-circuit-glow:#9bd6b8;
+  --ua-hardware-brass:#b9935e;
+  --ua-hardware-brass-light:#dec18a;
+  --ua-hardware-brass-shadow:#5e4528;
+}
+
+/* Keep the existing walnut enclosures; refine their edges with a restrained brass inlay. */
+.instrument-console,
+.lobby-utility-deck,
+.world-state-deck,
+.module-deck-shell,
+.player-space-deck{
+  border:1px solid #8b6843;
+  box-shadow:
+    0 22px 46px #0009,
+    inset 0 1px 0 #f0d7a866,
+    inset 0 0 0 1px #1b0e07,
+    inset 0 0 0 3px #c49a5b30,
+    inset 0 -4px 8px #100702aa;
+}
+
+/* The inner frame reads as dark electronic substrate set into the wood. */
+.instrument-console-bezel,
+.deck-bezel,
+.module-deck-bezel{
+  border:1px solid var(--ua-hardware-brass);
+  background:
+    linear-gradient(145deg,#18221b 0%,#0a120e 58%,#151b14 100%);
+  box-shadow:
+    inset 0 0 0 2px #080e0b,
+    inset 0 0 0 3px #c49a5b45,
+    inset 0 10px 24px #000b,
+    0 1px 0 #f2d8a455;
+}
+
+/* Warm engraved labels contrast with the retained phosphor-green status lights. */
+.instrument-console-topline,
+.instrument-console-bottomline,
+.deck-topline,
+.deck-bottomline,
+.module-deck-topline,
+.module-deck-bottomline{
+  color:#c8aa79;
+}
+.instrument-console-topline .console-power,
+.module-deck-topline i,
+.module-deck-bottomline i,
+.deck-topline i,
+.deck-bottomline i{
+  color:#a9dfb8;
+}
+
+/* Screens: quiet PCB geometry beneath the existing green information. */
+.instrument-console-display,
+.module-deck-display{
+  border-color:#6b7955;
+  background:
+    radial-gradient(circle at 14% 28%,#9bd6b815 0 1px,transparent 2px),
+    radial-gradient(circle at 86% 72%,#c49a5b12 0 1px,transparent 2px),
+    linear-gradient(90deg,transparent 0 19%,#8fbd9820 19.15% 19.35%,transparent 19.5% 79%,#8fbd9816 79.15% 79.35%,transparent 79.5%),
+    linear-gradient(0deg,transparent 0 28%,#8fbd9818 28.15% 28.35%,transparent 28.5% 72%,#8fbd9812 72.15% 72.35%,transparent 72.5%),
+    radial-gradient(ellipse at 50% 0%,#28473388,transparent 72%),
+    linear-gradient(145deg,#101d15,#09120e 72%);
+  box-shadow:
+    inset 0 1px 0 #d8e8c91c,
+    inset 0 0 0 1px #c49a5b20,
+    inset 0 0 28px #0009;
+}
+
+/* The control bay is a separate, darker circuit-board surface. */
+.instrument-console-controls,
+.module-deck-tabs,
+.module-deck-content,
+.player-space-deck .module-deck-content{
+  border-color:#536b4d;
+  background:
+    radial-gradient(circle at 12px 12px,#9bd6b817 0 1px,transparent 1.8px),
+    linear-gradient(90deg,transparent 0 23px,#8fbd9810 23.5px 24px,transparent 24.5px),
+    linear-gradient(0deg,transparent 0 23px,#8fbd980c 23.5px 24px,transparent 24.5px),
+    linear-gradient(145deg,#0c1711,#08110c 72%);
+  background-size:48px 48px,48px 48px,48px 48px,auto;
+  box-shadow:inset 0 1px 0 #d8e8c914,inset 0 -12px 24px #0007;
+}
+
+/* Individual instruments: raised dark-green modules with a fine brass/PCB edge. */
+.instrument-control{
+  border:1px solid #65734f;
+  border-radius:4px;
+  background:
+    linear-gradient(135deg,#ffffff08,transparent 36%),
+    linear-gradient(145deg,#203126 0%,#142219 55%,#101b14 100%);
+  box-shadow:
+    inset 0 1px 0 #ead6a52b,
+    inset 0 -2px 0 #050b07aa,
+    inset 0 0 0 1px #9bd6b80b,
+    0 3px 7px #0006;
+}
+.instrument-control:hover{
+  border-color:#9ab77a;
+  background:
+    linear-gradient(135deg,#ffffff0d,transparent 38%),
+    linear-gradient(145deg,#294331 0%,#192b20 58%,#122018 100%);
+  box-shadow:
+    inset 0 1px 0 #f0dfb44a,
+    inset 0 -2px 0 #050b07aa,
+    0 0 0 1px #b9935e55,
+    0 0 17px #8bc99a20;
+}
+.instrument-control:active{
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 5px #0008,0 1px 2px #0006;
+}
+.instrument-control .tile-icon,
+.module-deck-mark{
+  border:1px solid #8b8057;
+  border-radius:4px;
+  background:
+    radial-gradient(circle at 8px 8px,#a8d9b744 0 1px,transparent 1.8px),
+    linear-gradient(90deg,transparent 0 15px,#9bd6b81c 15.5px 16px,transparent 16.5px),
+    linear-gradient(0deg,transparent 0 15px,#9bd6b818 15.5px 16px,transparent 16.5px),
+    linear-gradient(145deg,#294431,#102016);
+  background-size:32px 32px,32px 32px,32px 32px,auto;
+  color:#c1e6c9;
+  box-shadow:
+    inset 0 1px 0 #f2e0b44a,
+    inset 0 -2px 0 #050b07aa,
+    0 2px 5px #0005;
+}
+.instrument-control .tile-copy strong{color:#e4f0e5}
+.instrument-control .tile-copy small{color:#9caf9d}
+.instrument-control .tile-arrow{color:#c1a06b}
+.instrument-control .field-notification-badge{
+  border:1px solid #b9935e;
+  box-shadow:0 1px 5px #0008;
+}
+
+/* Deck navigation remains digital, with a restrained hardware edge. */
+.module-deck-tabs .workspace-tab{
+  border-left:1px solid transparent;
+  border-right:1px solid transparent;
+  color:#9aab98;
+}
+.module-deck-tabs .workspace-tab:hover{
+  color:#d8e8d8;
+  background:#9bd6b80b;
+}
+.module-deck-tabs .workspace-tab.active{
+  color:#c8edcf;
+  border-left-color:#8d744d;
+  border-right-color:#8d744d;
+  border-bottom-color:var(--ua-circuit-glow);
+  background:linear-gradient(180deg,#9bd6b812,transparent);
+}
+
+/* Existing text actions gain a clear hover response without changing their behavior. */
+.instrument-console .text-action,
+.module-deck-shell .text-action,
+.player-space-deck .text-action{
+  color:#b7dfc0;
+  text-shadow:0 0 12px #9bd6b81a;
+}
+.instrument-console .text-action:hover,
+.module-deck-shell .text-action:hover,
+.player-space-deck .text-action:hover{
+  color:#e0edc8;
+}
+
+/* Keep the same material hierarchy at mobile sizes. */
+@media(max-width:700px){
+  .instrument-console,
+  .lobby-utility-deck,
+  .world-state-deck,
+  .module-deck-shell,
+  .player-space-deck{
+    border-color:#8b6843;
+  }
+  .instrument-control{
+    box-shadow:inset 0 1px 0 #ead6a526,inset 0 -2px 0 #050b07aa,0 2px 5px #0005;
+  }
+}
