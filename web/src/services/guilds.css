@@ -102,3 +102,70 @@
 .guild-explore-content .guild-card-copy small{margin-top:5px;color:#9acbab}
 @media(max-width:650px){.guild-explore-grid{grid-template-columns:1fr;gap:14px}.guild-explore-cover{height:150px}}
 @media(prefers-reduced-motion:reduce){.guild-card.guild-explore-card{transition:none}.guild-card.guild-explore-card:hover{transform:none}}
+
+
+/* Shared conversation workspace: make the current task and its input visibly belong together. */
+.conversation-studio{display:flex;flex-direction:column;gap:18px;min-height:0}
+.conversation-studio-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.conversation-studio-heading h2{margin:8px 0 5px}
+.conversation-count,.conversation-panel-heading>span:last-child{color:#81998b;font:9px var(--mono);letter-spacing:.7px;white-space:nowrap}
+.conversation-back{display:inline-flex;align-items:center;min-height:34px;padding:0 10px;border:1px solid #354d40;border-radius:6px;background:rgba(22,39,30,.55);color:#b4d1bd;font:10px var(--mono);cursor:pointer}
+.conversation-browser,.conversation-directory{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.8fr);gap:16px;align-items:start;min-height:0}
+.conversation-list-panel,.conversation-directory-list{min-width:0}
+.conversation-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 10px;border-bottom:1px solid #2b4037}
+.conversation-topic-list,.guild-forum-topic-list{display:grid;gap:0;max-height:min(48dvh,520px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#45634e transparent}
+.conversation-topic{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:14px 10px;border:0;border-bottom:1px solid #263b30;border-radius:0;background:transparent;color:inherit;text-align:left}
+.conversation-topic:hover{background:rgba(120,170,135,.07)}
+.conversation-topic-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #385746;border-radius:8px;color:#a8d2b4}
+.conversation-topic .guild-card-copy{flex:1;min-width:0}
+.conversation-topic .guild-card-copy strong{font-size:14px}
+.conversation-topic-arrow{color:#9acbab;font-size:22px}
+.conversation-compose-panel{min-width:0;padding:19px;border:1px solid #385246;border-radius:12px;background:linear-gradient(155deg,rgba(28,47,36,.92),rgba(13,23,19,.96));box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.conversation-compose-panel h3,.conversation-compose-panel h4{margin:8px 0 6px;color:#e0eee4;font:500 21px var(--display)}
+.conversation-compose-panel>p{margin:0 0 16px;color:#94aa9b;font-size:12px;line-height:1.65}
+.conversation-composer{display:grid;gap:10px;min-width:0;padding:15px;border:1px solid #385246;border-radius:10px;background:#0e1914}
+.conversation-composer label{display:block;margin-top:3px;color:#9bb6a3;font:9px var(--mono);letter-spacing:1px}
+.conversation-composer input,.conversation-composer textarea{display:block;width:100%;min-width:0;padding:11px 12px;border:1px solid #344f40;border-radius:7px;background:#09120f;color:#e5eee9;font:13px/1.55 'DM Sans',sans-serif;resize:vertical}
+.conversation-composer input:focus,.conversation-composer textarea:focus{outline:none;border-color:#8fbd9b;box-shadow:0 0 0 3px rgba(143,189,155,.12)}
+.conversation-composer textarea{min-height:78px}
+.conversation-composer .guild-primary{justify-self:start;border-radius:7px}
+.conversation-composer>small,.conversation-compose-footer small{color:#809889;font-size:10px;line-height:1.5}
+.conversation-thread{display:grid;grid-template-rows:auto minmax(100px,1fr) auto;gap:12px;min-height:0}
+.conversation-thread-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #2b4037}
+.conversation-thread-heading h3{margin:6px 0 3px;font:500 22px var(--display);color:#e4efe7}
+.conversation-thread-heading p{margin:0;color:#82998b;font-size:10px}
+.conversation-history{display:flex;flex-direction:column;gap:10px;min-height:100px;max-height:min(43dvh,460px);overflow-y:auto;overscroll-behavior:contain;padding:4px 5px 10px 0;scrollbar-width:thin;scrollbar-color:#45634e transparent}
+.conversation-post{padding:14px 16px;border:1px solid #2d4638;border-radius:10px;background:linear-gradient(145deg,#17271e,#101a15)}
+.conversation-post-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.conversation-post-meta>span{min-width:0}
+.conversation-post-meta small{color:#81998b;font-size:10px}
+.conversation-post>p{margin:10px 0 0;color:#d0ded4;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.conversation-compose-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.conversation-locked{padding:14px;border:1px solid #34483c;border-radius:8px;background:#111c16}
+.conversation-access-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #2b4037}
+.conversation-access-form label{flex:1;min-width:220px}
+.conversation-directory{grid-template-columns:minmax(0,1.5fr) minmax(250px,.75fr)}
+.conversation-directory-list .forum-origin-group{margin-top:0}
+.conversation-directory-list .forum-origin-group+.forum-origin-group{margin-top:18px}
+.conversation-create-forum{align-self:start}
+.conversation-topic-studio .conversation-thread{flex:1}
+.conversation-topic-studio .conversation-history{max-height:min(46dvh,500px)}
+.guild-forum-home{gap:14px}
+.guild-forum-home .guild-forum-heading{align-items:center}
+.guild-forum-home .conversation-browser{margin-top:2px}
+.guild-forum-home .conversation-thread{width:100%}
+.guild-forum-home .conversation-compose-panel .conversation-composer{padding:0;border:0;background:transparent}
+.guild-forum-home .conversation-compose-panel .conversation-composer input,.guild-forum-home .conversation-compose-panel .conversation-composer textarea{background:#0a130f}
+@media(max-width:720px){
+ .conversation-browser,.conversation-directory{grid-template-columns:1fr;gap:12px}
+ .conversation-compose-panel{padding:15px}
+ .conversation-topic-list,.guild-forum-topic-list{max-height:34dvh}
+ .conversation-history,.conversation-topic-studio .conversation-history{max-height:38dvh}
+ .conversation-thread{gap:10px}
+ .conversation-thread-heading{align-items:flex-start}
+ .conversation-thread-heading h3{font-size:19px}
+ .conversation-post{padding:12px}
+ .conversation-compose-footer{align-items:stretch}
+ .conversation-compose-footer .guild-primary{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.conversation-topic,.conversation-back{scroll-behavior:auto}}
