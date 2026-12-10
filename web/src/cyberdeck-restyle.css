@@ -289,3 +289,189 @@ button:not(.text-action):not(.workspace-tab):active{
     font-size:6px!important;
   }
 }
+
+
+/* TELEMETRY DESIGN SYSTEM — shared by every instrument frame.
+   The World Telemetry frame is the reference: exact metric palette, spacing,
+   borders and type scale. Keep enclosure materials outside the working UI. */
+:root{
+  --telemetry-surface:#0b1514d9;
+  --telemetry-line:#50715e66;
+  --telemetry-divider:#355044;
+  --telemetry-label:#91b9a0;
+  --telemetry-value:#e0f5e6;
+  --telemetry-muted:#789587;
+  --telemetry-hover:#101b18;
+}
+
+/* Normalize the inner frames; remove the competing PCB/wood treatments. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-bezel,.deck-bezel,.module-deck-bezel){
+  border:1px solid var(--telemetry-line)!important;
+  border-radius:4px!important;
+  background:#0b1514!important;
+  box-shadow:inset 0 1px 0 #dcefe012,inset 0 0 24px #0009!important;
+}
+
+/* Every screen/content bay uses the same quiet telemetry glass. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-display,.instrument-console-controls,.deck-display,.deck-controls,.deck-content,
+    .module-deck-display,.module-deck-tabs,.module-deck-content,.module-deck-mark){
+  color:var(--telemetry-value)!important;
+  border-color:var(--telemetry-line)!important;
+  background:var(--telemetry-surface)!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(8px);
+}
+
+/* Align frame headings and readouts to telemetry's subdued label hierarchy. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-topline,.instrument-console-bottomline,.deck-topline,.deck-bottomline,
+    .module-deck-topline,.module-deck-bottomline){
+  color:var(--telemetry-label)!important;
+  text-shadow:none!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-topline small,.instrument-console-bottomline small,.deck-topline small,.deck-bottomline small,
+    .module-deck-topline small,.module-deck-bottomline small,.module-deck-readout span,.module-deck-readout small){
+  color:var(--telemetry-muted)!important;
+}
+
+/* Match telemetry's exact 6px grid rhythm and 7px/2px inset spacing. */
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.deck-controls,.deck-content,.module-deck-tabs,.module-deck-content){
+  gap:6px!important;
+  padding:7px!important;
+}
+
+/* All non-telemetry information cells inherit telemetry's compact hierarchy. */
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.deck-content,.deck-controls,.module-deck-content)
+:is(.metric-cell,.module-deck-readout,.status-cell,.info-cell){
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:3px!important;
+  padding:2px 5px!important;
+  border-color:var(--telemetry-divider)!important;
+  color:var(--telemetry-value)!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.deck-content,.deck-controls,.module-deck-content) :is(label,.label,.kicker,.readout-label){
+  color:var(--telemetry-label)!important;
+  font:8px var(--mono)!important;
+  letter-spacing:1px!important;
+  text-transform:uppercase;
+}
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.deck-content,.deck-controls,.module-deck-content) :is(strong,.value,.readout-value){
+  color:var(--telemetry-value)!important;
+  font:600 clamp(16px,2.2vw,22px)/1 var(--display)!important;
+  letter-spacing:-.5px!important;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 0 16px #8dd5a633!important;
+}
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.deck-content,.deck-controls,.module-deck-content) small{
+  color:var(--telemetry-muted)!important;
+  font:7px var(--mono)!important;
+  letter-spacing:.5px!important;
+  line-height:normal!important;
+}
+
+/* Navigation is a telemetry-style strip, not a separate material or accent system. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab{
+  color:var(--telemetry-muted)!important;
+  border-color:transparent!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab.active{
+  color:var(--telemetry-value)!important;
+  border-bottom:1px solid var(--telemetry-label)!important;
+  background:#91b9a00d!important;
+}
+
+/* Remove green/brass button glow from secondary frames; retain clear affordance. */
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab){
+  border:1px solid var(--telemetry-line)!important;
+  border-radius:3px!important;
+  color:var(--telemetry-value)!important;
+  background:#0b1514!important;
+  box-shadow:inset 0 1px 0 #dcefe012!important;
+  text-shadow:none!important;
+}
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):hover,
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):focus-visible{
+  border-color:var(--telemetry-label)!important;
+  background:var(--telemetry-hover)!important;
+  box-shadow:inset 0 0 0 1px #50715e66!important;
+}
+:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):active{
+  background:#08110f!important;
+  box-shadow:inset 0 2px 5px #0009!important;
+}
+
+/* Keep the Telemetry reference untouched; align the Field Console to its exact
+   grid measurements rather than the previous near-match approximation. */
+.instrument-console-controls{
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:6px!important;
+  padding:7px!important;
+  background:var(--telemetry-surface)!important;
+  border:1px solid var(--telemetry-line)!important;
+}
+.instrument-console .instrument-control,
+.instrument-console .instrument-control:hover,
+.instrument-console .instrument-control:focus-visible,
+.instrument-console .instrument-control:active{
+  gap:3px!important;
+  padding:2px 5px!important;
+  color:var(--telemetry-value)!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.instrument-console .instrument-control+.instrument-control{
+  border-left:1px solid var(--telemetry-divider)!important;
+}
+.instrument-console .instrument-control .tile-copy strong{
+  color:var(--telemetry-label)!important;
+  font:8px var(--mono)!important;
+  font-weight:400!important;
+  letter-spacing:1px!important;
+}
+.instrument-console .instrument-control .tile-icon{
+  color:var(--telemetry-value)!important;
+  font:600 clamp(16px,2.2vw,22px)/1 var(--display)!important;
+  letter-spacing:-.5px!important;
+  text-shadow:0 0 16px #8dd5a633!important;
+}
+.instrument-console .instrument-control .tile-copy small{
+  color:var(--telemetry-muted)!important;
+  font:7px var(--mono)!important;
+  letter-spacing:.5px!important;
+}
+.instrument-console .instrument-control:hover{
+  background:var(--telemetry-hover)!important;
+  box-shadow:inset 0 0 0 1px var(--telemetry-line)!important;
+}
+@media(max-width:700px){
+  :is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+  :is(.deck-controls,.deck-content,.module-deck-tabs,.module-deck-content){
+    gap:2px!important;
+    padding:6px 3px!important;
+  }
+  .instrument-console-controls{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;padding:6px 3px!important}
+  .instrument-console .instrument-control{padding:4px!important}
+  .instrument-console .instrument-control:nth-child(4){border-left:0!important}
+  .instrument-console .instrument-control:nth-child(n+4){border-top:1px solid var(--telemetry-divider)!important}
+}
