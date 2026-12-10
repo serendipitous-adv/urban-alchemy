@@ -13,7 +13,6 @@
   --telemetry-muted: #789587;
   --telemetry-hover: #101b18;
   --telemetry-focus: #c8ded0;
-  --telemetry-backlight: #d2dfd7;
 }
 
 /* Shared enclosure: the same crafted outer body and cool-white spill as Telemetry. */
@@ -543,5 +542,31 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   border-color: var(--telemetry-line) !important;
   border-radius: 2px !important;
   background: var(--telemetry-surface) !important;
+  color: var(--telemetry-value) !important;
+}
+
+
+.lobby-utility-deck :is(.empty-symbol, .signal-glyph) {
+  border-color: var(--telemetry-line) !important;
+  color: var(--telemetry-label) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.lobby-utility-deck .empty-state strong,
+.lobby-utility-deck .signal-empty p {
+  color: var(--telemetry-value) !important;
+}
+
+.lobby-utility-deck .empty-state p,
+.lobby-utility-deck .signal-empty p span {
+  color: var(--telemetry-muted) !important;
+}
+
+.lobby-utility-deck .text-action {
+  color: var(--telemetry-label) !important;
+}
+
+.lobby-utility-deck .text-action:hover {
   color: var(--telemetry-value) !important;
 }
