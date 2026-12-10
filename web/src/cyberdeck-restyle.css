@@ -43,14 +43,28 @@
   opacity: .9 !important;
 }
 
-/* The bezel is the dark inner frame surrounding the actual screen. */
+/* Shared walnut enclosure: every console uses the same continuous frame,
+   black edge line, bevel, and exposed crosspieces as the Lobby Field Console. */
 :is(.instrument-console-bezel, .module-deck-bezel) {
   position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
   min-width: 0;
-  border: 1px solid var(--telemetry-line) !important;
-  border-radius: 4px !important;
-  background: linear-gradient(145deg, #111b17, #07100e 72%) !important;
-  box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 24px #0009 !important;
+  padding: 11px !important;
+  border: 1px solid #160b06 !important;
+  border-radius: 2px !important;
+  background:
+    linear-gradient(118deg, #ffffff24 0%, transparent 13%, transparent 82%, #08040255 100%),
+    radial-gradient(ellipse at 18% 8%, #d6a16a30 0%, transparent 34%),
+    radial-gradient(ellipse at 82% 94%, #16090470 0%, transparent 38%),
+    repeating-linear-gradient(7deg, transparent 0 5px, #e5b77a0c 6px, #160a0612 7px, transparent 9px),
+    linear-gradient(112deg, #251309 0%, #754326 13%, #3c1e10 27%, #925d37 43%, #4a2815 58%, #281309 73%, #80502d 88%, #32180c 100%) !important;
+  box-shadow:
+    inset 0 1px 0 #f5d9b47a,
+    inset 0 -2px 4px #100602cc,
+    0 0 0 1px #080503,
+    0 3px 8px #0009 !important;
 }
 
 /* Header and footer rails use the Telemetry label scale and restrained status light. */
@@ -948,7 +962,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 }
 
 @media (max-width: 700px) {
-  .world-state-deck .deck-bezel {
+  :is(.instrument-console-bezel, .module-deck-bezel, .world-state-deck .deck-bezel) {
     gap: 8px !important;
     padding: 8px !important;
   }
