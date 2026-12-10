@@ -471,10 +471,22 @@ function workspace(id: ModuleId): string {
     return `<section class="module-workspace communications-workspace" data-module-deck="communications">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
       <div class="welcome-row module-hero"><div><h1><em>Communications</em></h1><p class="intro">A shared place to reach people, follow conversations, and coordinate what happens next.</p></div></div>
-      <nav class="communications-navigation" aria-label="Communications">
-        ${tabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "is-active" : ""}" aria-current="${tab === selectedTab ? "page" : "false"}">${tab}</button>`).join("")}
-      </nav>
-      ${communicationsWorkspace(selectedTab)}
+      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
+        <div><span class="section-index">05 / COORDINATION</span></div>
+      </div>
+      <section class="module-deck-shell communications-deck-shell" aria-label="Communications console">
+        <div class="module-deck-bezel">
+          <div class="communications-frame-content">
+            <section class="module-deck-surface communications-frame-surface" aria-label="Communications workspace">
+              <div class="module-deck-surface-heading"><span>01 / COMMUNICATIONS · ${escapeHtml(selectedTab.toUpperCase())}</span><small>COORDINATION</small></div>
+              <nav class="communications-navigation" aria-label="Communications">
+                ${tabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "is-active" : ""}" aria-current="${tab === selectedTab ? "page" : "false"}">${tab}</button>`).join("")}
+              </nav>
+              <div class="communications-frame-body">${communicationsWorkspace(selectedTab)}</div>
+            </section>
+          </div>
+        </div>
+      </section>
       <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
     </section>`;
   }
