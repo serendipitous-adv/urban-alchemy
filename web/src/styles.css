@@ -1382,34 +1382,39 @@ html,body{overscroll-behavior-y:contain}
 }
 
 
-/* Reference panorama: use the uploaded illustrated valley as the actual scene.
-   The clipped image echoes add restrained depth without rebuilding the artwork
-   from gradients. The original metric stream remains above the landscape. */
-.telemetry-visual{background:#03150d}
-.telemetry-landscape{background:#03150d;isolation:isolate}
+/* World Telemetry panorama: centered, full-brightness artwork with visible depth motion. */
+.telemetry-visual{background:#10271d}
+.telemetry-landscape{
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;
+  background:#10271d;
+}
 .telemetry-panorama{
-  position:absolute;z-index:0;inset:0 auto 0 -4%;
-  display:block;width:108%;height:100%;
-  object-fit:cover;object-position:center 56%;
+  position:absolute;z-index:0;inset:0;
+  display:block;width:100%;height:100%;
+  object-fit:cover;object-position:50% 50%;
+  filter:brightness(1.22) saturate(1.12) contrast(1.04);
   image-rendering:auto;pointer-events:none;
-  animation:ua-panorama-drift 110s ease-in-out infinite alternate;
+  animation:ua-panorama-base 90s ease-in-out infinite alternate;
   will-change:transform;
 }
+/* These two image bands are intentionally fully visible: their different
+   travel distances create a readable parallax cue from the single panorama. */
 .telemetry-landscape::before,
 .telemetry-landscape::after{
-  content:"";position:absolute;z-index:1;inset:0;
+  content:"";position:absolute;z-index:1;top:0;bottom:0;left:-6%;width:112%;
   pointer-events:none;background-image:url("/assets/telemetry-valley.png");
-  background-repeat:no-repeat;background-size:108% 100%;
-  background-position:center 56%;opacity:.16;
-  mix-blend-mode:screen;will-change:transform;
+  background-repeat:no-repeat;background-size:100% 100%;
+  background-position:center center;
+  filter:brightness(1.22) saturate(1.12) contrast(1.04);
+  will-change:transform;
 }
 .telemetry-landscape::before{
-  clip-path:polygon(0 18%,100% 12%,100% 67%,0 73%);
-  animation:ua-panorama-mid 58s ease-in-out infinite alternate;
+  clip-path:polygon(0 14%,100% 10%,100% 69%,0 73%);
+  animation:ua-panorama-mid 52s ease-in-out infinite alternate;
 }
 .telemetry-landscape::after{
-  clip-path:polygon(0 58%,100% 54%,100% 100%,0 100%);
-  opacity:.12;animation:ua-panorama-near 24s ease-in-out infinite alternate;
+  clip-path:polygon(0 56%,100% 53%,100% 100%,0 100%);
+  animation:ua-panorama-near 23s ease-in-out infinite alternate;
 }
 .telemetry-landscape .landscape-sky,
 .telemetry-landscape .landscape-hills,
@@ -1417,28 +1422,26 @@ html,body{overscroll-behavior-y:contain}
 .telemetry-landscape .landscape-ground,
 .telemetry-landscape .landscape-vegetation{display:none}
 .telemetry-landscape .landscape-stars{
-  z-index:2;opacity:.3;mix-blend-mode:screen;
-  background-image:radial-gradient(circle,#c8ffd8 0 1px,transparent 1.7px);
+  z-index:3;opacity:.24;mix-blend-mode:screen;
+  background-image:radial-gradient(circle,#e4ffe9 0 1px,transparent 1.7px);
   background-size:89px 71px;background-position:17px 13px;
   animation:telemetry-stars 115s linear infinite;
 }
-.telemetry-landscape .landscape-birds{z-index:3;opacity:.55}
-@keyframes ua-panorama-drift{
-  from{transform:translate3d(0,0,0) scale(1.015)}
-  to{transform:translate3d(-1.2%,0,0) scale(1.035)}
+.telemetry-landscape .landscape-birds{z-index:4;opacity:.72}
+@keyframes ua-panorama-base{
+  from{transform:scale(1.025) translateX(0)}
+  to{transform:scale(1.045) translateX(-.7%)}
 }
 @keyframes ua-panorama-mid{
-  from{transform:translate3d(.25%,0,0)}
-  to{transform:translate3d(-.65%,0,0)}
+  from{transform:translate3d(2.5%,0,0)}
+  to{transform:translate3d(-2.5%,0,0)}
 }
 @keyframes ua-panorama-near{
-  from{transform:translate3d(.5%,0,0)}
-  to{transform:translate3d(-1.1%,0,0)}
+  from{transform:translate3d(5%,0,0)}
+  to{transform:translate3d(-5%,0,0)}
 }
 @media(max-width:700px){
-  .telemetry-panorama{object-position:center 58%}
-  .telemetry-landscape::before{opacity:.12}
-  .telemetry-landscape::after{opacity:.09}
+  .telemetry-panorama{object-position:50% 50%}
 }
 @media(prefers-reduced-motion:reduce){
   .telemetry-panorama,.telemetry-landscape::before,.telemetry-landscape::after,
