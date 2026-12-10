@@ -1827,57 +1827,8 @@ html,body{overscroll-behavior-y:contain}
   box-shadow:inset 0 1px 0 #d8e8c914,inset 0 -12px 24px #0007;
 }
 
-/* Individual instruments: raised dark-green modules with a fine brass/PCB edge. */
-.instrument-control{
-  border:1px solid #65734f;
-  border-radius:4px;
-  background:
-    linear-gradient(135deg,#ffffff08,transparent 36%),
-    linear-gradient(145deg,#203126 0%,#142219 55%,#101b14 100%);
-  box-shadow:
-    inset 0 1px 0 #ead6a52b,
-    inset 0 -2px 0 #050b07aa,
-    inset 0 0 0 1px #9bd6b80b,
-    0 3px 7px #0006;
-}
-.instrument-control:hover{
-  border-color:#9ab77a;
-  background:
-    linear-gradient(135deg,#ffffff0d,transparent 38%),
-    linear-gradient(145deg,#294331 0%,#192b20 58%,#122018 100%);
-  box-shadow:
-    inset 0 1px 0 #f0dfb44a,
-    inset 0 -2px 0 #050b07aa,
-    0 0 0 1px #b9935e55,
-    0 0 17px #8bc99a20;
-}
-.instrument-control:active{
-  transform:translateY(1px);
-  box-shadow:inset 0 2px 5px #0008,0 1px 2px #0006;
-}
-.instrument-control .tile-icon,
-.module-deck-mark{
-  border:1px solid #8b8057;
-  border-radius:4px;
-  background:
-    radial-gradient(circle at 8px 8px,#a8d9b744 0 1px,transparent 1.8px),
-    linear-gradient(90deg,transparent 0 15px,#9bd6b81c 15.5px 16px,transparent 16.5px),
-    linear-gradient(0deg,transparent 0 15px,#9bd6b818 15.5px 16px,transparent 16.5px),
-    linear-gradient(145deg,#294431,#102016);
-  background-size:32px 32px,32px 32px,32px 32px,auto;
-  color:#c1e6c9;
-  box-shadow:
-    inset 0 1px 0 #f2e0b44a,
-    inset 0 -2px 0 #050b07aa,
-    0 2px 5px #0005;
-}
-.instrument-control .tile-copy strong{color:#e4f0e5}
-.instrument-control .tile-copy small{color:#9caf9d}
-.instrument-control .tile-arrow{color:#c1a06b}
-.instrument-control .field-notification-badge{
-  border:1px solid #b9935e;
-  box-shadow:0 1px 5px #0008;
-}
+/* DEPRECATED: legacy glossy/wood-toned .instrument-control rules removed.
+   Field Console tile surfaces are now owned by cyberdeck-restyle.css. */
 
 /* Deck navigation remains digital, with a restrained hardware edge. */
 .module-deck-tabs .workspace-tab{
@@ -1926,7 +1877,6 @@ html,body{overscroll-behavior-y:contain}
 
 
 /* Digital controls stay digital: walnut is reserved for the enclosure and screen surround. */
-.instrument-console .instrument-control,
 .lobby-utility-deck button:not(.text-action):not(.workspace-tab),
 .world-state-deck button:not(.text-action):not(.workspace-tab),
 .module-deck-shell button:not(.text-action):not(.workspace-tab),
@@ -1943,7 +1893,6 @@ html,body{overscroll-behavior-y:contain}
     0 2px 6px #0006;
   text-shadow:0 0 10px #9bd6b81a;
 }
-.instrument-console .instrument-control:hover,
 .lobby-utility-deck button:not(.text-action):not(.workspace-tab):hover,
 .world-state-deck button:not(.text-action):not(.workspace-tab):hover,
 .module-deck-shell button:not(.text-action):not(.workspace-tab):hover,
@@ -1955,7 +1904,6 @@ html,body{overscroll-behavior-y:contain}
     linear-gradient(145deg,#294331 0%,#192b20 58%,#122018 100%);
   box-shadow:inset 0 1px 0 #f0dfb44a,0 0 14px #8bc99a1c;
 }
-.instrument-console .instrument-control:active,
 .lobby-utility-deck button:not(.text-action):not(.workspace-tab):active,
 .world-state-deck button:not(.text-action):not(.workspace-tab):active,
 .module-deck-shell button:not(.text-action):not(.workspace-tab):active,
@@ -1982,7 +1930,7 @@ html,body{overscroll-behavior-y:contain}
 
 /* VISUAL CORRECTION: enforce digital control surfaces and a visible enclosure backlight. */
 :is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab){
+button:not(.text-action):not(.workspace-tab):not(.instrument-control){
   border:1px solid #82b58b!important;
   color:#d8f4df!important;
   background:
@@ -1999,9 +1947,9 @@ button:not(.text-action):not(.workspace-tab){
   text-shadow:0 0 9px #9be9b833!important;
 }
 :is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):hover,
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):hover,
 :is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):focus-visible{
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):focus-visible{
   border-color:#b4e6ad!important;
   color:#f0fff1!important;
   background:
@@ -2013,7 +1961,7 @@ button:not(.text-action):not(.workspace-tab):focus-visible{
     0 0 18px #79e89b44!important;
 }
 :is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):active{
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
   background:linear-gradient(145deg,#102219,#09160f)!important;
   box-shadow:inset 0 2px 6px #000b!important;
 }
