@@ -21,14 +21,14 @@ type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" |
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
 
 const modules: ModuleInfo[] = [
-  { id: "world", icon: "◎", name: "World", eyebrow: "ORIENTATION", description: "Explore the living world.", detail: ["World map and spatial layers", "Patches, places, and local activity", "Events and points of interest"] },
-  { id: "discovery", icon: "⌕", name: "Discovery", eyebrow: "SERENDIPITY ENGINE", description: "Find something you weren't looking for.", detail: ["Unexpected quests and experiences", "People, guilds, and shared interests", "New opportunities to participate"] },
-  { id: "quests", icon: "◇", name: "Quests", eyebrow: "ACTIVITY ENGINE", description: "Things to do, make, explore, and do together.", detail: ["Browse and join quests", "Create and publish a quest", "Host events, campaigns, and tournaments"] },
-  { id: "guilds", icon: "⌘", name: "Guilds", eyebrow: "SOCIAL ORGANIZATION", description: "People organizing around a shared purpose.", detail: ["Explore guilds and their projects", "Manage memberships and invitations", "Coordinate shared work"] },
-  { id: "communications", icon: "▤", name: "Communications", eyebrow: "COORDINATION", description: "Keep in touch with the people and activities that matter.", detail: ["Personal inbox and direct conversations", "Forums and coordination channels", "Announcements, mentions and invitations"] },
-  { id: "inventory", icon: "▣", name: "Inventory", eyebrow: "YOUR COLLECTION", description: "Your items, rewards, and progression.", detail: ["Balloons and collectibles", "Achievements and quest history", "SCAF balance and reward history"] },
-  { id: "player", icon: "◉", name: "Players", eyebrow: "PLAYER NETWORK", description: "Your profile and the people connected to you.", detail: ["Your player profile and identity", "Players you follow and players following you", "Your personal updates and activity"] },
-  { id: "telemetry", icon: "▥", name: "Telemetry", eyebrow: "WORLD TELEMETRY", description: "Read the live pulse of the Urban Alchemy world.", detail: ["Live counts for patches, guilds, quests, players, nodes, and visitors", "Recent additions across the network"] }
+  { id: "world", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>', name: "World", eyebrow: "ORIENTATION", description: "Explore the living world.", detail: ["World map and spatial layers", "Patches, places, and local activity", "Events and points of interest"] },
+  { id: "discovery", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8 13l2.2-4.5 4.3-2"/></svg>', name: "Discovery", eyebrow: "SERENDIPITY ENGINE", description: "Find something you weren't looking for.", detail: ["Unexpected quests and experiences", "People, guilds, and shared interests", "New opportunities to participate"] },
+  { id: "quests", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2.8 8.5 9.2-8.5 9.2L3.5 12 12 2.8Z"/><path d="m9 12 2 2 4-4"/></svg>', name: "Quests", eyebrow: "ACTIVITY ENGINE", description: "Things to do, make, explore, and do together.", detail: ["Browse and join quests", "Create and publish a quest", "Host events, campaigns, and tournaments"] },
+  { id: "guilds", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3.5 19c.5-3.1 2.3-4.7 5.5-4.7s5 1.6 5.5 4.7M15 14.7c2.9-.3 4.7 1.1 5.3 3.8"/></svg>', name: "Guilds", eyebrow: "SOCIAL ORGANIZATION", description: "People organizing around a shared purpose.", detail: ["Explore guilds and their projects", "Manage memberships and invitations", "Coordinate shared work"] },
+  { id: "communications", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg>', name: "Communications", eyebrow: "COORDINATION", description: "Keep in touch with the people and activities that matter.", detail: ["Personal inbox and direct conversations", "Forums and coordination channels", "Announcements, mentions and invitations"] },
+  { id: "inventory", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.4 8.2-4.4M12 12.1V21"/></svg>', name: "Inventory", eyebrow: "YOUR COLLECTION", description: "Your items, rewards, and progression.", detail: ["Balloons and collectibles", "Achievements and quest history", "SCAF balance and reward history"] },
+  { id: "player", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-4 2.9-6 7-6s6.4 2 7 6"/></svg>', name: "Players", eyebrow: "PLAYER NETWORK", description: "Your profile and the people connected to you.", detail: ["Your player profile and identity", "Players you follow and players following you", "Your personal updates and activity"] },
+  { id: "telemetry", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.2-6 4.1 12 2.4-7 1.4 3H21"/></svg>', name: "Telemetry", eyebrow: "WORLD TELEMETRY", description: "Read the live pulse of the Urban Alchemy world.", detail: ["Live counts for patches, guilds, quests, players, nodes, and visitors", "Recent additions across the network"] }
 ];
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -215,7 +215,7 @@ function lobby(): string {
     <button class="instrument-control" data-module="${item.id}" style="--tile-index:${index}">
       <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
       <span class="tile-icon">${item.icon}</span>
-      <span class="tile-copy"><strong>${item.name}</strong><small>${item.description}</small></span>
+      <span class="tile-copy"><strong>${item.name}</strong></span>
       <span class="tile-arrow">↗</span>
       ${unreadCountForModule(item.id) ? `<span class="field-notification-badge" aria-label="${unreadCountForModule(item.id)} unread notifications">${unreadCountForModule(item.id) > 99 ? "99+" : unreadCountForModule(item.id)}</span>` : ""}
     </button>`).join("");
@@ -234,12 +234,12 @@ function lobby(): string {
 }
 
 function telemetryWorkspace(): string {
-  return `<section class="situation world-state-deck telemetry-workspace-deck" aria-label="Live Urban Alchemy world telemetry"><div class="deck-bezel">
-    <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" /></div></div>
+  return `<section class="telemetry-workspace-content" aria-label="Live Urban Alchemy world telemetry">
     <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
       ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return '<div class="metric-cell"><span class="metric-label">'+label+'</span><strong class="metric-value" data-metric="'+key+'">'+(value ?? "—")+'</strong><span class="metric-additions" data-metric-additions="'+addedKey+'" aria-label="'+addedLabel+' additions in the past 24 hours">+'+addedLabel+' / 24H</span></div>';}).join("")}
-    </div><div class="telemetry-statusline"><span>WORLD TELEMETRY / LIVE NETWORK METRICS</span><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
-  </div></section>`;
+    </div>
+    <div class="telemetry-statusline"><span>LIVE NETWORK METRICS</span><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
+  </section>`;
 }
 function playerIdentityCard(): string {
   return `
