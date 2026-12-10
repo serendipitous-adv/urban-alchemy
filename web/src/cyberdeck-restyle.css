@@ -928,14 +928,19 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   box-shadow: none !important;
 }
 
-.world-state-deck .world-visual::after {
-  content: "";
-  position: absolute;
-  z-index: 5;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 9px;
+/* A real layout row keeps the walnut crosspiece between the complete
+   panorama/ticker pane and the stationary control bank. It is not attached
+   to the animated or clipped visual viewport, so it cannot drift or scroll. */
+.world-state-deck .deck-bezel {
+  display: flex;
+  flex-direction: column;
+}
+
+.world-state-deck .console-wood-divider {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 9px;
+  width: 100%;
   pointer-events: none;
   background:
     linear-gradient(118deg,#ffffff30 0%,transparent 12%,transparent 76%,#08040255 100%),
