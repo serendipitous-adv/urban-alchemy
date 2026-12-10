@@ -1032,7 +1032,7 @@ app.addEventListener("input", (event: Event) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
   if (form.id === "player-post-form") {
