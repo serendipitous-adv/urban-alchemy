@@ -1611,3 +1611,59 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   min-height: 0 !important;
   height: 100% !important;
 }
+/* Paired instrument surfaces: the control side names and switches the exact
+   context currently rendered on the output side. */
+.module-keyboard-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.module-context-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--telemetry-divider, #293a31);
+}
+.module-context-label {
+  flex: 0 0 100%;
+  color: var(--telemetry-label, #9bb5a2);
+  font: 8px var(--mono, monospace);
+  letter-spacing: 1.2px;
+}
+.module-context-choice {
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid var(--telemetry-line, #31523f);
+  border-radius: 3px;
+  color: var(--telemetry-muted, #b3c3b8);
+  background: transparent;
+  font: 9px var(--mono, monospace);
+  letter-spacing: .5px;
+  cursor: pointer;
+}
+.module-context-choice:hover,
+.module-context-choice:focus-visible {
+  border-color: var(--telemetry-label, #9bb5a2);
+  color: var(--telemetry-value, #e1eee5);
+}
+.module-context-choice.is-active {
+  border-color: var(--telemetry-focus, #a9c9b2);
+  color: var(--telemetry-value, #e1eee5);
+  background: #1a2a20;
+  box-shadow: inset 0 0 0 1px #8db79a22;
+}
+.module-context-controls { min-width: 0; }
+.module-controls-empty {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--telemetry-line, #31523f);
+  color: var(--telemetry-muted, #b3c3b8);
+  font: 10px/1.5 var(--mono, monospace);
+}
+@media (max-width: 700px) {
+  .module-context-navigation { gap: 5px; }
+  .module-context-choice { min-height: 36px; padding: 8px 9px; }
+}
