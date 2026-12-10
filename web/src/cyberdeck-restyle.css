@@ -915,3 +915,37 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
     inset 0 -1px 0 #f0d0a05c,
     0 3px 6px #0009 !important;
 }
+
+
+/* VISUAL FIX: make the landscape/control crosspiece read as continuous walnut.
+   Use a bottom-only inlay rather than border-image: border-image was painting
+   its repeating grain onto the vertical edges as well, creating the
+   light-brown marching-ant artifact beside the panorama. */
+.world-state-deck .world-visual {
+  position: relative;
+  border-bottom: 0 !important;
+  border-image: none !important;
+  box-shadow: none !important;
+}
+
+.world-state-deck .world-visual::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 9px;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg,#ffffff30 0%,transparent 12%,transparent 76%,#08040255 100%),
+    radial-gradient(ellipse at 24% 7%,#f3d4a65c 0%,transparent 30%),
+    radial-gradient(ellipse at 76% 92%,#170b06a8 0%,transparent 40%),
+    repeating-linear-gradient(7deg,transparent 0 3px,#e5b77a12 4px,#160a061c 5px,transparent 7px),
+    repeating-linear-gradient(173deg,transparent 0 5px,#f3d1a012 6px,transparent 8px),
+    linear-gradient(112deg,#251309 0%,#754326 13%,#3c1e10 27%,#925d37 43%,#4a2815 58%,#281309 73%,#80502d 88%,#32180c 100%);
+  box-shadow:
+    inset 0 1px 0 #fff2d7a6,
+    inset 0 -2px 3px #100602cc,
+    0 2px 5px #0009;
+}
