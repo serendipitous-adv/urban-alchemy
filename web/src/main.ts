@@ -62,7 +62,6 @@ let playerSessions: PlayerSession[] = [];
 let sessionsLoading = false;
 let sessionsError = "";
 let worldMetrics: WorldMetrics | null = null;
-let metricsStatus = "CONNECTING";
 let metricsUpdatedAt = "";
 let worldMapEmbedUrl = "";
 let worldMapConfigStatus = "CONNECTING";
@@ -194,7 +193,7 @@ function shell(content: string): string {
           <button class="icon-button notification-trigger ${headerMenuOpen === "notifications" ? "is-open" : ""}" data-action="notifications" aria-label="Notifications" aria-expanded="${headerMenuOpen === "notifications"}" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
         </div>
         <div class="header-menu-anchor">
-          <button class="player-chip ${headerMenuOpen === "profile" ? "is-open" : ""}" data-action="header-profile" aria-expanded="${headerMenuOpen === "profile"}" aria-label="${identityLabel}: ${escapeHtml(playerDisplayName)}" title="${identityLabel}: ${escapeHtml(playerDisplayName)}"><span class="avatar" aria-hidden="true">${avatarMarkup}${identityKind === "EMAIL-LINKED PLAYER" ? '<i class="avatar-status"></i>' : ""}</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
+          <button class="player-chip ${headerMenuOpen === "profile" ? "is-open" : ""}" data-action="header-profile" aria-expanded="${headerMenuOpen === "profile"}" aria-label="${identityLabel}: ${escapeHtml(playerDisplayName)}" title="${identityLabel}: ${escapeHtml(playerDisplayName)}"><span class="avatar" aria-hidden="true">${avatarMarkup}</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
           ${headerMenuOpen === "profile" ? `<div class="header-dropdown header-profile-menu" role="menu" aria-label="Player menu">
             <div class="header-profile-summary"><span class="avatar">${avatarMarkup}</span><span><strong>${escapeHtml(playerDisplayName)}</strong><small>${identityKind === "EMAIL-LINKED PLAYER" ? "EMAIL-LINKED PLAYER" : "GUEST PLAYER"}</small></span></div>
             <button class="header-menu-item" data-module="player">VIEW PLAYER PROFILE <span>↗</span></button>
@@ -224,7 +223,7 @@ function lobby(): string {
   return `
     <section class="lobby">
       <div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> WORLD HUB</div><h1>THE <em>LOBBY</em></h1><p class="intro">The central meeting place and navigation hub for Urban Alchemy. Discover Guilds, explore Patches, follow projects, and see what is happening across the world.</p></div></div>
-      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div><span class="live-label"><i></i> ONLINE</span></div>
+      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div></div>
       <section class="situation world-state-deck" aria-label="Urban Alchemy field console"><div class="deck-bezel">
         <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" fetchpriority="high" /></div><div class="telemetry-fact-stream" aria-label="Field Console instrument descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
         <div class="instrument-console-controls">${tiles}</div>
@@ -234,11 +233,11 @@ function lobby(): string {
 }
 
 function telemetryWorkspace(): string {
-  return `<section class="telemetry-workspace-content" aria-label="Live Urban Alchemy world telemetry">
-    <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
+  return `<section class="telemetry-workspace-content" aria-label="Urban Alchemy world telemetry">
+    <div class="world-metrics" aria-label="Urban Alchemy metrics">
       ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return '<div class="metric-cell"><span class="metric-label">'+label+'</span><strong class="metric-value" data-metric="'+key+'">'+(value ?? "—")+'</strong><span class="metric-additions" data-metric-additions="'+addedKey+'" aria-label="'+addedLabel+' additions in the past 24 hours">+'+addedLabel+' / 24H</span></div>';}).join("")}
     </div>
-    <div class="telemetry-statusline"><span>LIVE NETWORK METRICS</span><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
+    <div class="telemetry-statusline"><span>NETWORK METRICS</span><span class="telemetry-updated">${metricsUpdatedAt ? "UPDATED " + escapeHtml(metricsUpdatedAt) : "AWAITING DATA"}</span></div>
   </section>`;
 }
 function playerIdentityCard(): string {
@@ -436,8 +435,8 @@ function workspace(id: ModuleId): string {
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
           <div class="module-deck-topline">
-            <span><i></i> UA / ${item.eyebrow}</span>
-            <span>CONSOLE ${moduleCode} <b>●</b> ONLINE</span>
+            <span>UA / ${item.eyebrow}</span>
+            <span>CONSOLE ${moduleCode}</span>
           </div>
           <div class="module-deck-display">
             <div class="module-deck-mark" aria-hidden="true">${item.icon}</div>
@@ -861,7 +860,7 @@ function immersivePlayerPage(): string {
       ${tabs}
       <div class="immersive-player-content">
         <section class="player-space-deck" aria-label="Player console">
-          <div class="module-deck-topline"><span><i></i> UA / PLAYER NETWORK</span><span>CONSOLE 07 <b>●</b> ONLINE</span></div>
+          <div class="module-deck-topline"><span>UA / PLAYER NETWORK</span><span>CONSOLE 07</span></div>
           <div class="module-deck-display">
             <div class="module-deck-mark" aria-hidden="true">◉</div>
             <div class="module-deck-title"><span class="section-index">INSTRUMENT / 07</span><h1>PLAYER SPACE</h1><p>Your identity, relationships, and activity across Urban Alchemy.</p></div>
@@ -1447,10 +1446,8 @@ document.addEventListener("touchcancel", resetPullIndicator, { passive: true });
 
 
 function updateWorldTelemetryDisplay(): void {
-  const liveLabel = app?.querySelector<HTMLElement>(".situation-section-heading .live-label");
-  if (liveLabel) {
-    liveLabel.innerHTML = `<i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}`;
-  }
+  const updatedLabel = app?.querySelector<HTMLElement>(".telemetry-updated");
+  if (updatedLabel) updatedLabel.textContent = metricsUpdatedAt ? `UPDATED ${metricsUpdatedAt}` : "AWAITING DATA";
 
   if (!worldMetrics) return;
   app?.querySelectorAll<HTMLElement>("[data-metric]").forEach(element => {
@@ -1470,11 +1467,10 @@ function updateWorldTelemetryDisplay(): void {
 async function refreshWorldMetrics(): Promise<void> {
   try {
     worldMetrics = await fetchWorldMetrics();
-    metricsStatus = worldMetrics ? "LIVE METRICS" : "METRICS UNAVAILABLE";
     metricsUpdatedAt = worldMetrics ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   } catch (error) {
     console.warn("Urban Alchemy world metrics:", error);
-    metricsStatus = "METRICS UNAVAILABLE";
+    metricsUpdatedAt = "";
   }
   // Patch only the telemetry readouts. Re-rendering the Lobby every 30 seconds
   // destroys the panorama and ticker nodes, restarting both CSS animations.
