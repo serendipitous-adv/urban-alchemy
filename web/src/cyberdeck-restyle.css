@@ -1,142 +1,24 @@
-/* Cyberdeck interior restyle: wood is enclosure-only; every working surface reads as a display or control. */
-:root{
-  --ua-screen:#07100e;
-  --ua-screen-raised:#0c1714;
-  --ua-screen-line:#263d35;
-  --ua-screen-text:#d4e6dc;
-  --ua-phosphor:#9bc8a8;
-  --ua-phosphor-soft:#78a987;
+/* Urban Alchemy instrument system
+   World Telemetry is the visual reference. This file applies its frame,
+   display, typography, spacing, and control language to every other deck.
+   Keep this layer centralized; do not append module-specific restyle patches. */
+
+:root {
+  --telemetry-surface: #0b1514;
+  --telemetry-surface-glass: #0b1514d9;
+  --telemetry-line: #50715e66;
+  --telemetry-divider: #355044;
+  --telemetry-label: #91b9a0;
+  --telemetry-value: #e0f5e6;
+  --telemetry-muted: #789587;
+  --telemetry-hover: #101b18;
+  --telemetry-focus: #c8ded0;
 }
 
-/* Opaque, cool-black interiors prevent the enclosure grain from bleeding through. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-bezel,.deck-bezel,.module-deck-bezel,
-    .instrument-console-display,.instrument-console-controls,
-    .module-deck-display,.module-deck-mark,.module-deck-tabs,.module-deck-content,
-    .deck-display,.deck-controls,.deck-content,.player-space-deck .module-deck-content){
-  color:var(--ua-screen-text);
-  border-color:var(--ua-screen-line)!important;
-  background-color:var(--ua-screen)!important;
-  background-image:
-    linear-gradient(90deg,transparent 0 24px,#9bc8a80a 24.5px 25px,transparent 25.5px),
-    linear-gradient(0deg,transparent 0 24px,#9bc8a808 24.5px 25px,transparent 25.5px),
-    linear-gradient(145deg,#0d1915 0%,#07100e 72%)!important;
-  background-size:48px 48px,48px 48px,auto!important;
-  box-shadow:inset 0 1px 0 #d7eee00b,inset 0 0 24px #0009!important;
-}
-
-/* Catch-all for nested interior panels that previously allowed the walnut substrate to show. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-display,.instrument-console-controls,.module-deck-display,.module-deck-tabs,.module-deck-content)
-*{
-  text-shadow:none;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-display,.instrument-console-controls,.module-deck-display,.module-deck-tabs,.module-deck-content){
-  background-color:#07100e!important;
-}
-
-/* Actual display areas: deep glass, subtle scan sheen, restrained phosphor data. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-display,.module-deck-display,.world-visual,.world-metrics){
-  color:#d4e6dc;
-  border-color:#30473d!important;
-  box-shadow:inset 0 1px 0 #dcefe012,inset 0 0 32px #000b!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.deck-bezel,.module-deck-bezel,.instrument-console-bezel){
-  border:1px solid #40594b!important;
-  border-radius:7px!important;
-  background:linear-gradient(145deg,#111b17,#050b09 68%,#101914)!important;
-  box-shadow:inset 0 0 0 1px #d7e9dc0b,inset 0 8px 22px #000b,0 1px 0 #d7e9dc12!important;
-}
-
-/* Buttons are tactile controls, not miniature screens or wooden inlays. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab){
-  border:1px solid #52675a!important;
-  border-radius:5px!important;
-  color:#c9dfd0!important;
-  background:linear-gradient(180deg,#25352c 0%,#17241d 48%,#101a15 100%)!important;
-  box-shadow:inset 0 1px 0 #e2f0e51c,inset 0 -2px 0 #030806aa,0 2px 5px #0008!important;
-  text-shadow:none!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):hover,
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):focus-visible{
-  border-color:#8aaf91!important;
-  color:#eff8f0!important;
-  background:linear-gradient(180deg,#304538 0%,#1d3024 52%,#142219 100%)!important;
-  box-shadow:inset 0 1px 0 #eff8f033,0 0 0 1px #8aaf9130,0 0 10px #82b58b18!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):active{
-  transform:translateY(1px);
-  background:linear-gradient(180deg,#111d16,#1b2b20)!important;
-  box-shadow:inset 0 2px 5px #000b!important;
-}
-
-/* Tabs read as a screen-navigation strip; text actions remain text actions. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab{
-  border-radius:0!important;
-  color:#82998c!important;
-  background:transparent!important;
-  box-shadow:none!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab.active{
-  color:#c8e2ce!important;
-  background:linear-gradient(180deg,#9bc8a812,transparent)!important;
-  border-bottom-color:var(--ua-phosphor-soft)!important;
-}
-
-/* Keep the wood strictly on the outside; soften the overly bright, saturated backlight. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck){
-  box-shadow:
-    0 0 0 1px #8eb69a22,
-    0 0 18px 3px #7cae8a20,
-    0 0 38px 8px #719b7d14,
-    0 22px 46px #000b,
-    inset 0 1px 0 #f0d7a866,
-    inset 0 0 0 1px #1b0e07,
-    inset 0 0 0 3px #c49a5b30,
-    inset 0 -4px 8px #100702aa!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck):before{
-  background:radial-gradient(ellipse at 50% 50%,#9bc8a82b 0%,#83b39316 42%,transparent 74%)!important;
-  filter:blur(19px)!important;
-  opacity:.58!important;
-}
-
-
-/* Final console correction: lobby tiles are .instrument-control elements,
-   not generic buttons in every rendered context. Keep every working tile
-   surface and its icon inlay digital; the walnut remains on the enclosure. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .instrument-control,
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .instrument-control:hover,
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .instrument-control:focus-visible {
-  border:1px solid #526b60!important;
-  color:#d5e4db!important;
-  background-color:#101a16!important;
-  background-image:linear-gradient(145deg,#1b2922 0%,#111b16 58%,#0b130f 100%)!important;
-  box-shadow:inset 0 1px 0 #e8f2eb18,inset 0 -2px 0 #03080699,0 2px 6px #0007!important;
-  text-shadow:none!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .instrument-control .tile-icon,
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .instrument-control:hover .tile-icon {
-  border:1px solid #60776a!important;
-  color:#d5e5dc!important;
-  background-color:#15231c!important;
-  background-image:
-    linear-gradient(90deg,transparent 0 15px,#c9d8cf0d 15.5px 16px,transparent 16.5px),
-    linear-gradient(0deg,transparent 0 15px,#c9d8cf0b 15.5px 16px,transparent 16.5px),
-    linear-gradient(145deg,#24352b,#101b15)!important;
-  box-shadow:inset 0 1px 0 #edf4ef22,inset 0 -2px 0 #03080699,0 2px 5px #0005!important;
-}
-
-/* Shift the enclosure spill light from saturated green toward soft,
-   cool phosphor-white without increasing its overall intensity. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) {
+/* Shared enclosure: the same crafted outer body and cool-white spill as Telemetry. */
+:is(.instrument-console, .lobby-utility-deck, .module-deck-shell, .player-space-deck) {
+  position: relative;
+  isolation: isolate;
   box-shadow:
     0 0 0 1px #d1dfd52a,
     0 0 18px 3px #c6d8cd20,
@@ -145,333 +27,546 @@ button:not(.text-action):not(.workspace-tab):active{
     inset 0 1px 0 #f0d7a866,
     inset 0 0 0 1px #1b0e07,
     inset 0 0 0 3px #c49a5b30,
-    inset 0 -4px 8px #100702aa!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck):before {
-  background:radial-gradient(ellipse at 50% 50%,#d5e2d92b 0%,#c2d4c916 42%,transparent 74%)!important;
-  filter:blur(19px)!important;
-  opacity:.58!important;
+    inset 0 -4px 8px #100702aa !important;
 }
 
-
-/* Field Console: mirror the actual World Telemetry metric-cell geometry and type hierarchy.
-   Module name = metric label; module glyph = primary readout; description = secondary readout.
-   Keep the existing button markup, module routing, unread badges, and all world visuals intact. */
-.instrument-console-controls{
-  display:grid!important;
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
-  gap:6px!important;
-  padding:7px!important;
-  border:1px solid #50715e66!important;
-  border-radius:0 0 4px 4px!important;
-  background:#0b1514d9!important;
-  box-shadow:none!important;
-  backdrop-filter:blur(8px);
+:is(.instrument-console, .lobby-utility-deck, .module-deck-shell, .player-space-deck)::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  z-index: -1 !important;
+  inset: -16px !important;
+  border-radius: inherit !important;
+  pointer-events: none !important;
+  background: radial-gradient(ellipse at 50% 50%, #d5e2d92b 0%, #c2d4c916 42%, transparent 74%) !important;
+  filter: blur(19px) !important;
+  opacity: .58 !important;
 }
+
+/* The bezel is the dark inner frame surrounding the actual screen. */
+:is(.instrument-console-bezel, .module-deck-bezel) {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--telemetry-line) !important;
+  border-radius: 4px !important;
+  background: linear-gradient(145deg, #111b17, #07100e 72%) !important;
+  box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 24px #0009 !important;
+}
+
+/* Header and footer rails use the Telemetry label scale and restrained status light. */
+:is(.instrument-console-topline, .instrument-console-bottomline, .module-deck-topline, .module-deck-bottomline) {
+  color: var(--telemetry-label) !important;
+  text-shadow: none !important;
+  font-family: var(--mono);
+  letter-spacing: 1.1px;
+}
+
+:is(.instrument-console-topline small, .instrument-console-bottomline small, .module-deck-topline small, .module-deck-bottomline small) {
+  color: var(--telemetry-muted) !important;
+}
+
+:is(.instrument-console-topline i, .module-deck-topline i, .module-deck-bottomline i) {
+  background: var(--telemetry-label) !important;
+  box-shadow: 0 0 8px #91b9a055 !important;
+}
+
+/* Screen bays: same dark glass, quiet border, and inset depth as the Telemetry frame. */
+:is(.instrument-console-display, .module-deck-display) {
+  min-width: 0;
+  color: var(--telemetry-value) !important;
+  border-color: var(--telemetry-line) !important;
+  background:
+    linear-gradient(180deg, #dcefe008 0%, transparent 34%),
+    radial-gradient(ellipse at 50% 0%, #91b9a00d, transparent 72%),
+    var(--telemetry-surface) !important;
+  box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 24px #0009 !important;
+}
+
+:is(.instrument-console-display, .module-deck-display) :is(h1, h2, h3) {
+  color: var(--telemetry-value) !important;
+  text-shadow: none !important;
+}
+
+:is(.instrument-console-display, .module-deck-display) p {
+  color: var(--telemetry-muted) !important;
+}
+
+.module-deck-mark {
+  border-color: var(--telemetry-line) !important;
+  border-radius: 3px !important;
+  color: var(--telemetry-value) !important;
+  background: linear-gradient(145deg, #17251e, #0b1512) !important;
+  box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 16px #0007 !important;
+}
+
+.module-deck-title .section-index,
+.module-deck-readout > span {
+  color: var(--telemetry-label) !important;
+}
+
+.module-deck-readout strong {
+  color: var(--telemetry-value) !important;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 16px #8dd5a633 !important;
+}
+
+.module-deck-readout small {
+  color: var(--telemetry-muted) !important;
+}
+
+/* Field Console and module content bays share the same inset glass surface. */
+:is(.instrument-console-controls, .module-deck-tabs, .module-deck-content) {
+  color: var(--telemetry-value) !important;
+  border-color: var(--telemetry-line) !important;
+  background: var(--telemetry-surface-glass) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(8px);
+}
+
+.instrument-console-controls {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding: 7px !important;
+}
+
 .instrument-console .instrument-control,
 .instrument-console .instrument-control:hover,
 .instrument-console .instrument-control:focus-visible,
-.instrument-console .instrument-control:active{
-  position:relative;
-  min-width:0;
-  min-height:0;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:flex-start!important;
-  justify-content:flex-start!important;
-  gap:3px!important;
-  padding:2px 5px!important;
-  border:0!important;
-  border-radius:0!important;
-  color:#e0f5e6!important;
-  background:transparent!important;
-  background-image:none!important;
-  box-shadow:none!important;
-  transform:none!important;
-  text-align:left!important;
-  text-shadow:none!important;
+.instrument-console .instrument-control:active {
+  position: relative;
+  display: flex !important;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  padding: 2px 5px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--telemetry-value) !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  text-align: left !important;
+  text-shadow: none !important;
 }
-.instrument-console .instrument-control+.instrument-control{
-  border-left:1px solid #355044!important;
+
+.instrument-console .instrument-control + .instrument-control {
+  border-left: 1px solid var(--telemetry-divider) !important;
 }
+
 .instrument-console .instrument-control-index,
-.instrument-console .instrument-control .tile-arrow{
-  display:none!important;
+.instrument-console .instrument-control .tile-arrow {
+  display: none !important;
 }
-/* The Telemetry label is 8px mono with one-pixel tracking. */
-.instrument-console .instrument-control .tile-copy{
-  order:0;
-  display:contents!important;
+
+.instrument-console .instrument-control .tile-copy {
+  order: 0;
+  display: contents !important;
 }
-.instrument-console .instrument-control .tile-copy strong{
-  order:0;
-  display:block;
-  max-width:100%;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  color:#91b9a0!important;
-  font:8px var(--mono)!important;
-  font-weight:400!important;
-  letter-spacing:1px!important;
-  text-transform:uppercase;
+
+.instrument-console .instrument-control .tile-copy strong {
+  order: 0;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--telemetry-label) !important;
+  font: 8px var(--mono) !important;
+  font-weight: 400 !important;
+  letter-spacing: 1px !important;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
-/* Match the Telemetry primary readout scale, color, and tabular feel. */
-.instrument-console .instrument-control .tile-icon,
-.instrument-console .instrument-control:hover .tile-icon{
-  order:1;
-  display:block!important;
-  width:auto!important;
-  height:auto!important;
-  min-height:0;
-  flex:0 0 auto!important;
-  margin:0!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  color:#e0f5e6!important;
-  background:transparent!important;
-  background-image:none!important;
-  box-shadow:none!important;
-  font:600 clamp(16px,2.2vw,22px)/1 var(--display)!important;
-  letter-spacing:-.5px!important;
-  text-shadow:0 0 16px #8dd5a633!important;
-  font-variant-numeric:tabular-nums;
+
+.instrument-console .instrument-control .tile-icon {
+  order: 1;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--telemetry-value) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font: 600 clamp(16px, 2.2vw, 22px)/1 var(--display) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.5px !important;
+  text-shadow: 0 0 16px #8dd5a633 !important;
 }
-.instrument-console .instrument-control .tile-copy small{
-  order:2;
-  display:block;
-  max-width:100%;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  color:#789587!important;
-  font:7px var(--mono)!important;
-  letter-spacing:.5px!important;
-  line-height:normal!important;
+
+.instrument-console .instrument-control .tile-copy small {
+  order: 2;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--telemetry-muted) !important;
+  font: 7px var(--mono) !important;
+  letter-spacing: .5px !important;
+  line-height: normal !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.instrument-console .instrument-control:hover{
-  background:#101b18!important;
-  box-shadow:inset 0 0 0 1px #50715e66!important;
+
+.instrument-console .instrument-control:hover {
+  background: var(--telemetry-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--telemetry-line) !important;
 }
-.instrument-console .instrument-control:focus-visible{
-  outline:1px solid #91b9a0!important;
-  outline-offset:-2px;
+
+.instrument-console .instrument-control:focus-visible {
+  outline: 1px solid var(--telemetry-focus);
+  outline-offset: -2px;
 }
-.instrument-console .instrument-control .field-notification-badge{
-  position:absolute;
-  top:2px;
-  right:4px;
+
+.instrument-console .instrument-control .field-notification-badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
 }
-@media(max-width:700px){
-  .instrument-console-controls{
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    gap:2px!important;
-    padding:6px 3px!important;
+
+/* Navigation tabs remain a quiet telemetry-style strip. */
+:is(.module-deck-tabs, .workspace-tabs) .workspace-tab {
+  border-radius: 0 !important;
+  color: var(--telemetry-muted) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:is(.module-deck-tabs, .workspace-tabs) .workspace-tab:hover {
+  color: var(--telemetry-value) !important;
+  background: #91b9a00d !important;
+}
+
+:is(.module-deck-tabs, .workspace-tabs) .workspace-tab.active {
+  color: var(--telemetry-value) !important;
+  border-bottom-color: var(--telemetry-label) !important;
+  background: #91b9a00d !important;
+}
+
+/* Physical controls: restrained digital buttons, with clear hover and focus states. */
+:is(.instrument-console, .lobby-utility-deck, .module-deck-shell, .player-space-deck)
+button:not(.text-action):not(.workspace-tab):not(.instrument-control) {
+  border: 1px solid var(--telemetry-line) !important;
+  border-radius: 3px !important;
+  color: var(--telemetry-value) !important;
+  background: #0b1514 !important;
+  box-shadow: inset 0 1px 0 #dcefe012 !important;
+  text-shadow: none !important;
+}
+
+:is(.instrument-console, .lobby-utility-deck, .module-deck-shell, .player-space-deck)
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):hover,
+:is(.instrument-console, .lobby-utility-deck, .module-deck-shell, .player-space-deck)
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):focus-visible {
+  border-color: var(--telemetry-label) !important;
+  background: var(--telemetry-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--telemetry-line) !important;
+}
+
+:is(.instrument-console, .lobby-utility-deck, .module-deck-shell, .player-space-deck)
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
+  background: #08110f !important;
+  box-shadow: inset 0 2px 5px #0009 !important;
+}
+
+/* The first screen inside every tool inherits the Telemetry panel language.
+   Preserve each tool's own information layout, cards, and interaction model. */
+.module-deck-content > .workspace-content,
+.module-deck-content > .world-map-frame-panel,
+.module-deck-content > .world-map-setup,
+.module-workspace[data-module-deck] .module-deck-content > .guilds-panel,
+.module-workspace[data-module-deck] .module-deck-content > .player-network-directory {
+  min-width: 0;
+  border: 1px solid var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  color: var(--telemetry-value) !important;
+  background: var(--telemetry-surface) !important;
+  box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 24px #0008 !important;
+}
+
+.module-deck-content > .workspace-content h2,
+.module-deck-content > .workspace-content h3 {
+  color: var(--telemetry-value) !important;
+}
+
+.module-deck-content > .workspace-content :is(.content-kicker, .section-index, .guild-kicker),
+.module-deck-content > .world-map-frame-panel :is(.content-kicker, .section-index),
+.module-deck-content > .guilds-panel .guild-kicker {
+  color: var(--telemetry-label) !important;
+}
+
+.module-deck-content > .workspace-content p,
+.module-deck-content > .workspace-content .workspace-lead,
+.module-deck-content > .workspace-content .feature-row p {
+  color: var(--telemetry-muted);
+}
+
+.module-deck-content > .workspace-content .feature-row {
+  border-color: var(--telemetry-divider);
+}
+
+.module-deck-content > .workspace-content .prototype-note {
+  border-color: var(--telemetry-line);
+  background: #101b18;
+}
+
+/* Guild landing surfaces use the same quiet panel treatment, without flattening covers. */
+.module-workspace[data-module-deck="guilds"] .module-deck-content :is(.guild-home-card, .guild-review, .guild-preview-tile) {
+  border-color: var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: #0b1514 !important;
+  box-shadow: inset 0 1px 0 #dcefe012 !important;
+}
+
+.module-workspace[data-module-deck="guilds"] .module-deck-content :is(.guild-home-card h3, .guild-review h3, .guild-preview-identity h3) {
+  color: var(--telemetry-value) !important;
+}
+
+.module-workspace[data-module-deck="guilds"] .module-deck-content :is(.guild-home-card p, .guild-review p, .guild-preview-purpose, .guild-preview-project p) {
+  color: var(--telemetry-muted) !important;
+}
+
+.module-workspace[data-module-deck="guilds"] .module-deck-content :is(.guild-home-card small, .guild-review-block small, .guild-preview-meta) {
+  color: var(--telemetry-label) !important;
+}
+
+/* Activity Monitor and Signal Receiver share the same display and readout hierarchy. */
+.lobby-utility-deck .module-deck-readout,
+.lobby-utility-deck .module-deck-title {
+  min-width: 0;
+}
+
+.lobby-utility-deck .module-deck-content {
+  border-top: 1px solid var(--telemetry-divider) !important;
+}
+
+.lobby-utility-deck .module-deck-bottomline {
+  border-top-color: var(--telemetry-divider) !important;
+}
+
+/* Responsive rhythm follows Telemetry's compact mobile metric grid. */
+@media (max-width: 700px) {
+  .instrument-console-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    padding: 6px 3px !important;
   }
-  .instrument-console .instrument-control{
-    min-height:0;
-    padding:4px!important;
+
+  .instrument-console .instrument-control {
+    padding: 4px !important;
   }
-  .instrument-console .instrument-control:nth-child(4){
-    border-left:0!important;
+
+  .instrument-console .instrument-control:nth-child(4) {
+    border-left: 0 !important;
   }
-  .instrument-console .instrument-control:nth-child(n+4){
-    border-top:1px solid #355044!important;
+
+  .instrument-console .instrument-control:nth-child(n + 4) {
+    border-top: 1px solid var(--telemetry-divider) !important;
   }
-  .instrument-console .instrument-control .tile-copy strong{
-    font-size:7px!important;
+
+  .instrument-console .instrument-control .tile-copy strong {
+    font-size: 7px !important;
   }
-  .instrument-console .instrument-control .tile-icon{
-    font-size:17px!important;
+
+  .instrument-console .instrument-control .tile-icon {
+    font-size: 17px !important;
   }
-  .instrument-console .instrument-control .tile-copy small{
-    font-size:6px!important;
+
+  .instrument-console .instrument-control .tile-copy small {
+    font-size: 6px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instrument-console .instrument-control {
+    transition: none !important;
   }
 }
 
 
-/* TELEMETRY DESIGN SYSTEM — shared by every instrument frame.
-   The World Telemetry frame is the reference: exact metric palette, spacing,
-   borders and type scale. Keep enclosure materials outside the working UI. */
-:root{
-  --telemetry-surface:#0b1514d9;
-  --telemetry-line:#50715e66;
-  --telemetry-divider:#355044;
-  --telemetry-label:#91b9a0;
-  --telemetry-value:#e0f5e6;
-  --telemetry-muted:#789587;
-  --telemetry-hover:#101b18;
+/* Tool-specific surfaces that sit inside the shared module landing frame. */
+.module-deck-content :is(.guild-home-card, .guild-review, .guild-preview-tile) {
+  border-color: var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: var(--telemetry-surface) !important;
+  box-shadow: inset 0 1px 0 #dcefe012 !important;
 }
 
-/* Normalize the inner frames; remove the competing PCB/wood treatments. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-bezel,.deck-bezel,.module-deck-bezel){
-  border:1px solid var(--telemetry-line)!important;
-  border-radius:4px!important;
-  background:#0b1514!important;
-  box-shadow:inset 0 1px 0 #dcefe012,inset 0 0 24px #0009!important;
+.module-deck-content :is(.guild-home-card h3, .guild-review h3, .guild-preview-identity h3) {
+  color: var(--telemetry-value) !important;
 }
 
-/* Every screen/content bay uses the same quiet telemetry glass. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-display,.instrument-console-controls,.deck-display,.deck-controls,.deck-content,
-    .module-deck-display,.module-deck-tabs,.module-deck-content,.module-deck-mark){
-  color:var(--telemetry-value)!important;
-  border-color:var(--telemetry-line)!important;
-  background:var(--telemetry-surface)!important;
-  background-image:none!important;
-  box-shadow:none!important;
-  backdrop-filter:blur(8px);
+.module-deck-content :is(.guild-home-card p, .guild-review p, .guild-preview-purpose, .guild-preview-project p) {
+  color: var(--telemetry-muted) !important;
 }
 
-/* Align frame headings and readouts to telemetry's subdued label hierarchy. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-topline,.instrument-console-bottomline,.deck-topline,.deck-bottomline,
-    .module-deck-topline,.module-deck-bottomline){
-  color:var(--telemetry-label)!important;
-  text-shadow:none!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.instrument-console-topline small,.instrument-console-bottomline small,.deck-topline small,.deck-bottomline small,
-    .module-deck-topline small,.module-deck-bottomline small,.module-deck-readout span,.module-deck-readout small){
-  color:var(--telemetry-muted)!important;
+.module-deck-content :is(.guild-home-card small, .guild-review-block small, .guild-preview-meta, .guild-kicker) {
+  color: var(--telemetry-label) !important;
 }
 
-/* Match telemetry's exact 6px grid rhythm and 7px/2px inset spacing. */
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.deck-controls,.deck-content,.module-deck-tabs,.module-deck-content){
-  gap:6px!important;
-  padding:7px!important;
+.module-deck-content .guild-explore-card {
+  border: 1px solid var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: var(--telemetry-surface) !important;
+  box-shadow: inset 0 1px 0 #dcefe012 !important;
 }
 
-/* All non-telemetry information cells inherit telemetry's compact hierarchy. */
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.deck-content,.deck-controls,.module-deck-content)
-:is(.metric-cell,.module-deck-readout,.status-cell,.info-cell){
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  gap:3px!important;
-  padding:2px 5px!important;
-  border-color:var(--telemetry-divider)!important;
-  color:var(--telemetry-value)!important;
-  background:transparent!important;
-  box-shadow:none!important;
-}
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.deck-content,.deck-controls,.module-deck-content) :is(label,.label,.kicker,.readout-label){
-  color:var(--telemetry-label)!important;
-  font:8px var(--mono)!important;
-  letter-spacing:1px!important;
-  text-transform:uppercase;
-}
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.deck-content,.deck-controls,.module-deck-content) :is(strong,.value,.readout-value){
-  color:var(--telemetry-value)!important;
-  font:600 clamp(16px,2.2vw,22px)/1 var(--display)!important;
-  letter-spacing:-.5px!important;
-  font-variant-numeric:tabular-nums;
-  text-shadow:0 0 16px #8dd5a633!important;
-}
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-:is(.deck-content,.deck-controls,.module-deck-content) small{
-  color:var(--telemetry-muted)!important;
-  font:7px var(--mono)!important;
-  letter-spacing:.5px!important;
-  line-height:normal!important;
+.module-deck-content .guild-explore-card:hover {
+  border-color: var(--telemetry-label) !important;
+  background: var(--telemetry-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--telemetry-line) !important;
 }
 
-/* Navigation is a telemetry-style strip, not a separate material or accent system. */
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab{
-  color:var(--telemetry-muted)!important;
-  border-color:transparent!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-}
-:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab.active{
-  color:var(--telemetry-value)!important;
-  border-bottom:1px solid var(--telemetry-label)!important;
-  background:#91b9a00d!important;
+.module-deck-content .guild-explore-content .guild-card-copy strong {
+  color: var(--telemetry-value) !important;
 }
 
-/* Remove green/brass button glow from secondary frames; retain clear affordance. */
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab){
-  border:1px solid var(--telemetry-line)!important;
-  border-radius:3px!important;
-  color:var(--telemetry-value)!important;
-  background:#0b1514!important;
-  box-shadow:inset 0 1px 0 #dcefe012!important;
-  text-shadow:none!important;
-}
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):hover,
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):focus-visible{
-  border-color:var(--telemetry-label)!important;
-  background:var(--telemetry-hover)!important;
-  box-shadow:inset 0 0 0 1px #50715e66!important;
-}
-:is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-button:not(.text-action):not(.workspace-tab):active{
-  background:#08110f!important;
-  box-shadow:inset 0 2px 5px #0009!important;
+.module-deck-content .guild-explore-content .guild-card-copy > span {
+  color: var(--telemetry-muted) !important;
 }
 
-/* Keep the Telemetry reference untouched; align the Field Console to its exact
-   grid measurements rather than the previous near-match approximation. */
-.instrument-console-controls{
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
-  gap:6px!important;
-  padding:7px!important;
-  background:var(--telemetry-surface)!important;
-  border:1px solid var(--telemetry-line)!important;
+.module-deck-content .guild-explore-content .guild-card-copy small {
+  color: var(--telemetry-label) !important;
 }
-.instrument-console .instrument-control,
-.instrument-console .instrument-control:hover,
-.instrument-console .instrument-control:focus-visible,
-.instrument-console .instrument-control:active{
-  gap:3px!important;
-  padding:2px 5px!important;
-  color:var(--telemetry-value)!important;
-  background:transparent!important;
-  border:0!important;
-  box-shadow:none!important;
+
+.module-deck-content .guild-card:not(.guild-explore-card) {
+  border-top-color: var(--telemetry-divider) !important;
+  color: var(--telemetry-value) !important;
 }
-.instrument-console .instrument-control+.instrument-control{
-  border-left:1px solid var(--telemetry-divider)!important;
+
+.module-deck-content .guild-card:not(.guild-explore-card):hover {
+  background: var(--telemetry-hover) !important;
 }
-.instrument-console .instrument-control .tile-copy strong{
-  color:var(--telemetry-label)!important;
-  font:8px var(--mono)!important;
-  font-weight:400!important;
-  letter-spacing:1px!important;
+
+/* Player profile landing screen: preserve cover photography, unify the instrument surfaces. */
+.module-deck-content > .player-profile {
+  margin: 0 !important;
+  border-color: var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: var(--telemetry-surface) !important;
 }
-.instrument-console .instrument-control .tile-icon{
-  color:var(--telemetry-value)!important;
-  font:600 clamp(16px,2.2vw,22px)/1 var(--display)!important;
-  letter-spacing:-.5px!important;
-  text-shadow:0 0 16px #8dd5a633!important;
+
+.module-deck-content > .player-profile .player-profile-cover {
+  border-bottom-color: var(--telemetry-divider) !important;
 }
-.instrument-console .instrument-control .tile-copy small{
-  color:var(--telemetry-muted)!important;
-  font:7px var(--mono)!important;
-  letter-spacing:.5px!important;
+
+.module-deck-content > .player-profile .player-profile-avatar {
+  border-color: var(--telemetry-surface) !important;
+  background: #17251e !important;
 }
-.instrument-console .instrument-control:hover{
-  background:var(--telemetry-hover)!important;
-  box-shadow:inset 0 0 0 1px var(--telemetry-line)!important;
+
+.module-deck-content > .player-profile .player-profile-heading h2,
+.module-deck-content > .player-profile .player-updates-heading h3 {
+  color: var(--telemetry-value) !important;
 }
-@media(max-width:700px){
-  :is(.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
-  :is(.deck-controls,.deck-content,.module-deck-tabs,.module-deck-content){
-    gap:2px!important;
-    padding:6px 3px!important;
-  }
-  .instrument-console-controls{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;padding:6px 3px!important}
-  .instrument-console .instrument-control{padding:4px!important}
-  .instrument-console .instrument-control:nth-child(4){border-left:0!important}
-  .instrument-console .instrument-control:nth-child(n+4){border-top:1px solid var(--telemetry-divider)!important}
+
+.module-deck-content > .player-profile :is(.player-profile-bio, .player-update-card p) {
+  color: var(--telemetry-muted) !important;
+}
+
+.module-deck-content > .player-profile :is(.player-updates-heading, .player-update-card) {
+  border-color: var(--telemetry-divider) !important;
+}
+
+.module-deck-content > .player-profile .player-post-form {
+  border-color: var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: #101b18 !important;
+}
+
+/* Communications: retain the two-pane messenger behavior while removing its
+   separate rounded green visual language. */
+.module-deck-content .messenger-modern .messenger-layout {
+  border-color: var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: var(--telemetry-surface) !important;
+  box-shadow: inset 0 1px 0 #dcefe012 !important;
+}
+
+.module-deck-content .messenger-modern .messenger-sidebar {
+  border-color: var(--telemetry-divider) !important;
+  background: var(--telemetry-surface) !important;
+}
+
+.module-deck-content .messenger-modern .messenger-thread {
+  border-radius: 0 !important;
+  border-bottom-color: var(--telemetry-divider) !important;
+  color: var(--telemetry-value) !important;
+  background: transparent !important;
+}
+
+.module-deck-content .messenger-modern .messenger-thread:hover,
+.module-deck-content .messenger-modern .messenger-thread.is-active {
+  border-color: var(--telemetry-line) !important;
+  background: var(--telemetry-hover) !important;
+}
+
+.module-deck-content .messenger-modern .messenger-person,
+.module-deck-content .messenger-modern .messenger-compose {
+  border-color: var(--telemetry-divider) !important;
+  background: #101b18 !important;
+}
+
+.module-deck-content .messenger-modern .messenger-bubble {
+  border-color: var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: #101b18 !important;
+  color: var(--telemetry-value) !important;
+  box-shadow: none !important;
+}
+
+.module-deck-content .messenger-modern .messenger-bubble.is-mine {
+  border-color: var(--telemetry-divider) !important;
+  background: #17251e !important;
+}
+
+.module-deck-content .messenger-modern :is(.messenger-thread small, .messenger-thread span, .messenger-person small, .messenger-bubble small) {
+  color: var(--telemetry-muted) !important;
+}
+
+.module-deck-content .messenger-modern .messenger-status,
+.module-deck-content .messenger-modern .messenger-list-heading {
+  color: var(--telemetry-label) !important;
+  border-color: var(--telemetry-line) !important;
+}
+
+.module-deck-content .messenger-modern :is(.messenger-compose textarea, .messenger-new-form input, .messenger-compose-panel input) {
+  border-color: var(--telemetry-line) !important;
+  border-radius: 2px !important;
+  background: var(--telemetry-surface) !important;
+  color: var(--telemetry-value) !important;
+}
+
+
+.lobby-utility-deck :is(.empty-symbol, .signal-glyph) {
+  border-color: var(--telemetry-line) !important;
+  color: var(--telemetry-label) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.lobby-utility-deck .empty-state strong,
+.lobby-utility-deck .signal-empty p {
+  color: var(--telemetry-value) !important;
+}
+
+.lobby-utility-deck .empty-state p,
+.lobby-utility-deck .signal-empty p span {
+  color: var(--telemetry-muted) !important;
+}
+
+.lobby-utility-deck .text-action {
+  color: var(--telemetry-label) !important;
+}
+
+.lobby-utility-deck .text-action:hover {
+  color: var(--telemetry-value) !important;
 }
