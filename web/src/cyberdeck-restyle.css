@@ -1699,65 +1699,16 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 }
 
 
-/* COMMUNICATIONS FRAME: retain the adaptive single-workspace model inside
-   the same continuous walnut enclosure used by the Lobby console. */
-.communications-workspace .communications-deck-shell {
-  width: 100%;
-  max-width: 100%;
+/* Communications occupies the same full-width instrument footprint as its peers. */
+.communications-workspace {
+  width: 100% !important;
+  max-width: none !important;
 }
-.communications-workspace .communications-frame-content {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.communications-workspace .communications-frame-surface {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--telemetry-line);
-  border-radius: 1px;
-  background: var(--telemetry-surface);
-  box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 24px #0009;
-}
-.communications-workspace .communications-frame-surface > .module-deck-surface-heading {
-  flex: 0 0 auto;
-}
-.communications-workspace .communications-navigation {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 0 0 9px;
-}
-.communications-workspace .communications-frame-body {
-  width: 100%;
-  min-width: 0;
-}
-.communications-workspace .communications-frame-body > .workspace-content {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 8px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.communications-workspace .communications-frame-body > :is(.guilds-panel,.player-network-directory) {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-}
-@media (max-width: 700px) {
-  .communications-workspace .communications-frame-surface {
-    gap: 8px;
-    padding: 7px;
-  }
-  .communications-workspace .communications-frame-body > .workspace-content {
-    padding: 5px;
-  }
+.communications-workspace > .module-deck-shell,
+.communications-workspace .module-deck-bezel,
+.communications-workspace .module-deck-content,
+.communications-workspace .module-deck-surface {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
 }
