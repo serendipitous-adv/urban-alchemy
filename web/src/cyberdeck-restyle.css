@@ -152,3 +152,95 @@ button:not(.text-action):not(.workspace-tab):active{
   filter:blur(19px)!important;
   opacity:.58!important;
 }
+
+
+/* Field Console tiles use the same restrained metric-cell language as World Telemetry.
+   Preserve the instrument controls and their interactions; align only their visual treatment. */
+.instrument-console-controls{
+  gap:0!important;
+  padding:0!important;
+  border:1px solid #355044!important;
+  border-top:1px solid #355044!important;
+  border-radius:0 0 4px 4px!important;
+  background:#0b1514!important;
+  box-shadow:none!important;
+}
+.instrument-console .instrument-control,
+.instrument-console .instrument-control:hover,
+.instrument-console .instrument-control:focus-visible{
+  min-height:78px;
+  padding:13px 12px!important;
+  gap:8px!important;
+  border:0!important;
+  border-radius:0!important;
+  color:#e0f5e6!important;
+  background:#0b1514!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  transform:none!important;
+  text-shadow:none!important;
+}
+.instrument-console .instrument-control+.instrument-control{
+  border-left:1px solid #355044!important;
+}
+.instrument-console .instrument-control .instrument-control-index{
+  display:none!important;
+}
+.instrument-console .instrument-control .tile-icon,
+.instrument-console .instrument-control:hover .tile-icon{
+  width:30px;height:30px;flex:0 0 30px;
+  border:1px solid #355044!important;
+  border-radius:2px!important;
+  color:#91b9a0!important;
+  background:#101b18!important;
+  background-image:none!important;
+  box-shadow:none!important;
+}
+.instrument-console .instrument-control .tile-copy{gap:5px!important}
+.instrument-console .instrument-control .tile-copy strong{
+  color:#91b9a0!important;
+  font:8px var(--mono)!important;
+  font-weight:400!important;
+  letter-spacing:1px!important;
+  text-transform:uppercase;
+}
+.instrument-console .instrument-control .tile-copy small{
+  color:#789587!important;
+  font:7px var(--mono)!important;
+  letter-spacing:.5px!important;
+  line-height:1.35;
+}
+.instrument-console .instrument-control .tile-arrow{
+  color:#789587!important;
+}
+.instrument-console .instrument-control:hover{
+  background:#101b18!important;
+  box-shadow:inset 0 0 0 1px #50715e66!important;
+}
+.instrument-console .instrument-control:active{
+  background:#122019!important;
+  box-shadow:inset 0 2px 5px #0008!important;
+}
+@media(max-width:700px){
+  .instrument-console-controls{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  .instrument-console .instrument-control{
+    min-height:72px;
+    padding:9px 7px!important;
+  }
+  .instrument-console .instrument-control:nth-child(odd){
+    border-left:0!important;
+  }
+  .instrument-console .instrument-control:nth-child(even){
+    border-left:1px solid #355044!important;
+  }
+  .instrument-console .instrument-control:nth-child(n+3){
+    border-top:1px solid #355044!important;
+  }
+  .instrument-console .instrument-control .tile-icon{
+    width:26px;height:26px;flex-basis:26px;
+    font-size:14px;
+  }
+  .instrument-console .instrument-control .tile-arrow{display:none}
+}
