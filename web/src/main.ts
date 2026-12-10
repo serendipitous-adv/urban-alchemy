@@ -269,38 +269,6 @@ function lobby(): string {
         </div>
       </section>
 
-      <section class="lower-grid" aria-label="Lobby activity and communications">
-        <section class="lobby-utility-deck module-deck-shell operations" aria-label="Current operations cyberdeck">
-          <div class="module-deck-bezel">
-            <div class="module-deck-topline"><span><i></i> UA / ACTIVITY MONITOR</span><span>SYS.03 <b>●</b> STANDBY</span></div>
-            <div class="module-deck-display lobby-utility-display">
-              <span class="module-deck-mark">◇</span>
-              <div class="module-deck-title"><span class="section-index">03 / ACTIVITY</span><h2>Current operations</h2><p>Your active quests, hosted activities, and shared work will surface here.</p></div>
-              <div class="module-deck-readout"><span>STATUS</span><strong>—</strong><small>AWAITING ACTIVITY</small></div>
-            </div>
-            <div class="module-deck-content lobby-utility-content">
-              <div class="empty-state"><span class="empty-symbol">◇</span><div><strong>Your next adventure is unwritten.</strong><p>Quests you join and activities you host will appear here.</p></div></div>
-              <button class="text-action" data-module="quests">EXPLORE QUESTS <span>↗</span></button>
-            </div>
-            <div class="module-deck-bottomline"><span>ACTIVITY STREAM / PERSONAL VIEW</span><span>READY <i></i></span></div>
-          </div>
-        </section>
-        <section class="lobby-utility-deck module-deck-shell signal-panel" aria-label="Communications cyberdeck">
-          <div class="module-deck-bezel">
-            <div class="module-deck-topline"><span><i></i> UA / SIGNAL RECEIVER</span><span>SYS.04 <b>●</b> LISTENING</span></div>
-            <div class="module-deck-display lobby-utility-display">
-              <span class="module-deck-mark">⌁</span>
-              <div class="module-deck-title"><span class="section-index">04 / SIGNAL</span><h2>Communications</h2><p>Messages, invitations, and incoming signals from your network.</p></div>
-              <div class="module-deck-readout"><span>INBOX</span><strong>—</strong><small>INCOMING SIGNALS</small></div>
-            </div>
-            <div class="module-deck-content lobby-utility-content">
-              <div class="signal-empty"><span class="signal-glyph">⌁</span><p>No incoming signals.<br/><span>When someone has something to share, you'll find it here.</span></p></div>
-              <button class="text-action" data-module="communications">OPEN COMMS <span>↗</span></button>
-            </div>
-            <div class="module-deck-bottomline"><span>COMMUNICATIONS / PERSONAL CHANNEL</span><span>LISTENING <i></i></span></div>
-          </div>
-        </section>
-      </section>
       <div class="lobby-footnote"><span>YOU ARE HERE.</span><span>THE REST IS AN INVITATION.</span></div>
     </section>`;
 }
