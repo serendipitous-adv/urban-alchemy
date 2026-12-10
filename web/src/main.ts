@@ -474,10 +474,10 @@ function workspace(id: ModuleId): string {
       <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
         <div><span class="section-index">05 / COORDINATION</span></div>
       </div>
-      <section class="module-deck-shell communications-deck-shell" aria-label="Communications console">
+      <section class="module-deck-shell" aria-label="Communications console">
         <div class="module-deck-bezel">
-          <div class="communications-frame-content">
-            <section class="module-deck-surface communications-frame-surface" aria-label="Communications workspace">
+          <div class="module-deck-content monitor-only" aria-label="Communications workspace">
+            <section class="module-deck-surface module-monitor-surface">
               <div class="module-deck-surface-heading"><span>01 / COMMUNICATIONS · ${escapeHtml(selectedTab.toUpperCase())}</span><small>COORDINATION</small></div>
               <nav class="communications-navigation" aria-label="Communications">
                 ${tabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "is-active" : ""}" aria-current="${tab === selectedTab ? "page" : "false"}">${tab}</button>`).join("")}
