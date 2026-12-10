@@ -1697,3 +1697,18 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
  .communications-workspace .messenger-back-to-list{order:0}
  .communications-workspace .conversation-compose-panel{padding:14px}
 }
+
+
+/* Communications occupies the same full-width instrument footprint as its peers. */
+.communications-workspace {
+  width: 100% !important;
+  max-width: none !important;
+}
+.communications-workspace > .module-deck-shell,
+.communications-workspace .module-deck-bezel,
+.communications-workspace .module-deck-content,
+.communications-workspace .module-deck-surface {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
