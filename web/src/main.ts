@@ -1328,6 +1328,8 @@ async function refreshCurrentPage(): Promise<void> {
   try {
     if (activeModule === "world") {
       await Promise.all([refreshWorldMetrics(), loadWorldMapConfig()]);
+    } else if (activeModule === "telemetry") {
+      await refreshWorldMetrics();
     } else if (activeModule === "guilds") {
       await loadGuildDirectory();
       render();
@@ -1477,7 +1479,7 @@ async function refreshWorldMetrics(): Promise<void> {
   }
   // Patch only the telemetry readouts. Re-rendering the Lobby every 30 seconds
   // destroys the panorama and ticker nodes, restarting both CSS animations.
-  if (!activeModule) updateWorldTelemetryDisplay();
+  if (!activeModule || activeModule === "telemetry") updateWorldTelemetryDisplay();
 }
 
 void applyPlatformState().then(async () => {
