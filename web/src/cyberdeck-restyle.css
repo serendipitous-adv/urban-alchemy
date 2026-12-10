@@ -602,7 +602,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 
   .world-metrics .metric-cell:nth-child(4),
   .instrument-console-controls .instrument-control:nth-child(4) {
-    border-left: 1px solid var(--telemetry-line) !important;
+    border-left: 0 !important;
   }
 
   .world-metrics .metric-cell:nth-child(n + 4),
