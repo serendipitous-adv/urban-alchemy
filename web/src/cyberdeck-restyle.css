@@ -1,0 +1,109 @@
+/* Cyberdeck interior restyle: wood is enclosure-only; every working surface reads as a display or control. */
+:root{
+  --ua-screen:#07100e;
+  --ua-screen-raised:#0c1714;
+  --ua-screen-line:#263d35;
+  --ua-screen-text:#d4e6dc;
+  --ua-phosphor:#9bc8a8;
+  --ua-phosphor-soft:#78a987;
+}
+
+/* Opaque, cool-black interiors prevent the enclosure grain from bleeding through. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-bezel,.deck-bezel,.module-deck-bezel,
+    .instrument-console-display,.instrument-console-controls,
+    .module-deck-display,.module-deck-mark,.module-deck-tabs,.module-deck-content,
+    .deck-display,.deck-controls,.deck-content,.player-space-deck .module-deck-content){
+  color:var(--ua-screen-text);
+  border-color:var(--ua-screen-line)!important;
+  background-color:var(--ua-screen)!important;
+  background-image:
+    linear-gradient(90deg,transparent 0 24px,#9bc8a80a 24.5px 25px,transparent 25.5px),
+    linear-gradient(0deg,transparent 0 24px,#9bc8a808 24.5px 25px,transparent 25.5px),
+    linear-gradient(145deg,#0d1915 0%,#07100e 72%)!important;
+  background-size:48px 48px,48px 48px,auto!important;
+  box-shadow:inset 0 1px 0 #d7eee00b,inset 0 0 24px #0009!important;
+}
+
+/* Catch-all for nested interior panels that previously allowed the walnut substrate to show. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-display,.instrument-console-controls,.module-deck-display,.module-deck-tabs,.module-deck-content)
+*{
+  text-shadow:none;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-display,.instrument-console-controls,.module-deck-display,.module-deck-tabs,.module-deck-content){
+  background-color:#07100e!important;
+}
+
+/* Actual display areas: deep glass, subtle scan sheen, restrained phosphor data. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.instrument-console-display,.module-deck-display,.world-visual,.world-metrics){
+  color:#d4e6dc;
+  border-color:#30473d!important;
+  box-shadow:inset 0 1px 0 #dcefe012,inset 0 0 32px #000b!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+:is(.deck-bezel,.module-deck-bezel,.instrument-console-bezel){
+  border:1px solid #40594b!important;
+  border-radius:7px!important;
+  background:linear-gradient(145deg,#111b17,#050b09 68%,#101914)!important;
+  box-shadow:inset 0 0 0 1px #d7e9dc0b,inset 0 8px 22px #000b,0 1px 0 #d7e9dc12!important;
+}
+
+/* Buttons are tactile controls, not miniature screens or wooden inlays. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab){
+  border:1px solid #52675a!important;
+  border-radius:5px!important;
+  color:#c9dfd0!important;
+  background:linear-gradient(180deg,#25352c 0%,#17241d 48%,#101a15 100%)!important;
+  box-shadow:inset 0 1px 0 #e2f0e51c,inset 0 -2px 0 #030806aa,0 2px 5px #0008!important;
+  text-shadow:none!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):hover,
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):focus-visible{
+  border-color:#8aaf91!important;
+  color:#eff8f0!important;
+  background:linear-gradient(180deg,#304538 0%,#1d3024 52%,#142219 100%)!important;
+  box-shadow:inset 0 1px 0 #eff8f033,0 0 0 1px #8aaf9130,0 0 10px #82b58b18!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck)
+button:not(.text-action):not(.workspace-tab):active{
+  transform:translateY(1px);
+  background:linear-gradient(180deg,#111d16,#1b2b20)!important;
+  box-shadow:inset 0 2px 5px #000b!important;
+}
+
+/* Tabs read as a screen-navigation strip; text actions remain text actions. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab{
+  border-radius:0!important;
+  color:#82998c!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck) .workspace-tab.active{
+  color:#c8e2ce!important;
+  background:linear-gradient(180deg,#9bc8a812,transparent)!important;
+  border-bottom-color:var(--ua-phosphor-soft)!important;
+}
+
+/* Keep the wood strictly on the outside; soften the overly bright, saturated backlight. */
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck){
+  box-shadow:
+    0 0 0 1px #8eb69a22,
+    0 0 18px 3px #7cae8a20,
+    0 0 38px 8px #719b7d14,
+    0 22px 46px #000b,
+    inset 0 1px 0 #f0d7a866,
+    inset 0 0 0 1px #1b0e07,
+    inset 0 0 0 3px #c49a5b30,
+    inset 0 -4px 8px #100702aa!important;
+}
+:is(.instrument-console,.lobby-utility-deck,.world-state-deck,.module-deck-shell,.player-space-deck):before{
+  background:radial-gradient(ellipse at 50% 50%,#9bc8a82b 0%,#83b39316 42%,transparent 74%)!important;
+  filter:blur(19px)!important;
+  opacity:.58!important;
+}
