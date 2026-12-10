@@ -467,7 +467,6 @@ function workspace(id: ModuleId): string {
         <div>
           <span class="section-index">${moduleCode} / ${item.eyebrow}</span>
           <h2>${item.name}</h2>
-          <p>${item.description}</p>
         </div>
       </div>
       <section class="module-deck-shell" aria-label="${item.name} console">
