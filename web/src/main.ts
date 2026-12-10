@@ -465,10 +465,12 @@ function workspace(id: ModuleId): string {
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
       <div class="welcome-row module-hero">
         <div>
-          <div class="eyebrow module-hero-eyebrow">${moduleCode} / ${item.eyebrow}</div>
           <h1><em>${item.name}</em></h1>
           <p class="intro">${item.description}</p>
         </div>
+      </div>
+      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
+        <div><span class="section-index">${moduleCode} / ${item.eyebrow}</span><h2>${item.name}</h2></div>
       </div>
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
