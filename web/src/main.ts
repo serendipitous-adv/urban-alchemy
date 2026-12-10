@@ -166,6 +166,18 @@ function startNotificationRealtime(): void {
     render();
   });
 }
+
+const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> = {
+  world: { readout: ["Overview", "Patches", "Places"], inputs: ["Layers"] },
+  discovery: { readout: ["For you", "Unexpected"], inputs: ["Nearby"] },
+  quests: { readout: ["Discover", "My quests", "Hosted"], inputs: ["Create"] },
+  guilds: { readout: ["Explore", "My guilds"], inputs: ["Create"] },
+  communications: { readout: ["Messages", "Inbox", "Forums", "Announcements"], inputs: ["Channels"] },
+  inventory: { readout: ["Overview", "Balloons", "Achievements"], inputs: ["Rewards"] },
+  player: { readout: ["Profile", "Following", "Followers", "Identity", "Privacy"], inputs: ["Settings", "Devices"] },
+  telemetry: { readout: ["Overview"], inputs: [] },
+};
+
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
 
 function shell(content: string): string {
@@ -414,14 +426,9 @@ function workspace(id: ModuleId): string {
   const item = moduleById(id);
   const moduleIndex = modules.indexOf(item) + 1;
   const moduleCode = `0${moduleIndex}`;
-  const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
-    id === "guilds" ? ["Explore", "My guilds", "Create"] :
-    id === "world" ? ["Overview", "Patches", "Places", "Layers"] :
-    id === "telemetry" ? ["Overview"] :
-    id === "discovery" ? ["For you", "Nearby", "Unexpected"] :
-    id === "communications" ? ["Messages", "Inbox", "Forums", "Channels", "Announcements"] :
-    id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
-    ["Profile", "Following", "Followers", "Identity", "Privacy", "Settings", "Devices"];
+  const screens = moduleScreens[id];
+  const activeScreen = screens.inputs.includes(selectedTab) ? "inputs" : "readout";
+  const tabs = activeScreen === "inputs" ? screens.inputs : screens.readout;
   const content = id === "player" ? playerSectionContent() : id === "telemetry" ? telemetryWorkspace() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
     <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
     <h2>${workspaceHeading(id, selectedTab)}</h2>
@@ -447,7 +454,11 @@ function workspace(id: ModuleId): string {
             </div>
             <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>${selectedTab.toUpperCase()}</small></div>
           </div>
-          <nav class="workspace-tabs module-deck-tabs" role="tablist" aria-label="${item.name} sections">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</nav>
+          ${screens.inputs.length ? `<nav class="module-deck-screens" role="tablist" aria-label="${item.name} console screens">
+            <button type="button" role="tab" aria-selected="${activeScreen === "readout"}" class="module-screen-button ${activeScreen === "readout" ? "active" : ""}" data-screen="readout"><span>01</span><strong>INFORMATION</strong><small>WORLD → PLAYER</small></button>
+            <button type="button" role="tab" aria-selected="${activeScreen === "inputs"}" class="module-screen-button ${activeScreen === "inputs" ? "active" : ""}" data-screen="inputs"><span>02</span><strong>PLAYER INPUTS</strong><small>PLAYER → WORLD</small></button>
+          </nav>` : `<div class="module-readout-label"><span>01 / INFORMATION</span><small>WORLD → PLAYER</small></div>`}
+          <nav class="workspace-tabs module-deck-tabs" role="tablist" aria-label="${item.name} ${activeScreen === "inputs" ? "player input" : "information"} sections">${tabs.map((tab) => `<button role="tab" aria-selected="${selectedTab === tab}" class="workspace-tab ${selectedTab === tab ? "active" : ""}" data-tab="${tab}">${tab}</button>`).join("")}</nav>
           <div class="module-deck-content">${content}</div>
           <div class="module-deck-bottomline"><span>URBAN ALCHEMY / ${item.name.toUpperCase()}</span><span>LOCAL CONSOLE <i></i></span></div>
         </div>
@@ -1305,6 +1316,22 @@ app.addEventListener("click", (event: MouseEvent) => {
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
     if (activeModule === "communications") { if (selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); }); else if (selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications") render(); }); else void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); }); }
     window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  if (target.dataset.screen && activeModule) {
+    const screens = moduleScreens[activeModule];
+    const nextTabs = target.dataset.screen === "inputs" ? screens.inputs : screens.readout;
+    if (nextTabs.length) {
+      if (activeModule === "communications") void clearForumRealtime();
+      selectedTab = nextTabs[0];
+      profileEditOpen = false; signupOpen = false; loginOpen = false;
+      render();
+      if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
+      if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); });
+      if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); });
+      if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); });
+      if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions();
+    }
     return;
   }
   if (target.dataset.tab) { if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
