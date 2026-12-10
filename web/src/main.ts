@@ -560,14 +560,14 @@ function communicationsWorkspace(tab: string): string {
     const active = activeGroupId ? Boolean(activeGroup) : Boolean(activePlayer);
     return `<section class="workspace-content panel messenger-workspace messenger-modern">
       <div class="content-kicker">COMMUNICATIONS / MESSAGES</div>
-      <div class="messenger-heading"><div><h2>Messages.</h2><p class="workspace-lead">Private lines, shared plans, and the people making things happen.</p></div></div>
+      <div class="messenger-heading"><div><h2>Recent conversations.</h2><p class="workspace-lead">Pick up where you left off with the people and groups you are talking with.</p></div></div>
       ${active ? `<div class="messenger-single-view">
         <div class="messenger-person"><button class="messenger-back-to-list" type="button" data-messenger-back aria-label="Back to all conversations" title="All conversations"><span aria-hidden="true">←</span><span>ALL CONVERSATIONS</span></button><div class="messenger-person-identity">${activeGroupId?`<span class="messenger-group-avatar-stack">${Object.values(groupPlayers).map(person=>messengerAvatar(person,34)).join("")}</span>`:messengerAvatar(activePlayer,42)}<span><strong>${escapeHtml(currentTitle)}</strong><small>${activeGroupId?"GROUP CONVERSATION":escapeHtml(activePlayer?.handle?"@"+activePlayer.handle:"PLAYER")}</small></span></div><span class="messenger-status">${activeGroupId?"GROUP":"PRIVATE"}</span></div>
         <div class="messenger-messages" id="messenger-messages">${history||'<div class="guild-empty">This is the beginning of the conversation.</div>'}</div>
         <div class="messenger-typing" id="messenger-typing" ${remotePlayerTyping ? "" : "hidden"}><i></i><i></i><i></i><span>typing</span></div>
         <form id="${activeGroupId?"group-message-send-form":"message-send-form"}" class="messenger-compose"><button class="messenger-new-conversation" type="button" data-action="compose" aria-label="Start a new conversation" title="Start a new conversation"><span aria-hidden="true">＋</span></button><textarea name="body" rows="1" maxlength="4000" placeholder="${activeGroupId?"Message the group…":"Write a message…"}" required></textarea><button class="messenger-send-button" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 14 21l-3.8-7.2L2.5 10 21.5 2.5Z"/><path d="M21.5 2.5 10.2 13.8"/></svg></button></form>
       </div>` : `<div class="messenger-directory">
-        <div class="messenger-list-heading"><span>YOUR CONVERSATIONS</span><small>${conversationRows.length} THREADS · NEWEST FIRST</small></div>
+        <div class="messenger-list-heading"><span>RECENT CONVERSATIONS</span><small>${conversationRows.length} THREADS · NEWEST FIRST</small></div>
         <div class="messenger-thread-list">${conversationRowsMarkup}${!conversationRowsMarkup?'<div class="guild-empty">No conversations yet. Start one to begin.</div>':""}</div>
         <div class="messenger-directory-footer"><span>Need to reach someone?</span><button class="guild-primary" type="button" data-action="compose">NEW MESSAGE ↗</button></div>
       </div>`}
@@ -1383,7 +1383,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     if (activeModule) window.history.replaceState(nextNavigationState, "", window.location.href);
     else window.history.pushState(nextNavigationState, "", window.location.href);
     activeModule = nextModule;
-    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Inbox" : activeModule === "player" ? "Profile" : activeModule === "discovery" ? "For you" : "Overview";
+    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Messages" : activeModule === "player" ? "Profile" : activeModule === "discovery" ? "For you" : "Overview";
     notice = "";
     render();
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
@@ -1420,7 +1420,9 @@ async function refreshCurrentPage(): Promise<void> {
       await loadGuildDirectory();
       render();
     } else if (activeModule === "communications") {
-      if (selectedTab === "Inbox") {
+      if (selectedTab === "Messages") {
+        await loadMessenger();
+      } else if (selectedTab === "Inbox") {
         await loadCommunicationsInbox();
       } else if (selectedTab === "Forums") {
         if (communicationsTopicId) {
