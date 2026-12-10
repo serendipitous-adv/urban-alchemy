@@ -474,7 +474,6 @@ function workspace(id: ModuleId): string {
       </div>
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
-          <div class="module-deck-topline"><span>UA / ${item.eyebrow}</span><span>CONSOLE ${moduleCode}</span></div>
           <div class="module-deck-content" aria-label="${item.name} monitor and keyboard">
             <section class="module-deck-surface module-monitor-surface" aria-labelledby="module-monitor-heading">
               <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / MONITOR · INFORMATION</span><small>WORLD → PLAYER</small></div>
@@ -485,7 +484,6 @@ function workspace(id: ModuleId): string {
               ${surfaces.keyboard}
             </section>
           </div>
-          <div class="module-deck-bottomline"><span>URBAN ALCHEMY / ${item.name.toUpperCase()}</span><span>LOCAL CONSOLE <i></i></span></div>
         </div>
       </section>
       <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
