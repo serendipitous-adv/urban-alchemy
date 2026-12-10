@@ -833,3 +833,105 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
     transition: none !important;
   }
 }
+
+
+/* VISUAL REFINEMENT: softened velvet-black console finish.
+   Preserve the black material; remove the rich walnut/green cast and use
+   restrained tonal falloff with a cool, near-white ambient spill. */
+:root {
+  --ua-velvet-black: #090a0a;
+  --ua-velvet-raised: #101111;
+  --ua-velvet-edge: #343838;
+  --ua-velvet-light: #e6eee9;
+}
+
+:is(.instrument-console, .lobby-utility-deck, .world-state-deck, .module-deck-shell, .player-space-deck) {
+  border: 1px solid #454b49 !important;
+  background:
+    radial-gradient(ellipse at 48% 0%, #ffffff0b 0%, transparent 54%),
+    linear-gradient(155deg, #151717 0%, #0b0c0c 48%, #070808 100%) !important;
+  box-shadow:
+    0 0 0 1px #dce6e01c,
+    0 0 24px 5px #e7f0eb20,
+    0 0 54px 12px #dce8e21a,
+    0 22px 46px #000b,
+    inset 0 1px 0 #ffffff18,
+    inset 0 0 0 1px #0008,
+    inset 0 -4px 10px #0009 !important;
+}
+
+:is(.instrument-console, .lobby-utility-deck, .world-state-deck, .module-deck-shell, .player-space-deck)::before {
+  background: radial-gradient(ellipse at 50% 50%, #edf5ef35 0%, #dce8e21c 42%, transparent 74%) !important;
+  filter: blur(19px) !important;
+  opacity: .72 !important;
+}
+
+:is(.instrument-console-bezel, .deck-bezel, .module-deck-bezel) {
+  border: 1px solid #3b4140 !important;
+  background: linear-gradient(145deg, #151818 0%, #080a0a 64%, #111414 100%) !important;
+  box-shadow:
+    inset 0 0 0 1px #000a,
+    inset 0 10px 24px #000b,
+    inset 0 1px 0 #ffffff12 !important;
+}
+
+:is(.instrument-console-display, .module-deck-display) {
+  border-color: #3a4140 !important;
+  background:
+    linear-gradient(180deg, #ffffff08 0%, transparent 34%),
+    radial-gradient(ellipse at 50% 0%, #e6eee908, transparent 72%),
+    #090b0b !important;
+}
+
+.instrument-console-controls {
+  border-color: #282d2c !important;
+  background:
+    radial-gradient(ellipse at 50% 16%, #ffffff09 0%, transparent 66%),
+    linear-gradient(155deg, #0e1010 0%, #080909 52%, #050606 100%) !important;
+  box-shadow: inset 0 1px 3px #000e, inset 0 0 18px #000b !important;
+}
+
+.instrument-console-controls .instrument-control,
+.instrument-console-controls .instrument-control:hover,
+.instrument-console-controls .instrument-control:focus-visible,
+.instrument-console-controls .instrument-control:active {
+  border-color: #353b39 !important;
+  background: linear-gradient(155deg, #171a19 0%, #0e1010 58%, #0a0c0b 100%) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    inset 0 -2px 3px #0008,
+    0 2px 5px #0008 !important;
+}
+
+.instrument-console-controls .instrument-control:hover,
+.instrument-console-controls .instrument-control:focus-visible {
+  border-color: #7a8580 !important;
+  background: linear-gradient(155deg, #202423 0%, #111414 100%) !important;
+  box-shadow: inset 0 1px 0 #ffffff20, 0 0 10px #e7f0eb12 !important;
+}
+
+.instrument-console-controls .instrument-control:active {
+  background: linear-gradient(155deg, #090b0b 0%, #131615 100%) !important;
+}
+
+.instrument-console-controls .instrument-control + .instrument-control {
+  border-left-color: #353b39 !important;
+}
+
+:is(.instrument-console, .lobby-utility-deck, .world-state-deck, .module-deck-shell, .player-space-deck)
+button:not(.text-action):not(.workspace-tab):not(.instrument-control) {
+  border-color: #424947 !important;
+  color: #e1e9e4 !important;
+  background: linear-gradient(150deg, #191d1b 0%, #101312 58%, #0b0e0d 100%) !important;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 2px 5px #0008 !important;
+  text-shadow: none !important;
+}
+
+:is(.instrument-console, .lobby-utility-deck, .world-state-deck, .module-deck-shell, .player-space-deck)
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):hover,
+:is(.instrument-console, .lobby-utility-deck, .world-state-deck, .module-deck-shell, .player-space-deck)
+button:not(.text-action):not(.workspace-tab):not(.instrument-control):focus-visible {
+  border-color: #8a9690 !important;
+  background: linear-gradient(150deg, #242a27 0%, #141917 100%) !important;
+  box-shadow: inset 0 1px 0 #ffffff20, 0 0 12px #e7f0eb16 !important;
+}
