@@ -192,12 +192,23 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   return `<div class="module-surface-section" data-surface-section="${tab}">${markup}</div>`;
 }
 
-function moduleSurfaceContent(id: ModuleId, screen: "readout" | "inputs"): string {
-  const sections = moduleScreens[id][screen];
-  if (!sections.length) {
-    return `<div class="module-surface-empty" role="note">This instrument is read-only. No player inputs are required here.</div>`;
-  }
-  return `<div class="module-surface-content" data-active-surface="${screen}">${sections.map(tab => renderInstrumentSection(id, tab)).join("")}</div>`;
+function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string } {
+  const sections = [...new Set([...moduleScreens[id].readout, ...moduleScreens[id].inputs])];
+  const template = document.createElement("template");
+  template.innerHTML = sections.map(tab => renderInstrumentSection(id, tab)).join("");
+  const keyboard = document.createElement("div");
+  keyboard.className = "module-keyboard-controls";
+  template.content.querySelectorAll("[role=dialog], [data-compose-dismiss]").forEach(element => keyboard.append(element));
+  template.content.querySelectorAll("form").forEach(form => keyboard.append(form));
+  template.content.querySelectorAll("button, input, select, textarea, [role=button], a[data-action]").forEach(element => {
+    if (!element.closest("form") && !element.closest("[role=dialog]") && !element.closest("[data-compose-dismiss]")) keyboard.append(element);
+  });
+  const monitorMarkup = template.innerHTML.trim() || '<div class="module-surface-empty">No information is available yet.</div>';
+  const keyboardMarkup = keyboard.innerHTML.trim() || '<div class="module-surface-empty">No player input is required for this instrument.</div>';
+  return {
+    monitor: `<div class="module-monitor-content">${monitorMarkup}</div>`,
+    keyboard: `<div class="module-keyboard-content">${keyboardMarkup}</div>`
+  };
 }
 
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
@@ -448,25 +459,26 @@ function workspace(id: ModuleId): string {
   const item = moduleById(id);
   const moduleIndex = modules.indexOf(item) + 1;
   const moduleCode = `0${moduleIndex}`;
+  const surfaces = moduleSurfaceContent(id);
   return `
     <section class="module-workspace" data-module-deck="${id}">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
       <section class="module-deck-shell" aria-label="${item.name} console">
         <div class="module-deck-bezel">
           <div class="module-deck-topline"><span>UA / ${item.eyebrow}</span><span>CONSOLE ${moduleCode}</span></div>
-          <div class="module-deck-display">
-            <div class="module-deck-mark" aria-hidden="true">${item.icon}</div>
-            <div class="module-deck-title"><span class="section-index">INSTRUMENT / ${moduleCode}</span><h1>${item.name.toUpperCase()}</h1><p>${item.description}</p></div>
-            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>CONSOLE ONLINE</small></div>
-          </div>
-          <div class="module-deck-content" aria-label="${item.name} work surfaces">
-            <section class="module-deck-surface module-information-surface" aria-labelledby="module-information-heading">
-              <div class="module-deck-surface-heading"><span id="module-information-heading">01 / INFORMATION</span><small>WORLD → PLAYER</small></div>
-              ${moduleSurfaceContent(id, "readout")}
+          <div class="module-deck-content" aria-label="${item.name} monitor and keyboard">
+            <section class="module-deck-surface module-monitor-surface" aria-labelledby="module-monitor-heading">
+              <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / MONITOR · INFORMATION</span><small>WORLD → PLAYER</small></div>
+              <div class="module-deck-display">
+                <div class="module-deck-mark" aria-hidden="true">${item.icon}</div>
+                <div class="module-deck-title"><span class="section-index">INSTRUMENT / ${moduleCode}</span><h1>${item.name.toUpperCase()}</h1><p>${item.description}</p></div>
+                <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>CONSOLE ONLINE</small></div>
+              </div>
+              ${surfaces.monitor}
             </section>
-            <section class="module-deck-surface module-input-surface" aria-labelledby="module-inputs-heading">
-              <div class="module-deck-surface-heading"><span id="module-inputs-heading">02 / PLAYER INPUTS</span><small>PLAYER → WORLD</small></div>
-              ${moduleSurfaceContent(id, "inputs")}
+            <section class="module-deck-surface module-keyboard-surface" aria-labelledby="module-keyboard-heading">
+              <div class="module-deck-surface-heading"><span id="module-keyboard-heading">02 / KEYBOARD · PLAYER INPUTS</span><small>PLAYER → WORLD</small></div>
+              ${surfaces.keyboard}
             </section>
           </div>
           <div class="module-deck-bottomline"><span>URBAN ALCHEMY / ${item.name.toUpperCase()}</span><span>LOCAL CONSOLE <i></i></span></div>
