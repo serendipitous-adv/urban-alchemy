@@ -17,7 +17,7 @@ import { listMyNotifications, markNotificationRead, markAllNotificationsRead, ty
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
-type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player";
+type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player" | "telemetry";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
 
 const modules: ModuleInfo[] = [
@@ -27,7 +27,8 @@ const modules: ModuleInfo[] = [
   { id: "guilds", icon: "⌘", name: "Guilds", eyebrow: "SOCIAL ORGANIZATION", description: "People organizing around a shared purpose.", detail: ["Explore guilds and their projects", "Manage memberships and invitations", "Coordinate shared work"] },
   { id: "communications", icon: "▤", name: "Communications", eyebrow: "COORDINATION", description: "Keep in touch with the people and activities that matter.", detail: ["Personal inbox and direct conversations", "Forums and coordination channels", "Announcements, mentions and invitations"] },
   { id: "inventory", icon: "▣", name: "Inventory", eyebrow: "YOUR COLLECTION", description: "Your items, rewards, and progression.", detail: ["Balloons and collectibles", "Achievements and quest history", "SCAF balance and reward history"] },
-  { id: "player", icon: "◉", name: "Players", eyebrow: "PLAYER NETWORK", description: "Your profile and the people connected to you.", detail: ["Your player profile and identity", "Players you follow and players following you", "Your personal updates and activity"] }
+  { id: "player", icon: "◉", name: "Players", eyebrow: "PLAYER NETWORK", description: "Your profile and the people connected to you.", detail: ["Your player profile and identity", "Players you follow and players following you", "Your personal updates and activity"] },
+  { id: "telemetry", icon: "▥", name: "Telemetry", eyebrow: "WORLD TELEMETRY", description: "Read the live pulse of the Urban Alchemy world.", detail: ["Live counts for patches, guilds, quests, players, nodes, and visitors", "Recent additions across the network"] }
 ];
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -128,6 +129,7 @@ function notificationModuleId(notification: PlatformNotification): ModuleId {
   if (key.includes("inventory") || key.includes("reward") || key.includes("balloon") || key.includes("scaf")) return "inventory";
   if (key.includes("communications") || key.includes("message") || key.includes("forum")) return "communications";
   if (key.includes("player") || key.includes("profile") || key.includes("follow") || key.includes("account")) return "player";
+  if (key.includes("telemetry") || key.includes("visitor") || key.includes("metric")) return "telemetry";
   if (key.includes("world") || key.includes("patch") || key.includes("node") || key.includes("map")) return "world";
   return "communications";
 }
@@ -211,68 +213,34 @@ function shell(content: string): string {
 function lobby(): string {
   const tiles = modules.map((item, index) => `
     <button class="instrument-control" data-module="${item.id}" style="--tile-index:${index}">
-      <span class="instrument-control-index">0${index + 1}</span>
+      <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
       <span class="tile-icon">${item.icon}</span>
       <span class="tile-copy"><strong>${item.name}</strong><small>${item.description}</small></span>
       <span class="tile-arrow">↗</span>
       ${unreadCountForModule(item.id) ? `<span class="field-notification-badge" aria-label="${unreadCountForModule(item.id)} unread notifications">${unreadCountForModule(item.id) > 99 ? "99+" : unreadCountForModule(item.id)}</span>` : ""}
     </button>`).join("");
-
+  const facts = modules.map(item => `<span class="telemetry-fact"><b>${item.name.toUpperCase()}</b><small>${item.description}</small></span>`).join("");
+  const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
   return `
     <section class="lobby">
-      <div class="welcome-row">
-        <div>
-          <div class="eyebrow"><span class="eyebrow-line"></span> WORLD HUB</div>
-          <h1>THE <em>LOBBY</em></h1>
-          <p class="intro">The central meeting place and navigation hub for Urban Alchemy. Discover Guilds, explore Patches, follow projects, and see what's happening across the world.</p>
-        </div>
-      </div>
-
-      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / WORLD TELEMETRY</span><h2>World telemetry</h2></div><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
-      <section class="situation world-state-deck" aria-label="World telemetry cyberdeck">
-        <div class="deck-bezel">
-          <div class="world-visual telemetry-visual">
-            <div class="telemetry-landscape" aria-hidden="true">
-              <img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" fetchpriority="high" />
-            </div>
-            <div class="telemetry-fact-stream" aria-label="Metric definitions">
-              <div class="telemetry-fact-track">
-                <span class="telemetry-fact"><b>PATCHES</b><small>Distinct local worlds created by communities.</small></span>
-                <span class="telemetry-fact"><b>GUILDS</b><small>Player-organized groups with a shared purpose.</small></span>
-                <span class="telemetry-fact"><b>QUESTS</b><small>Published activities, experiences, and projects.</small></span>
-                <span class="telemetry-fact"><b>PLAYERS</b><small>Accounts with a confirmed email address.</small></span>
-                <span class="telemetry-fact"><b>NODES</b><small>Known network infrastructure registered on the platform.</small></span>
-                <span class="telemetry-fact"><b>VISITORS</b><small>Unique visitors counted using privacy-preserving hashes.</small></span>
-                <span class="telemetry-fact" aria-hidden="true"><b>PATCHES</b><small>Distinct local worlds created by communities.</small></span>
-                <span class="telemetry-fact" aria-hidden="true"><b>GUILDS</b><small>Player-organized groups with a shared purpose.</small></span>
-                <span class="telemetry-fact" aria-hidden="true"><b>QUESTS</b><small>Published activities, experiences, and projects.</small></span>
-                <span class="telemetry-fact" aria-hidden="true"><b>PLAYERS</b><small>Accounts with a confirmed email address.</small></span>
-                <span class="telemetry-fact" aria-hidden="true"><b>NODES</b><small>Known network infrastructure registered on the platform.</small></span>
-                <span class="telemetry-fact" aria-hidden="true"><b>VISITORS</b><small>Unique visitors counted using privacy-preserving hashes.</small></span>
-              </div>
-            </div>
-          </div>
-          <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
-            ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return "<div class=\"metric-cell\"><span class=\"metric-label\">"+label+"</span><strong class=\"metric-value\" data-metric=\""+key+"\">"+(value ?? "—")+"</strong><span class=\"metric-additions\" data-metric-additions=\""+addedKey+"\" aria-label=\""+addedLabel+" additions in the past 24 hours\">+"+addedLabel+" / 24H</span></div>";}).join("")}
-          </div>
-        </div>
-      </section>
-
-      <div class="section-heading instrument-section-heading"><div><span class="section-index">02 / INSTRUMENTS</span><h2>Field console</h2></div></div>
-      <section class="instrument-console" aria-label="Urban Alchemy field console">
-        <div class="instrument-console-bezel">
-          <div class="instrument-console-topline"><span><i></i> FIELD CONSOLE</span><span class="console-power">● ONLINE</span></div>
-          <div class="instrument-console-display">
-            <h3>Choose an instrument.</h3>
-          </div>
-          <div class="instrument-console-controls">${tiles}</div>
-        </div>
-      </section>
-
+      <div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> WORLD HUB</div><h1>THE <em>LOBBY</em></h1><p class="intro">The central meeting place and navigation hub for Urban Alchemy. Discover Guilds, explore Patches, follow projects, and see what is happening across the world.</p></div></div>
+      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div><span class="live-label"><i></i> ONLINE</span></div>
+      <section class="situation world-state-deck" aria-label="Urban Alchemy field console"><div class="deck-bezel">
+        <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" fetchpriority="high" /></div><div class="telemetry-fact-stream" aria-label="Field Console instrument descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
+        <div class="instrument-console-controls">${tiles}</div>
+      </div></section>
       <div class="lobby-footnote"><span>YOU ARE HERE.</span><span>THE REST IS AN INVITATION.</span></div>
     </section>`;
 }
 
+function telemetryWorkspace(): string {
+  return `<section class="situation world-state-deck telemetry-workspace-deck" aria-label="Live Urban Alchemy world telemetry"><div class="deck-bezel">
+    <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" /></div></div>
+    <div class="world-metrics" aria-label="Live Urban Alchemy metrics">
+      ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return '<div class="metric-cell"><span class="metric-label">'+label+'</span><strong class="metric-value" data-metric="'+key+'">'+(value ?? "—")+'</strong><span class="metric-additions" data-metric-additions="'+addedKey+'" aria-label="'+addedLabel+' additions in the past 24 hours">+'+addedLabel+' / 24H</span></div>';}).join("")}
+    </div><div class="telemetry-statusline"><span>WORLD TELEMETRY / LIVE NETWORK METRICS</span><span class="live-label"><i></i> ${escapeHtml(metricsStatus)}${metricsUpdatedAt ? " · UPDATED " + escapeHtml(metricsUpdatedAt) : ""}</span></div>
+  </div></section>`;
+}
 function playerIdentityCard(): string {
   return `
     <section class="identity-panel panel" aria-label="Player identity">
@@ -450,11 +418,12 @@ function workspace(id: ModuleId): string {
   const tabs = id === "quests" ? ["Discover", "My quests", "Create", "Hosted"] :
     id === "guilds" ? ["Explore", "My guilds", "Create"] :
     id === "world" ? ["Overview", "Patches", "Places", "Layers"] :
+    id === "telemetry" ? ["Overview"] :
     id === "discovery" ? ["For you", "Nearby", "Unexpected"] :
     id === "communications" ? ["Messages", "Inbox", "Forums", "Channels", "Announcements"] :
     id === "inventory" ? ["Overview", "Balloons", "Achievements", "Rewards"] :
     ["Profile", "Following", "Followers", "Identity", "Privacy", "Settings", "Devices"];
-  const content = id === "player" ? playerSectionContent() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
+  const content = id === "player" ? playerSectionContent() : id === "telemetry" ? telemetryWorkspace() : id === "world" && selectedTab === "Overview" ? worldMapContent() : id === "guilds" ? renderGuildsTab(selectedTab, identityKind) : id === "communications" ? communicationsWorkspace(selectedTab) : `<div class="workspace-content panel">
     <div class="content-kicker">THE ${item.name.toUpperCase()} MODULE <span> / ${selectedTab.toUpperCase()}</span></div>
     <h2>${workspaceHeading(id, selectedTab)}</h2>
     <p class="workspace-lead">${workspaceDescription(id, selectedTab)}</p>
@@ -491,12 +460,13 @@ function workspace(id: ModuleId): string {
 function workspaceHeading(id: ModuleId, tab: string): string {
   const headings: Partial<Record<ModuleId, string>> = {
     world: "The world is bigger than the map.",
+    telemetry: "The pulse of the world, in view.",
     discovery: "Follow the thread.",
     quests: "Find something worth doing.",
     guilds: "Find your people. Make something happen.",
     communications: selectedTab === "Forums" ? "Ideas deserve a place to develop." : "Connection is a practice.",
     inventory: "A record of the things you've set in motion.",
-    player: "Your identity. Your participation. Your choices."
+    player: "Your identity. Your participation. Your choices.",
   };
   return tab === "Create" ? "Put a new possibility into the world." : tab === "Nearby" ? "What's happening around you?" : headings[id] ?? "Explore the world.";}
 
@@ -1357,6 +1327,8 @@ async function refreshCurrentPage(): Promise<void> {
   try {
     if (activeModule === "world") {
       await Promise.all([refreshWorldMetrics(), loadWorldMapConfig()]);
+    } else if (activeModule === "telemetry") {
+      await refreshWorldMetrics();
     } else if (activeModule === "guilds") {
       await loadGuildDirectory();
       render();
@@ -1506,7 +1478,7 @@ async function refreshWorldMetrics(): Promise<void> {
   }
   // Patch only the telemetry readouts. Re-rendering the Lobby every 30 seconds
   // destroys the panorama and ticker nodes, restarting both CSS animations.
-  if (!activeModule) updateWorldTelemetryDisplay();
+  if (!activeModule || activeModule === "telemetry") updateWorldTelemetryDisplay();
 }
 
 void applyPlatformState().then(async () => {
