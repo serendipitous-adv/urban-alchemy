@@ -1528,3 +1528,36 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   .module-workspace .module-deck-title h1 { font-size: 11px !important; }
   .module-workspace .module-deck-title p { font-size: 8px !important; }
 }
+
+
+/* Module title blocks follow the Lobby's outside-the-frame section heading. */
+.module-workspace .module-instrument-heading {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+}
+.module-workspace .module-instrument-heading .section-index {
+  display: block;
+  color: var(--telemetry-label) !important;
+  font: 9px var(--mono) !important;
+  letter-spacing: 1.3px !important;
+}
+.module-workspace .module-instrument-heading h2 {
+  margin: 5px 0 0 !important;
+  color: #eff7f1 !important;
+  font: 500 clamp(19px, 2.2vw, 25px) var(--display) !important;
+  letter-spacing: -.5px !important;
+  line-height: 1.2 !important;
+}
+.module-workspace .module-instrument-heading p {
+  max-width: 620px;
+  margin: 5px 0 0 !important;
+  color: #9eb2a8 !important;
+  font: 12px/1.45 var(--sans) !important;
+}
+@media (max-width: 700px) {
+  .module-workspace .module-instrument-heading { margin-bottom: 10px !important; }
+  .module-workspace .module-instrument-heading p { font-size: 11px !important; }
+}
