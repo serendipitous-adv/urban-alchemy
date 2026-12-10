@@ -1923,3 +1923,58 @@ html,body{overscroll-behavior-y:contain}
     box-shadow:inset 0 1px 0 #ead6a526,inset 0 -2px 0 #050b07aa,0 2px 5px #0005;
   }
 }
+
+
+/* Digital controls stay digital: walnut is reserved for the enclosure and screen surround. */
+.instrument-console .instrument-control,
+.lobby-utility-deck button:not(.text-action):not(.workspace-tab),
+.world-state-deck button:not(.text-action):not(.workspace-tab),
+.module-deck-shell button:not(.text-action):not(.workspace-tab),
+.player-space-deck button:not(.text-action):not(.workspace-tab){
+  border:1px solid #657b59;
+  border-radius:4px;
+  color:#c9e8d0;
+  background:
+    linear-gradient(135deg,#ffffff08,transparent 38%),
+    linear-gradient(145deg,#203126 0%,#142219 56%,#0d1811 100%);
+  box-shadow:
+    inset 0 1px 0 #d7edcf20,
+    inset 0 -2px 0 #050b07aa,
+    0 2px 6px #0006;
+  text-shadow:0 0 10px #9bd6b81a;
+}
+.instrument-console .instrument-control:hover,
+.lobby-utility-deck button:not(.text-action):not(.workspace-tab):hover,
+.world-state-deck button:not(.text-action):not(.workspace-tab):hover,
+.module-deck-shell button:not(.text-action):not(.workspace-tab):hover,
+.player-space-deck button:not(.text-action):not(.workspace-tab):hover{
+  border-color:#9abf88;
+  color:#e0f5e5;
+  background:
+    linear-gradient(135deg,#ffffff0d,transparent 38%),
+    linear-gradient(145deg,#294331 0%,#192b20 58%,#122018 100%);
+  box-shadow:inset 0 1px 0 #f0dfb44a,0 0 14px #8bc99a1c;
+}
+.instrument-console .instrument-control:active,
+.lobby-utility-deck button:not(.text-action):not(.workspace-tab):active,
+.world-state-deck button:not(.text-action):not(.workspace-tab):active,
+.module-deck-shell button:not(.text-action):not(.workspace-tab):active,
+.player-space-deck button:not(.text-action):not(.workspace-tab):active{
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 5px #0008,0 1px 2px #0006;
+}
+
+/* A soft phosphor halo sits behind each complete enclosure, never on its controls. */
+.instrument-console,
+.lobby-utility-deck,
+.world-state-deck,
+.module-deck-shell,
+.player-space-deck{
+  box-shadow:
+    0 0 28px #8bc99a18,
+    0 22px 46px #0009,
+    inset 0 1px 0 #f0d7a866,
+    inset 0 0 0 1px #1b0e07,
+    inset 0 0 0 3px #c49a5b30,
+    inset 0 -4px 8px #100702aa;
+}
