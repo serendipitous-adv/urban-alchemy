@@ -194,6 +194,9 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
 
 function moduleSurfaceContent(id: ModuleId, screen: "readout" | "inputs"): string {
   const sections = moduleScreens[id][screen];
+  if (!sections.length) {
+    return `<div class="module-surface-empty" role="note">This instrument is read-only. No player inputs are required here.</div>`;
+  }
   return `<div class="module-surface-content" data-active-surface="${screen}">${sections.map(tab => renderInstrumentSection(id, tab)).join("")}</div>`;
 }
 
@@ -445,14 +448,6 @@ function workspace(id: ModuleId): string {
   const item = moduleById(id);
   const moduleIndex = modules.indexOf(item) + 1;
   const moduleCode = `0${moduleIndex}`;
-  const screens = moduleScreens[id];
-  const activeScreen = screens.inputs.includes(selectedTab) ? "inputs" : "readout";
-  const screenMarkup = screens.inputs.length
-    ? `<nav class="module-deck-screens" aria-label="${item.name} console screens">
-        <button type="button" class="module-screen-button ${activeScreen === "readout" ? "active" : ""}" aria-pressed="${activeScreen === "readout"}" data-screen="readout"><span>01</span><strong>INFORMATION</strong><small>WORLD → PLAYER</small></button>
-        <button type="button" class="module-screen-button ${activeScreen === "inputs" ? "active" : ""}" aria-pressed="${activeScreen === "inputs"}" data-screen="inputs"><span>02</span><strong>PLAYER INPUTS</strong><small>PLAYER → WORLD</small></button>
-      </nav>`
-    : `<div class="module-readout-label"><span>01 / INFORMATION</span><small>WORLD → PLAYER</small></div>`;
   return `
     <section class="module-workspace" data-module-deck="${id}">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
@@ -462,10 +457,18 @@ function workspace(id: ModuleId): string {
           <div class="module-deck-display">
             <div class="module-deck-mark" aria-hidden="true">${item.icon}</div>
             <div class="module-deck-title"><span class="section-index">INSTRUMENT / ${moduleCode}</span><h1>${item.name.toUpperCase()}</h1><p>${item.description}</p></div>
-            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>${activeScreen === "inputs" ? "PLAYER INPUTS" : "INFORMATION"}</small></div>
+            <div class="module-deck-readout"><span>ACTIVE MODULE</span><strong>${moduleCode}</strong><small>CONSOLE ONLINE</small></div>
           </div>
-          ${screenMarkup}
-          <div class="module-deck-content">${moduleSurfaceContent(id, activeScreen)}</div>
+          <div class="module-deck-content" aria-label="${item.name} work surfaces">
+            <section class="module-deck-surface module-information-surface" aria-labelledby="module-information-heading">
+              <div class="module-deck-surface-heading"><span id="module-information-heading">01 / INFORMATION</span><small>WORLD → PLAYER</small></div>
+              ${moduleSurfaceContent(id, "readout")}
+            </section>
+            <section class="module-deck-surface module-input-surface" aria-labelledby="module-inputs-heading">
+              <div class="module-deck-surface-heading"><span id="module-inputs-heading">02 / PLAYER INPUTS</span><small>PLAYER → WORLD</small></div>
+              ${moduleSurfaceContent(id, "inputs")}
+            </section>
+          </div>
           <div class="module-deck-bottomline"><span>URBAN ALCHEMY / ${item.name.toUpperCase()}</span><span>LOCAL CONSOLE <i></i></span></div>
         </div>
       </section>
@@ -660,7 +663,7 @@ async function refreshPlayerSessions(): Promise<void> {
     sessionsError = error instanceof Error ? error.message : "Could not load sessions.";
   } finally {
     sessionsLoading = false;
-    if (activeModule === "player" && selectedTab === "Devices") render();
+    if (activeModule === "player") render();
   }
 }
 
@@ -1180,7 +1183,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-screen], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -1307,10 +1310,10 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "notifications") { headerMenuOpen = headerMenuOpen === "notifications" ? null : "notifications"; if (headerMenuOpen === "notifications") void refreshNotificationFeed().then(() => render()); render(); return; }
   if (target.dataset.action === "header-profile") { headerMenuOpen = headerMenuOpen === "profile" ? null : "profile"; render(); return; }
   if (target.dataset.action === "open-notification-inbox") { headerMenuOpen = null; void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
-  if (target.dataset.action === "profile-settings") { headerMenuOpen = null; activeModule = "player"; selectedTab = "Settings"; signupOpen = false; loginOpen = false; if (playerId) void loadPlayerProfile(playerId); render(); return; }
+  if (target.dataset.action === "profile-settings") { headerMenuOpen = null; activeModule = "player"; selectedTab = "Settings"; signupOpen = false; loginOpen = false; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); render(); return; }
   if (target.dataset.module) {
     if (target.dataset.module !== "communications") void clearForumRealtime();
-    if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); }
+    if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
     const nextModule = target.dataset.module as ModuleId;
     const nextNavigationState = { uaNavigation: "module", module: nextModule };
     if (activeModule) window.history.replaceState(nextNavigationState, "", window.location.href);
@@ -1326,22 +1329,6 @@ app.addEventListener("click", (event: MouseEvent) => {
       void loadMessenger().then(() => { if (activeModule === "communications") render(); });
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
-    return;
-  }
-  if (target.dataset.screen && activeModule) {
-    const screens = moduleScreens[activeModule];
-    const nextTabs = target.dataset.screen === "inputs" ? screens.inputs : screens.readout;
-    if (nextTabs.length) {
-      if (activeModule === "communications") void clearForumRealtime();
-      selectedTab = nextTabs[0];
-      profileEditOpen = false; signupOpen = false; loginOpen = false;
-      render();
-      if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
-      if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); });
-      if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); });
-      if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); });
-      if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions();
-    }
     return;
   }
   if (target.dataset.tab) { if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }

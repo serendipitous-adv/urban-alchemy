@@ -293,11 +293,11 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 
 /* The first screen inside every tool inherits the Telemetry panel language.
    Preserve each tool's own information layout, cards, and interaction model. */
-.module-deck-content > .workspace-content,
-.module-deck-content > .world-map-frame-panel,
-.module-deck-content > .world-map-setup,
-.module-workspace[data-module-deck] .module-deck-content > .guilds-panel,
-.module-workspace[data-module-deck] .module-deck-content > .player-network-directory {
+.module-deck-content .workspace-content,
+.module-deck-content .world-map-frame-panel,
+.module-deck-content .world-map-setup,
+.module-workspace[data-module-deck] .module-deck-content .guilds-panel,
+.module-workspace[data-module-deck] .module-deck-content .player-network-directory {
   min-width: 0;
   border: 1px solid var(--telemetry-line) !important;
   border-radius: 2px !important;
@@ -306,27 +306,27 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 24px #0008 !important;
 }
 
-.module-deck-content > .workspace-content h2,
-.module-deck-content > .workspace-content h3 {
+.module-deck-content .workspace-content h2,
+.module-deck-content .workspace-content h3 {
   color: var(--telemetry-value) !important;
 }
 
-.module-deck-content > .workspace-content :is(.content-kicker, .section-index, .guild-kicker),.module-deck-content > .world-map-frame-panel :is(.content-kicker, .section-index),
-.module-deck-content > .guilds-panel .guild-kicker {
+.module-deck-content .workspace-content :is(.content-kicker, .section-index, .guild-kicker),.module-deck-content .world-map-frame-panel :is(.content-kicker, .section-index),
+.module-deck-content .guilds-panel .guild-kicker {
   color: var(--telemetry-label) !important;
 }
 
-.module-deck-content > .workspace-content p,
-.module-deck-content > .workspace-content .workspace-lead,
-.module-deck-content > .workspace-content .feature-row p {
+.module-deck-content .workspace-content p,
+.module-deck-content .workspace-content .workspace-lead,
+.module-deck-content .workspace-content .feature-row p {
   color: var(--telemetry-muted);
 }
 
-.module-deck-content > .workspace-content .feature-row {
+.module-deck-content .workspace-content .feature-row {
   border-color: var(--telemetry-divider);
 }
 
-.module-deck-content > .workspace-content .prototype-note {
+.module-deck-content .workspace-content .prototype-note {
   border-color: var(--telemetry-line);
   background: #101b18;
 }
@@ -460,36 +460,36 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 }
 
 /* Player profile landing screen: preserve cover photography, unify the instrument surfaces. */
-.module-deck-content > .player-profile {
+.module-deck-content .player-profile {
   margin: 0 !important;
   border-color: var(--telemetry-line) !important;
   border-radius: 2px !important;
   background: var(--telemetry-surface) !important;
 }
 
-.module-deck-content > .player-profile .player-profile-cover {
+.module-deck-content .player-profile .player-profile-cover {
   border-bottom-color: var(--telemetry-divider) !important;
 }
 
-.module-deck-content > .player-profile .player-profile-avatar {
+.module-deck-content .player-profile .player-profile-avatar {
   border-color: var(--telemetry-surface) !important;
   background: #17251e !important;
 }
 
-.module-deck-content > .player-profile .player-profile-heading h2,
-.module-deck-content > .player-profile .player-updates-heading h3 {
+.module-deck-content .player-profile .player-profile-heading h2,
+.module-deck-content .player-profile .player-updates-heading h3 {
   color: var(--telemetry-value) !important;
 }
 
-.module-deck-content > .player-profile :is(.player-profile-bio, .player-update-card p) {
+.module-deck-content .player-profile :is(.player-profile-bio, .player-update-card p) {
   color: var(--telemetry-muted) !important;
 }
 
-.module-deck-content > .player-profile :is(.player-updates-heading, .player-update-card) {
+.module-deck-content .player-profile :is(.player-updates-heading, .player-update-card) {
   border-color: var(--telemetry-divider) !important;
 }
 
-.module-deck-content > .player-profile .player-post-form {
+.module-deck-content .player-profile .player-post-form {
   border-color: var(--telemetry-line) !important;
   border-radius: 2px !important;
   background: #101b18 !important;
@@ -1236,4 +1236,89 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   .module-screen-button { min-height: 54px; padding: 8px 7px; grid-template-columns: 21px 1fr; column-gap: 6px; }
   .module-screen-button strong { font-size: 8px; letter-spacing: .6px; }
   .module-screen-button small { font-size: 7px; }
+}
+
+
+/* Instrument workspaces follow the Field Console: two permanent, vertically
+   stacked bays. Information is always first; player controls are always below. */
+.module-deck-content {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+  min-width: 0;
+  padding: 10px !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.module-deck-surface {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--telemetry-line) !important;
+  border-radius: 2px;
+  color: var(--telemetry-value) !important;
+  background: var(--telemetry-surface-glass) !important;
+  box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 20px #0008 !important;
+  backdrop-filter: blur(8px);
+}
+.module-deck-surface-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 1px 9px;
+  border-bottom: 1px solid var(--telemetry-divider);
+  color: var(--telemetry-label);
+  font: 9px var(--mono);
+  letter-spacing: 1px;
+}
+.module-deck-surface-heading small {
+  color: var(--telemetry-muted);
+  font: 8px var(--mono);
+  letter-spacing: .8px;
+  text-align: right;
+}
+.module-deck-surface .module-surface-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  min-width: 0;
+}
+.module-deck-surface .module-surface-section {
+  min-width: 0;
+  padding: 0;
+}
+.module-deck-surface .module-surface-section > :is(.workspace-content, .guilds-panel, .player-network-directory, .world-map-frame-panel, .world-map-setup) {
+  margin: 0;
+}
+.module-deck-surface .module-surface-section > .workspace-content,
+.module-deck-surface .module-surface-section > .guilds-panel,
+.module-deck-surface .module-surface-section > .player-network-directory,
+.module-deck-surface .module-surface-section > .world-map-frame-panel,
+.module-deck-surface .module-surface-section > .world-map-setup {
+  min-width: 0;
+  border-color: var(--telemetry-line);
+}
+.module-surface-empty {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border: 1px dashed var(--telemetry-divider);
+  color: var(--telemetry-muted);
+  font: 9px var(--mono);
+  letter-spacing: .4px;
+}
+@media (max-width: 700px) {
+  .module-deck-content { gap: 8px !important; padding: 8px !important; }
+  .module-deck-surface { gap: 8px; padding: 8px; }
+  .module-deck-surface-heading { font-size: 8px; }
+  .module-deck-surface-heading small { font-size: 7px; }
+  .module-deck-surface .module-surface-content { gap: 8px; }
 }
