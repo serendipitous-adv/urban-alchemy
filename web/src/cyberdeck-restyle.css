@@ -569,3 +569,44 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 .lobby-utility-deck .text-action:hover {
   color: var(--telemetry-value) !important;
 }
+
+/* Unified rounded metric tiles: Telemetry and Field Console share one surface. */
+.world-metrics .metric-cell,
+.instrument-console-controls .instrument-control {
+  min-width: 0;
+  gap: 3px !important;
+  padding: 4px 6px !important;
+  border: 1px solid var(--telemetry-line) !important;
+  border-radius: 4px !important;
+  background: linear-gradient(145deg, #13201b 0%, #0b1514 100%) !important;
+  box-shadow: inset 0 1px 0 #dcefe012 !important;
+}
+
+.world-metrics .metric-cell + .metric-cell,
+.instrument-console-controls .instrument-control + .instrument-control {
+  border-left: 1px solid var(--telemetry-line) !important;
+}
+
+.instrument-console-controls .instrument-control:hover,
+.instrument-console-controls .instrument-control:focus-visible {
+  border-color: var(--telemetry-label) !important;
+  background: linear-gradient(145deg, #17251e 0%, var(--telemetry-hover) 100%) !important;
+  box-shadow: inset 0 0 0 1px #50715e66 !important;
+}
+
+@media (max-width: 700px) {
+  .world-metrics .metric-cell,
+  .instrument-console-controls .instrument-control {
+    padding: 4px !important;
+  }
+
+  .world-metrics .metric-cell:nth-child(4),
+  .instrument-console-controls .instrument-control:nth-child(4) {
+    border-left: 1px solid var(--telemetry-line) !important;
+  }
+
+  .world-metrics .metric-cell:nth-child(n + 4),
+  .instrument-console-controls .instrument-control:nth-child(n + 4) {
+    border-top: 1px solid var(--telemetry-line) !important;
+  }
+}
