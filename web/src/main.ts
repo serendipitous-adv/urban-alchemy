@@ -227,6 +227,7 @@ function lobby(): string {
       <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div><span class="live-label"><i></i> ONLINE</span></div>
       <section class="situation world-state-deck" aria-label="Urban Alchemy field console"><div class="deck-bezel">
         <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" fetchpriority="high" /></div><div class="telemetry-fact-stream" aria-label="Field Console instrument descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
+        <div class="console-wood-divider" aria-hidden="true"></div>
         <div class="instrument-console-controls">${tiles}</div>
       </div></section>
       <div class="lobby-footnote"><span>YOU ARE HERE.</span><span>THE REST IS AN INVITATION.</span></div>
