@@ -267,7 +267,7 @@ function lobby(): string {
   const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
   return `
     <section class="lobby">
-      <div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> WORLD HUB</div><h1>THE <em>LOBBY</em></h1><p class="intro">The central meeting place and navigation hub for Urban Alchemy. Discover Guilds, explore Patches, follow projects, and see what is happening across the world.</p></div></div>
+      <div class="welcome-row"><div><h1>THE <em>LOBBY</em></h1><p class="intro">The central meeting place and navigation hub for Urban Alchemy. Discover Guilds, explore Patches, follow projects, and see what is happening across the world.</p></div></div>
       <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div></div>
       <section class="situation world-state-deck" aria-label="Urban Alchemy field console"><div class="deck-bezel">
         <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" fetchpriority="high" /></div><div class="telemetry-fact-stream" aria-label="Field Console instrument descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
@@ -463,10 +463,11 @@ function workspace(id: ModuleId): string {
   return `
     <section class="module-workspace" data-module-deck="${id}">
       <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
-      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
+      <div class="welcome-row module-hero">
         <div>
-          <span class="section-index">${moduleCode} / ${item.eyebrow}</span>
-          <h2>${item.name}</h2>
+          <div class="eyebrow module-hero-eyebrow">${moduleCode} / ${item.eyebrow}</div>
+          <h1><em>${item.name}</em></h1>
+          <p class="intro">${item.description}</p>
         </div>
       </div>
       <section class="module-deck-shell" aria-label="${item.name} console">
