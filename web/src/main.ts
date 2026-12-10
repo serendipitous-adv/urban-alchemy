@@ -1310,7 +1310,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "notifications") { headerMenuOpen = headerMenuOpen === "notifications" ? null : "notifications"; if (headerMenuOpen === "notifications") void refreshNotificationFeed().then(() => render()); render(); return; }
   if (target.dataset.action === "header-profile") { headerMenuOpen = headerMenuOpen === "profile" ? null : "profile"; render(); return; }
   if (target.dataset.action === "open-notification-inbox") { headerMenuOpen = null; void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
-  if (target.dataset.action === "profile-settings") { headerMenuOpen = null; activeModule = "player"; selectedTab = "Settings"; signupOpen = false; loginOpen = false; if (playerId) void loadPlayerProfile(playerId); render(); return; }
+  if (target.dataset.action === "profile-settings") { headerMenuOpen = null; activeModule = "player"; selectedTab = "Settings"; signupOpen = false; loginOpen = false; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); render(); return; }
   if (target.dataset.module) {
     if (target.dataset.module !== "communications") void clearForumRealtime();
     if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
