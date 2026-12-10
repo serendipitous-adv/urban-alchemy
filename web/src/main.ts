@@ -471,6 +471,7 @@ function workspace(id: ModuleId): string {
           <h1><em>${item.name}</em></h1>
           <p class="intro">${item.description}</p>
         </div>
+      </div>
       <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
         <div><span class="section-index">${moduleCode} / ${item.eyebrow}</span></div>
       </div>
@@ -488,7 +489,6 @@ function workspace(id: ModuleId): string {
           </div>
         </div>
       </section>
-  </section>
       <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
     </section>`;
 }
