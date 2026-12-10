@@ -1324,100 +1324,65 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 }
 
 
-/* MONITOR / KEYBOARD INSTRUMENT LAYOUT
-   Match the Lobby Field Console's full-width frame. The interior is split
-   into two equal, fixed-height work areas: readable output above, controls below. */
-.module-workspace .module-deck-shell {
+/* CONTENT-FIT INSTRUMENT LAYOUT
+   The two surfaces are peers, not scroll containers. Let each frame size to
+   its useful content; keep output dominant and controls compact beside it. */
+.module-workspace .module-deck-shell,
+.module-workspace .module-deck-bezel {
   display: block !important;
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
 }
-.module-workspace .module-deck-bezel {
-  width: 100% !important;
-  min-width: 0 !important;
-  gap: 8px !important;
-}
 .module-workspace .module-deck-content {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-template-columns: minmax(0, 1.55fr) minmax(220px, .85fr) !important;
+  grid-template-rows: auto !important;
+  align-items: start !important;
   gap: 8px !important;
   width: 100% !important;
-  height: clamp(330px, 42vw, 480px) !important;
-  min-height: 330px !important;
-  max-height: 480px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
   min-width: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
-  overflow: hidden !important;
+  overflow: visible !important;
+}
+.module-workspace .module-deck-content.monitor-only {
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 .module-workspace .module-deck-surface {
   display: flex !important;
   flex-direction: column !important;
+  align-self: start !important;
   min-width: 0 !important;
   min-height: 0 !important;
-  height: 100% !important;
+  height: auto !important;
   gap: 6px !important;
   padding: 8px !important;
   border: 1px solid var(--telemetry-line) !important;
   border-radius: 1px !important;
   background: var(--telemetry-surface) !important;
   box-shadow: inset 0 1px 0 #dcefe012, inset 0 0 24px #0009 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
 }
 .module-workspace .module-deck-surface-heading {
   flex: 0 0 auto !important;
   min-height: 16px;
   padding-bottom: 5px !important;
 }
-.module-workspace .module-deck-display {
-  display: flex !important;
-  flex: 0 0 auto !important;
-  min-height: 0 !important;
-  gap: 8px !important;
-  padding: 5px 7px !important;
-  border: 0 !important;
-  border-bottom: 1px solid var(--telemetry-divider) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.module-workspace .module-deck-mark {
-  width: 30px !important;
-  height: 30px !important;
-  flex: 0 0 30px !important;
-  font-size: 16px !important;
-}
-.module-workspace .module-deck-title h1 {
-  margin: 1px 0 !important;
-  font-size: 13px !important;
-  line-height: 1.1 !important;
-}
-.module-workspace .module-deck-title p {
-  margin: 0 !important;
-  font-size: 9px !important;
-  line-height: 1.25 !important;
-}
-.module-workspace .module-deck-title .section-index,
-.module-workspace .module-deck-readout > span,
-.module-workspace .module-deck-readout small {
-  font-size: 7px !important;
-  line-height: 1.2 !important;
-}
-.module-workspace .module-deck-readout strong {
-  font-size: 13px !important;
-}
 .module-workspace .module-monitor-content,
 .module-workspace .module-keyboard-content {
-  flex: 1 1 0 !important;
+  flex: 0 0 auto !important;
   min-width: 0 !important;
   min-height: 0 !important;
-  overflow: auto !important;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--telemetry-divider) transparent;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overscroll-behavior: auto;
+  scrollbar-width: none;
 }
 .module-workspace .module-monitor-content {
   color: var(--telemetry-value);
@@ -1446,16 +1411,29 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   display: none !important;
 }
 .module-workspace .module-keyboard-content {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  padding: 2px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  padding: 2px !important;
+}
+.module-workspace .module-keyboard-content .module-context-navigation {
+  gap: 4px !important;
+  padding-bottom: 6px !important;
+}
+.module-workspace .module-keyboard-content .module-context-label {
+  flex-basis: 100%;
+}
+.module-workspace .module-keyboard-content .module-context-choice {
+  min-height: 27px !important;
+  padding: 5px 7px !important;
+  font-size: 8px !important;
 }
 .module-workspace .module-keyboard-controls {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 .module-workspace .module-keyboard-content :is(form,.registration-panel,.account-choice,#messenger-compose-backdrop,#messenger-compose-modal) {
   width: 100% !important;
@@ -1489,7 +1467,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 }
 .module-workspace .module-keyboard-content button,
 .module-workspace .module-keyboard-content a[data-action] {
-  min-height: 25px !important;
+  min-height: 27px !important;
   max-width: 100% !important;
   padding: 5px 8px !important;
   border: 1px solid var(--telemetry-line) !important;
@@ -1514,22 +1492,30 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   flex: 0 0 auto;
 }
 @media (max-width: 700px) {
-  .module-workspace .module-deck-content {
-    height: 390px !important;
-    min-height: 390px !important;
-    max-height: 390px !important;
-    gap: 6px !important;
+  .module-workspace .module-deck-content,
+  .module-workspace .module-deck-content.has-keyboard {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    gap: 7px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
   }
-  .module-workspace .module-deck-surface { padding: 6px !important; gap: 4px !important; }
-  .module-workspace .module-deck-surface-heading { font-size: 7px !important; }
-  .module-workspace .module-deck-surface-heading small { font-size: 6px !important; }
-  .module-workspace .module-deck-display { gap: 5px !important; padding: 3px 4px !important; }
-  .module-workspace .module-deck-mark { width: 25px !important; height: 25px !important; flex-basis: 25px !important; }
-  .module-workspace .module-deck-title h1 { font-size: 11px !important; }
-  .module-workspace .module-deck-title p { font-size: 8px !important; }
+  .module-workspace .module-deck-surface {
+    height: auto !important;
+    padding: 7px !important;
+    gap: 5px !important;
+  }
+  .module-workspace .module-deck-surface-heading { font-size: 8px !important; }
+  .module-workspace .module-deck-surface-heading small { font-size: 7px !important; }
+  .module-workspace .module-keyboard-content .module-context-choice {
+    min-height: 32px !important;
+    padding: 6px 8px !important;
+  }
+  .module-workspace .module-hero { margin-bottom: 14px !important; }
+  .module-workspace .module-hero p { display: none !important; }
 }
-
-
+ 
 /* Module title blocks follow the Lobby's outside-the-frame section heading. */
 .module-workspace .module-instrument-heading {
   display: flex !important;
