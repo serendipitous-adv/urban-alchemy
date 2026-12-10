@@ -1175,3 +1175,65 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   .module-deck-tabs{gap:14px;padding:0 10px}
   .module-deck-tabs .workspace-tab{font-size:8px;padding:9px 1px 8px}
 }
+
+
+/* Two true instrument work surfaces. No section-tab rail: each surface
+   presents its existing information or actions together in one scroll area. */
+.module-surface-content {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.module-surface-section {
+  min-width: 0;
+}
+.module-surface-section > .workspace-content,
+.module-surface-section > .guilds-panel {
+  margin: 0;
+}
+.module-surface-section + .module-surface-section {
+  padding-top: 2px;
+}
+.module-surface-content .workspace-content,
+.module-surface-content .guilds-panel {
+  min-height: 0;
+}
+.module-deck-screens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #385747;
+  border-top: 0;
+  background: #0c1713;
+}
+.module-screen-button {
+  min-width: 0;
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 9px;
+  padding: 9px 12px;
+  text-align: left;
+  border: 1px solid #263d32;
+  border-bottom: 2px solid transparent;
+  background: linear-gradient(145deg,#101c17,#0b1411);
+  color: #789183;
+}
+.module-screen-button > span { grid-row: 1 / span 2; font: 10px var(--mono); color: #668875; }
+.module-screen-button strong { font: 10px var(--mono); letter-spacing: 1px; color: #9bb4a4; }
+.module-screen-button small { margin-top: 4px; font: 8px var(--mono); letter-spacing: .8px; color: #60796c; }
+.module-screen-button.active { border-color: #456b52; border-bottom-color: #dce9df; background: linear-gradient(145deg,#1b3024,#102018); }
+.module-screen-button.active strong { color: #edf5ef; }
+.module-screen-button.active > span { color: #dce9df; }
+.module-screen-button.active small { color: #b3c8b9; }
+@media (max-width: 700px) {
+  .module-surface-content { gap: 9px; }
+  .module-deck-screens { gap: 5px; padding: 8px; }
+  .module-screen-button { min-height: 54px; padding: 8px 7px; grid-template-columns: 21px 1fr; column-gap: 6px; }
+  .module-screen-button strong { font-size: 8px; letter-spacing: .6px; }
+  .module-screen-button small { font-size: 7px; }
+}
