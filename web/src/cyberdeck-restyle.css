@@ -1712,3 +1712,50 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   max-width: none !important;
   min-width: 0 !important;
 }
+
+
+/* Keep every module's walnut enclosure comfortably inside the page edge.
+   The Lobby console has visible breathing room around its frame; module
+   consoles use the same inset so the cool backlight remains visible. */
+.module-workspace .module-deck-shell {
+  box-sizing: border-box !important;
+  width: calc(100% - 24px) !important;
+  max-width: calc(100% - 24px) !important;
+  margin: 0 auto 42px !important;
+  box-shadow:
+    0 0 0 1px #83d99b66,
+    0 0 24px 7px #65df8b66,
+    0 0 58px 16px #45bd7550,
+    0 22px 46px #000b !important;
+}
+
+.module-workspace .module-deck-shell::before {
+  inset: -18px !important;
+  background: radial-gradient(ellipse at 50% 50%, #72e99a80 0%, #4bc77b48 44%, transparent 76%) !important;
+  filter: blur(18px) !important;
+  opacity: 1 !important;
+}
+
+.module-workspace .module-deck-bezel {
+  box-sizing: border-box !important;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .module-workspace .module-deck-shell {
+    width: calc(100% - 20px) !important;
+    max-width: calc(100% - 20px) !important;
+    margin-bottom: 30px !important;
+    box-shadow:
+      0 0 0 1px #83d99b66,
+      0 0 19px 6px #65df8b66,
+      0 0 42px 13px #45bd7550,
+      0 16px 30px #000b !important;
+  }
+
+  .module-workspace .module-deck-shell::before {
+    inset: -14px !important;
+    filter: blur(15px) !important;
+  }
+}
