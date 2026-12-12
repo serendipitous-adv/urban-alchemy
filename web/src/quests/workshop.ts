@@ -119,7 +119,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
   if (action === "filter-category") { discoveryCategory = target.dataset.category ?? "all"; }
   else if (action === "filter-primitive-category") { primitiveCategory = target.dataset.category ?? "all"; }
   else if (action === "start-pattern") {
-    const pattern = questPatterns.find(item => item.id === target.dataset.patternId);
+    const pattern = discoverLatentQuests({ category:discoveryCategory }).find(item => item.id === target.dataset.patternId) ?? questPatterns.find(item => item.id === target.dataset.patternId);
     if (!pattern) return false;
     draft.primitiveIds = [...pattern.primitiveIds]; draft.title = pattern.title; draft.description = pattern.description;
     draft.idea = ""; draft.preview = false; draft.message = "A starting composition has been loaded. Make it your own.";
