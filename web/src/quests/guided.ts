@@ -66,12 +66,10 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   }
   if (state.step === "activities") {
     const interpretation = interpretQuestIntent(state.idea);
-    const inferredById = new Map(detectQuestPrimitives(state.idea).map(match => [match.primitive.id, match] as const));
-    for (const id of interpretation.primitiveIds) {
-      const primitive = getPrimitive(id);
-      if (primitive && !inferredById.has(id)) inferredById.set(id, { primitive, matchedTerms: interpretation.concepts.filter(concept => concept.kind === "action").map(concept => concept.evidence), confidence: "high" });
-    }
-    const inferred = [...inferredById.values()];
+    const inferred = interpretation.activities.flatMap(activity => {
+      const primitive = getPrimitive(activity.primitiveId);
+      return primitive ? [{ primitive, matchedTerms: [activity.evidence], confidence: "high" as const, label: activity.label, object: activity.object }] : [];
+    });
     const ideaFeedback = '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(state.idea) + '</p></div>';
     const candidateFeedback = state.discoveredCandidates.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">NEW ACTIVITY CANDIDATES</span>' +
@@ -82,7 +80,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
            item.status === "sign-in-required" ? "Sign in to send this activity for review." :
            "We couldn't send this suggestion yet. Your original wording is preserved.") +
           '</small></p>').join("") + '</div>' : '';
-    const suggestion = candidateFeedback + ideaFeedback + (inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT PEOPLE WILL DO</span><p>Tap an activity to add it to your quest. Tap it again to remove it.</p><div class="guided-detected-list latent-guided-grid">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc(displayPracticeLabel(match.primitive.id, state.idea, match.primitive.name)) + '</strong><small>' + esc(match.primitive.description) + '</small>' + (state.selected.includes(match.primitive.id) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '<small>＋ TAP TO ADD</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "");
+    const suggestion = candidateFeedback + ideaFeedback + (inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT PEOPLE WILL DO</span><p>Tap an activity to add it to your quest. Tap it again to remove it.</p><div class="guided-detected-list latent-guided-grid">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc((match.label || displayPracticeLabel(match.primitive.id, state.idea, match.primitive.name))) + '</strong><small>' + esc(match.primitive.description) + '</small>' + (state.selected.includes(match.primitive.id) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '<small>＋ TAP TO ADD</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "");
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This idea is saved and has been sent for review as a possible new building block.</p>' + actionButton("Keep this idea in my draft", "guided-keep-intent") + '</div>' : '') + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
   }
@@ -221,8 +219,20 @@ function setActivities(context: GuidedQuestContext): void {
   const hasFilm = ids.includes("action.screen");
   const interpretation = interpretQuestIntent(state.idea);
   const environmentalSubject = interpretation.concepts.find(concept => concept.kind === "subject")?.label.toLocaleLowerCase("en-US");
-  const explicitlyRestoring = interpretation.concepts.some(concept => concept.kind === "action" && concept.label === "Restore or repair");
+  const explicitlyRestoring = interpretation.concepts.some(concept => concept.kind === "action" && concept.label.startsWith("Build or repair"));
+  const activityQueue = [...interpretation.activities];
   for (const node of flattenActivities(context.composition)) {
+    const activityIndex = activityQueue.findIndex(activity => activity.primitiveId === node.primitiveId);
+    const matchedActivity = activityIndex >= 0 ? activityQueue.splice(activityIndex, 1)[0] : undefined;
+    if (matchedActivity?.object) {
+      if (node.primitiveId === "action.research" && !node.parameters.question) node.parameters.question = matchedActivity.object;
+      if (node.primitiveId === "action.create" && !node.parameters.artifact) node.parameters.artifact = matchedActivity.object;
+      if (node.primitiveId === "action.gather" && !node.parameters.purpose) node.parameters.purpose = matchedActivity.object;
+      if (node.primitiveId === "action.observe" && !node.parameters.subject) node.parameters.subject = matchedActivity.object;
+      if (node.primitiveId === "action.interview" && !node.parameters.subject) node.parameters.subject = matchedActivity.object;
+      if (node.primitiveId === "action.meet" && !node.parameters.group) node.parameters.group = matchedActivity.object;
+      if (node.primitiveId === "action.play" && !node.parameters.game) node.parameters.game = matchedActivity.object;
+    }
     if (node.primitiveId === "action.practice" && !node.parameters.skill) node.parameters.skill = practiceSubject(state.idea);
     if (node.primitiveId === "action.organize" && hasFilm && !node.parameters.event) node.parameters.event = "movie screening";
     if (node.primitiveId === "location.public" && /park/i.test(state.idea) && !node.parameters.place) node.parameters.place = "park";
@@ -239,7 +249,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     context.title = context.title || state.idea.slice(0, 64);
     const matches = detectQuestPrimitives(state.idea);
     state.selected = matches.map(match => match.primitive.id);
-    state.relation = "single";
+    state.relation = interpretQuestIntent(state.idea).suggestedRelation;
     setActivities(context);
     state.step = "activities";
   } else if (action === "guided-show-ideas") {

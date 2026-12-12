@@ -54,8 +54,8 @@ export type QuestPrimitiveDefinition = {
  * an unfamiliar noun or adjective is an activity.
  */
 const actionSlotPatterns = [
-  /\b(?:i want (?:people )?to|we want to|people should|players should|participants should|please)\s+([a-z][a-z -]{1,48})/i,
-  /\b(?:try to|plan to|hope to|need to)\s+([a-z][a-z -]{1,48})/i
+  /\b(?:i want (?:people )?to|we want to|people should|players should|participants should|please)\s+([a-z][a-z -]{1,80})/i,
+  /\b(?:try to|plan to|hope to|need to)\s+([a-z][a-z -]{1,80})/i
 ];
 
 const stopWords = new Set([
@@ -66,7 +66,7 @@ const stopWords = new Set([
 ]);
 
 const knownActionTerms = new Set([
-  "organize", "organise", "host", "coordinate", "arrange", "plan", "facilitate",
+  "organize", "organise", "host", "coordinate", "arrange", "plan", "facilitate", "discover", "interview", "examine", "collect", "meet", "play", "present", "document",
   "create", "make", "build", "design", "produce", "research", "investigate",
   "study", "explore", "gather", "meet", "clean", "repair", "restore", "fix",
   "plant", "garden", "grow", "share", "help", "assist", "support", "walk", "practice", "train", "rehearse",
