@@ -147,6 +147,9 @@ function returnToLobbyFromNavigation(): void {
   // Home is an explicit destination, not an instruction to go to an
   // arbitrary previous module. Browser Back remains free to traverse history.
   commitRoute(null, "Overview");
+  // Route changes update navigation state; the explicit Home control must
+  // also paint the destination immediately (unlike popstate, no event does it).
+  render();
 }
 function restoreRouteFromLocation(): void {
   const route = parseAppRoute();
