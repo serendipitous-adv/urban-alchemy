@@ -309,6 +309,7 @@ function shell(content: string): string {
         <span><strong>URBAN ALCHEMY</strong><small>AN OPEN WORLD IN PROGRESS</small></span>
       </a>
       <div class="topbar-right">
+        ${activeModule ? '<button class="return-button shell-return-top" data-action="home"><span>←</span> RETURN TO LOBBY</button>' : ""}
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
 
         <div class="header-menu-anchor">
@@ -326,7 +327,7 @@ function shell(content: string): string {
       </div>
     </header>
     <main id="workspace">${content}</main>
-    <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
+    <footer class="statusbar"><span>URBAN ALCHEMY</span>${activeModule ? '<button class="return-button shell-return-bottom" data-action="home"><span>←</span> RETURN TO LOBBY</button>' : ""}${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
     ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
   `;
 }
