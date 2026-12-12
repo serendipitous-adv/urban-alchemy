@@ -59,6 +59,11 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
   }
 
   const socialMatch = firstMatch(text, [/\bsocial(?: gathering| event| meetup| meet up)?\b/, /\bcommunity gathering\b/, /\bmeetup\b/, /\bmeet up\b/, /\bget together\b/]);
+  if (audienceId && primitiveIds.has("action.gather")) {
+    const gatherAction = concepts.find(item => item.kind === "action" && item.label === "Gather");
+    if (gatherAction) link(audienceId, "participates in", gatherAction.id, audienceMatch + " + bring together", "explicit");
+  }
+
   if (socialMatch || primitiveIds.has("action.gather")) {
     const id = add("experience", "Social gathering", socialMatch || "bring people together", "A communal experience; this describes the social purpose, not a required schedule or venue.", socialMatch ? "explicit" : "inferred");
     primitiveIds.add("action.gather");
