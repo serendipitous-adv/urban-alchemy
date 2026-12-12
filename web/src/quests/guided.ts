@@ -148,7 +148,12 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     else state.selected.push(id);
     setActivities(context);
     state.step = state.selected.length ? "shape" : "activities";
-  } else if (action === "guided-keep-intent") {\n    state.selected = [];\n    state.relation = "single";\n    setActivities(context);\n    state.step = "shape";\n  } else if (action === "guided-clear-inference") {
+  } else if (action === "guided-keep-intent") {
+    state.selected = [];
+    state.relation = "single";
+    setActivities(context);
+    state.step = "shape";
+  } else if (action === "guided-clear-inference") {
     state.selected = [];
     state.step = "activities";
   } else if (action === "guided-other") {
@@ -252,4 +257,7 @@ export function resetGuidedQuestBuilder(): void {
   state.step = "idea"; state.idea = ""; state.selected = []; state.relation = "single";
   state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null;
 }
-\nexport function getGuidedUnresolvedIntent(): { term: string; description: string; proposalId: string } | null {\n  return state.unresolvedIntent;\n}\n
+
+export function getGuidedUnresolvedIntent(): { term: string; description: string; proposalId: string } | null {
+  return state.unresolvedIntent;
+}
