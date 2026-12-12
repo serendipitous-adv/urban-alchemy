@@ -85,7 +85,7 @@ function renderComposer(): string {
 }
 function renderPreview(): string {
   return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>' + esc(draft.title || "Untitled quest") + '</h2><p class="latent-muted">' + esc(draft.description || draft.idea || "No description yet.") + '</p><span class="latent-tag">' + (draft.questType === "side_quest" ? "SIDE QUEST · 1 PLAYER" : "QUEST · 3 PLAYERS") + '</span></div></header>' +
-    '<div class="latent-section"><strong>What happens</strong>' + draft.primitiveIds.map(renderStep).join("") + '</div>' +
+    '<div class="latent-section"><strong>What happens</strong>' + draft.primitiveIds.map((id,index)=>renderStep(id,index,false)).join("") + '</div>' +
     '<div class="latent-note">This is a draft preview. A generated composition is not a published quest, and no participation or reward is being offered yet.</div>' +
     '<button type="button" class="latent-action" data-quest-action="edit">← Return to composer</button></section>';
 }
