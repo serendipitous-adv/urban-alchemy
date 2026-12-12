@@ -254,7 +254,7 @@ function shell(content: string): string {
           ${headerMenuOpen === "profile" ? `<div class="header-dropdown header-profile-menu" role="menu" aria-label="Player menu">
             <div class="header-profile-summary"><span class="avatar">${avatarMarkup}</span><span><strong>${escapeHtml(playerDisplayName)}</strong><small>${identityKind === "EMAIL-LINKED PLAYER" ? "EMAIL-LINKED PLAYER" : "GUEST PLAYER"}</small></span></div>
             <button class="header-menu-item" data-module="player">VIEW PLAYER PROFILE <span>↗</span></button>
-            ${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="header-menu-item" data-action="profile-settings">ACCOUNT SETTINGS <span>↗</span></button><button class="header-menu-item" data-action="logout">SIGN OUT <span>↗</span></button>' : '<button class="header-menu-item" data-action="open-login">SIGN IN <span>↗</span></button><button class="header-menu-item" data-action="open-signup">SIGN UP <span>↗</span></button>'}
+            ${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="header-menu-item" data-action="profile-settings">ACCOUNT SETTINGS <span>↗</span></button><button class="header-menu-item" data-action="logout">SIGN OUT <span>↗</span></button>' : platformStatus === "LOCAL PREVIEW" ? "" : '<button class="header-menu-item" data-action="open-login">SIGN IN <span>↗</span></button>' + (identityKind === "GUEST PLAYER" ? '<button class="header-menu-item" data-action="open-signup">SIGN UP <span>↗</span></button>' : "")}
           </div>` : ""}
         </div>
         ${headerMenuOpen === "notifications" ? headerNotificationsMenu() : ""}
@@ -327,7 +327,7 @@ function registrationPanel(): string {
 }
 
 function loginPanel(): string {
-  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / LOG IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a sign-in link. Opening it on this device switches from this guest identity to that account. If you want to preserve this guest player's progress, use Sign Up instead.</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' autocomplete='email' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
+  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / SIGN IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a sign-in link. " + (identityKind === "GUEST PLAYER" ? "Opening it on this device switches from this guest identity to that account. To preserve this guest player's progress, use Sign Up instead." : "You can use this to access an existing account even when a guest session is unavailable.") + "</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' autocomplete='email' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
 }
 
 function profileEditor(): string {
@@ -405,7 +405,7 @@ function playerSectionContent(): string {
   if (selectedTab === "Identity") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div><div class="identity-details"><div><small>PLAYER NAME</small><strong>${escapeHtml(currentPlayerProfile?.display_name || playerDisplayName || "PLAYER")}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(currentPlayerProfile?.handle ? "@" + currentPlayerProfile.handle : playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div><div><small>PLAYER ID · PERMANENT</small><strong class="player-id">${escapeHtml(playerId || "Unavailable")}</strong></div><div><small>ACCOUNT TYPE</small><strong>${escapeHtml(identityKind || "Unknown")}</strong></div></div><p class="identity-note">This is your persistent player identity. Changing your email, display name, or handle does not create a new player or reset your progress.</p><p class="identity-note">${identityKind === "GUEST PLAYER" ? "This guest identity is not recoverable if you lose access to this device. Link an email in Settings to secure it." : "Your player identity is linked to an email account."}</p></section>`;
   if (selectedTab === "Devices") return devicesContent();
   if (selectedTab === "Privacy") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / PRIVACY</div><h2>Know what the platform keeps.</h2><p class="workspace-lead">Urban Alchemy uses account identity and profile information to maintain your player account and connect your participation across the platform.</p><div class="feature-list"><div class="feature-row"><span>01</span><p><strong>Account identity</strong><br/>Your player ID and account type keep your player identity consistent.</p></div><div class="feature-row"><span>02</span><p><strong>Profile information</strong><br/>Your display name, handle, and linked email are used to operate your account.</p></div><div class="feature-row"><span>03</span><p><strong>Participation</strong><br/>Progress and activity data may be stored as platform features are connected.</p></div></div><p class="identity-note">Privacy controls, personal-data export, and account deletion are not available in this interface yet.</p></section>`;
-  if (identityKind === "GUEST PLAYER") return "<section class='workspace-content panel'><div class='content-kicker'>PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2>" + (loginOpen ? loginPanel() : "") + (signupOpen ? registrationPanel() : "") + (!loginOpen && !signupOpen ? "<div class='account-choice'><button class='registration-open' data-action='open-login'>LOG IN <span>↗</span></button><button class='registration-open' data-action='open-signup'>SIGN UP <span>↗</span></button></div><p class='identity-note'>Sign Up secures this guest identity and keeps its progress. Log In switches this browser to an existing account.</p>" : "") + "</section>";
+  if (identityKind !== "EMAIL-LINKED PLAYER") return "<section class='workspace-content panel'><div class='content-kicker'>PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2>" + (loginOpen ? loginPanel() : "") + (signupOpen && identityKind === "GUEST PLAYER" ? registrationPanel() : "") + (!loginOpen && !signupOpen ? "<div class='account-choice'><button class='registration-open' data-action='open-login'>SIGN IN <span>↗</span></button>" + (identityKind === "GUEST PLAYER" ? "<button class='registration-open' data-action='open-signup'>SIGN UP <span>↗</span></button>" : "") + "</div><p class='identity-note'>" + (identityKind === "GUEST PLAYER" ? "Sign Up secures this guest identity and keeps its progress. Sign In switches this browser to an existing account." : "Your guest session is unavailable, but you can still sign in to an existing player account.") + "</p>" : "") + "</section>";
   if (identityKind === "EMAIL-LINKED PLAYER") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2><div class="registration-panel"><p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. Your current email remains active until the new address is verified. Follow the confirmation instructions Supabase sends.</p>${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}<form id="change-email-form" class="registration-form"><label for="account-new-email">NEW EMAIL ADDRESS</label><input id="account-new-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /><button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button></form></div></section>`;
   return `<section class="workspace-content panel"><p class="workspace-lead">Account settings will appear when your player identity is available.</p></section>`;
 }
@@ -1398,7 +1398,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.hasAttribute("data-guild-topic-back")) { void returnToGuildForumTopics().then(() => render()); return; }
   if (target.dataset.guildSection) { void setGuildSection(target.dataset.guildSection).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not load Guild section."; render(); }); return; }
   if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
-  if (target.dataset.action === "open-signup") { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
+  if (target.dataset.action === "open-signup") { if (identityKind !== "GUEST PLAYER") { notice = "Start a guest session before linking a new email."; render(); return; } activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "open-login") { activeModule = "player"; selectedTab = "Settings"; loginOpen = true; signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-login") { loginOpen = false; notice = ""; render(); return; }
@@ -1606,6 +1606,20 @@ async function refreshWorldMetrics(): Promise<void> {
 }
 
 void applyPlatformState().then(async () => {
+  // Keep this tab in sync when a magic link is completed in-place or another
+  // tab changes the active Supabase identity. The initial bootstrap above
+  // already handles sessions restored from the email redirect URL.
+  if (platformStatus !== "LOCAL PREVIEW") {
+    const { data: { subscription } } = requireSupabase().auth.onAuthStateChange((event, session) => {
+      if ((event !== "SIGNED_IN" && event !== "USER_UPDATED") || !session) return;
+      queueMicrotask(() => {
+        if (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail) {
+          void applyPlatformState();
+        }
+      });
+    });
+    window.addEventListener("pagehide", () => { void subscription.unsubscribe(); }, { once: true });
+  }
   try {
     await recordSiteVisit();
   } catch (error) {
