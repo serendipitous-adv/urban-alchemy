@@ -71,7 +71,7 @@ function renderTree(nodes:CompositionNode[],editable:boolean,depth=0):string {
 }
 function definition():object {
   return {
-    schema_version:4,quest_type:draft.questType,
+    schema_version:5,quest_type:draft.questType,
     participation:{model:"self_select_tasks",player_count:draft.questType==="quest"?3:1},
     location:{scope:draft.locationScope},title:draft.title,description:draft.description,
     composition:draft.composition,completion:{rule:"all"},publication:{status:"draft"}
@@ -119,7 +119,7 @@ function renderSimpleComposer():string {
 function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderSimpleComposer(); }
 function renderPreview():string {
   const participantSummary=draft.questType==="side_quest"?"SIDE QUEST · 1 PLAYER":"QUEST · EXACTLY 3 PLAYERS";
-  const renderPreviewTree=(nodes:CompositionNode[],depth=0,parentContext:NodeContext={locationScope:draft.locationScope,participation:{minimum:draft.questType==="quest"?3:1}}):string=>nodes.map((node,index)=>{
+  const renderPreviewTree=(nodes:CompositionNode[],depth=0,parentContext:NodeContext={locationScope:draft.locationScope}):string=>nodes.map((node,index)=>{
     if(node.kind==="activity") return renderActivity(node,index,false);
     const effectiveContext=resolveNodeContext(parentContext,node);
     const effectiveLocation=effectiveContext.locationScope??draft.locationScope;
