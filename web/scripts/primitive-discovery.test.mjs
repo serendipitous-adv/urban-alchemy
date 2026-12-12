@@ -14,19 +14,19 @@ test("recognizes practice as a supported activity instead of sending it to revie
   assert.equal(result.primitiveCandidates.length, 0);
 });
 
-test("finds an unfamiliar action in an explicit action slot without promoting it", () => {
-  const found = discoverPrimitiveCandidates("I want people to practice tai chi together");
+test("finds a genuinely unfamiliar action in an explicit action slot without promoting it", () => {
+  const found = discoverPrimitiveCandidates("I want people to perform tai chi together");
   assert.equal(found.length, 1);
-  assert.equal(found[0].phrase, "practice tai chi");
+  assert.equal(found[0].phrase, "perform tai chi");
   assert.equal(found[0].status, "candidate");
   assert.equal(found[0].matchedPrimitiveId, null);
   assert.equal(found[0].confidence, "tentative");
 });
 
 test("interpretation exposes candidate discoveries separately from executable primitive ids", () => {
-  const result = interpretQuestIntent("People should practice tai chi together");
-  assert.ok(result.primitiveIds.includes("action.practice"));
-  assert.equal(result.primitiveCandidates.some(candidate => candidate.phrase === "practice tai chi"), false);
+  const result = interpretQuestIntent("People should perform tai chi together");
+  assert.ok(result.primitiveCandidates.some(candidate => candidate.phrase === "perform tai chi"));
+  assert.equal(result.primitiveIds.length, 0);
 });
 
 test("clusters repeated exact phrases but keeps related activities distinct", () => {
