@@ -44,10 +44,10 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(interview)\b/g, primitiveId: "action.interview", verb: "interview", labelVerb: "Interview" },
   { pattern: /\b(look through|examine|inspect|review|observe)\b/g, primitiveId: "action.observe", verb: "examine", labelVerb: "Examine" },
   { pattern: /\b(collect|gather)\b/g, primitiveId: "action.gather", verb: "collect", labelVerb: "Collect" },
-  { pattern: /\b(meet (?:new )?(?:people|neighbors|neighbours|residents|community members))\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
-  { pattern: /\b(play (?:some )?(?:outdoor )?(?:games|sports|music|an instrument))\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
+  { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
+  { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
   { pattern: /\b(photograph|take (?:a )?photos|take (?:a )?pictures|snap (?:a )?picture)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Photograph" },
-  { pattern: /\b(screen (?:a )?(?:movie|film)|show (?:a )?(?:movie|film)|movie screening|film screening)\b/g, primitiveId: "action.screen", verb: "screen", labelVerb: "Screen" },
+  { pattern: /\b(screen|movie screening|film screening)\b/g, primitiveId: "action.screen", verb: "screen", labelVerb: "Screen" },
   { pattern: /\b(share|present|publish|display)\b/g, primitiveId: "action.share", verb: "share", labelVerb: "Share" }
 ];
 
