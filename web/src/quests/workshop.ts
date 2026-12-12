@@ -122,7 +122,7 @@ const parameterCatalog: Array<{ kind: ParameterKind; label: string; description:
   { kind: "location", label: "Location", description: "Set the location requirement.", group: "Quest behavior" },
   { kind: "schedule", label: "Availability", description: "Choose when this quest can be completed.", group: "Quest behavior" },
   { kind: "visibility", label: "Visibility", description: "Choose who can discover the quest.", group: "Publishing" }
-].filter(item => item.kind !== "verification");
+];
 
 let parameterSequence = 1;
 const singletonKinds: ParameterKind[] = ["completion", "reward", "visibility", "location", "schedule"];
@@ -306,7 +306,6 @@ function renderAddMenu(): string {
 }
 
 function renderEditor(): string {
-  const objectiveCount = draft.parameters.filter(item => item.kind === "objective").length;
   const parameterMarkup = draft.parameters.map(item =>
     item.kind === "objective"
       ? renderObjective(item, draft.parameters.filter((entry, index) => entry.kind === "objective" && draft.parameters.indexOf(entry) <= draft.parameters.indexOf(item)).length - 1)
