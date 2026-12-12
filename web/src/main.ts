@@ -1327,7 +1327,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     return;
   }
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
-  if (target.dataset.questAction === "open-builder") { selectedTab = "Create"; render(); return; }
+  if (target.dataset.questAction === "open-builder") { navigateToTab("Create"); render(); return; }
   if (target.dataset.questAction) { syncQuestDraftFromForm(); handleQuestWorkshopAction(target.dataset.questAction, target, () => render()); return; }
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
@@ -1432,9 +1432,9 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.hasAttribute("data-guild-preview-close") || target.hasAttribute("data-guild-preview-backdrop")) { closeGuildPreview(); render(); return; }
   if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
   if (target.dataset.guildHomeJoin) { void joinGuildFromPreview(target.dataset.guildHomeJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
-  if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); void openGuild(id).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
+  if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); navigateToModule("guilds", "Explore"); void openGuild(id).then(() => { render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { navigateToModule("guilds", "Explore"); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
-  if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
+  if (target.dataset.guildId) { navigateToModule("guilds", "Explore"); void openGuild(target.dataset.guildId).then(() => { render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildTopic) { void openGuildForumTopic(target.dataset.guildTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.hasAttribute("data-guild-topic-back")) { void returnToGuildForumTopics().then(() => render()); return; }
   if (target.dataset.guildSection) { void setGuildSection(target.dataset.guildSection).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not load Guild section."; render(); }); return; }
