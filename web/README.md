@@ -47,10 +47,10 @@ This web application lives in `web/` and does not replace the existing Android m
 
 1. Apply `web/supabase/migrations/202612070001_shared_platform_foundation.sql` in the Supabase SQL Editor.
 2. Apply `web/supabase/migrations/202612070002_world_metrics.sql`.
-3. Apply `web/supabase/migrations/202612110001_latent_quest_engine.sql` to create the shared primitive catalog, reusable quest compositions, primitive proposals, quest records, and immutable quest versions.
 3. Apply `web/supabase/migrations/202612070003_auth_sessions.sql` to enable the signed-in player's device/session inventory.
-4. In Authentication → Sign In / Providers, enable the Email provider, Anonymous Sign-Ins, and Allow Manual Linking. Keep email confirmation enabled. Guest sessions let players enter without registering; verifying an email upgrades that same identity rather than creating a second player. Existing-account login sends a passwordless magic link with account creation disabled.
-5. In Authentication → Email Templates, configure the Change Email Address template for guest account linking and email changes. Keep the Magic Link template configured to send the standard confirmation URL so sign-in links can return to the Lobby.
+4. Apply `web/supabase/migrations/202612110001_latent_quest_engine.sql` to create the shared primitive catalog, reusable quest compositions, primitive proposals, quest records, and immutable quest versions.
+5. In Authentication → Sign In / Providers, enable the Email provider, Anonymous Sign-Ins, and Allow Manual Linking. Keep email confirmation enabled. Guest sessions let players enter without registering; verifying an email upgrades that same identity rather than creating a second player. Existing-account login sends a passwordless magic link with account creation disabled.
+6. In Authentication → Email Templates, configure the Change Email Address template for guest account linking and email changes. Keep the Magic Link template configured to send the standard confirmation URL so sign-in links can return to the Lobby.
 6. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`.
 7. In GitHub repository settings, add these Actions repository variables (not secrets):
    - `VITE_SUPABASE_URL`: the project URL
@@ -79,3 +79,15 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 - [Platform contract](./docs/PLATFORM_CONTRACT.md)
 
 These guides distinguish current implementation from future direction. Urban Alchemy is evolving toward independently developed modules and alternative interfaces through incremental, reviewable changes—not a runtime plugin system or a wholesale rewrite.
+
+
+## Quest engine foundations
+
+The Quest Workshop distinguishes two independently playable formats:
+
+- **Side Quest:** one player.
+- **Quest:** a coordinated team of three players.
+
+An Adventure is a future composition made by linking any combination of multiple Side Quests, Quests, or both. The Quest Engine does not create Adventures or prescribe their composition rules. Quest definitions remain structured and versioned so a later Adventure Engine can explore relationships between them. Time and location are optional quest details, never universal prerequisites or mandatory matching keys.
+
+The future Adventure Engine may discover and suggest relationships that players could develop into shared experiences. It is intentionally outside this Quest Engine implementation: no visual scripting, automatic quest linking, or fixed Adventure taxonomy is introduced here. Primitive compatibility is advisory for composer suggestions, not a gate that prevents creators from assembling other combinations.
