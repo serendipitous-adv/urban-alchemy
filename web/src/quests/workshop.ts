@@ -51,7 +51,7 @@ function renderStep(id: string, index: number, editable = false): string {
 }
 function definition(): object {
   const participantCount = draft.participationMode === "solo" ? 1 : draft.participationMode === "teams" ? draft.teamCount * draft.playersPerTeam : draft.minimumParticipants;
-  return { schema_version:3, quest_type:draft.participationMode === "solo" ? "side_quest" : "quest", participant_count:participantCount, participation:{mode:draft.participationMode,minimum:draft.participationMode === "solo" ? 1 : draft.minimumParticipants,maximum:draft.maximumParticipants,team_count:draft.participationMode === "teams" ? draft.teamCount : null,players_per_team:draft.participationMode === "teams" ? draft.playersPerTeam : null}, location:{scope:draft.locationScope}, title:draft.title, description:draft.description, composition:draft.primitiveIds.map((id,index)=>({id:"step-"+(index+1),order:index+1,primitive_id:id,parameters:draft.primitiveParameters[id] ?? {}})), completion:{rule:"all"}, publication:{status:"draft"} };
+  return { schema_version:3, quest_type:draft.participationMode === "solo" ? "side_quest" : "quest", participant_count:participantCount, participation:{mode:draft.participationMode,minimum:draft.participationMode === "solo" ? 1 : participantCount,maximum:draft.maximumParticipants,team_count:draft.participationMode === "teams" ? draft.teamCount : null,players_per_team:draft.participationMode === "teams" ? draft.playersPerTeam : null}, location:{scope:draft.locationScope}, title:draft.title, description:draft.description, composition:draft.primitiveIds.map((id,index)=>({id:"step-"+(index+1),order:index+1,primitive_id:id,parameters:draft.primitiveParameters[id] ?? {}})), completion:{rule:"all"}, publication:{status:"draft"} };
 }
 function renderAdvancedComposer(): string {
   const selected = new Set(draft.primitiveIds);
@@ -207,7 +207,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     const pattern = discoverLatentQuests({ category:discoveryCategory }).find(item => item.id === target.dataset.patternId) ?? questPatterns.find(item => item.id === target.dataset.patternId);
     if (!pattern) return false;
     draft.primitiveIds = [...pattern.primitiveIds]; draft.primitiveParameters = {}; draft.title = pattern.title; draft.description = pattern.description;
-    draft.idea = ""; draft.preview = false; primitiveLibraryOpen = false; draft.message = "A starting composition has been loaded. Make it your own."; if (pattern.participation === "solo") draft.questType = "side_quest"; else if (pattern.participation === "group") draft.questType = "quest";
+    draft.idea = ""; draft.preview = false; primitiveLibraryOpen = false; draft.message = "A starting composition has been loaded. Make it your own."; if (pattern.participation === "solo") { draft.questType = "side_quest"; draft.participationMode = "solo"; } else if (pattern.participation === "group") { draft.questType = "quest"; draft.participationMode = "group"; draft.minimumParticipants = Math.max(3,draft.minimumParticipants); }
     (window as Window & { uaQuestTab?: string }).uaQuestTab = "Create";
     document.dispatchEvent(new CustomEvent("ua:quest-open-builder")); return true;
   } else if (action === "browse-primitives") {
@@ -217,6 +217,8 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     const questType = target.dataset.questType;
     if (questType !== "side_quest" && questType !== "quest") return false;
     draft.questType = questType;
+    draft.participationMode = questType === "side_quest" ? "solo" : "group";
+    if (questType === "quest" && draft.minimumParticipants < 3) draft.minimumParticipants = 3;
   } else if (action === "add-primitive") {
     const id = target.dataset.primitiveId ?? "";
     if (!getPrimitive(id)) return false;
