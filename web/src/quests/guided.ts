@@ -166,7 +166,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
         const { data: vocabulary, error: vocabularyError } = await supabase.from("quest_vocabulary").upsert({
           user_id: user.id, term: state.otherName, description: state.otherDescription, normalized_term: normalized
         }, { onConflict: "user_id,normalized_term" }).select("id").single();
-        if (vocabularyError) {
+        if (vocabularyError || !vocabulary) {
           state.message = "We couldn't save that word yet. Your idea is still here; please try again.";
           state.busy = false;
           rerender();
@@ -177,7 +177,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
           description: state.otherDescription, example_quest: state.idea || null,
           normalized_name: normalized, status: "received"
         }).select("id").single();
-        if (error) state.message = "We couldn't send that just now. Your idea is still here; please try again.";
+        if (error || !data) state.message = "Could not send that just now. Your idea is still here; please try again.";
         else {
           state.proposalId = data.id;
           state.message = "Suggestion received! We will review it as a possible new building block.";
