@@ -38,8 +38,17 @@ if (!app) throw new Error("Application root not found");
 
 initializeLobbySprite();
 
-let activeModule: ModuleId | null = hasPendingGuildInvite() ? "guilds" : null;
-let selectedTab = hasPendingGuildInvite() ? "Explore" : "Overview";
+type AppRoute = { module: ModuleId | null; tab: string };
+function parseAppRoute(): AppRoute {
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  if (!raw) return { module: hasPendingGuildInvite() ? "guilds" : null, tab: hasPendingGuildInvite() ? "Explore" : "Overview" };
+  const [modulePart, tabPart] = raw.split("/");
+  const module = modules.some(item => item.id === modulePart) ? modulePart as ModuleId : null;
+  return { module, tab: decodeURIComponent(tabPart || (module === "guilds" ? "Explore" : module === "quests" ? "Discover" : module === "communications" ? "Messages" : module === "player" ? "Profile" : "Overview")) };
+}
+let activeModule: ModuleId | null = parseAppRoute().module;
+let selectedTab = parseAppRoute().tab;
+let hasLobbyHistoryEntry = activeModule === null;
 let notice = "";
 let platformStatus = "CONNECTING";
 let playerDisplayName = "PLAYER";
@@ -102,17 +111,51 @@ let playerActionConfirm: "follow" | "unfollow" | null = null;
 let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
-const lobbyHistoryState = { uaNavigation: "lobby" } as const;
-
-function returnToLobbyFromNavigation(): void {
-  // Each module is a same-document history entry above the Lobby entry.
-  // Browser Back therefore returns to the Lobby without leaving the app.
-  if (activeModule) window.history.back();
+type NavigationState = { uaNavigation: "route"; module: ModuleId | null; tab: string };
+function routeUrl(module: ModuleId | null, tab = "Overview"): string {
+  return module ? `#/${module}/${encodeURIComponent(tab)}` : "#/";
 }
-
-// Mark the current document's entry as the Lobby. Module navigation adds
-// entries above it; leaving the Lobby itself is guarded by beforeunload.
-window.history.replaceState(lobbyHistoryState, "", window.location.href);
+function commitRoute(module: ModuleId | null, tab: string, replace = false): void {
+  const url = routeUrl(module, tab);
+  const state: NavigationState = { uaNavigation: "route", module, tab };
+  if (replace) window.history.replaceState(state, "", url);
+  else window.history.pushState(state, "", url);
+  activeModule = module;
+  selectedTab = tab;
+}
+function navigateToModule(module: ModuleId, tab?: string): void {
+  const defaults: Record<ModuleId, string> = { world: "Overview", discovery: "For you", quests: "Discover", guilds: "Explore", communications: "Messages", inventory: "Overview", player: "Profile", telemetry: "Overview" };
+  const nextTab = tab || defaults[module];
+  if (activeModule === module && selectedTab === nextTab) return;
+  commitRoute(module, nextTab);
+}
+function navigateToTab(tab: string): void {
+  if (!activeModule) return;
+  if (selectedTab === tab) return;
+  commitRoute(activeModule, tab);
+}
+function returnToLobbyFromNavigation(): void {
+  if (!activeModule) return;
+  if (hasLobbyHistoryEntry) window.history.back();
+  else commitRoute(null, "Overview");
+}
+function restoreRouteFromLocation(): void {
+  const route = parseAppRoute();
+  activeModule = route.module;
+  selectedTab = route.tab;
+  if (activeModule === null) hasLobbyHistoryEntry = true;
+  void clearForumRealtime();
+  render();
+}
+// Every document starts with a canonical route. A direct Guild invite is an
+// entry route, not a fake Lobby history entry; the invite query is preserved.
+if (!window.location.hash) {
+  const initial = parseAppRoute();
+  window.history.replaceState({ uaNavigation: "route", module: initial.module, tab: initial.tab } satisfies NavigationState, "", routeUrl(initial.module, initial.tab));
+} else {
+  const initial = parseAppRoute();
+  window.history.replaceState({ uaNavigation: "route", module: initial.module, tab: initial.tab } satisfies NavigationState, "", routeUrl(initial.module, initial.tab));
+}
 
 window.addEventListener("beforeunload", (event: BeforeUnloadEvent) => {
   if (activeModule !== null) return;
@@ -1318,8 +1361,7 @@ app.addEventListener("click", (event: MouseEvent) => {
         notificationFeed = notificationFeed.map(item => item.id === target.dataset.notificationId ? { ...item, read_at: new Date().toISOString() } : item);
         communicationsNotifications = notificationFeed;
       }
-      activeModule = "player";
-      selectedTab = "Profile";
+      navigateToModule("player", "Profile");
       profileEditOpen = false;
       await loadPlayerProfile(target.dataset.playerProfile!);
       render();
@@ -1363,7 +1405,7 @@ app.addEventListener("click", (event: MouseEvent) => {
       await loadCommunicationsForums();
       await openCommunicationsForum(target.dataset.notificationForum!);
       await openCommunicationsTopic(target.dataset.notificationTopic!);
-      activeModule = "communications"; selectedTab = "Forums"; render();
+      navigateToModule("communications", "Forums"); render();
     })().catch(error => { notice = error instanceof Error ? error.message : "Could not open that discussion."; render(); });
     return;
   }
@@ -1379,7 +1421,7 @@ app.addEventListener("click", (event: MouseEvent) => {
    if (target.dataset.messageThread) {
     stopMessengerTypingPresence();
     activeMessagePlayerId = target.dataset.messageThread; activeGroupId = ""; if (groupRealtimeChannel) { void requireSupabase().removeChannel(groupRealtimeChannel); groupRealtimeChannel = null; }
-    headerMenuOpen = null; activeModule = "communications"; selectedTab = "Messages";
+    headerMenuOpen = null; navigateToModule("communications", "Messages");
     const selectedPlayerId = activeMessagePlayerId;
     void loadMessenger().then(() => { if(activeMessagePlayerId!==selectedPlayerId)return; void markDirectMessagesRead(selectedPlayerId).catch(() => undefined); const pair = [playerId, selectedPlayerId].sort().join(":"); render(); startMessengerTypingPresence("direct-" + pair); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
     return;
@@ -1392,15 +1434,15 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
   if (target.dataset.guildHomeJoin) { void joinGuildFromPreview(target.dataset.guildHomeJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
   if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); void openGuild(id).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
-  if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { activeModule = "guilds"; selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
+  if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { navigateToModule("guilds", "Explore"); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
   if (target.dataset.guildId) { void openGuild(target.dataset.guildId).then(() => { selectedTab = "Explore"; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildTopic) { void openGuildForumTopic(target.dataset.guildTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.hasAttribute("data-guild-topic-back")) { void returnToGuildForumTopics().then(() => render()); return; }
   if (target.dataset.guildSection) { void setGuildSection(target.dataset.guildSection).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not load Guild section."; render(); }); return; }
   if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
-  if (target.dataset.action === "open-signup") { if (identityKind !== "GUEST PLAYER") { notice = "Start a guest session before linking a new email."; render(); return; } activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; notice = ""; render(); return; }
+  if (target.dataset.action === "open-signup") { if (identityKind !== "GUEST PLAYER") { notice = "Start a guest session before linking a new email."; render(); return; } navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
-  if (target.dataset.action === "open-login") { activeModule = "player"; selectedTab = "Settings"; loginOpen = true; signupOpen = false; notice = ""; render(); return; }
+  if (target.dataset.action === "open-login") { navigateToModule("player", "Settings"); loginOpen = true; signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-login") { loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "logout") { void handleLogout(); return; }
   if (target.dataset.action === "signout-others") { void handleSignOutOthers(); return; }
@@ -1410,16 +1452,13 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "home") { returnToLobbyFromNavigation(); notice = ""; return; }
   if (target.dataset.action === "notifications") { headerMenuOpen = headerMenuOpen === "notifications" ? null : "notifications"; if (headerMenuOpen === "notifications") void refreshNotificationFeed().then(() => render()); render(); return; }
   if (target.dataset.action === "header-profile") { headerMenuOpen = headerMenuOpen === "profile" ? null : "profile"; render(); return; }
-  if (target.dataset.action === "open-notification-inbox") { headerMenuOpen = null; void clearForumRealtime(); activeModule = "communications"; selectedTab = "Inbox"; void loadCommunicationsInbox().then(() => render()); render(); return; }
-  if (target.dataset.action === "profile-settings") { headerMenuOpen = null; activeModule = "player"; selectedTab = "Settings"; signupOpen = false; loginOpen = false; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); render(); return; }
+  if (target.dataset.action === "open-notification-inbox") { headerMenuOpen = null; void clearForumRealtime(); navigateToModule("communications", "Inbox"); void loadCommunicationsInbox().then(() => render()); render(); return; }
+  if (target.dataset.action === "profile-settings") { headerMenuOpen = null; navigateToModule("player", "Settings"); signupOpen = false; loginOpen = false; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); render(); return; }
   if (target.dataset.module) {
     if (target.dataset.module !== "communications") void clearForumRealtime();
     if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
     const nextModule = target.dataset.module as ModuleId;
-    const nextNavigationState = { uaNavigation: "module", module: nextModule };
-    if (activeModule) window.history.replaceState(nextNavigationState, "", window.location.href);
-    else window.history.pushState(nextNavigationState, "", window.location.href);
-    activeModule = nextModule;
+    navigateToModule(nextModule);
     if (activeModule === "quests") void loadQuestLibrary().then(() => { if (activeModule === "quests") render(); });
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Messages" : activeModule === "player" ? "Profile" : activeModule === "discovery" ? "For you" : "Overview";
     notice = "";
@@ -1433,10 +1472,10 @@ app.addEventListener("click", (event: MouseEvent) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); selectedTab = target.dataset.tab; profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
+  if (target.dataset.tab) { if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); navigateToTab(target.dataset.tab); profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
 });
 
-document.addEventListener("ua:signup-for-guild", () => { activeModule = "player"; selectedTab = "Settings"; signupOpen = true; loginOpen = false; render(); });
+document.addEventListener("ua:signup-for-guild", () => { navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; render(); });
 window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
@@ -1499,15 +1538,7 @@ async function refreshCurrentPage(): Promise<void> {
   }
 }
 
-window.addEventListener("popstate", () => {
-  if (activeModule) {
-    // Module -> Lobby: this pop returns to the Lobby history entry.
-    void clearForumRealtime();
-    activeModule = null;
-    selectedTab = "Overview";
-    render();
-  }
-});
+window.addEventListener("popstate", restoreRouteFromLocation);
 render();
 void loadWorldMapConfig();
 
