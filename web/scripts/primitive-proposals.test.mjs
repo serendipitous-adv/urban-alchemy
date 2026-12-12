@@ -8,24 +8,24 @@ import {
   normalizePrimitiveProposalName
 } from "../src/quests/primitive-proposals.ts";
 
-const candidate = discoverPrimitiveCandidates("I want people to practice tai chi together")[0];
+const candidate = discoverPrimitiveCandidates("I want people to perform tai chi together")[0];
 
 test("normalizes equivalent spelling for exact duplicate checks", () => {
-  assert.equal(normalizePrimitiveProposalName("  Practice  Tai-Chi "), "practice tai chi");
+  assert.equal(normalizePrimitiveProposalName("  Perform  Tai-Chi "), "perform tai chi");
 });
 
 test("builds a non-executable proposal from the original quest wording", () => {
-  const proposal = buildPrimitiveProposalInput(candidate, "I want people to practice tai chi together", "user-1");
-  assert.equal(proposal.name, "practice tai chi");
-  assert.equal(proposal.normalized_name, "practice tai chi");
+  const proposal = buildPrimitiveProposalInput(candidate, "I want people to perform tai chi together", "user-1");
+  assert.equal(proposal.name, "perform tai chi");
+  assert.equal(proposal.normalized_name, "perform tai chi");
   assert.match(proposal.description, /unvalidated suggestion/);
-  assert.equal(proposal.example_quest, "I want people to practice tai chi together");
+  assert.equal(proposal.example_quest, "I want people to perform tai chi together");
   assert.equal(proposal.status, "received");
 });
 
 test("matches exact normalized proposal names but not merely related activities", () => {
   const existing = [
-    { id: "p1", status: "received", normalized_name: "practice tai chi" },
+    { id: "p1", status: "received", normalized_name: "perform tai chi" },
     { id: "p2", status: "received", normalized_name: "teach tai chi" }
   ];
   assert.equal(findExactPrimitiveProposalMatch(candidate, existing)?.id, "p1");
