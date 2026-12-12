@@ -173,3 +173,14 @@
 
 .latent-group-title { width:100%; min-width:0; max-width:420px; font-weight:600; }
 .latent-tree-group-head .latent-group-title { margin:2px 0; }
+
+
+/* Clear, immediate add/remove feedback in both guided and advanced activity pickers. */
+.latent-primitive-option,.latent-activity-option{position:relative;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .16s ease}
+.latent-primitive-option.is-added,.latent-activity-option.is-added{border-color:#a4d7a7;background:radial-gradient(ellipse at 100% 0%,#8ce49b25,transparent 62%),linear-gradient(145deg,#1c3824,#102017);box-shadow:inset 0 0 0 1px #a4d7a74d,0 0 20px #77d58b20}
+.latent-primitive-option.is-added{animation:latent-selection-pop .22s ease-out}
+.latent-primitive-toggle[aria-pressed="true"]{border-color:#a4d7a7;background:linear-gradient(145deg,#315b38,#1a3522);color:#effff0;box-shadow:inset 0 0 0 1px #a4d7a74d}
+.latent-activity-state{display:block;color:#a8dcae;font:10px var(--mono,monospace);letter-spacing:.8px;margin-bottom:4px}
+.latent-activity-option.is-added .latent-type-mark{color:#c8f0cb}
+@keyframes latent-selection-pop{0%{transform:scale(.985)}65%{transform:scale(1.012)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.latent-primitive-option,.latent-activity-option{animation:none!important;transition:none!important}}
