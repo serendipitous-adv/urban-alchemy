@@ -1,5 +1,5 @@
 import "./latent.css";
-import { renderGuidedQuestBuilder, handleGuidedQuestAction, resetGuidedQuestBuilder } from "./guided";
+import { renderGuidedQuestBuilder, handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent } from "./guided";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
   addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
@@ -100,7 +100,9 @@ function definition():object {
     schema_version:5,quest_type:draft.questType,
     participation:{model:"self_select_tasks",player_count:draft.questType==="quest"?3:1},
     location:{scope:draft.locationScope},title:draft.title,description:draft.description,
-    composition:draft.composition,completion:{rule:"all"},publication:{status:"draft"}
+    composition:draft.composition,
+    ...(getGuidedUnresolvedIntent()?{unresolved_intents:[getGuidedUnresolvedIntent()]}:{}),
+    completion:{rule:"all"},publication:{status:"draft"}
   };
 }
 function renderAdvancedComposer():string {
@@ -297,7 +299,8 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     }catch(error){draft.message=error instanceof Error?error.message:"Definition could not be applied.";}
   } else if(action==="preview"){
     syncQuestDraftFromForm();
-    const errors=validateComposition(draft.composition,primitiveCatalog);
+    const pendingIntent=getGuidedUnresolvedIntent();
+    const errors=validateComposition(draft.composition,primitiveCatalog).filter(error=>!(pendingIntent&&error==="Add at least one activity to the composition."));
     const missing=allActivities().flatMap(node=>{
       const primitive=getPrimitive(node.primitiveId??"");
       return (primitive?.parameters??[]).filter(parameter=>parameter.required&&(node.parameters[parameter.id]===undefined||node.parameters[parameter.id]==="")).map(parameter=>parameter.label);
