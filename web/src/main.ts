@@ -1,5 +1,6 @@
 import "./styles.css";
 import "./cyberdeck-restyle.css";
+import { renderQuestWorkspace, handleQuestWorkshopAction, syncQuestDraftFromForm } from "./quests/workshop";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { requireSupabase } from "./lib/supabase";
@@ -466,6 +467,28 @@ async function loadWorldMapConfig(): Promise<void> {
 }
 
 function workspace(id: ModuleId): string {
+  if (id === "quests") {
+    const tabs = ["Discover", "My quests", "Hosted", "Create"];
+    return `<section class="module-workspace quests-workspace" data-module-deck="quests">
+      <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
+      <div class="welcome-row module-hero"><div><h1><em>Quests</em></h1><p class="intro">An open workshop for things to do, make, explore, and do together.</p></div></div>
+      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading"><div><span class="section-index">03 / ACTIVITY ENGINE</span></div></div>
+      <section class="module-deck-shell" aria-label="Quests console">
+        <div class="module-deck-bezel">
+          <div class="module-deck-content monitor-only" aria-label="Quests workspace">
+            <section class="module-deck-surface module-monitor-surface">
+              <div class="module-deck-surface-heading"><span>03 / QUESTS · ${escapeHtml(selectedTab.toUpperCase())}</span><small>QUEST WORKSHOP</small></div>
+              <nav class="communications-navigation quests-navigation" aria-label="Quests">
+                ${tabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "is-active" : ""}" aria-current="${tab === selectedTab ? "page" : "false"}">${tab}</button>`).join("")}
+              </nav>
+              <div class="quests-frame-body">${renderQuestWorkspace(selectedTab)}</div>
+            </section>
+          </div>
+        </div>
+      </section>
+      <div class="workspace-footer"><span>CREATIVE FREEDOM BY DEFAULT.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
+    </section>`;
+  }
   if (id === "communications") {
     const tabs = ["Messages", "Inbox", "Forums", "Channels", "Announcements"];
     return `<section class="module-workspace communications-workspace" data-module-deck="communications">
@@ -1001,6 +1024,7 @@ app.addEventListener("contextmenu", (event: MouseEvent) => {
 
 app.addEventListener("change", (event: Event) => {
   const target = event.target as HTMLElement;
+  if (target.closest("#quest-builder-form")) syncQuestDraftFromForm();
   const imageInput = target.closest<HTMLInputElement>("input[data-player-image]");
   const imageFile = imageInput?.files?.[0];
   const imageSlot = imageInput?.dataset.playerImage;
@@ -1027,6 +1051,7 @@ app.addEventListener("change", (event: Event) => {
 
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
+  if (target.closest("#quest-builder-form")) syncQuestDraftFromForm();
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
     const query = target.value.split(",").at(-1)?.trim() ?? "";
@@ -1244,12 +1269,14 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-quest-action], [data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
   }
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
+  if (target.dataset.questAction === "open-builder") { selectedTab = "Create"; render(); return; }
+  if (target.dataset.questAction) { syncQuestDraftFromForm(); handleQuestWorkshopAction(target.dataset.questAction, target, () => render()); return; }
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
