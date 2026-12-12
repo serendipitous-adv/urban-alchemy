@@ -9,14 +9,12 @@ import {
 type Draft = {
   title:string; description:string; idea:string; questType:"side_quest"|"quest";
   composition:CompositionNode[]; message:string; advanced:boolean; definitionOpen:boolean; preview:boolean;
-  category:string; locationScope:LocationScope; participationMode:"solo"|"group"|"teams"|"open";
-  minimumParticipants:number; maximumParticipants:number|null; teamCount:number; playersPerTeam:number;
+  category:string; locationScope:LocationScope;
   selectedNodeId:string|null;
 };
 const draft:Draft = {
   title:"",description:"",idea:"",questType:"side_quest",composition:[],message:"",advanced:false,
-  definitionOpen:false,preview:false,category:"all",locationScope:"anywhere",participationMode:"solo",
-  minimumParticipants:2,maximumParticipants:null,teamCount:2,playersPerTeam:5,selectedNodeId:null
+  definitionOpen:false,preview:false,category:"all",locationScope:"anywhere",selectedNodeId:null
 };
 let discoveryCategory="all";
 let primitiveCategory="all";
@@ -71,13 +69,10 @@ function renderTree(nodes:CompositionNode[],editable:boolean,depth=0):string {
       '<div class="latent-tree-children">'+renderTree(node.children,editable,depth+1)+'</div></section>';
   }).join("");
 }
-function participantCount():number {
-  return draft.participationMode==="solo"?1:draft.participationMode==="teams"?draft.teamCount*draft.playersPerTeam:draft.minimumParticipants;
-}
 function definition():object {
   return {
-    schema_version:4,quest_type:draft.participationMode==="solo"?"side_quest":"quest",participant_count:participantCount(),
-    participation:{mode:draft.participationMode,minimum:draft.participationMode==="solo"?1:participantCount(),maximum:draft.maximumParticipants,team_count:draft.participationMode==="teams"?draft.teamCount:null,players_per_team:draft.participationMode==="teams"?draft.playersPerTeam:null},
+    schema_version:4,quest_type:allActivities().length>=3?"quest":"side_quest",
+    participation:{model:"self_select_tasks",minimum_players:allActivities().length>=3?3:1},
     location:{scope:draft.locationScope},title:draft.title,description:draft.description,
     composition:draft.composition,completion:{rule:"all"},publication:{status:"draft"}
   };
@@ -95,8 +90,7 @@ function renderAdvancedComposer():string {
     '<div class="latent-tree-root-tools"><button type="button" class="latent-action" data-quest-action="select-root">＋ Add to the whole quest</button>'+(["sequence","parallel","choice","repeat"] as const).map(kind=>'<button type="button" class="latent-action" data-quest-action="add-root-group" data-kind="'+kind+'">＋ '+({sequence:"Sequence",parallel:"Together",choice:"Choice",repeat:"Repeat"})[kind]+'</button>').join("")+'</div>'+
     '<button type="button" class="latent-add-block" data-quest-action="browse-primitives"><span class="latent-add-symbol">＋</span><span><strong>'+ (primitiveLibraryOpen?"Building block library":"Add an activity")+'</strong><small>'+(draft.selectedNodeId?"Add inside the selected group.":"Add an activity at the quest level.")+'</small></span><span class="latent-add-chevron">'+(primitiveLibraryOpen?"−":"↗")+'</span></button></section>'+
     (primitiveLibraryOpen?'<section class="latent-library-panel"><div class="latent-section-head"><div><span class="latent-kicker">ACTIVITY LIBRARY</span><h3>Choose an activity.</h3></div><button type="button" class="latent-action" data-quest-action="browse-primitives">Close</button></div><input id="quest-parameter-search" class="latent-input" type="search" placeholder="Search by action, idea, or synonym…"><div class="latent-toolbar latent-category-toolbar">'+["all",...categories].map(category=>'<button type="button" class="latent-action" data-quest-action="filter-primitive-category" data-category="'+esc(category)+'" aria-pressed="'+(category===primitiveCategory)+'">'+(category==="all"?"Everything":esc(category))+'</button>').join("")+'</div><div class="latent-grid latent-primitive-grid" id="quest-primitive-results">'+primitiveCatalog.map(item=>renderPrimitiveCard(item.id)).join("")+'</div>'+(suggested.length?'<div class="latent-section latent-suggestions"><span class="latent-kicker">POSSIBLE NEXT ACTIVITIES</span><div class="latent-tags">'+suggested.slice(0,10).map(item=>'<button type="button" class="latent-action" data-quest-action="add-primitive" data-primitive-id="'+esc(item.id)+'">'+esc(item.name)+' ＋</button>').join("")+'</div></div>':"")+'</section>':"")+
-    '<section class="latent-section latent-context-section"><span class="latent-kicker">QUEST-WIDE DEFAULTS</span><h3>Who and where?</h3><div class="latent-config-row"><label>Participation<select class="latent-input" name="participationMode">'+(["solo","group","teams","open"] as const).map(mode=>'<option value="'+mode+'" '+(draft.participationMode===mode?"selected":"")+'>'+({solo:"One person",group:"Group",teams:"Teams",open:"Open participation"})[mode]+'</option>').join("")+'</select></label><label>Default location<select class="latent-input" name="locationScope">'+(["anywhere","online","place","route","area"] as LocationScope[]).map(scope=>'<option value="'+scope+'" '+(draft.locationScope===scope?"selected":"")+'>'+locationLabels[scope]+'</option>').join("")+'</select></label></div>'+
-    (draft.participationMode==="teams"?'<div class="latent-config-row"><label>Number of teams<input class="latent-input" type="number" name="teamCount" min="2" value="'+draft.teamCount+'"></label><label>Players per team<input class="latent-input" type="number" name="playersPerTeam" min="1" value="'+draft.playersPerTeam+'"></label></div>':draft.participationMode!=="solo"?'<div class="latent-config-row"><label>Minimum participants<input class="latent-input" type="number" name="minimumParticipants" min="2" value="'+draft.minimumParticipants+'"></label><label>Maximum (optional)<input class="latent-input" type="number" name="maximumParticipants" min="2" value="'+(draft.maximumParticipants??"")+'" placeholder="No fixed maximum"></label></div>':"")+'</section>'+
+    '<section class="latent-section latent-context-section"><span class="latent-kicker">QUEST-WIDE DEFAULT</span><h3>Where can it happen?</h3><label>Default location<select class="latent-input" name="locationScope">'+(["anywhere","online","place","route","area"] as LocationScope[]).map(scope=>'<option value="'+scope+'" '+(draft.locationScope===scope?"selected":"")+'>'+locationLabels[scope]+'</option>').join("")+'</label><p class="latent-muted">Groups can override this setting when an activity needs a different place.</p></section>'+
     '<section class="latent-advanced"><button type="button" class="latent-advanced-toggle" data-quest-action="toggle-definition"><span><span class="latent-kicker">ADVANCED</span><strong>Inspect the quest definition</strong></span><span>'+(draft.definitionOpen?"−":"+")+'</span></button>'+(draft.definitionOpen?'<div class="latent-advanced-body"><p class="latent-muted">The complete nested composition is represented here. Every activity has its own node ID and parameters.</p><textarea class="latent-textarea" id="quest-definition-editor" rows="18" spellcheck="false">'+esc(JSON.stringify(definition(),null,2))+'</textarea><button type="button" class="latent-action" data-quest-action="apply-definition">Apply definition</button></div>':"")+'</section>'+
     (draft.message?'<p role="status" class="latent-note">'+esc(draft.message)+'</p>':"")+
     '<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="preview">Preview experience ↗</button><button type="button" class="latent-text-action" data-quest-action="reset-draft">Start over</button></footer><p class="latent-builder-footnote">Your draft is private. Nothing is published or offered to other players yet.</p></form>';
@@ -113,13 +107,10 @@ function renderSimpleComposer():string {
   const existing=new Set(allActivities().map(node=>node.primitiveId));
   const activities=activityChoices.map(choice=>'<button type="button" class="latent-card latent-activity-option" data-quest-action="add-activity" data-activity-id="'+choice.id+'"><h3>'+choice.title+'</h3><p>'+choice.description+'</p><span class="latent-type-mark">'+(choice.primitives.some(id=>existing.has(id))?"ADD ANOTHER / EXPAND":"ADD THIS IDEA ＋")+'</span></button>').join("");
   const locations:[LocationScope,string,string][]=[["anywhere","Anywhere","No particular place required."],["online","Online","On the internet or remotely."],["place","At a place","One specific destination or venue."],["route","Along a route","Move between places."],["area","Within an area","A neighborhood, park, or region."]];
-  const participation=[["solo","Just one person","A complete solo experience."],["group","A group together","People work or participate together."],["teams","Teams","Set the number of teams and players per team."],["open","Open participation","Let participation grow; set a starting minimum."]] as const;
   return '<form id="quest-builder-form" class="latent-quest latent-builder latent-simple-builder" autocomplete="off"><header class="latent-hero latent-builder-hero"><div><span class="latent-kicker">QUEST WORKSHOP / CREATOR STUDIO</span><h2>What would you like to make happen?</h2><p class="latent-muted">Start with an idea. We will help shape the details as you go.</p></div><span class="latent-tag">PRIVATE DRAFT</span></header>'+
     '<section class="latent-builder-basics"><label class="latent-section"><span class="latent-kicker">GIVE IT A NAME</span><input class="latent-input latent-title-input" name="title" maxlength="120" placeholder="A name people will remember" value="'+esc(draft.title)+'"></label><label class="latent-section"><span class="latent-kicker">TELL US THE IDEA</span><textarea class="latent-textarea" name="description" rows="3" maxlength="1200" placeholder="What do you imagine happening?">'+esc(draft.description||draft.idea)+'</textarea></label></section>'+
     '<section class="latent-section"><div class="latent-section-head"><div><span class="latent-kicker">01 / START WITH AN ACTIVITY</span><h3>What will people do?</h3></div><span class="latent-muted">Choose one or more. Change them later.</span></div><div class="latent-grid latent-activity-grid">'+activities+'<button type="button" class="latent-card latent-activity-option" data-quest-action="open-advanced"><h3>Something different</h3><p>Explore the full activity and building-block library.</p><span class="latent-type-mark">ADVANCED CONSTRUCTION ↗</span></button></div></section>'+
     '<section class="latent-section"><div class="latent-section-head"><div><span class="latent-kicker">02 / WHERE?</span><h3>Where can it happen?</h3></div><span class="latent-muted">A place is optional.</span></div><div class="latent-grid latent-context-grid">'+locations.map(([id,label,desc])=>'<button type="button" class="latent-card latent-context-option" data-quest-action="set-location-scope" data-scope="'+id+'" aria-pressed="'+(draft.locationScope===id)+'"><strong>'+label+'</strong><small>'+desc+'</small></button>').join("")+'</div></section>'+
-    '<section class="latent-section"><div class="latent-section-head"><div><span class="latent-kicker">03 / WHO?</span><h3>Who takes part?</h3></div><span class="latent-muted">Set the shape, not a ceiling.</span></div><div class="latent-grid latent-context-grid">'+participation.map(([id,label,desc])=>'<button type="button" class="latent-card latent-context-option" data-quest-action="set-participation-mode" data-mode="'+id+'" aria-pressed="'+(draft.participationMode===id)+'"><strong>'+label+'</strong><small>'+desc+'</small></button>').join("")+'</div>'+
-    (draft.participationMode==="teams"?'<div class="latent-config-row"><label>Number of teams<input class="latent-input" type="number" name="teamCount" min="2" value="'+draft.teamCount+'"></label><label>Players per team<input class="latent-input" type="number" name="playersPerTeam" min="1" value="'+draft.playersPerTeam+'"></label></div>':draft.participationMode!=="solo"?'<div class="latent-config-row"><label>Minimum participants<input class="latent-input" type="number" name="minimumParticipants" min="2" value="'+draft.minimumParticipants+'"></label><label>Maximum participants (optional)<input class="latent-input" type="number" name="maximumParticipants" min="2" value="'+(draft.maximumParticipants??"")+'" placeholder="No fixed maximum"></label></div>':"")+'</section>'+
     '<section class="latent-section latent-composition"><div class="latent-section-head"><div><span class="latent-kicker">04 / YOUR QUEST</span><h3>What happens?</h3></div><span class="latent-tag">'+countNodes(draft.composition)+' NODES</span></div>'+(draft.composition.length?'<div class="latent-flow">'+renderTree(draft.composition,false)+'</div>':'<div class="latent-empty latent-canvas-empty"><strong>Your quest is taking shape.</strong><p>Choose an activity above. You can reveal more detail whenever you need it.</p></div>')+
     '<button type="button" class="latent-add-block" data-quest-action="open-advanced"><span class="latent-add-symbol">＋</span><span><strong>More ways to build</strong><small>Open the full composition tree and activity library.</small></span><span class="latent-add-chevron">↗</span></button></section>'+
     (draft.message?'<p role="status" class="latent-note">'+esc(draft.message)+'</p>':"")+'<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="preview">Preview experience ↗</button><button type="button" class="latent-text-action" data-quest-action="reset-draft">Start over</button></footer><p class="latent-builder-footnote">Your draft is private. Nothing is published or offered to other players yet.</p></form>';
@@ -156,13 +147,8 @@ export function syncQuestDraftFromForm():void {
   form.querySelectorAll<HTMLInputElement>("[data-group-title]").forEach(input=>{const node=findNode(draft.composition,input.dataset.nodeId??"");if(node&&node.kind!=="activity") node.title=input.value;});
   form.querySelectorAll<HTMLInputElement>("[data-repeat-count]").forEach(input=>{const node=findNode(draft.composition,input.dataset.nodeId??"");if(node&&node.kind==="repeat"&&Number(input.value)>=1) node.repeatCount=Math.floor(Number(input.value));});
   const mode=form.querySelector<HTMLSelectElement>('[name="participationMode"]');
-  if(mode) draft.participationMode=mode.value as Draft["participationMode"];
   const location=form.querySelector<HTMLSelectElement>('[name="locationScope"]');
   if(location) draft.locationScope=location.value as LocationScope;
-  const teamCount=form.querySelector<HTMLInputElement>('[name="teamCount"]'); if(teamCount&&Number(teamCount.value)>=2) draft.teamCount=Math.floor(Number(teamCount.value));
-  const players=form.querySelector<HTMLInputElement>('[name="playersPerTeam"]'); if(players&&Number(players.value)>=1) draft.playersPerTeam=Math.floor(Number(players.value));
-  const minimum=form.querySelector<HTMLInputElement>('[name="minimumParticipants"]'); if(minimum&&Number(minimum.value)>=2) draft.minimumParticipants=Math.floor(Number(minimum.value));
-  const maximum=form.querySelector<HTMLInputElement>('[name="maximumParticipants"]'); if(maximum) draft.maximumParticipants=maximum.value.trim()&&Number(maximum.value)>=2?Math.floor(Number(maximum.value)):null;
   form.querySelectorAll<HTMLInputElement|HTMLSelectElement>("[data-node-param]").forEach(input=>{
     const node=findNode(draft.composition,input.dataset.nodeId??"");
     const parameterId=input.dataset.parameterId??"";
@@ -204,7 +190,6 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
   if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true;draft.message="";rerender();return true;}
   if(action==="return-guided"){syncQuestDraftFromForm();draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
   if(action==="set-location-scope"){syncQuestDraftFromForm();draft.locationScope=(target.dataset.scope??"anywhere") as LocationScope;rerender();return true;}
-  if(action==="set-participation-mode"){syncQuestDraftFromForm();draft.participationMode=(target.dataset.mode??"solo") as Draft["participationMode"];draft.questType=draft.participationMode==="solo"?"side_quest":"quest";rerender();return true;}
   if(action==="add-activity"){
     syncQuestDraftFromForm();
     const choice=activityChoices.find(item=>item.id===target.dataset.activityId);
@@ -212,10 +197,8 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     const group=createGroupNode("sequence",choice.title);
     group.children=choice.primitives.filter(id=>getPrimitive(id)).map(createActivityNode);
     draft.composition.push(group);
-    if(choice.id==="sport"&&draft.participationMode==="solo"){draft.participationMode="teams";draft.teamCount=2;draft.playersPerTeam=5;}
-    if(choice.id==="gather"&&draft.participationMode==="solo") draft.participationMode="group";
-    draft.questType=draft.participationMode==="solo"?"side_quest":"quest";
-    draft.message=choice.id==="sport"?"Team play added. I set a starting structure of two teams with five players each; change it whenever you like.":choice.title+" added as its own activity group. You can add it again, rearrange it, or nest it.";
+    draft.questType=allActivities().length>=3?"quest":"side_quest";
+    draft.message=choice.title+" added as its own activity group. You can add it again, rearrange it, or nest it.";
     rerender();return true;
   }
   if(action==="open-builder"){draft.preview=false;draft.advanced=false;(window as Window&{uaQuestTab?:string}).uaQuestTab="Create";document.dispatchEvent(new CustomEvent("ua:quest-open-builder"));return true;}
@@ -228,7 +211,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     draft.composition[0].children=pattern.primitiveIds.filter(id=>getPrimitive(id)).map(createActivityNode);
     draft.title=pattern.title;draft.description=pattern.description;draft.idea="";draft.preview=false;draft.advanced=false;draft.selectedNodeId=null;
     draft.message="A starting composition has been loaded. Make it your own.";
-    if(pattern.participation==="solo"){draft.questType="side_quest";draft.participationMode="solo";}else if(pattern.participation==="group"){draft.questType="quest";draft.participationMode="group";draft.minimumParticipants=Math.max(3,draft.minimumParticipants);}
+    draft.questType=allActivities().length>=3?"quest":"side_quest";
     (window as Window&{uaQuestTab?:string}).uaQuestTab="Create";document.dispatchEvent(new CustomEvent("ua:quest-open-builder"));return true;
   } else if(action==="browse-primitives"){syncQuestDraftFromForm();primitiveLibraryOpen=!primitiveLibraryOpen;}
   else if(action==="select-root"){syncQuestDraftFromForm();draft.selectedNodeId=null;draft.message="New activities will be added to the whole quest.";}
@@ -292,13 +275,12 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     });
     if(!draft.title.trim()) draft.message="Give this quest a title before previewing it.";
     else if(errors.length) draft.message=errors[0];
-    else if(draft.participationMode==="teams"&&(draft.teamCount<2||draft.playersPerTeam<1)) draft.message="Choose at least two teams and one player per team.";
     else if(missing.length) draft.message="Complete these required details: "+missing.join(", ")+".";
     else{draft.preview=true;draft.message="";}
   } else if(action==="edit"){draft.preview=false;}
   else if(action==="reset-draft"){
     draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.composition=[];draft.message="";draft.preview=false;draft.advanced=false;
-    draft.locationScope="anywhere";draft.participationMode="solo";draft.minimumParticipants=2;draft.maximumParticipants=null;draft.teamCount=2;draft.playersPerTeam=5;draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";
+    draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";
   } else return false;
   rerender();return true;
 }
