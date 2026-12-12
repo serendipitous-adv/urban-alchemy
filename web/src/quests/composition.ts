@@ -61,7 +61,7 @@ export function findNode(nodes: CompositionNode[], id: string): CompositionNode 
 export function addNode(nodes: CompositionNode[], parentId: string | null, node: CompositionNode): boolean {
   if (!parentId) { nodes.push(node); return true; }
   const parent = findNode(nodes,parentId);
-  if (!parent || parent.kind === "activity") return false;
+  if (!parent || parent.kind === "activity" || (parent.kind === "repeat" && parent.children.length >= 1)) return false;
   parent.children.push(node);
   return true;
 }
@@ -115,6 +115,7 @@ export function validateComposition(nodes: CompositionNode[], catalog: QuestPrim
         if (node.children.length) errors.push("An activity cannot contain child activities; put it inside a group.");
       } else {
         if (!node.children.length) errors.push("“" + (node.title || defaultGroupTitle(node.kind)) + "” needs at least one activity.");
+        if (node.kind === "choice" && node.children.length < 2) errors.push("A choice group needs at least two paths.");
         if (node.kind === "repeat" && (node.children.length !== 1 || !Number.isInteger(node.repeatCount) || (node.repeatCount ?? 0) < 1)) {
           errors.push("A repeat group needs exactly one child and a positive whole-number repeat count.");
         }
