@@ -1,8 +1,8 @@
 import "./latent.css";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, searchPrimitives, type PrimitiveKind } from "./library";
 
-type Draft = { title: string; description: string; idea: string; primitiveIds: string[]; message: string; advanced: boolean; definitionOpen: boolean; preview: boolean; category: string };
-const draft: Draft = { title:"", description:"", idea:"", primitiveIds:[], message:"", advanced:false, definitionOpen:false, preview:false, category:"all" };
+type Draft = { title: string; description: string; idea: string; questType: "side_quest" | "quest"; primitiveIds: string[]; message: string; advanced: boolean; definitionOpen: boolean; preview: boolean; category: string };
+const draft: Draft = { title:"", description:"", idea:"", questType:"side_quest", primitiveIds:[], message:"", advanced:false, definitionOpen:false, preview:false, category:"all" };
 let discoveryCategory = "all";
 let primitiveCategory = "all";
 let sequence = 1;
@@ -42,7 +42,7 @@ function renderStep(id: string, index: number): string {
   return '<div class="latent-step"><span class="latent-step-index">' + String(index+1).padStart(2,"0") + '</span><div><strong>' + esc(item.name) + '</strong><small>' + esc(item.category) + ' · ' + esc(item.description) + '</small></div><div class="latent-step-tools"><button type="button" data-quest-action="move-up" data-index="' + index + '" aria-label="Move up" ' + (index===0 ? "disabled" : "") + '>↑</button><button type="button" data-quest-action="move-down" data-index="' + index + '" aria-label="Move down" ' + (index===draft.primitiveIds.length-1 ? "disabled" : "") + '>↓</button><button type="button" data-quest-action="remove-primitive" data-primitive-id="' + esc(id) + '" aria-label="Remove">×</button></div></div>';
 }
 function definition(): object {
-  return { schema_version:1, title:draft.title, description:draft.description, composition:draft.primitiveIds.map((id,index)=>({id:"step-"+(index+1),order:index+1,primitive_id:id,parameters:{}})), completion:{rule:"all"}, publication:{status:"draft"} };
+  return { schema_version:2, quest_type:draft.questType, participant_count:draft.questType === "side_quest" ? 1 : 3, title:draft.title, description:draft.description, composition:draft.primitiveIds.map((id,index)=>({id:"step-"+(index+1),order:index+1,primitive_id:id,parameters:{}})), completion:{rule:"all"}, publication:{status:"draft"} };
 }
 function renderComposer(): string {
   const selected = new Set(draft.primitiveIds);
@@ -54,6 +54,9 @@ function renderComposer(): string {
     '<div class="latent-composer-grid"><div class="latent-section">' +
       '<label class="latent-section"><span class="latent-kicker">QUEST TITLE</span><input class="latent-input" name="title" maxlength="120" placeholder="Name this experience" value="' + esc(draft.title) + '"></label>' +
       '<label class="latent-section"><span class="latent-kicker">DESCRIPTION</span><textarea class="latent-textarea" name="description" rows="3" maxlength="1200" placeholder="Give participants the context they need…">' + esc(draft.description) + '</textarea></label>' +
+      '<section class="latent-section"><div class="latent-section-head"><strong>Who is this for?</strong><span class="latent-kicker">PARTICIPATION MODEL</span></div><div class="latent-grid latent-type-grid">' +
+        '<button type="button" class="latent-card latent-type-option" data-quest-action="set-quest-type" data-quest-type="side_quest" aria-pressed="' + (draft.questType === "side_quest") + '" style="' + (draft.questType === "side_quest" ? "border-color:var(--telemetry-label);background:#17271f" : "") + '"><span class="latent-kicker">1 PLAYER</span><h3>Side Quest</h3><p>An independently playable experience for one player.</p></button>' +
+        '<button type="button" class="latent-card latent-type-option" data-quest-action="set-quest-type" data-quest-type="quest" aria-pressed="' + (draft.questType === "quest") + '" style="' + (draft.questType === "quest" ? "border-color:var(--telemetry-label);background:#17271f" : "") + '"><span class="latent-kicker">3 PLAYERS</span><h3>Quest</h3><p>A coordinated experience undertaken by a three-player team.</p></button></div></section>' +
       '<div class="latent-section"><div class="latent-section-head"><strong>Quest composition</strong><span class="latent-kicker">' + draft.primitiveIds.length + ' BUILDING BLOCKS</span></div>' +
         (draft.primitiveIds.length ? draft.primitiveIds.map(renderStep).join("") : '<div class="latent-empty">Your quest is an empty canvas. Add a primitive from the library to begin.</div>') +
       '</div>' +
@@ -71,7 +74,7 @@ function renderComposer(): string {
     '<p class="latent-muted">No AI or paid service is involved. The library and composition rules are deterministic. Publishing and persistent draft saving will be connected in a later step.</p></form>';
 }
 function renderPreview(): string {
-  return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>' + esc(draft.title || "Untitled quest") + '</h2><p class="latent-muted">' + esc(draft.description || draft.idea || "No description yet.") + '</p></div></header>' +
+  return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>' + esc(draft.title || "Untitled quest") + '</h2><p class="latent-muted">' + esc(draft.description || draft.idea || "No description yet.") + '</p><span class="latent-tag">' + (draft.questType === "side_quest" ? "SIDE QUEST · 1 PLAYER" : "QUEST · 3 PLAYERS") + '</span></div></header>' +
     '<div class="latent-section"><strong>What happens</strong>' + draft.primitiveIds.map(renderStep).join("") + '</div>' +
     '<div class="latent-note">This is a draft preview. A generated composition is not a published quest, and no participation or reward is being offered yet.</div>' +
     '<button type="button" class="latent-action" data-quest-action="edit">← Return to composer</button></section>';
@@ -125,6 +128,10 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     draft.idea = ""; draft.preview = false; draft.message = "A starting composition has been loaded. Make it your own.";
     (window as Window & { uaQuestTab?: string }).uaQuestTab = "Create";
     document.dispatchEvent(new CustomEvent("ua:quest-open-builder")); return true;
+  } else if (action === "set-quest-type") {
+    const questType = target.dataset.questType;
+    if (questType !== "side_quest" && questType !== "quest") return false;
+    draft.questType = questType;
   } else if (action === "add-primitive") {
     const id = target.dataset.primitiveId ?? "";
     if (!getPrimitive(id)) return false;
@@ -156,7 +163,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     else { draft.preview = true; draft.message = ""; }
   } else if (action === "edit") { draft.preview = false; }
   else if (action === "reset-draft") {
-    draft.title = ""; draft.description = ""; draft.idea = ""; draft.primitiveIds = []; draft.message = ""; draft.preview = false;
+    draft.title = ""; draft.description = ""; draft.idea = ""; draft.questType = "side_quest"; draft.primitiveIds = []; draft.message = ""; draft.preview = false;
   } else return false;
   rerender(); return true;
 }
