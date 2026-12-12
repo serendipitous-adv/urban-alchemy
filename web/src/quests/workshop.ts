@@ -4,6 +4,7 @@ import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCata
 type Draft = { title: string; description: string; idea: string; primitiveIds: string[]; message: string; advanced: boolean; definitionOpen: boolean; preview: boolean; category: string };
 const draft: Draft = { title:"", description:"", idea:"", primitiveIds:[], message:"", advanced:false, definitionOpen:false, preview:false, category:"all" };
 let discoveryCategory = "all";
+let primitiveCategory = "all";
 let sequence = 1;
 
 function esc(value: unknown): string {
@@ -23,6 +24,7 @@ function renderDiscovery(): string {
   const categories = ["all","community","nature","learning","explore","skills","art","social"];
   return '<section class="latent-quest">' +
     '<header class="latent-hero"><div><span class="latent-kicker">03 / QUEST DISCOVERY ENGINE</span><h2>Find something worth doing.</h2><p class="latent-muted">Explore experiences assembled from the shared primitive library.</p></div><button type="button" class="latent-action" data-quest-action="open-builder">Create a quest ↗</button></header>' +
+    '<input id="quest-discovery-search" class="latent-input" type="search" placeholder="Search activities, interests, and possibilities…">' +
     '<div class="latent-note">These are generated possibilities, not published community quests. Each one is a reusable composition that can be adapted, expanded, and made your own.</div>' +
     '<div class="latent-toolbar">' + categories.map(category => '<button type="button" class="latent-action" data-quest-action="filter-category" data-category="' + category + '" aria-pressed="' + (category===discoveryCategory) + '" style="' + (category===discoveryCategory ? "border-color:var(--telemetry-label);background:#20382b" : "") + '">' + (category==="all" ? "All possibilities" : esc(category)) + '</button>').join("") + '</div>' +
     '<div class="latent-grid">' + patterns.map(pattern => '<article class="latent-card" data-discovery-card="' + esc([pattern.title,pattern.description,...pattern.tags,pattern.impact].join(" ").toLowerCase()) + '">' +
@@ -60,7 +62,7 @@ function renderComposer(): string {
       '</section></div>' +
       '<aside class="latent-section"><div class="latent-section-head"><strong>Primitive library</strong><span class="latent-kicker">' + primitiveCatalog.length + ' AVAILABLE</span></div>' +
         '<input id="quest-parameter-search" class="latent-input" type="search" placeholder="Search primitives and aliases…">' +
-        '<div class="latent-toolbar"><select class="latent-select" id="quest-primitive-category" aria-label="Primitive category"><option value="all">All categories</option>' + categories.map(category=>'<option value="' + esc(category) + '">' + esc(category) + '</option>').join("") + '</select></div>' +
+        '<div class="latent-toolbar">' + ["all",...categories].map(category=>'<button type="button" class="latent-action" data-quest-action="filter-primitive-category" data-category="' + esc(category) + '" aria-pressed="' + (category===primitiveCategory) + '">' + (category==="all" ? "All" : esc(category)) + '</button>').join("") + '</div>' +
         '<div class="latent-grid" id="quest-primitive-results">' + primitiveCatalog.map(item=>primitiveCard(item.id,selected.has(item.id))).join("") + '</div>' +
         '<div class="latent-section"><span class="latent-kicker">COMPATIBLE NEXT STEPS</span><div class="latent-tags">' + suggested.slice(0,12).map(item=>'<button type="button" class="latent-action" data-quest-action="add-primitive" data-primitive-id="' + esc(item.id) + '">' + esc(item.name) + ' +</button>').join("") + '</div></div>' +
       '</aside></div>' +
@@ -98,8 +100,7 @@ export function filterQuestAddOptions(input: HTMLInputElement): void {
   if (input.id === "quest-parameter-search") {
     document.querySelectorAll<HTMLElement>(".latent-primitive-option").forEach(card => {
       const matches = (card.dataset.primitiveSearch ?? "").includes(query);
-      const category = document.querySelector<HTMLSelectElement>("#quest-primitive-category")?.value ?? "all";
-      const categoryMatches = category === "all" || card.querySelector(".latent-kicker")?.textContent?.toLowerCase().includes(category.toLowerCase());
+      const categoryMatches = primitiveCategory === "all" || card.querySelector(".latent-kicker")?.textContent?.toLowerCase().includes(primitiveCategory.toLowerCase());
       card.hidden = !(matches && categoryMatches);
     });
   }
@@ -116,6 +117,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     return true;
   }
   if (action === "filter-category") { discoveryCategory = target.dataset.category ?? "all"; }
+  else if (action === "filter-primitive-category") { primitiveCategory = target.dataset.category ?? "all"; }
   else if (action === "start-pattern") {
     const pattern = questPatterns.find(item => item.id === target.dataset.patternId);
     if (!pattern) return false;
