@@ -1,5 +1,5 @@
 import { primitiveCatalog, getPrimitive } from "./library";
-import { detectQuestPrimitives } from "./recognition";
+import { detectQuestPrimitives, getQuestLanguageCoverage, loadEnglishVocabulary } from "./recognition";
 import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
 
@@ -63,7 +63,11 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   }
   if (state.step === "activities") {
     const inferred = detectQuestPrimitives(state.idea);
-    const suggestion = inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND THESE POSSIBLE BUILDING BLOCKS</span><p>We read your whole sentence, not just its first action. Check what we understood; add or remove anything before continuing.</p><div class="guided-detected-list latent-guided-grid">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc(match.primitive.name) + '</strong><small>' + esc(match.primitive.description) + '</small><small>Matched: ' + esc(match.matchedTerms.slice(0, 3).join(", ")) + '</small>' + (state.selected.includes(match.primitive.id) ? '<small>✓ INCLUDED · TAP TO REMOVE</small>' : '<small>＋ ADD TO QUEST</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "";
+    const coverage = getQuestLanguageCoverage(state.idea);
+    const vocabularyFeedback = coverage
+      ? '<div class="guided-suggestion"><span class="latent-kicker">ENGLISH WORD RECOGNITION</span><p>We checked ' + coverage.totalWords + ' distinct words. Our vocabulary recognizes ' + coverage.knownWords + ' of them.</p>' + (coverage.unknownTerms.length ? '<small>We kept these terms in your original idea; they may need context: ' + esc(coverage.unknownTerms.join(", ")) + '</small>' : '<small>All distinct words were found in the bundled vocabulary.</small>') + '</div>'
+      : '<div class="guided-suggestion"><small>Loading the expanded offline English vocabulary…</small></div>';
+    const suggestion = vocabularyFeedback + (inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND THESE POSSIBLE BUILDING BLOCKS</span><p>We read your whole sentence, not just its first action. Check what we understood; add or remove anything before continuing.</p><div class="guided-detected-list latent-guided-grid">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc(match.primitive.name) + '</strong><small>' + esc(match.primitive.description) + '</small><small>Matched: ' + esc(match.matchedTerms.slice(0, 3).join(", ")) + '</small>' + (state.selected.includes(match.primitive.id) ? '<small>✓ INCLUDED · TAP TO REMOVE</small>' : '<small>＋ ADD TO QUEST</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "");
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This idea is saved and has been sent for review as a possible new building block.</p>' + actionButton("Keep this idea in my draft", "guided-keep-intent") + '</div>' : '') + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
   }
@@ -144,6 +148,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   if (!action.startsWith("guided-")) return false;
   if (action === "guided-understand") {
     state.idea = readValue("guided-idea");
+    await loadEnglishVocabulary();
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
     const matches = detectQuestPrimitives(state.idea);
