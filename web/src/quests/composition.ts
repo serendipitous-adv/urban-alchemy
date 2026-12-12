@@ -111,7 +111,14 @@ export function validateComposition(nodes: CompositionNode[], catalog: QuestPrim
       if (!node.id || ids.has(node.id)) errors.push("Every activity needs its own unique node ID.");
       ids.add(node.id);
       if (node.kind === "activity") {
+        const primitive = catalog.find(item=>item.id===node.primitiveId);
         if (!node.primitiveId || !known.has(node.primitiveId)) errors.push("Activity " + label + " uses an unknown building block.");
+        else for (const parameter of primitive.parameters) {
+          const value = node.parameters[parameter.id];
+          if (parameter.required && (value === undefined || value === "")) errors.push("Activity " + label + " needs: " + parameter.label + ".");
+          if (value !== undefined && parameter.type === "number" && !Number.isFinite(Number(value))) errors.push(parameter.label + " must be a number.");
+          if (value !== undefined && parameter.type === "choice" && !(parameter.options ?? []).includes(String(value))) errors.push("Choose a valid option for " + parameter.label + ".");
+        }
         if (node.children.length) errors.push("An activity cannot contain child activities; put it inside a group.");
       } else {
         if (!node.children.length) errors.push("“" + (node.title || defaultGroupTitle(node.kind)) + "” needs at least one activity.");
@@ -119,6 +126,10 @@ export function validateComposition(nodes: CompositionNode[], catalog: QuestPrim
         if (node.kind === "repeat" && (node.children.length !== 1 || !Number.isInteger(node.repeatCount) || (node.repeatCount ?? 0) < 1)) {
           errors.push("A repeat group needs exactly one child and a positive whole-number repeat count.");
         }
+        if (node.context?.locationScope && !["anywhere","online","place","route","area"].includes(node.context.locationScope)) errors.push("A group has an unknown location override.");
+        const participation = node.context?.participation;
+        if (participation?.minimum !== undefined && participation.minimum < 1) errors.push("A group participation minimum must be positive.");
+        if (participation?.maximum !== undefined && participation.maximum !== null && participation.maximum < (participation.minimum ?? 1)) errors.push("A group participation maximum cannot be below its minimum.");
         visit(node.children,label + ".");
       }
     });
