@@ -66,8 +66,8 @@ function renderTree(nodes:CompositionNode[],editable:boolean,depth=0):string {
     const kindLabel=({sequence:"IN ORDER",parallel:"TOGETHER",choice:"CHOOSE A PATH",repeat:"REPEAT"})[node.kind];
     return '<section class="latent-tree-group '+(selected?"is-selected":"")+'" data-tree-depth="'+depth+'"><header class="latent-tree-group-head"><div><span class="latent-kicker">'+kindLabel+'</span><strong>'+esc(title)+'</strong><small>'+node.children.length+' '+(node.children.length===1?"child":"children")+(node.kind==="repeat"?" · "+(node.repeatCount??2)+" repetitions":"")+'</small></div>'+
       (editable?'<div class="latent-tree-tools"><button type="button" data-quest-action="select-node" data-node-id="'+esc(node.id)+'">'+(selected?"SELECTED":"Select")+'</button><button type="button" data-quest-action="move-node" data-node-id="'+esc(node.id)+'" data-direction="-1">↑</button><button type="button" data-quest-action="move-node" data-node-id="'+esc(node.id)+'" data-direction="1">↓</button><button type="button" data-quest-action="remove-node" data-node-id="'+esc(node.id)+'">×</button></div>':"")+'</header>'+
-      (editable?'<div class="latent-tree-context"><span>Place: '+esc(location?locationLabels[location]:"follows parent")+'</span><button type="button" data-quest-action="set-node-location" data-node-id="'+esc(node.id)+'" data-scope="inherit">Inherit</button>'+(["anywhere","online","place","route","area"] as LocationScope[]).map(scope=>'<button type="button" data-quest-action="set-node-location" data-node-id="'+esc(node.id)+'" data-scope="'+scope+'">'+locationLabels[scope]+'</button>').join("")+'</div>'+
-      '<div class="latent-tree-add"><button type="button" data-quest-action="select-node" data-node-id="'+esc(node.id)+'">＋ Add inside</button><button type="button" data-quest-action="add-child-group" data-node-id="'+esc(node.id)+'" data-kind="sequence">＋ Nested group</button></div>':"")+
+      (editable&&node.kind==="repeat"?'<div class="latent-tree-context"><span>Repeat '+(node.repeatCount??2)+' times</span><button type="button" data-quest-action="adjust-repeat" data-node-id="'+esc(node.id)+'" data-delta="-1">−</button><button type="button" data-quest-action="adjust-repeat" data-node-id="'+esc(node.id)+'" data-delta="1">＋</button></div>':"")+(editable?'<div class="latent-tree-context"><span>Place: '+esc(location?locationLabels[location]:"follows parent")+'</span><button type="button" data-quest-action="set-node-location" data-node-id="'+esc(node.id)+'" data-scope="inherit">Inherit</button>'+(["anywhere","online","place","route","area"] as LocationScope[]).map(scope=>'<button type="button" data-quest-action="set-node-location" data-node-id="'+esc(node.id)+'" data-scope="'+scope+'">'+locationLabels[scope]+'</button>').join("")+'</div>'+
+      '<div class="latent-tree-add"><button type="button" data-quest-action="select-node" data-node-id="'+esc(node.id)+'">＋ Add activity inside</button>'+(["sequence","parallel","choice","repeat"] as const).map(kind=>'<button type="button" data-quest-action="add-child-group" data-node-id="'+esc(node.id)+'" data-kind="'+kind+'">＋ '+({sequence:"Sequence",parallel:"Together",choice:"Choice",repeat:"Repeat"})[kind]+'</button>').join("")+'</div>':"")+
       '<div class="latent-tree-children">'+renderTree(node.children,editable,depth+1)+'</div></section>';
   }).join("");
 }
@@ -244,6 +244,10 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     const node=createActivityNode(id);
     if(!addNode(draft.composition,draft.selectedNodeId,node)){draft.message="Choose a group to add this activity inside, or add it to the whole quest.";return false;}
     draft.message="Activity added. Each copy has its own settings.";
+  } else if(action==="adjust-repeat"){
+    const node=findNode(draft.composition,target.dataset.nodeId??"");
+    if(!node||node.kind!=="repeat") return false;
+    node.repeatCount=Math.max(1,Math.min(1000,(node.repeatCount??2)+(Number(target.dataset.delta)||0)));
   } else if(action==="set-node-location"){
     const node=findNode(draft.composition,target.dataset.nodeId??"");
     if(!node||node.kind==="activity") return false;
