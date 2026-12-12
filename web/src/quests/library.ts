@@ -61,6 +61,8 @@ export let primitiveCatalog: QuestPrimitive[] = [
   { id:"outcome.community", name:"Community benefit", kind:"outcome", category:"Impact", description:"Describe a benefit produced for a community.", aliases:["community impact","public benefit","collective good"], parameters:[{id:"benefit",label:"Expected benefit",type:"text"}], compatibleWith:["action","objective","verification"] }
 ];
 
+const localRecognitionPrimitives = primitiveCatalog.filter(item => item.id === "action.screen");
+
 export let questPatterns: QuestPattern[] = [
   { id:"pattern.community-gathering", title:"Bring people together", description:"Create a shared gathering around a purpose, place, and time.", primitiveIds:["action.organize","location.public","schedule.deadline","participation.open","verification.attestation"], tags:["community","social","event"], minutes:120, participation:"group", impact:"Connection and shared experience" },
   { id:"pattern.neighborhood-cleanup", title:"Care for a shared place", description:"Coordinate a small effort to clean or restore a public space.", primitiveIds:["action.clean","location.public","participation.open","condition.minimum_people","verification.photo","outcome.community"], tags:["community","nature","volunteer","environment"], minutes:90, participation:"group", impact:"A cleaner shared environment" },
@@ -160,13 +162,15 @@ export async function loadQuestLibrary(): Promise<boolean> {
     ]);
     if (primitiveResult.error || patternResult.error) throw primitiveResult.error ?? patternResult.error;
     if (primitiveResult.data?.length) {
-      primitiveCatalog = primitiveResult.data.map(row => ({
+      const remotePrimitives = primitiveResult.data.map(row => ({
         id:String(row.id), name:String(row.name), kind:String(row.kind) as PrimitiveKind,
         category:String(row.category), description:String(row.description ?? ""),
         aliases:Array.isArray(row.aliases) ? row.aliases.map(String) : [],
         parameters:Array.isArray(row.parameters) ? row.parameters as QuestPrimitive["parameters"] : [],
         compatibleWith:Array.isArray(row.compatible_with) ? row.compatible_with.map(String) as PrimitiveKind[] : []
       }));
+      const remoteIds = new Set(remotePrimitives.map(item => item.id));
+      primitiveCatalog = [...remotePrimitives, ...localRecognitionPrimitives.filter(item => !remoteIds.has(item.id))];
     }
     if (patternResult.data?.length) {
       questPatterns = patternResult.data.map(row => ({
