@@ -1,5 +1,5 @@
 import { primitiveCatalog, getPrimitive, type QuestPrimitive } from "./library";
-import { createActivityNode, createGroupNode, type CompositionNode, type LocationScope } from "./composition";
+import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
 
 export type GuidedQuestContext = {
@@ -10,7 +10,7 @@ export type GuidedQuestContext = {
   composition: CompositionNode[];
 };
 
-type GuidedStep = "idea" | "activities" | "shape" | "people" | "place" | "finish" | "other";
+type GuidedStep = "idea" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
 type GuidedState = {
   step: GuidedStep;
   idea: string;
@@ -54,7 +54,7 @@ function inferPrimitive(idea: string): QuestPrimitive | null {
   return best?.item ?? null;
 }
 function progress(step: GuidedStep): string {
-  const order: GuidedStep[] = ["idea", "activities", "shape", "people", "place", "finish"];
+  const order: GuidedStep[] = ["idea", "activities", "shape", "details", "people", "place", "finish"];
   const index = Math.max(0, order.indexOf(step));
   return '<div class="guided-progress" aria-label="Quest building progress">' + order.map((_, i) => '<span class="' + (i <= index ? "is-done" : "") + '"></span>').join("") + '</div>';
 }
@@ -88,6 +88,17 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ["repeat", "Do it again", "Repeat an activity."]
     ] as const;
     return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '"><strong>' + label + '</strong><small>' + hint + '</small></button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
+  }
+  if (state.step === "details") {
+    const fields = flattenActivities(context.composition).flatMap(node => {
+      const primitive = getPrimitive(node.primitiveId ?? "");
+      return (primitive?.parameters ?? []).filter(parameter => parameter.required).map(parameter =>
+        '<label class="latent-kicker guided-detail-field">' + esc(primitive?.name) + ' · ' + esc(parameter.label) +
+        '<input class="latent-input guided-big-input" id="guided-param-' + esc(node.id) + '-' + esc(parameter.id) + '" placeholder="' + esc(parameter.label) + '" value="' + esc(node.parameters[parameter.id] ?? "") + '"></label>'
+      );
+    }).join("");
+    return shell("One little detail", "Tell us the missing piece so your quest knows what to do.", '<section class="latent-section guided-question">' + fields +
+      '<div class="guided-actions">' + actionButton("Next →", "guided-save-details") + actionButton("← Back", "guided-back") + '</div></section>');
   }
   if (state.step === "people") {
     return shell("Who is this for?", "This only changes how many players the quest is made for.", '<section class="latent-section guided-question"><div class="latent-guided-grid"><button type="button" class="latent-guided-choice ' + (context.questType === "side_quest" ? "is-selected" : "") + '" data-quest-action="guided-quest-type" data-type="side_quest"><strong>Just me, or one person</strong><small>A side quest for exactly one player.</small></button><button type="button" class="latent-guided-choice ' + (context.questType === "quest" ? "is-selected" : "") + '" data-quest-action="guided-quest-type" data-type="quest"><strong>A team of three</strong><small>A quest for exactly three players.</small></button></div><div class="guided-actions">' + actionButton("Next →", "guided-next-place") + actionButton("← Back", "guided-back") + '</div></section>');
@@ -152,13 +163,19 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
         state.message = "Please sign in to send your suggestion. Your words are still here.";
       } else {
         const normalized = normalize(state.otherName);
+        const { data: vocabulary, error: vocabularyError } = await supabase.from("quest_vocabulary").upsert({
+          user_id: user.id, term: state.otherName, description: state.otherDescription, normalized_term: normalized
+        }, { onConflict: "user_id,normalized_term" }).select("id").single();
+        if (vocabularyError) {
+          state.message = "We couldn't save that word yet. Your idea is still here; please try again.";
+          state.busy = false;
+          rerender();
+          return true;
+        }
         const { data, error } = await supabase.from("quest_primitive_proposals").insert({
-          submitted_by: user.id,
-          name: state.otherName,
-          description: state.otherDescription,
-          example_quest: state.idea || null,
-          normalized_name: normalized,
-          status: "received"
+          submitted_by: user.id, vocabulary_id: vocabulary.id, name: state.otherName,
+          description: state.otherDescription, example_quest: state.idea || null,
+          normalized_name: normalized, status: "received"
         }).select("id").single();
         if (error) state.message = "We couldn't send that just now. Your idea is still here; please try again.";
         else {
@@ -179,7 +196,25 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     state.step = "activities";
   } else if (action === "guided-next-people") {
     setActivities(context);
-    state.step = "people";
+    const needsDetails = flattenActivities(context.composition).some(node => {
+      const primitive = getPrimitive(node.primitiveId ?? "");
+      return (primitive?.parameters ?? []).some(parameter => parameter.required && !node.parameters[parameter.id]);
+    });
+    state.step = needsDetails ? "details" : "people";
+  } else if (action === "guided-save-details") {
+    let missing = false;
+    for (const node of flattenActivities(context.composition)) {
+      const primitive = getPrimitive(node.primitiveId ?? "");
+      for (const parameter of primitive?.parameters ?? []) {
+        if (!parameter.required) continue;
+        const input = document.querySelector<HTMLInputElement>("#guided-param-" + node.id + "-" + parameter.id);
+        const value = input?.value.trim() ?? "";
+        if (!value) missing = true;
+        else node.parameters[parameter.id] = value;
+      }
+    }
+    if (missing) state.message = "Please fill in the blank so people know what to do.";
+    else state.step = "people";
   } else if (action === "guided-quest-type") {
     const type = target.dataset.type;
     if (type === "quest" || type === "side_quest") context.questType = type;
@@ -201,7 +236,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
       state.message = "Your quest is ready to preview.";
     }
   } else if (action === "guided-back") {
-    const order: GuidedStep[] = ["idea","activities","shape","people","place","finish"];
+    const order: GuidedStep[] = ["idea","activities","shape","details","people","place","finish"];
     state.step = order[Math.max(0, order.indexOf(state.step) - 1)];
   } else return false;
   rerender();
