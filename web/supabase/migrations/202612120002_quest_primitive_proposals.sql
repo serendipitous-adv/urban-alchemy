@@ -1,8 +1,27 @@
 -- Community-suggested quest vocabulary and primitive requests.
 -- Suggestions are user-authored proposals, never executable engine definitions.
+-- Personal vocabulary can be saved immediately without becoming executable engine behavior.
+create table if not exists public.quest_vocabulary (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  term text not null check (char_length(trim(term)) between 2 and 80),
+  normalized_term text not null check (char_length(trim(normalized_term)) between 2 and 80),
+  description text not null check (char_length(trim(description)) between 8 and 1200),
+  created_at timestamptz not null default now(),
+  unique (user_id, normalized_term)
+);
+alter table public.quest_vocabulary enable row level security;
+drop policy if exists "Players manage their own quest vocabulary" on public.quest_vocabulary;
+create policy "Players manage their own quest vocabulary"
+  on public.quest_vocabulary for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+grant select, insert, update, delete on public.quest_vocabulary to authenticated;
+
 create table if not exists public.quest_primitive_proposals (
   id uuid primary key default gen_random_uuid(),
   submitted_by uuid not null references auth.users(id) on delete cascade,
+  vocabulary_id uuid references public.quest_vocabulary(id) on delete set null,
   name text not null check (char_length(trim(name)) between 2 and 80),
   normalized_name text not null check (char_length(trim(normalized_name)) between 2 and 80),
   description text not null check (char_length(trim(description)) between 8 and 1200),
