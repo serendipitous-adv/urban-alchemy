@@ -1,3 +1,5 @@
+import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitive-discovery.ts";
+
 export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
 export type QuestIntentConcept = { id: string; kind: QuestIntentKind; label: string; evidence: string; explanation: string; confidence: "explicit" | "inferred" };
 export type QuestIntentRelation = { subject: string; relation: string; object: string; evidence: string; confidence: "explicit" | "inferred" };
@@ -5,6 +7,7 @@ export type QuestIntentInterpretation = {
   concepts: QuestIntentConcept[];
   relations: QuestIntentRelation[];
   primitiveIds: string[];
+  primitiveCandidates: PrimitiveCandidate[];
   summary: string;
   needsClarification: boolean;
 };
@@ -114,9 +117,10 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     if (action) link(action.id, "coordinates", experience.id, action.evidence + " + " + experience.evidence, "explicit");
   }
 
+  const primitiveCandidates = discoverPrimitiveCandidates(idea);
   const needsClarification = primitiveIds.size === 0 || (concepts.some(item => item.kind === "action") && !concepts.some(item => item.kind === "subject" || item.kind === "experience"));
   const summary = concepts.length
     ? "We found " + concepts.length + " parts of your idea and " + relations.length + " connection" + (relations.length === 1 ? "" : "s") + ". Review how they fit together before building the quest."
     : "We haven't identified enough meaning to make a reliable suggestion yet.";
-  return { concepts, relations, primitiveIds: [...primitiveIds], summary, needsClarification };
+  return { concepts, relations, primitiveIds: [...primitiveIds], primitiveCandidates, summary, needsClarification };
 }
