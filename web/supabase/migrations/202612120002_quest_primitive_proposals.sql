@@ -87,3 +87,27 @@ drop trigger if exists quest_primitive_proposal_status_notification on public.qu
 create trigger quest_primitive_proposal_status_notification
   after update of status on public.quest_primitive_proposals
   for each row execute function public.ua_notify_primitive_proposal_status();
+
+-- Deterministically group repeated community requests by normalized vocabulary.
+-- This review view is service-role only; player submissions remain private.
+create or replace view public.quest_primitive_proposal_candidates as
+select
+  normalized_name,
+  min(name) as display_name,
+  count(*)::integer as submission_count,
+  min(created_at) as first_submitted_at,
+  max(created_at) as last_submitted_at,
+  jsonb_agg(
+    jsonb_build_object(
+      'proposal_id', id,
+      'description', description,
+      'example_quest', example_quest,
+      'submitted_at', created_at,
+      'status', status
+    ) order by created_at desc
+  ) as submissions
+from public.quest_primitive_proposals
+group by normalized_name;
+
+revoke all on public.quest_primitive_proposal_candidates from anon, authenticated;
+grant select on public.quest_primitive_proposal_candidates to service_role;
