@@ -88,7 +88,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ["choice", "Let people choose", "People choose which path to take."],
       ["repeat", "Do it again", "Repeat an activity."]
     ] as const;
-    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" ' + (id === "choice" && state.selected.length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small></button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
+    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice guided-relation-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" aria-pressed="' + (state.relation === id) + '" ' + (id === "choice" && state.selected.length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small>' + (state.relation === id ? '<small class="guided-selected-mark">✓ SELECTED</small>' : '') + '</button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
   }
   if (state.step === "details") {
     const fields = flattenActivities(context.composition).flatMap(node => {
@@ -98,7 +98,14 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
         '<input class="latent-input guided-big-input" id="guided-param-' + esc(node.id) + '-' + esc(parameter.id) + '" placeholder="' + esc(parameter.label) + '" value="' + esc(node.parameters[parameter.id] ?? "") + '"></label>'
       );
     }).join("");
-    return shell("One little detail", "Tell us the missing piece so your quest knows what to do.", '<section class="latent-section guided-question">' + fields +
+    const required = flattenActivities(context.composition).flatMap(node => {
+      const primitive = getPrimitive(node.primitiveId ?? "");
+      return (primitive?.parameters ?? []).filter(parameter => parameter.required && !node.parameters[parameter.id]).map(parameter => ({ activity: primitive?.name ?? "Activity", label: parameter.label }));
+    });
+    const detailPrompt = required.length === 1
+      ? "For " + required[0].activity.toLowerCase() + ", what " + required[0].label.toLowerCase() + " should people use? This is needed to make the action clear."
+      : "A few activities need one more detail each so people know exactly what to do.";
+    return shell("A detail before we continue", detailPrompt, '<section class="latent-section guided-question">' + fields +
       '<div class="guided-actions">' + actionButton("Next →", "guided-save-details") + actionButton("← Back", "guided-back") + '</div></section>');
   }
   if (state.step === "people") {
@@ -108,7 +115,9 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     const scopes: [LocationScope, string, string][] = [["anywhere","Anywhere","No special place."],["online","Online","On the internet."],["place","One place","A building, park, or destination."],["route","Along a route","Go from place to place."],["area","In an area","A neighborhood or region."]];
     return shell("Where can it happen?", "A place is optional. Choose what fits.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + scopes.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice ' + (context.locationScope === id ? "is-selected" : "") + '" data-quest-action="guided-location" data-scope="' + id + '"><strong>' + label + '</strong><small>' + hint + '</small></button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-finish") + actionButton("← Back", "guided-back") + '</div></section>');
   }
-  return shell("Give your quest a name", "You can change this later.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-title">QUEST NAME</label><input id="guided-title" class="latent-input guided-big-input" maxlength="120" placeholder="A name people will remember" value="' + esc(context.title) + '"><label class="latent-kicker" for="guided-description">A LITTLE MORE ABOUT IT (OPTIONAL)</label><textarea id="guided-description" class="latent-textarea guided-big-input" rows="3" maxlength="1200" placeholder="What makes this quest interesting?">' + esc(context.description || state.idea) + '</textarea><div class="guided-actions">' + actionButton("Show me my quest ↗", "guided-finish") + actionButton("← Back", "guided-back") + '</div><div class="guided-summary"><strong>Your quest so far</strong><p>' + esc(context.composition.map(node => getPrimitive(node.primitiveId ?? "")?.name ?? node.title ?? node.kind).join(" · ")) + '</p></div></section>');
+  return shell("Give your quest a name", "You can change this later.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-title">QUEST NAME</label><input id="guided-title" class="latent-input guided-big-input" maxlength="120" placeholder="A name people will remember" value="' + esc(context.title) + '"><label class="latent-kicker" for="guided-description">A LITTLE MORE ABOUT IT (OPTIONAL)</label><textarea id="guided-description" class="latent-textarea guided-big-input" rows="3" maxlength="1200" placeholder="What makes this quest interesting?">' + esc(context.description || state.idea) + '</textarea><div class="guided-actions">' + actionButton("Show me my quest ↗", "guided-finish") + actionButton("← Back", "guided-back") + '</div><div class="guided-summary"><strong>Your quest so far</strong>' + (flattenActivities(context.composition).length
+      ? '<ol>' + flattenActivities(context.composition).map(node => '<li>' + esc(getPrimitive(node.primitiveId ?? "")?.name ?? "Activity") + '</li>').join("") + '</ol>'
+      : '<p>Your activities will appear here as you add them. Go back to choose what people will do.</p>') + '</div></section>');
 }
 
 function readValue(id: string): string {

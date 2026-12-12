@@ -218,7 +218,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
   if(action.startsWith("guided-")) {
     const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition};
     const renderWithDraftSync=()=>{
-      draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope;
+      draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope; draft.composition=context.composition;
       rerender();
     };
     void handleGuidedQuestAction(action,target,context,renderWithDraftSync).then(()=>{
