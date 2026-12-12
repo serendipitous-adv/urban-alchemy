@@ -35,7 +35,7 @@ const phraseLexicon: Record<string, string[]> = {
   "verification.peer": ["witness", "peer confirmation", "another person confirms", "verified by someone"],
   "verification.attestation": ["self report", "self-attest", "confirm completion", "report completion"],
   "schedule.deadline": ["deadline", "due by", "before", "no later than", "by the end of"],
-  "schedule.duration": ["for an hour", "for two hours", "minutes", "hours", "for a while"],
+  "schedule.duration": ["for an hour", "for two hours", "for a minute", "for two minutes", "for a while"],
   "reward.scaf": ["scaf", "points", "reward", "earn a reward", "get rewarded"],
   "outcome.community": ["community benefit", "public benefit", "collective good", "community impact", "benefit the neighborhood"]
 };

@@ -325,7 +325,9 @@ function shell(content: string): string {
         ${headerMenuOpen === "notifications" ? headerNotificationsMenu() : ""}
       </div>
     </header>
+    ${activeModule ? `<nav class="page-lobby-return page-lobby-return--top" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
     <main id="workspace">${content}</main>
+    ${activeModule ? `<nav class="page-lobby-return page-lobby-return--bottom" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
     <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
     ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
   `;

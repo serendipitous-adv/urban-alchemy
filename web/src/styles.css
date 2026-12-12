@@ -2028,3 +2028,20 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
     padding:6px 7px!important;
   }
 }
+
+
+/* Persistent, reachable Lobby navigation on long instrument pages. */
+.page-lobby-return{display:flex;justify-content:flex-start;width:min(calc(100% - 28px),1180px);margin:12px auto}
+.page-lobby-return--top{margin-top:10px;margin-bottom:4px}
+.page-lobby-return--bottom{justify-content:flex-end;margin-top:22px;margin-bottom:18px}
+.page-lobby-return button{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:9px 13px;border:1px solid #557660;border-radius:3px;background:linear-gradient(180deg,#14231a,#0a130e);color:#c6e4cc;font:9px/1 var(--mono,monospace);letter-spacing:.85px;cursor:pointer}
+.page-lobby-return button span{font:17px/1 system-ui}
+.page-lobby-return button:hover,.page-lobby-return button:focus-visible{border-color:#a5d5ad;background:#1a3021;color:#effff1;outline:none;box-shadow:0 0 0 2px #79b98a20}
+.guided-intent-reading{border-color:#55745d;background:linear-gradient(145deg,#14231bdb,#08110fee)}
+.guided-intent-concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.guided-intent-concept{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid var(--telemetry-line);background:#08130e}
+.guided-intent-concept strong{color:var(--telemetry-value);font-size:12px}
+.guided-intent-concept small{color:var(--telemetry-label);font:8px var(--mono,monospace);letter-spacing:.7px}
+.guided-intent-concept p{margin:0;color:var(--telemetry-muted);font-size:10px;line-height:1.45}
+.guided-intent-reading>small{color:var(--telemetry-muted);font-size:10px;line-height:1.5}
+@media(max-width:700px){.guided-intent-concepts{grid-template-columns:minmax(0,1fr)}.page-lobby-return{width:calc(100% - 20px)}}

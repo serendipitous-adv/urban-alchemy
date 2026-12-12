@@ -24,5 +24,5 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: placeholder
         run: |
           npm install
-          npm run test:lexicon
+          npm test
           npm run build
