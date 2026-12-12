@@ -111,8 +111,8 @@ export function validateComposition(nodes: CompositionNode[], catalog: QuestPrim
       ids.add(node.id);
       if (node.kind === "activity") {
         const primitive = catalog.find(item=>item.id===node.primitiveId);
-        if (!primitive) errors.push("Activity " + label + " uses an unknown building block.");
-        else for (const parameter of primitive.parameters) {
+        if (!primitive) { errors.push("Activity " + label + " uses an unknown building block."); return; }
+        for (const parameter of primitive.parameters) {
           const value = node.parameters[parameter.id];
           if (parameter.required && (value === undefined || value === "")) errors.push("Activity " + label + " needs: " + parameter.label + ".");
           if (value !== undefined && parameter.type === "number" && !Number.isFinite(Number(value))) errors.push(parameter.label + " must be a number.");
