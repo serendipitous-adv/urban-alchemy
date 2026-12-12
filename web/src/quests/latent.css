@@ -107,3 +107,16 @@
  .latent-type-count{font-size:20px}
  .latent-type-mark{font-size:9px}
 }
+
+
+/* Typed settings belong to each selected building block, not a separate form page. */
+.latent-step{align-items:start}
+.latent-step-content{min-width:0;display:grid;gap:4px}
+.latent-param-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:9px;margin-top:9px}
+.latent-param-field{display:grid;gap:5px;color:#a9c5ae;font:10px var(--mono,monospace);letter-spacing:.3px}
+.latent-param-field .latent-input{padding:8px 9px;font:12px var(--display,sans-serif);background:#09130e}
+.latent-param-value{display:block;margin-top:5px;color:#b8d8bd;font:11px var(--mono,monospace)}
+@media(max-width:720px){
+ .latent-param-grid{grid-template-columns:1fr}
+ .latent-step{grid-template-columns:24px minmax(0,1fr) auto}
+}
