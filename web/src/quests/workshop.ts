@@ -214,12 +214,9 @@ function parseComposition(value:unknown):CompositionNode[] {
 export function handleQuestWorkshopAction(action:string,target:HTMLElement,rerender:()=>void):boolean {
   if(!action) return false;
   if(action.startsWith("guided-")) {
-    void handleGuidedQuestAction(action,target,{title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition},rerender).then(handled=>{
-      if(handled) {
-        const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition};
-        // The guided controller mutates this shared composition array and its scalar values are copied back below.
-        draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope;
-      }
+    const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition};
+    void handleGuidedQuestAction(action,target,context,rerender).then(()=>{
+      draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope;
     });
     return true;
   }
