@@ -219,7 +219,9 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
       draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope;
       rerender();
     };
-    void handleGuidedQuestAction(action,target,context,renderWithDraftSync);
+    void handleGuidedQuestAction(action,target,context,renderWithDraftSync).then(()=>{
+      if(action==="guided-finish") handleQuestWorkshopAction("preview",target,rerender);
+    });
     return true;
   }
   if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true;draft.message="";rerender();return true;}
