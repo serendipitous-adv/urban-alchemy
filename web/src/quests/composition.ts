@@ -103,7 +103,6 @@ export function resolveNodeContext(parent: NodeContext, node: CompositionNode): 
 
 export function validateComposition(nodes: CompositionNode[], catalog: QuestPrimitive[]): string[] {
   const errors: string[] = [];
-  const known = new Set(catalog.map(item=>item.id));
   const ids = new Set<string>();
   const visit = (items: CompositionNode[], path: string): void => {
     items.forEach((node,index)=>{
@@ -112,7 +111,7 @@ export function validateComposition(nodes: CompositionNode[], catalog: QuestPrim
       ids.add(node.id);
       if (node.kind === "activity") {
         const primitive = catalog.find(item=>item.id===node.primitiveId);
-        if (!node.primitiveId || !known.has(node.primitiveId)) errors.push("Activity " + label + " uses an unknown building block.");
+        if (!primitive) errors.push("Activity " + label + " uses an unknown building block.");
         else for (const parameter of primitive.parameters) {
           const value = node.parameters[parameter.id];
           if (parameter.required && (value === undefined || value === "")) errors.push("Activity " + label + " needs: " + parameter.label + ".");
