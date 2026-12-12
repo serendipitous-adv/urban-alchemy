@@ -46,7 +46,7 @@ function parseAppRoute(): AppRoute {
   const [modulePart, tabPart] = path.split("/");
   const module = modules.some(item => item.id === modulePart) ? modulePart as ModuleId : null;
   const params = new URLSearchParams(query);
-  return { module, tab: decodeURIComponent(tabPart || (module === "guilds" ? "Explore" : module === "quests" ? "Discover" : module === "communications" ? "Messages" : module === "player" ? "Profile" : "Overview")), compose: module === "communications" && params.get("compose") === "1" };
+  return { module, tab: decodeURIComponent(tabPart || "Console"), compose: module === "communications" && params.get("compose") === "1" };
 }
 let activeModule: ModuleId | null = parseAppRoute().module;
 let selectedTab = parseAppRoute().tab;
@@ -129,7 +129,7 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false, comp
   if (module === null) hasLobbyHistoryEntry = true;
 }
 function navigateToModule(module: ModuleId, tab?: string): void {
-  const defaults: Record<ModuleId, string> = { world: "Overview", discovery: "For you", quests: "Discover", guilds: "Explore", communications: "Messages", inventory: "Overview", player: "Profile", telemetry: "Overview" };
+  const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview" };
   const nextTab = tab || defaults[module];
   if (activeModule === module && selectedTab === nextTab) {
     if (composeOpen) commitRoute(module, nextTab, false, false);
@@ -141,6 +141,11 @@ function navigateToTab(tab: string): void {
   if (!activeModule) return;
   if (selectedTab === tab) return;
   commitRoute(activeModule, tab);
+}
+function returnToInstrumentConsole(): void {
+  if (!activeModule) return;
+  commitRoute(activeModule, "Console");
+  render();
 }
 function returnToLobbyFromNavigation(): void {
   if (!activeModule) return;
@@ -240,7 +245,8 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   const previousTab = selectedTab;
   selectedTab = tab;
   let markup: string;
-  if (id === "player") markup = playerSectionContent();
+  if (id === "quests") markup = renderQuestWorkspace(tab);
+  else if (id === "player") markup = playerSectionContent();
   else if (id === "telemetry") markup = telemetryWorkspace();
   else if (id === "world" && tab === "Overview") markup = worldMapContent();
   else if (id === "guilds") markup = renderGuildsTab(tab, identityKind);
@@ -523,84 +529,87 @@ async function loadWorldMapConfig(): Promise<void> {
   if (activeModule === "world" && selectedTab === "Overview") render();
 }
 
-function workspace(id: ModuleId): string {
-  if (id === "quests") {
-    const tabs = ["Discover", "My quests", "Hosted", "Create"];
-    return `<section class="module-workspace quests-workspace" data-module-deck="quests">
-      <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
-      <div class="welcome-row module-hero"><div><h1><em>Quests</em></h1><p class="intro">An open workshop for things to do, make, explore, and do together.</p></div></div>
-      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading"><div><span class="section-index">03 / ACTIVITY ENGINE</span></div></div>
-      <section class="module-deck-shell" aria-label="Quests console">
-        <div class="module-deck-bezel">
-          <div class="module-deck-content monitor-only" aria-label="Quests workspace">
-            <section class="module-deck-surface module-monitor-surface">
-              <div class="module-deck-surface-heading"><span>03 / QUESTS · ${escapeHtml(selectedTab.toUpperCase())}</span><small>QUEST WORKSHOP</small></div>
-              <nav class="communications-navigation quests-navigation" aria-label="Quests">
-                ${tabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "is-active" : ""}" aria-current="${tab === selectedTab ? "page" : "false"}">${tab}</button>`).join("")}
-              </nav>
-              <div class="quests-frame-body">${renderQuestWorkspace(selectedTab)}</div>
-            </section>
-          </div>
-        </div>
-      </section>
-      <div class="workspace-footer"><span>CREATIVE FREEDOM BY DEFAULT.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
-    </section>`;
-  }
-  if (id === "communications") {
-    const tabs = ["Messages", "Inbox", "Forums", "Channels", "Announcements"];
-    return `<section class="module-workspace communications-workspace" data-module-deck="communications">
-      <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
-      <div class="welcome-row module-hero"><div><h1><em>Communications</em></h1><p class="intro">A shared place to reach people, follow conversations, and coordinate what happens next.</p></div></div>
-      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
-        <div><span class="section-index">05 / COORDINATION</span></div>
-      </div>
-      <section class="module-deck-shell" aria-label="Communications console">
-        <div class="module-deck-bezel">
-          <div class="module-deck-content monitor-only" aria-label="Communications workspace">
-            <section class="module-deck-surface module-monitor-surface">
-              <div class="module-deck-surface-heading"><span>01 / COMMUNICATIONS · ${escapeHtml(selectedTab.toUpperCase())}</span><small>COORDINATION</small></div>
-              <nav class="communications-navigation" aria-label="Communications">
-                ${tabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "is-active" : ""}" aria-current="${tab === selectedTab ? "page" : "false"}">${tab}</button>`).join("")}
-              </nav>
-              <div class="communications-frame-body">${communicationsWorkspace(selectedTab)}</div>
-            </section>
-          </div>
-        </div>
-      </section>
-      <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
-    </section>`;
-  }
+function instrumentConsole(id: ModuleId): string {
   const item = moduleById(id);
-  const moduleIndex = modules.indexOf(item) + 1;
-  const moduleCode = `0${moduleIndex}`;
-  const surfaces = moduleSurfaceContent(id);
+  const sections = id === "communications"
+    ? ["Inbox", "Messages", "Forums", "Announcements", "Channels"]
+    : [...new Set([...moduleScreens[id].readout, ...moduleScreens[id].inputs])];
+  const descriptions: Record<string, string> = {
+    "Overview": "A clear view of this instrument and its current state.",
+    "Patches": "Explore local worlds, places, and community activity.",
+    "Places": "Find places and points of interest across the world.",
+    "Layers": "Choose the information shown across the world map.",
+    "For you": "Discover opportunities selected for your interests.",
+    "Unexpected": "Follow an unexpected thread into something new.",
+    "Nearby": "Explore activity and opportunities around you.",
+    "Discover": "Find quests to explore, join, and experience.",
+    "My quests": "Return to quests you have joined and your progress.",
+    "Hosted": "Manage the quests and experiences you host.",
+    "Create": "Build a new quest in one focused workspace.",
+    "Explore": "Find guilds, communities, and shared projects.",
+    "My guilds": "Visit the guilds you belong to and help coordinate.",
+    "Inbox": "See incoming invitations, updates, and notifications.",
+    "Messages": "Open private and group conversations.",
+    "Forums": "Join discussions and create shared knowledge.",
+    "Announcements": "Read important news from across the platform.",
+    "Channels": "Find ongoing spaces for coordination.",
+    "Balloons": "View your balloons and collectible items.",
+    "Achievements": "Review milestones and things you have accomplished.",
+    "Rewards": "See your SCAF balance and reward history.",
+    "Profile": "View your player identity and activity.",
+    "Following": "See the players you follow.",
+    "Followers": "See the players following you.",
+    "Identity": "Review your persistent player identity.",
+    "Privacy": "Understand your information and privacy controls.",
+    "Settings": "Manage your account and profile settings.",
+    "Devices": "Review your signed-in devices and sessions."
+  };
+  const symbols: Record<string, string> = {
+    "Overview":"⌂","Patches":"◇","Places":"⌖","Layers":"▤","For you":"✧","Unexpected":"✳","Nearby":"◎",
+    "Discover":"⌕","My quests":"✓","Hosted":"⚑","Create":"＋","Explore":"⌕","My guilds":"♧",
+    "Inbox":"▣","Messages":"✉","Forums":"▤","Announcements":"◉","Channels":"▥",
+    "Balloons":"◌","Achievements":"✦","Rewards":"◇","Profile":"◉","Following":"↗","Followers":"↙",
+    "Identity":"⌑","Privacy":"◈","Settings":"⚙","Devices":"▣"
+  };
+  const tiles = sections.map((tab, index) => `
+    <button type="button" class="instrument-control" data-tab="${escapeHtml(tab)}" style="--tile-index:${index}" aria-label="${escapeHtml(tab)}: ${escapeHtml(descriptions[tab] ?? item.description)}">
+      <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
+      <span class="tile-icon" aria-hidden="true">${symbols[tab] ?? "◇"}</span>
+      <span class="tile-copy"><strong>${escapeHtml(tab)}</strong></span>
+      <span class="tile-arrow">↗</span>
+      ${unreadCountForModule(id) ? `<span class="field-notification-badge" aria-label="${unreadCountForModule(id)} unread notifications">${unreadCountForModule(id) > 99 ? "99+" : unreadCountForModule(id)}</span>` : ""}
+    </button>`).join("");
+  const facts = sections.map(tab => `<span class="telemetry-fact"><b>${escapeHtml(tab.toUpperCase())}</b><small>${escapeHtml(descriptions[tab] ?? item.description)}</small></span>`).join("");
+  const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
+  const moduleIndex = String(modules.indexOf(item) + 1).padStart(2, "0");
   return `
-    <section class="module-workspace" data-module-deck="${id}">
-      <button class="return-button" data-action="home"><span>←</span> RETURN TO LOBBY</button>
-      <div class="welcome-row module-hero">
-        <div>
-          <h1><em>${item.name}</em></h1>
-          <p class="intro">${item.description}</p>
-        </div>
-      </div>
-      <div class="section-heading instrument-section-heading situation-section-heading module-instrument-heading">
-        <div><span class="section-index">${moduleCode} / ${item.eyebrow}</span></div>
-      </div>
-      <section class="module-deck-shell" aria-label="${item.name} console">
-        <div class="module-deck-bezel">
-          <div class="module-deck-content ${surfaces.hasInput ? "has-keyboard" : "monitor-only"}" aria-label="${surfaces.hasInput ? item.name + " monitor and keyboard" : item.name + " monitor"}">
-            <section class="module-deck-surface module-monitor-surface" aria-labelledby="module-monitor-heading">
-              <div class="module-deck-surface-heading"><span id="module-monitor-heading">01 / OUTPUT · ${escapeHtml(selectedTab.toUpperCase())}</span><small>INFORMATION</small></div>
-              ${surfaces.monitor}
-            </section>
-            ${surfaces.hasInput ? `<section class="module-deck-surface module-keyboard-surface" aria-labelledby="module-keyboard-heading">
-              <div class="module-deck-surface-heading"><span id="module-keyboard-heading">02 / CONTROL · ${escapeHtml(selectedTab.toUpperCase())}</span><small>MATCHED TO OUTPUT</small></div>
-              ${surfaces.keyboard}
-            </section>` : ""}
-          </div>
-        </div>
+    <section class="lobby instrument-console-page" data-instrument-console="${id}">
+      <div class="welcome-row"><div><h1>THE <em>${escapeHtml(item.name.toUpperCase())}</em></h1><p class="intro">${escapeHtml(item.description)}</p></div></div>
+      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">${moduleIndex} / INSTRUMENT</span><h2>${escapeHtml(item.name)} console</h2></div></div>
+      <section class="situation world-state-deck" aria-label="${escapeHtml(item.name)} field console"><div class="deck-bezel">
+        <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" /></div><div class="telemetry-fact-stream" aria-label="${escapeHtml(item.name)} button descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
+        <div class="instrument-console-controls">${tiles}</div>
+      </div></section>
+      <div class="lobby-footnote"><span>SELECT AN INSTRUMENT CONTROL.</span><span>EVERYTHING STARTS SOMEWHERE.</span></div>
+    </section>`;
+}
+
+function workspace(id: ModuleId): string {
+  const item = moduleById(id);
+  const sections = [...new Set([...moduleScreens[id].readout, ...moduleScreens[id].inputs])];
+  const hasConsole = sections.length > 1;
+  if (selectedTab === "Console" && hasConsole) return instrumentConsole(id);
+
+  const activeTab = selectedTab === "Console" ? sections[0] : selectedTab;
+  const moduleIndex = String(modules.indexOf(item) + 1).padStart(2, "0");
+  const content = renderInstrumentSection(id, activeTab);
+  return `
+    <section class="module-workspace instrument-utility-workspace" data-module-utility="${id}" data-utility="${escapeHtml(activeTab)}">
+      <button class="return-button" data-action="${hasConsole ? "return-to-console" : "home"}"><span>←</span> ${hasConsole ? "RETURN TO " + escapeHtml(item.name.toUpperCase()) + " CONSOLE" : "RETURN TO LOBBY"}</button>
+      <div class="welcome-row module-hero"><div><span class="section-index">${moduleIndex} / ${escapeHtml(item.eyebrow)}</span><h1><em>${escapeHtml(activeTab)}</em></h1><p class="intro">${escapeHtml(workspaceDescription(id, activeTab))}</p></div></div>
+      <section class="instrument-utility-content" aria-label="${escapeHtml(activeTab)} utility">
+        ${content}
       </section>
-      <div class="workspace-footer"><span>YOUR PLACE IN THE WORLD IS YOURS TO MAKE.</span><button class="text-action" data-action="home">BACK TO THE LOBBY <span>↗</span></button></div>
     </section>`;
 }
 
@@ -1462,6 +1471,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "refresh-sessions") { void refreshPlayerSessions(); return; }
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
+  if (target.dataset.action === "return-to-console") { returnToInstrumentConsole(); notice = ""; return; }
   if (target.dataset.action === "home") { returnToLobbyFromNavigation(); notice = ""; return; }
   if (target.dataset.action === "notifications") { headerMenuOpen = headerMenuOpen === "notifications" ? null : "notifications"; if (headerMenuOpen === "notifications") void refreshNotificationFeed().then(() => render()); render(); return; }
   if (target.dataset.action === "header-profile") { headerMenuOpen = headerMenuOpen === "profile" ? null : "profile"; render(); return; }
@@ -1473,7 +1483,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     const nextModule = target.dataset.module as ModuleId;
     navigateToModule(nextModule);
     if (activeModule === "quests") void loadQuestLibrary().then(() => { if (activeModule === "quests") render(); });
-    selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Messages" : activeModule === "player" ? "Profile" : activeModule === "discovery" ? "For you" : "Overview";
+    selectedTab = activeModule === "telemetry" ? "Overview" : "Console";
     notice = "";
     render();
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
