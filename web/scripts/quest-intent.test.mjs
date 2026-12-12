@@ -7,7 +7,7 @@ test("intent interpreter has distinct audience, experience, temporary and time-w
 });
 test("bare hours is not a duration trigger", async () => {
   const recognition = await readFile(new URL("../src/quests/recognition.ts", import.meta.url), "utf8");
-  const line = recognition.split("\\n").find(value => value.includes('"schedule.duration"'));
+  const line = recognition.split(/\\r?\\n/).find(value => value.includes('"schedule.duration"'));
   assert.ok(line);
   assert.ok(!/\\bhours\\b/.test(line));
 });

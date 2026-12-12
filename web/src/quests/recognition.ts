@@ -160,6 +160,7 @@ export function detectQuestPrimitives(idea: string): PrimitiveMatch[] {
       ...primitive.aliases
     ].flatMap(term => englishForms(normalize(term))).filter(Boolean);
     const found = [...new Set(terms.filter(term => phrasePresent(text, term)))];
+    if (primitive.id === "schedule.duration" && !/(?:\\bfor\\s+)?\\b\\d+\\s*(?:minutes?|hours?)\\b|\\bfor\\s+(?:an?|a few)\\s+(?:minutes?|hours?)\\b|\\bfor a while\\b/.test(text)) continue;
     if (found.length) {
       matches.push({
         primitive,
