@@ -1052,6 +1052,14 @@ app.addEventListener("change", (event: Event) => {
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.closest("#quest-builder-form")) syncQuestDraftFromForm();
+  if (target.id === "quest-intent-input") {
+    const cursor = target.selectionStart ?? target.value.length;
+    render();
+    const refreshed = app?.querySelector<HTMLTextAreaElement>("#quest-intent-input");
+    refreshed?.focus();
+    refreshed?.setSelectionRange(cursor, cursor);
+    return;
+  }
   if (target.id === "quest-parameter-search") filterQuestAddOptions(target);
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
