@@ -38,16 +38,19 @@ if (!app) throw new Error("Application root not found");
 
 initializeLobbySprite();
 
-type AppRoute = { module: ModuleId | null; tab: string };
+type AppRoute = { module: ModuleId | null; tab: string; compose: boolean };
 function parseAppRoute(): AppRoute {
   const raw = window.location.hash.replace(/^#\/?/, "");
-  if (!raw) return { module: hasPendingGuildInvite() ? "guilds" : null, tab: hasPendingGuildInvite() ? "Explore" : "Overview" };
-  const [modulePart, tabPart] = raw.split("/");
+  if (!raw) return { module: hasPendingGuildInvite() ? "guilds" : null, tab: hasPendingGuildInvite() ? "Explore" : "Overview", compose: false };
+  const [path, query = ""] = raw.split("?");
+  const [modulePart, tabPart] = path.split("/");
   const module = modules.some(item => item.id === modulePart) ? modulePart as ModuleId : null;
-  return { module, tab: decodeURIComponent(tabPart || (module === "guilds" ? "Explore" : module === "quests" ? "Discover" : module === "communications" ? "Messages" : module === "player" ? "Profile" : "Overview")) };
+  const params = new URLSearchParams(query);
+  return { module, tab: decodeURIComponent(tabPart || (module === "guilds" ? "Explore" : module === "quests" ? "Discover" : module === "communications" ? "Messages" : module === "player" ? "Profile" : "Overview")), compose: module === "communications" && params.get("compose") === "1" };
 }
 let activeModule: ModuleId | null = parseAppRoute().module;
 let selectedTab = parseAppRoute().tab;
+let composeOpen = parseAppRoute().compose;
 let hasLobbyHistoryEntry = activeModule === null;
 let notice = "";
 let platformStatus = "CONNECTING";
@@ -93,7 +96,6 @@ let groupConversations: GroupConversation[] = [];
 let activeGroupId = "";
 let groupMessages: GroupMessage[] = [];
 let groupPlayers: Record<string, MessagePlayer> = {};
-let composeOpen = false;
 let composeSearchSequence = 0;
 let typingPresence: { setTyping: (typing: boolean) => Promise<unknown>; leave: () => Promise<unknown> } | null = null;
 let typingPresenceGeneration = 0;
@@ -111,17 +113,19 @@ let playerActionConfirm: "follow" | "unfollow" | null = null;
 let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
-type NavigationState = { uaNavigation: "route"; module: ModuleId | null; tab: string };
-function routeUrl(module: ModuleId | null, tab = "Overview"): string {
-  return module ? `#/${module}/${encodeURIComponent(tab)}` : "#/";
+type NavigationState = { uaNavigation: "route"; module: ModuleId | null; tab: string; compose?: boolean };
+function routeUrl(module: ModuleId | null, tab = "Overview", compose = false): string {
+  const base = module ? `#/${module}/${encodeURIComponent(tab)}` : "#/";
+  return compose && module === "communications" ? `${base}?compose=1` : base;
 }
-function commitRoute(module: ModuleId | null, tab: string, replace = false): void {
-  const url = routeUrl(module, tab);
-  const state: NavigationState = { uaNavigation: "route", module, tab };
+function commitRoute(module: ModuleId | null, tab: string, replace = false, compose = false): void {
+  const url = routeUrl(module, tab, compose);
+  const state: NavigationState = { uaNavigation: "route", module, tab, compose };
   if (replace) window.history.replaceState(state, "", url);
   else window.history.pushState(state, "", url);
   activeModule = module;
   selectedTab = tab;
+  composeOpen = compose;
   if (module === null) hasLobbyHistoryEntry = true;
 }
 function navigateToModule(module: ModuleId, tab?: string): void {
@@ -145,6 +149,7 @@ function restoreRouteFromLocation(): void {
   const route = parseAppRoute();
   activeModule = route.module;
   selectedTab = route.tab;
+  composeOpen = route.compose;
   if (activeModule === null) hasLobbyHistoryEntry = true;
   void clearForumRealtime();
   render();
@@ -153,7 +158,7 @@ function restoreRouteFromLocation(): void {
 // entry route, not a fake Lobby history entry; the invite query is preserved.
 if (!window.location.hash) {
   const initial = parseAppRoute();
-  window.history.replaceState({ uaNavigation: "route", module: initial.module, tab: initial.tab } satisfies NavigationState, "", routeUrl(initial.module, initial.tab));
+  window.history.replaceState({ uaNavigation: "route", module: initial.module, tab: initial.tab } satisfies NavigationState, "", routeUrl(initial.module, initial.tab, initial.compose));
 } else {
   const initial = parseAppRoute();
   window.history.replaceState({ uaNavigation: "route", module: initial.module, tab: initial.tab } satisfies NavigationState, "", routeUrl(initial.module, initial.tab));
@@ -1415,8 +1420,8 @@ app.addEventListener("click", (event: MouseEvent) => {
     void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
     return;
   }
-  if(target.dataset.action==="compose"){composeOpen=true;render();requestAnimationFrame(()=>document.querySelector<HTMLInputElement>("#messenger-recipient-input")?.focus());return;}
-  if(target.dataset.action==="close-compose"){composeOpen=false;composeSearchSequence++;render();return;}
+  if(target.dataset.action==="compose"){if(activeModule==="communications" && selectedTab==="Messages" && !composeOpen) commitRoute("communications","Messages",false,true); else composeOpen=true;render();requestAnimationFrame(()=>document.querySelector<HTMLInputElement>("#messenger-recipient-input")?.focus());return;}
+  if(target.dataset.action==="close-compose"){composeSearchSequence++;if(composeOpen && window.location.hash.includes("compose=1")) window.history.back(); else {composeOpen=false;commitRoute("communications","Messages",true,false);render();}return;}
   if(target.dataset.playerSuggestion){const input=document.querySelector<HTMLInputElement>("#messenger-recipient-input");if(input){const bits=input.value.split(",").map(v=>v.trim()).filter(Boolean);bits.pop();bits.push("@"+target.dataset.playerSuggestion);input.value=bits.join(", ")+", ";input.focus();}const list=document.querySelector<HTMLElement>("#messenger-player-suggestions");if(list){list.innerHTML="";list.hidden=true;}return;}
   if(target.dataset.groupThread){stopMessengerTypingPresence();activeGroupId=target.dataset.groupThread;activeMessagePlayerId="";if(groupRealtimeChannel){void requireSupabase().removeChannel(groupRealtimeChannel);groupRealtimeChannel=null;}const selectedGroupId=activeGroupId;void Promise.all([listGroupMessages(selectedGroupId),listGroupMembers(selectedGroupId)]).then(async([messages,members])=>{if(activeGroupId!==selectedGroupId)return;groupMessages=messages;groupPlayers=Object.fromEntries(members.players.map(person=>[person.id,person]));groupRealtimeChannel=await subscribeToGroupMessages(selectedGroupId,message=>{if(message.sender_id===playerId||activeGroupId!==selectedGroupId)return;groupMessages=[...groupMessages,message];render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;});render();startMessengerTypingPresence(selectedGroupId);const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;}).catch(error=>{notice=error instanceof Error?error.message:"Could not open group.";render();});return;}
    if (target.dataset.messageThread) {
