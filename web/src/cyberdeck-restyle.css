@@ -1914,3 +1914,35 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   .quest-builder-footer>div{width:100%;flex-direction:column-reverse;align-items:stretch}
   .quest-builder-footer>div>*{width:100%}
 }
+
+
+/* NATURAL-LANGUAGE QUEST COMPOSER */
+.quest-natural-builder{gap:17px}
+.quest-natural-builder .quest-builder-intro{align-items:flex-start}
+.quest-natural-builder .quest-builder-intro h2{max-width:620px;font-size:clamp(25px,3.5vw,34px)}
+.quest-natural-builder .quest-builder-intro p{margin:7px 0 0;color:var(--telemetry-muted);font-size:12px;line-height:1.55}
+.quest-natural-builder .quest-identity-fields{gap:12px}
+.quest-natural-builder #quest-intent-input{min-height:104px;font-size:15px;line-height:1.65}
+.quest-natural-builder .quest-nl-interpretation{display:grid;gap:13px;padding:15px;border:1px solid var(--telemetry-line);border-radius:4px;background:linear-gradient(145deg,#14231bdb,#08110fee);box-shadow:inset 0 1px 0 #dcefe00b}
+.quest-nl-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quest-nl-heading>div{display:grid;gap:5px}
+.quest-nl-heading strong{color:var(--telemetry-value);font-size:15px;font-weight:600}
+.quest-nl-status{flex:0 0 auto;padding:6px 8px;border:1px solid var(--telemetry-line);font:8px var(--mono,monospace);letter-spacing:.7px}
+.quest-nl-good{border-color:#527c5d;color:#b5dfba;background:#6caa7610}
+.quest-nl-review{border-color:#9a7846;color:#e5c99e;background:#b8873912}
+.quest-nl-chips{display:flex;flex-wrap:wrap;gap:8px}
+.quest-nl-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #49634f;border-radius:3px;background:#0a1710;color:var(--telemetry-value);font-size:12px}
+.quest-nl-chip small{color:var(--telemetry-label);font:8px var(--mono,monospace);letter-spacing:.7px}
+.quest-nl-explain{margin:0;color:#e5c99e;font-size:12px;line-height:1.55}
+.quest-nl-verify{padding-top:11px;border-top:1px solid var(--telemetry-divider)}
+.quest-nl-details{display:grid;gap:9px}
+.quest-nl-detail{display:grid;grid-template-columns:minmax(0,1fr) 30px;align-items:end;gap:9px;padding:10px;border:1px solid var(--telemetry-line);background:#0a1510}
+.quest-nl-detail .quest-field-label select{box-sizing:border-box;width:100%;min-height:39px;padding:8px 10px;border:1px solid var(--telemetry-line);border-radius:3px;background:#091210;color:var(--telemetry-value);font:12px var(--sans,system-ui,sans-serif)}
+.quest-natural-builder .quest-add-menu{gap:8px}
+.quest-natural-builder .quest-add-option{grid-template-columns:minmax(0,1fr) 20px}
+.quest-natural-builder .quest-builder-footer button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){
+ .quest-nl-heading{align-items:flex-start;flex-direction:column}
+ .quest-nl-status{align-self:flex-start}
+ .quest-natural-builder #quest-intent-input{min-height:92px}
+}
