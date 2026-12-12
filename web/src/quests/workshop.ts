@@ -117,7 +117,6 @@ const optionSets: Record<string, Option[]> = {
 const parameterCatalog: Array<{ kind: ParameterKind; label: string; description: string; group: string }> = [
   { kind: "objective", label: "Participant objective", description: "Add an activity for participants to complete.", group: "Participation" },
   { kind: "completion", label: "Completion rule", description: "Choose how objectives combine.", group: "Quest behavior" },
-  { kind: "verification", label: "Verification", description: "Choose how completion is confirmed.", group: "Quest behavior" },
   { kind: "reward", label: "Reward", description: "Set the SCAF completion reward.", group: "Community economy" },
   { kind: "location", label: "Location", description: "Set the location requirement.", group: "Quest behavior" },
   { kind: "schedule", label: "Availability", description: "Choose when this quest can be completed.", group: "Quest behavior" },
@@ -464,10 +463,20 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
         };
       });
       if (!nextParameters.length) throw new Error("Add at least one objective.");
+      const completion = parsed.completion?.rule === "any" ? "any" : "all";
+      const reward = String(Math.max(0, Number(parsed.reward?.amount ?? 0) || 0));
+      const visibility = parsed.visibility === "unlisted" ? "unlisted" : "public";
+      const location = String(parsed.location ?? "none");
+      const schedule = String(parsed.schedule ?? "open");
+      if (!optionSets.reward.some(option => option.value === reward)) throw new Error("Choose a reward amount from the available reward options.");
+      if (!optionSets.location.some(option => option.value === location)) throw new Error("The definition contains an unknown location setting.");
+      if (!optionSets.schedule.some(option => option.value === schedule)) throw new Error("The definition contains an unknown availability setting.");
       nextParameters.push(
-        { id: "parameter-" + parameterSequence++, kind: "completion", value: parsed.completion?.rule === "any" ? "any" : "all" },
-        { id: "parameter-" + parameterSequence++, kind: "reward", value: String(Math.max(0, Number(parsed.reward?.amount ?? 0) || 0)) },
-        { id: "parameter-" + parameterSequence++, kind: "visibility", value: parsed.visibility === "unlisted" ? "unlisted" : "public" }
+        { id: "parameter-" + parameterSequence++, kind: "completion", value: completion },
+        { id: "parameter-" + parameterSequence++, kind: "reward", value: reward },
+        { id: "parameter-" + parameterSequence++, kind: "visibility", value: visibility },
+        { id: "parameter-" + parameterSequence++, kind: "location", value: location },
+        { id: "parameter-" + parameterSequence++, kind: "schedule", value: schedule }
       );
       draft.parameters = nextParameters;
       draft.title = String(parsed.title ?? "");
