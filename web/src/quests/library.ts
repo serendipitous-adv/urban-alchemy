@@ -1,3 +1,5 @@
+import { supabase } from "../lib/supabase";
+
 export type PrimitiveKind =
   | "action" | "objective" | "condition" | "constraint" | "location"
   | "schedule" | "participation" | "verification" | "reward" | "outcome";
@@ -24,7 +26,7 @@ export type QuestPattern = {
   impact: string;
 };
 
-export const primitiveCatalog: QuestPrimitive[] = [
+export let primitiveCatalog: QuestPrimitive[] = [
   { id:"action.walk", name:"Walk", kind:"action", category:"Movement", description:"Travel on foot along a route or to a destination.", aliases:["hike","stroll","trek","walk to"], parameters:[{id:"distance",label:"Distance",type:"number"},{id:"destination",label:"Destination",type:"text"}], compatibleWith:["objective","location","schedule","verification","constraint"] },
   { id:"action.cycle", name:"Cycle", kind:"action", category:"Movement", description:"Travel by bicycle.", aliases:["bike","bicycle","ride"], parameters:[{id:"distance",label:"Distance",type:"number"},{id:"destination",label:"Destination",type:"text"}], compatibleWith:["objective","location","schedule","verification","constraint"] },
   { id:"action.visit", name:"Visit", kind:"action", category:"Explore", description:"Go to a place, person, or point of interest.", aliases:["go to","stop at","drop by","explore"], parameters:[{id:"destination",label:"Destination",type:"text",required:true}], compatibleWith:["objective","location","schedule","verification"] },
@@ -58,7 +60,7 @@ export const primitiveCatalog: QuestPrimitive[] = [
   { id:"outcome.community", name:"Community benefit", kind:"outcome", category:"Impact", description:"Describe a benefit produced for a community.", aliases:["community impact","public benefit","collective good"], parameters:[{id:"benefit",label:"Expected benefit",type:"text"}], compatibleWith:["action","objective","verification"] }
 ];
 
-export const questPatterns: QuestPattern[] = [
+export let questPatterns: QuestPattern[] = [
   { id:"pattern.community-gathering", title:"Bring people together", description:"Create a shared gathering around a purpose, place, and time.", primitiveIds:["action.organize","location.public","schedule.deadline","participation.open","verification.attestation"], tags:["community","social","event"], minutes:120, participation:"group", impact:"Connection and shared experience" },
   { id:"pattern.neighborhood-cleanup", title:"Care for a shared place", description:"Coordinate a small effort to clean or restore a public space.", primitiveIds:["action.clean","location.public","participation.open","condition.minimum_people","verification.photo","outcome.community"], tags:["community","nature","volunteer","environment"], minutes:90, participation:"group", impact:"A cleaner shared environment" },
   { id:"pattern.skill-exchange", title:"Exchange a useful skill", description:"Teach something you know and learn something from another person.", primitiveIds:["action.teach","action.attend","location.public","participation.open","verification.peer"], tags:["learning","community","skills","social"], minutes:60, participation:"group", impact:"Knowledge shared between people" },
@@ -103,4 +105,43 @@ export function discoverLatentQuests(filters: {
     .filter(item => item.score >= 0)
     .sort((a,b) => b.score - a.score || a.pattern.minutes - b.pattern.minutes)
     .map(item => item.pattern);
+}
+
+
+/** Load the shared catalog when Supabase is configured; retain the bundled seed as an offline fallback. */
+export async function loadQuestLibrary(): Promise<boolean> {
+  if (!supabase) return false;
+  const client = supabase as unknown as {
+    from: (table: string) => { select: (columns: string) => { eq: (column: string, value: string) => Promise<{ data: Record<string, unknown>[] | null; error: unknown }> } };
+  };
+  try {
+    const [primitiveResult, patternResult] = await Promise.all([
+      client.from("quest_primitives").select("id,name,kind,category,description,aliases,parameters,compatible_with").eq("status","active"),
+      client.from("quest_patterns").select("id,title,description,primitive_ids,tags,estimated_minutes,participation,impact").eq("status","published")
+    ]);
+    if (primitiveResult.error || patternResult.error) throw primitiveResult.error ?? patternResult.error;
+    if (primitiveResult.data?.length) {
+      primitiveCatalog = primitiveResult.data.map(row => ({
+        id:String(row.id), name:String(row.name), kind:String(row.kind) as PrimitiveKind,
+        category:String(row.category), description:String(row.description ?? ""),
+        aliases:Array.isArray(row.aliases) ? row.aliases.map(String) : [],
+        parameters:Array.isArray(row.parameters) ? row.parameters as QuestPrimitive["parameters"] : [],
+        compatibleWith:Array.isArray(row.compatible_with) ? row.compatible_with.map(String) as PrimitiveKind[] : []
+      }));
+    }
+    if (patternResult.data?.length) {
+      questPatterns = patternResult.data.map(row => ({
+        id:String(row.id), title:String(row.title), description:String(row.description ?? ""),
+        primitiveIds:Array.isArray(row.primitive_ids) ? row.primitive_ids.map(String) : [],
+        tags:Array.isArray(row.tags) ? row.tags.map(String) : [],
+        minutes:Number(row.estimated_minutes ?? 60),
+        participation:String(row.participation ?? "either") as QuestPattern["participation"],
+        impact:String(row.impact ?? "")
+      }));
+    }
+    return Boolean(primitiveResult.data?.length || patternResult.data?.length);
+  } catch (error) {
+    console.warn("Quest library is using its bundled offline catalog:", error);
+    return false;
+  }
 }
