@@ -1,8 +1,8 @@
 import "./latent.css";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, searchPrimitives, type PrimitiveKind } from "./library";
 
-type Draft = { title: string; description: string; idea: string; questType: "side_quest" | "quest"; primitiveIds: string[]; message: string; advanced: boolean; definitionOpen: boolean; preview: boolean; category: string };
-const draft: Draft = { title:"", description:"", idea:"", questType:"side_quest", primitiveIds:[], message:"", advanced:false, definitionOpen:false, preview:false, category:"all" };
+type Draft = { title: string; description: string; idea: string; questType: "side_quest" | "quest"; primitiveIds: string[]; primitiveParameters: Record<string, Record<string, string | number>>; message: string; advanced: boolean; definitionOpen: boolean; preview: boolean; category: string };
+const draft: Draft = { title:"", description:"", idea:"", questType:"side_quest", primitiveIds:[], primitiveParameters:{}, message:"", advanced:false, definitionOpen:false, preview:false, category:"all" };
 let discoveryCategory = "all";
 let primitiveCategory = "all";
 let primitiveLibraryOpen = false;
@@ -36,13 +36,21 @@ function renderDiscovery(): string {
     '<section class="latent-section"><div class="latent-section-head"><strong>Published quests</strong><span class="latent-kicker">COMMUNITY OFFERINGS</span></div><div class="latent-empty">No published quests are connected yet. Generated possibilities above are starting points, not claims that an event or organizer exists.</div></section>' +
     '<section class="latent-section"><div class="latent-section-head"><strong>Grow the library</strong><span class="latent-kicker">' + primitiveCatalog.length + ' SEED PRIMITIVES</span></div><p class="latent-muted">Every new primitive expands the combinations this engine can express. Browse the library in the composer or propose a missing building block.</p></section></section>';
 }
-function renderStep(id: string, index: number): string {
+function renderStep(id: string, index: number, editable = false): string {
   const item = getPrimitive(id);
   if (!item) return "";
-  return '<div class="latent-step"><span class="latent-step-index">' + String(index+1).padStart(2,"0") + '</span><div><strong>' + esc(item.name) + '</strong><small>' + esc(item.category) + ' · ' + esc(item.description) + '</small></div><div class="latent-step-tools"><button type="button" data-quest-action="move-up" data-index="' + index + '" aria-label="Move up" ' + (index===0 ? "disabled" : "") + '>↑</button><button type="button" data-quest-action="move-down" data-index="' + index + '" aria-label="Move down" ' + (index===draft.primitiveIds.length-1 ? "disabled" : "") + '>↓</button><button type="button" data-quest-action="remove-primitive" data-primitive-id="' + esc(id) + '" aria-label="Remove">×</button></div></div>';
+  const values = draft.primitiveParameters[id] ?? {};
+  const fields = item.parameters.map(parameter => {
+    const value = values[parameter.id] ?? "";
+    const common = 'data-primitive-param="true" data-primitive-id="' + esc(id) + '" data-parameter-id="' + esc(parameter.id) + '" ' + (parameter.required ? "required" : "");
+    if (editable && parameter.type === "choice") return '<label class="latent-param-field"><span>' + esc(parameter.label) + '</span><select class="latent-input" ' + common + '><option value="">Choose…</option>' + (parameter.options ?? []).map(option=>'<option value="' + esc(option) + '" ' + (value===option ? "selected" : "") + '>' + esc(option) + '</option>').join("") + '</select></label>';
+    if (editable) return '<label class="latent-param-field"><span>' + esc(parameter.label) + (parameter.required ? " *" : "") + '</span><input class="latent-input" type="' + (parameter.type === "number" ? "number" : "text") + '" ' + common + ' value="' + esc(value) + '" placeholder="' + esc(parameter.label) + '"></label>';
+    return value !== "" ? '<small class="latent-param-value">' + esc(parameter.label) + ': ' + esc(value) + '</small>' : "";
+  }).join("");
+  return '<div class="latent-step"><span class="latent-step-index">' + String(index+1).padStart(2,"0") + '</span><div class="latent-step-content"><strong>' + esc(item.name) + '</strong><small>' + esc(item.category) + ' · ' + esc(item.description) + '</small>' + (fields ? '<div class="latent-param-grid">' + fields + '</div>' : '') + '</div>' + (editable ? '<div class="latent-step-tools"><button type="button" data-quest-action="move-up" data-index="' + index + '" aria-label="Move up" ' + (index===0 ? "disabled" : "") + '>↑</button><button type="button" data-quest-action="move-down" data-index="' + index + '" aria-label="Move down" ' + (index===draft.primitiveIds.length-1 ? "disabled" : "") + '>↓</button><button type="button" data-quest-action="remove-primitive" data-primitive-id="' + esc(id) + '" aria-label="Remove">×</button></div>' : '') + '</div>';
 }
 function definition(): object {
-  return { schema_version:2, quest_type:draft.questType, participant_count:draft.questType === "side_quest" ? 1 : 3, title:draft.title, description:draft.description, composition:draft.primitiveIds.map((id,index)=>({id:"step-"+(index+1),order:index+1,primitive_id:id,parameters:{}})), completion:{rule:"all"}, publication:{status:"draft"} };
+  return { schema_version:2, quest_type:draft.questType, participant_count:draft.questType === "side_quest" ? 1 : 3, title:draft.title, description:draft.description, composition:draft.primitiveIds.map((id,index)=>({id:"step-"+(index+1),order:index+1,primitive_id:id,parameters:draft.primitiveParameters[id] ?? {}})), completion:{rule:"all"}, publication:{status:"draft"} };
 }
 function renderComposer(): string {
   const selected = new Set(draft.primitiveIds);
@@ -99,6 +107,17 @@ export function syncQuestDraftFromForm(): void {
   if (title) draft.title = title.value;
   if (description) draft.description = description.value;
   if (idea) draft.idea = idea.value;
+  form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-primitive-param]").forEach(input => {
+    const primitiveId = input.dataset.primitiveId ?? "";
+    const parameterId = input.dataset.parameterId ?? "";
+    if (!primitiveId || !parameterId) return;
+    const primitive = getPrimitive(primitiveId);
+    const parameter = primitive?.parameters.find(item => item.id === parameterId);
+    if (!parameter) return;
+    const value = parameter.type === "number" && input.value.trim() !== "" ? Number(input.value) : input.value;
+    draft.primitiveParameters[primitiveId] ??= {};
+    draft.primitiveParameters[primitiveId][parameterId] = value;
+  });
 }
 export function filterQuestAddOptions(input: HTMLInputElement): void {
   const query = input.value.trim().toLowerCase();
@@ -126,7 +145,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
   else if (action === "start-pattern") {
     const pattern = discoverLatentQuests({ category:discoveryCategory }).find(item => item.id === target.dataset.patternId) ?? questPatterns.find(item => item.id === target.dataset.patternId);
     if (!pattern) return false;
-    draft.primitiveIds = [...pattern.primitiveIds]; draft.title = pattern.title; draft.description = pattern.description;
+    draft.primitiveIds = [...pattern.primitiveIds]; draft.primitiveParameters = {}; draft.title = pattern.title; draft.description = pattern.description;
     draft.idea = ""; draft.preview = false; primitiveLibraryOpen = false; draft.message = "A starting composition has been loaded. Make it your own."; if (pattern.participation === "solo") draft.questType = "side_quest"; else if (pattern.participation === "group") draft.questType = "quest";
     (window as Window & { uaQuestTab?: string }).uaQuestTab = "Create";
     document.dispatchEvent(new CustomEvent("ua:quest-open-builder")); return true;
@@ -141,10 +160,12 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     const id = target.dataset.primitiveId ?? "";
     if (!getPrimitive(id)) return false;
     if (!draft.primitiveIds.includes(id)) draft.primitiveIds.push(id);
+    draft.primitiveParameters[id] ??= {};
     primitiveLibraryOpen = true;
     draft.message = "";
   } else if (action === "remove-primitive") {
     draft.primitiveIds = draft.primitiveIds.filter(id => id !== target.dataset.primitiveId);
+    delete draft.primitiveParameters[target.dataset.primitiveId ?? ""];
   } else if (action === "move-up" || action === "move-down") {
     const index = Number(target.dataset.index);
     const next = action === "move-up" ? index - 1 : index + 1;
@@ -159,11 +180,28 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
       if (!Array.isArray(parsed.composition)) throw new Error("Definition must contain a composition array.");
       const ids = parsed.composition.map((step: {primitive_id?:unknown}) => String(step.primitive_id ?? ""));
       if (ids.some((id:string) => !getPrimitive(id))) throw new Error("The definition contains an unknown primitive.");
+      const parameters: Record<string, Record<string, string | number>> = {};
+      parsed.composition.forEach((step: {primitive_id?:unknown;parameters?:unknown}) => {
+        const id = String(step.primitive_id ?? "");
+        const primitive = getPrimitive(id);
+        if (!primitive) return;
+        const source = step.parameters && typeof step.parameters === "object" && !Array.isArray(step.parameters) ? step.parameters as Record<string, unknown> : {};
+        parameters[id] = {};
+        for (const parameter of primitive.parameters) {
+          const value = source[parameter.id];
+          if (value === undefined || value === null || value === "") continue;
+          if (parameter.type === "number") {
+            const numberValue = Number(value);
+            if (!Number.isFinite(numberValue)) throw new Error(parameter.label + " must be a number.");
+            parameters[id][parameter.id] = numberValue;
+          } else parameters[id][parameter.id] = String(value);
+        }
+      });
       if (parsed.quest_type !== undefined && parsed.quest_type !== "side_quest" && parsed.quest_type !== "quest") throw new Error("Quest type must be side_quest or quest.");
       const nextQuestType = parsed.quest_type ?? draft.questType;
       if (parsed.participant_count !== undefined && parsed.participant_count !== (nextQuestType === "quest" ? 3 : 1)) throw new Error("Participant count must match the selected quest type.");
       draft.questType = nextQuestType;
-      draft.primitiveIds = ids; draft.title = String(parsed.title ?? draft.title); draft.description = String(parsed.description ?? draft.description);
+      draft.primitiveIds = ids; draft.primitiveParameters = parameters; draft.title = String(parsed.title ?? draft.title); draft.description = String(parsed.description ?? draft.description);
       draft.message = "Definition applied.";
     } catch (error) { draft.message = error instanceof Error ? error.message : "Definition could not be applied."; }
   } else if (action === "preview") {
@@ -173,7 +211,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     else { draft.preview = true; draft.message = ""; }
   } else if (action === "edit") { draft.preview = false; }
   else if (action === "reset-draft") {
-    draft.title = ""; draft.description = ""; draft.idea = ""; draft.questType = "side_quest"; draft.primitiveIds = []; draft.message = ""; draft.preview = false; primitiveLibraryOpen = false; primitiveCategory = "all";
+    draft.title = ""; draft.description = ""; draft.idea = ""; draft.questType = "side_quest"; draft.primitiveIds = []; draft.primitiveParameters = {}; draft.message = ""; draft.preview = false; primitiveLibraryOpen = false; primitiveCategory = "all";
   } else return false;
   rerender(); return true;
 }
