@@ -78,7 +78,7 @@ function renderPreview(): string {
 }
 function renderEmpty(tab: string): string {
   const hosted = tab === "Hosted";
-  return '<section class="latent-quest"><span class="latent-kicker">QUESTS / ' + esc(tab.toUpperCase()) + '</span><h2>' + (hosted ? "Your hosted quests" : "Your quest activity") + '</h2><p class="latent-muted">' + (hosted ? "Published quests you create will appear here once publishing is connected." : "Quests you join and your progress will appear here once participation is connected.") + '</p><div class="latent-empty">This view is reserved for real saved records. We won't fill it with generated placeholders.</div><button type="button" class="latent-action" data-quest-action="open-builder">Create a quest ↗</button></section>';
+  return '<section class="latent-quest"><span class="latent-kicker">QUESTS / ' + esc(tab.toUpperCase()) + '</span><h2>' + (hosted ? "Your hosted quests" : "Your quest activity") + '</h2><p class="latent-muted">' + (hosted ? "Published quests you create will appear here once publishing is connected." : "Quests you join and your progress will appear here once participation is connected.") + '</p><div class="latent-empty">This view is reserved for real saved records. We will not fill it with generated placeholders.</div><button type="button" class="latent-action" data-quest-action="open-builder">Create a quest ↗</button></section>';
 }
 export function renderQuestWorkspace(tab: string): string {
   if (tab === "Create") return draft.preview ? renderPreview() : renderComposer();
