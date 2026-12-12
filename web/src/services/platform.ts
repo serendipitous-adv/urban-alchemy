@@ -58,7 +58,7 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
       };
     } catch (error) {
       console.error("Urban Alchemy profile setup:", error);
-      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind: null, email: user.email ?? null };
+      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind: user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER", email: user.email ?? null };
     }
   } catch (error) {
     console.error("Urban Alchemy authentication setup:", error);
