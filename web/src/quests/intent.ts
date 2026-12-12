@@ -47,6 +47,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     [/\b(restore|restoration|rehabilitate|revive|repair|fix)\b/, "Restore or repair", "action.build", "Improve or bring something back into good condition."],
     [/\b(organize|organise|host|coordinate|arrange|put on|set up)\b/, "Organize", "action.organize", "Coordinate an event or collective activity."],
     [/\b(create|make|build|design|produce)\b/, "Create", "action.create", "Make or bring something into being."],
+    [/\b(practice|train|rehearse)\b/, "Practice", "action.practice", "Practice a skill or activity."],
     [/\b(research|investigate|study|explore)\b/, "Explore or research", "action.research", "Investigate a subject or place."]
   ];
   for (const [pattern, label, primitive, explanation] of actionPatterns) {
