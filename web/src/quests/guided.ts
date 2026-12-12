@@ -1,6 +1,7 @@
 import { primitiveCatalog, getPrimitive } from "./library";
 import { detectQuestPrimitives, getQuestLanguageCoverage, loadEnglishVocabulary } from "./recognition";
 import { interpretQuestIntent } from "./intent";
+import { buildPrimitiveProposalInput, getPrimitiveProposalDisposition, normalizePrimitiveProposalName } from "./primitive-proposals";
 import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
 
@@ -24,10 +25,11 @@ type GuidedState = {
   proposalId: string;
   busy: boolean;
   unresolvedIntent: { term: string; description: string; proposalId: string } | null;
+  discoveredCandidates: { term: string; status: "submitted" | "already-submitted" | "previously-declined" | "sign-in-required" | "error"; proposalId?: string }[];
 };
 const state: GuidedState = {
   step: "idea", idea: "", selected: [], relation: "single", otherName: "",
-  otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null
+  otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: []
 };
 
 const easyChoices: { id: string; label: string; hint: string; primitive: string }[] = [
@@ -81,7 +83,16 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
           return '<p><b>' + esc(subject) + '</b> ' + esc(relation.relation) + ' <b>' + esc(object) + '</b><small>' + esc(relation.evidence) + '</small></p>';
         }).join("") + '</div>' : '';
     const intentFeedback = '<div class="guided-suggestion guided-intent-reading"><span class="latent-kicker">WHAT WE THINK YOU MEAN</span><p>' + esc(interpretation.summary) + '</p><div class="guided-intent-concepts">' + interpretation.concepts.map(concept => '<div class="guided-intent-concept"><strong>' + esc(concept.label) + '</strong><small>' + esc(concept.kind.replace("_", " ").toUpperCase()) + ' · ' + esc(concept.confidence.toUpperCase()) + '</small><p>' + esc(concept.explanation) + '</p><small>HEARD: "' + esc(concept.evidence) + '"</small></div>').join("") + '</div>' + relationFeedback + '<small>These interpretations are suggestions, not automatic commitments. Your original wording is preserved.</small></div>';
-    const suggestion = vocabularyFeedback + intentFeedback + (inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND THESE POSSIBLE BUILDING BLOCKS</span><p>We read your whole sentence, not just its first action. Check what we understood; add or remove anything before continuing.</p><div class="guided-detected-list latent-guided-grid">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc(match.primitive.name) + '</strong><small>' + esc(match.primitive.description) + '</small><small>Matched: ' + esc(match.matchedTerms.slice(0, 3).join(", ")) + '</small>' + (state.selected.includes(match.primitive.id) ? '<small>✓ INCLUDED · TAP TO REMOVE</small>' : '<small>＋ ADD TO QUEST</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "");
+    const candidateFeedback = state.discoveredCandidates.length
+      ? '<div class="guided-suggestion"><span class="latent-kicker">NEW ACTIVITY CANDIDATES</span>' +
+        state.discoveredCandidates.map(item => '<p><strong>' + esc(item.term) + '</strong><small>' +
+          (item.status === "submitted" ? "Sent to the shared review inbox." :
+           item.status === "already-submitted" ? "You already suggested this; its existing review ticket is being reused." :
+           item.status === "previously-declined" ? "A previous suggestion was declined; it has not been resubmitted automatically." :
+           item.status === "sign-in-required" ? "Sign in to send this activity for review." :
+           "We couldn't send this suggestion yet. Your original wording is preserved.") +
+          '</small></p>').join("") + '</div>' : '';
+    const suggestion = candidateFeedback + vocabularyFeedback + intentFeedback + (inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND THESE POSSIBLE BUILDING BLOCKS</span><p>We read your whole sentence, not just its first action. Check what we understood; add or remove anything before continuing.</p><div class="guided-detected-list latent-guided-grid">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc(match.primitive.name) + '</strong><small>' + esc(match.primitive.description) + '</small><small>Matched: ' + esc(match.matchedTerms.slice(0, 3).join(", ")) + '</small>' + (state.selected.includes(match.primitive.id) ? '<small>✓ INCLUDED · TAP TO REMOVE</small>' : '<small>＋ ADD TO QUEST</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "");
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This idea is saved and has been sent for review as a possible new building block.</p>' + actionButton("Keep this idea in my draft", "guided-keep-intent") + '</div>' : '') + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
   }
@@ -129,6 +140,62 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       : '<p>Your activities will appear here as you add them. Go back to choose what people will do.</p>') + '</div></section>');
 }
 
+async function submitDiscoveredCandidates(idea: string): Promise<void> {
+  const candidates = interpretQuestIntent(idea).primitiveCandidates;
+  state.discoveredCandidates = candidates.map(candidate => ({ term: candidate.phrase, status: "sign-in-required" }));
+  if (!candidates.length || !supabase) return;
+
+  state.busy = true;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    state.busy = false;
+    return;
+  }
+
+  for (const candidate of candidates) {
+    const normalized = normalizePrimitiveProposalName(candidate.phrase);
+    const { data: existing, error: lookupError } = await supabase
+      .from("quest_primitive_proposals")
+      .select("id,status")
+      .eq("submitted_by", user.id)
+      .eq("normalized_name", normalized)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (lookupError) {
+      state.discoveredCandidates = state.discoveredCandidates.map(item =>
+        item.term === candidate.phrase ? { ...item, status: "error" } : item);
+      continue;
+    }
+
+    const disposition = getPrimitiveProposalDisposition(existing ?? null);
+    if (disposition.kind === "already-submitted") {
+      state.discoveredCandidates = state.discoveredCandidates.map(item =>
+        item.term === candidate.phrase ? { ...item, status: "already-submitted", proposalId: disposition.proposalId } : item);
+      continue;
+    }
+    if (disposition.kind === "previously-declined") {
+      state.discoveredCandidates = state.discoveredCandidates.map(item =>
+        item.term === candidate.phrase ? { ...item, status: "previously-declined", proposalId: disposition.proposalId } : item);
+      continue;
+    }
+
+    const { data: inserted, error: insertError } = await supabase
+      .from("quest_primitive_proposals")
+      .insert(buildPrimitiveProposalInput(candidate, idea, user.id))
+      .select("id")
+      .single();
+    state.discoveredCandidates = state.discoveredCandidates.map(item =>
+      item.term === candidate.phrase
+        ? (insertError || !inserted
+          ? { ...item, status: "error" }
+          : { ...item, status: "submitted", proposalId: inserted.id })
+        : item);
+  }
+  state.busy = false;
+}
+
 function readValue(id: string): string {
   return document.querySelector<HTMLInputElement | HTMLTextAreaElement>("#" + id)?.value.trim() ?? "";
 }
@@ -168,6 +235,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   if (action === "guided-understand") {
     state.idea = readValue("guided-idea");
     await loadEnglishVocabulary();
+    await submitDiscoveredCandidates(state.idea);
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
     const matches = detectQuestPrimitives(state.idea);
@@ -301,7 +369,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
 }
 export function resetGuidedQuestBuilder(): void {
   state.step = "idea"; state.idea = ""; state.selected = []; state.relation = "single";
-  state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null;
+  state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null; state.discoveredCandidates = [];
 }
 
 export function getGuidedUnresolvedIntent(): { term: string; description: string; proposalId: string } | null {
