@@ -1859,3 +1859,58 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
 }
 
 .quest-preview-objectives .quest-preview-target{color:var(--telemetry-label);font-size:10px;letter-spacing:.15px}
+
+
+/* EMPTY-FIRST QUEST CONSTRUCTOR
+   A quiet workspace that grows only as the creator adds structured parameters. */
+.quest-builder-form{gap:18px}
+.quest-builder-intro{align-items:center;padding:0 0 12px}
+.quest-builder-intro h2{font-size:clamp(24px,3vw,31px);margin:4px 0 0}
+.quest-draft-stamp{font-size:8px}
+.quest-identity-fields{display:grid;gap:11px}
+.quest-identity-fields .quest-field-label{gap:6px}
+.quest-identity-fields textarea{min-height:58px}
+.quest-construction{display:grid;gap:13px;min-width:0}
+.quest-construction-empty{display:grid;justify-items:center;align-content:center;gap:8px;min-height:178px;padding:18px 12px;border:1px dashed #47624f;border-radius:4px;background:radial-gradient(ellipse at 50% 0%,#8bc99a0c,transparent 70%),#08110d66;text-align:center}
+.quest-empty-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #54745d;border-radius:50%;color:#a9d9b1;font-size:16px}
+.quest-construction-empty strong{color:var(--telemetry-value);font-size:13px;font-weight:550}
+.quest-construction-empty p{margin:0;color:var(--telemetry-muted);font-size:11px}
+.quest-parameter-list{display:grid;gap:10px}
+.quest-parameter-card{display:grid;gap:12px;min-width:0;padding:13px;border:1px solid var(--telemetry-line);border-radius:4px;background:linear-gradient(145deg,#14221bdb,#08110fef);box-shadow:inset 0 1px 0 #dcefe00b}
+.quest-parameter-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.quest-parameter-heading>div{display:grid;gap:4px;min-width:0}
+.quest-parameter-heading strong{overflow-wrap:anywhere;color:var(--telemetry-value);font-size:13px;font-weight:600}
+.quest-parameter-index{color:var(--telemetry-label);font:8px var(--mono,monospace);letter-spacing:1px}
+.quest-parameter-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quest-parameter-fields .quest-field-label{gap:6px}
+.quest-parameter-fields .quest-field-label input{min-height:40px;padding:9px 10px}
+.quest-parameter-fields .quest-field-label input::-webkit-search-cancel-button{filter:grayscale(1)}
+.quest-single-field{grid-template-columns:minmax(0,1fr)}
+.quest-add-row{display:flex;justify-content:center;padding:5px 0}
+.quest-add-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:164px;min-height:43px;padding:9px 16px;border:1px solid #719b7b;border-radius:4px;background:linear-gradient(145deg,#1c3324,#0d1b13);color:#d5eedb;font:10px var(--mono,monospace);letter-spacing:.8px;cursor:pointer;box-shadow:inset 0 1px 0 #e4f3df22,0 3px 8px #0006}
+.quest-add-button>span{display:grid;place-items:center;width:20px;height:20px;border:1px solid #80b68a;border-radius:50%;font:17px/1 system-ui}
+.quest-add-button:hover{border-color:#b5dfba;background:linear-gradient(145deg,#294b33,#14271b);box-shadow:0 0 15px #82d99a25}
+.quest-add-menu{display:grid;gap:14px;padding:14px;border:1px solid var(--telemetry-line);border-radius:4px;background:linear-gradient(145deg,#101e17,#08110d);box-shadow:0 12px 30px #0008}
+.quest-add-search-label{display:grid;gap:6px;color:var(--telemetry-label);font:8px var(--mono,monospace);letter-spacing:.9px}
+.quest-add-search-label input{box-sizing:border-box;width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--telemetry-line);border-radius:3px;background:#050d09;color:var(--telemetry-value);font:12px var(--sans,system-ui,sans-serif);letter-spacing:0}
+.quest-add-search-label input:focus{outline:0;border-color:#9bc9a7;box-shadow:0 0 0 2px #79b98a20}
+.quest-add-group{display:grid;gap:7px}
+.quest-add-group>span{color:var(--telemetry-label);font:8px var(--mono,monospace);letter-spacing:1px;text-transform:uppercase}
+.quest-add-group>div{display:grid;gap:6px}
+.quest-add-option{display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:3px 10px;align-items:center;width:100%;padding:10px 11px;border:1px solid #344c3b;border-radius:3px;background:#0b1711;color:var(--telemetry-value);text-align:left;cursor:pointer}
+.quest-add-option strong{font-size:12px;font-weight:600}
+.quest-add-option small{grid-column:1;color:var(--telemetry-muted);font-size:10px;line-height:1.4}
+.quest-add-option>span{grid-column:2;grid-row:1 / span 2;justify-self:center;color:#a9d9b1;font-size:17px}
+.quest-add-option:hover{border-color:#8dbb96;background:#14251a}
+.quest-add-option[hidden],.quest-add-group[hidden]{display:none!important}
+.quest-advanced-link{min-height:38px;padding:8px 10px;border:1px solid transparent;background:transparent;color:var(--telemetry-muted);font:9px var(--mono,monospace);letter-spacing:.6px;cursor:pointer}
+.quest-advanced-link:hover{color:var(--telemetry-value);border-color:var(--telemetry-line)}
+.quest-builder-footer>div{display:flex;align-items:center;gap:8px}
+.quest-builder-message{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .quest-parameter-fields{grid-template-columns:minmax(0,1fr)}
+  .quest-builder-intro{align-items:flex-start}
+  .quest-add-menu{padding:11px}
+  .quest-builder-footer>div{width:100%;flex-direction:column-reverse;align-items:stretch}
+  .quest-builder-footer>div>*{width:100%}
+}
