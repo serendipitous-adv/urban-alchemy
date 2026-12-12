@@ -264,8 +264,17 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
       });
       if (parsed.quest_type !== undefined && parsed.quest_type !== "side_quest" && parsed.quest_type !== "quest") throw new Error("Quest type must be side_quest or quest.");
       const nextQuestType = parsed.quest_type ?? draft.questType;
-      if (parsed.participant_count !== undefined && parsed.participant_count !== (nextQuestType === "quest" ? 3 : 1)) throw new Error("Participant count must match the selected quest type.");
+      if (parsed.participant_count !== undefined && (!Number.isInteger(parsed.participant_count) || parsed.participant_count < 1)) throw new Error("Participant count must be a positive whole number.");
       draft.questType = nextQuestType;
+      const participation = parsed.participation && typeof parsed.participation === "object" ? parsed.participation as Record<string, unknown> : null;
+      if (participation?.mode === "solo" || participation?.mode === "group" || participation?.mode === "teams" || participation?.mode === "open") draft.participationMode = participation.mode;
+      else draft.participationMode = nextQuestType === "side_quest" ? "solo" : "group";
+      if (participation && Number.isInteger(participation.minimum) && Number(participation.minimum) >= 1) draft.minimumParticipants = Number(participation.minimum);
+      if (participation && (participation.maximum === null || Number.isInteger(participation.maximum))) draft.maximumParticipants = participation.maximum === null ? null : Number(participation.maximum);
+      if (participation && Number.isInteger(participation.team_count) && Number(participation.team_count) >= 2) draft.teamCount = Number(participation.team_count);
+      if (participation && Number.isInteger(participation.players_per_team) && Number(participation.players_per_team) >= 1) draft.playersPerTeam = Number(participation.players_per_team);
+      const location = parsed.location && typeof parsed.location === "object" ? parsed.location as Record<string, unknown> : null;
+      if (location && ["anywhere","online","place","route","area"].includes(String(location.scope))) draft.locationScope = String(location.scope) as Draft["locationScope"];
       draft.primitiveIds = ids; draft.primitiveParameters = parameters; draft.title = String(parsed.title ?? draft.title); draft.description = String(parsed.description ?? draft.description);
       draft.message = "Definition applied.";
     } catch (error) { draft.message = error instanceof Error ? error.message : "Definition could not be applied."; }
