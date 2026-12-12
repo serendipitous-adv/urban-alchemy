@@ -219,7 +219,10 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     const relation = target.dataset.relation;
     if (!["single","sequence","parallel","choice","repeat"].includes(relation ?? "")) return false;
     state.relation = relation as GuidedState["relation"];
-    if (state.relation === "repeat" && state.selected.filter(id => getPrimitive(id)?.kind === "action").length > 1) {\n      const firstAction = state.selected.find(id => getPrimitive(id)?.kind === "action");\n      state.selected = [...(firstAction ? [firstAction] : []), ...state.selected.filter(id => getPrimitive(id)?.kind !== "action")];\n    }
+    if (state.relation === "repeat" && state.selected.filter(id => getPrimitive(id)?.kind === "action").length > 1) {
+      const firstAction = state.selected.find(id => getPrimitive(id)?.kind === "action");
+      state.selected = [...(firstAction ? [firstAction] : []), ...state.selected.filter(id => getPrimitive(id)?.kind !== "action")];
+    }
     setActivities(context);
   } else if (action === "guided-add-more") {
     state.step = "activities";
