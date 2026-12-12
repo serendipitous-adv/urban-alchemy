@@ -169,3 +169,7 @@
 .latent-group-title { max-width:100%; min-width:160px; font-weight:600; }
 .latent-repeat-count { display:flex; align-items:center; gap:8px; margin-top:8px; color:var(--telemetry-muted,#91a99a); font-size:.8rem; }
 .latent-repeat-count input { width:84px; }
+
+
+.latent-group-title { width:100%; min-width:0; max-width:420px; font-weight:600; }
+.latent-tree-group-head .latent-group-title { margin:2px 0; }
