@@ -131,7 +131,10 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false, comp
 function navigateToModule(module: ModuleId, tab?: string): void {
   const defaults: Record<ModuleId, string> = { world: "Overview", discovery: "For you", quests: "Discover", guilds: "Explore", communications: "Messages", inventory: "Overview", player: "Profile", telemetry: "Overview" };
   const nextTab = tab || defaults[module];
-  if (activeModule === module && selectedTab === nextTab) return;
+  if (activeModule === module && selectedTab === nextTab) {
+    if (composeOpen) commitRoute(module, nextTab, false, false);
+    return;
+  }
   commitRoute(module, nextTab);
 }
 function navigateToTab(tab: string): void {
@@ -1199,9 +1202,10 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
           notice=`Group message sent to ${handles.length} players.`;
         }
         composeOpen=false;
+        commitRoute("communications","Messages",true,false);
       }
       else if(form.id==="message-send-form"){await sendDirectMessage(activeMessagePlayerId,String(values.get("body")??""));directMessages=await listDirectMessages();notice="Message sent.";}
-      else if(form.id==="group-new-form"){const handles=String(values.get("handles")??"").split(",").map(v=>v.trim()).filter(Boolean);activeGroupId=await createGroupConversation(String(values.get("name")??""),handles);activeMessagePlayerId="";groupConversations=await listMyGroupConversations();const loaded=await listGroupMembers(activeGroupId);groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=[];composeOpen=false;notice="Group conversation created.";}
+      else if(form.id==="group-new-form"){const handles=String(values.get("handles")??"").split(",").map(v=>v.trim()).filter(Boolean);activeGroupId=await createGroupConversation(String(values.get("name")??""),handles);activeMessagePlayerId="";groupConversations=await listMyGroupConversations();const loaded=await listGroupMembers(activeGroupId);groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=[];composeOpen=false;commitRoute("communications","Messages",true,false);notice="Group conversation created.";}
       else {await sendGroupMessage(activeGroupId,String(values.get("body")??""));groupMessages=await listGroupMessages(activeGroupId);groupConversations=await listMyGroupConversations();notice="Message sent.";}
     }catch(error){notice=error instanceof Error?error.message:"Message could not be sent.";}
     render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;return;
