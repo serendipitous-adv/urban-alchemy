@@ -21,7 +21,7 @@ function primitiveCard(id: string, selected: boolean): string {
 }
 function renderDiscovery(): string {
   const patterns = discoverLatentQuests({ category:discoveryCategory });
-  const categories = ["all","community","nature","learning","explore","skills","art","social"];
+  const categories = ["all",...new Set([...questPatterns.flatMap(pattern=>pattern.tags),...primitiveCatalog.map(item=>item.category.toLowerCase())])];
   return '<section class="latent-quest">' +
     '<header class="latent-hero"><div><span class="latent-kicker">03 / QUEST DISCOVERY ENGINE</span><h2>Find something worth doing.</h2><p class="latent-muted">Explore experiences assembled from the shared primitive library.</p></div><button type="button" class="latent-action" data-quest-action="open-builder">Create a quest ↗</button></header>' +
     '<input id="quest-discovery-search" class="latent-input" type="search" placeholder="Search activities, interests, and possibilities…">' +
