@@ -151,6 +151,8 @@ export function syncQuestDraftFromForm():void {
   if(title) draft.title=title.value;
   if(description) draft.description=description.value;
   if(idea) draft.idea=idea.value;
+  form.querySelectorAll<HTMLInputElement>("[data-group-title]").forEach(input=>{const node=findNode(draft.composition,input.dataset.nodeId??"");if(node&&node.kind!=="activity") node.title=input.value;});
+  form.querySelectorAll<HTMLInputElement>("[data-repeat-count]").forEach(input=>{const node=findNode(draft.composition,input.dataset.nodeId??"");if(node&&node.kind==="repeat"&&Number(input.value)>=1) node.repeatCount=Math.floor(Number(input.value));});
   const mode=form.querySelector<HTMLSelectElement>('[name="participationMode"]');
   if(mode) draft.participationMode=mode.value as Draft["participationMode"];
   const location=form.querySelector<HTMLSelectElement>('[name="locationScope"]');
