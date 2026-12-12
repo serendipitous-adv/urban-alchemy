@@ -24,7 +24,7 @@ const phraseLexicon: Record<string, string[]> = {
   "action.create": ["create", "make", "craft", "produce", "design", "draw", "paint", "compose", "invent", "build something"],
   "action.clean": ["clean", "tidy", "pick up trash", "remove litter", "clear rubbish", "sweep", "sanitize", "declutter"],
   "action.plant": ["plant", "garden", "grow", "cultivate", "seed", "sow", "water plants", "tend a garden"],
-  "action.gather": ["gather", "meet up", "bring people together", "assemble", "convene", "get together", "hold a gathering"],
+  "action.gather": ["gather", "meet up", "bring people together", "assemble", "convene", "get together", "hold a gathering", "social lounge", "social gathering"],
   "action.attend": ["attend", "participate", "join", "take part", "show up", "take part in"],
   "action.build": ["build", "repair", "fix", "construct", "restore", "assemble", "install", "maintain", "renovate"],
   "action.share": ["share", "give", "offer", "contribute", "exchange", "donate", "distribute", "hand out"],
@@ -35,7 +35,7 @@ const phraseLexicon: Record<string, string[]> = {
   "verification.peer": ["witness", "peer confirmation", "another person confirms", "verified by someone"],
   "verification.attestation": ["self report", "self-attest", "confirm completion", "report completion"],
   "schedule.deadline": ["deadline", "due by", "before", "no later than", "by the end of"],
-  "schedule.duration": ["for an hour", "for two hours", "minutes", "hours", "for a while"],
+  "schedule.duration": ["for an hour", "for two hours", "minutes", "for a while"],
   "reward.scaf": ["scaf", "points", "reward", "earn a reward", "get rewarded"],
   "outcome.community": ["community benefit", "public benefit", "collective good", "community impact", "benefit the neighborhood"]
 };

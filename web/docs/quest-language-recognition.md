@@ -22,3 +22,12 @@ The build script verifies the pinned checksum before generating the local asset.
 ## Important boundary
 
 This is broad lexical recognition, not human-level comprehension. The primitive interpreter remains deterministic and conservative. Its phrase mappings will grow through explicit tests and reviewed vocabulary rules. Unknown words, names, slang, and new concepts must never be silently discarded or automatically assigned unsupported behavior.
+
+
+## Deterministic intent interpretation
+
+The builder now separates word recognition from phrase-level intent concepts. It recognizes actions, audiences, experiences, temporary qualities, time windows, and place references without assuming every concept maps directly to an executable primitive. Interpretations remain suggestions; original creator wording is preserved.
+
+Regression example: `Players should organize an an after hours pop-up social lounge`. Expected concepts include organizing, players as audience, a social lounge experience, a temporary pop-up quality, and an after-hours time window. `After hours` must never be inferred as a duration by itself. The repeated article in `an an` must not prevent interpretation.
+
+The interpreter is deterministic TypeScript with bundled rules. It makes no AI, paid API, or runtime network calls.
