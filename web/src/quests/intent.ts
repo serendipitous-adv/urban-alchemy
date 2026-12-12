@@ -1,4 +1,4 @@
-import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitive-discovery";
+import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitive-discovery.ts";
 
 export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
 export type QuestIntentConcept = { id: string; kind: QuestIntentKind; label: string; evidence: string; explanation: string; confidence: "explicit" | "inferred" };
