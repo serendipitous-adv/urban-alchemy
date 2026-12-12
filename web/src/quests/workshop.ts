@@ -212,8 +212,10 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     const group=createGroupNode("sequence",choice.title);
     group.children=choice.primitives.filter(id=>getPrimitive(id)).map(createActivityNode);
     draft.composition.push(group);
+    if(choice.id==="sport"&&draft.participationMode==="solo"){draft.participationMode="teams";draft.teamCount=2;draft.playersPerTeam=5;}
+    if(choice.id==="gather"&&draft.participationMode==="solo") draft.participationMode="group";
     draft.questType=draft.participationMode==="solo"?"side_quest":"quest";
-    draft.message=choice.title+" added as its own activity group. You can add it again, rearrange it, or nest it.";
+    draft.message=choice.id==="sport"?"Team play added. I set a starting structure of two teams with five players each; change it whenever you like.":choice.title+" added as its own activity group. You can add it again, rearrange it, or nest it.";
     rerender();return true;
   }
   if(action==="open-builder"){draft.preview=false;draft.advanced=false;(window as Window&{uaQuestTab?:string}).uaQuestTab="Create";document.dispatchEvent(new CustomEvent("ua:quest-open-builder"));return true;}
