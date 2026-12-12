@@ -24,7 +24,7 @@ type GuidedState = {
 };
 const state: GuidedState = {
   step: "idea", idea: "", selected: [], relation: "single", otherName: "",
-  otherDescription: "", message: "", proposalId: "", busy: false
+  otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null
 };
 
 const easyChoices: { id: string; label: string; hint: string; primitive: string }[] = [
@@ -74,7 +74,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     const inferred = inferPrimitive(state.idea);
     const suggestion = inferred ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND A POSSIBLE MATCH</span><strong>' + esc(inferred.name) + '</strong><p>' + esc(inferred.description) + '</p>' + actionButton("Yes, that's it", "guided-use-inference", 'data-primitive-id="' + esc(inferred.id) + '"') + actionButton("No, show me other ideas", "guided-clear-inference") + '</div>' : "";
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
-    return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
+    return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This idea is saved and has been sent for review as a possible new building block.</p>' + actionButton("Keep this idea in my draft", "guided-keep-intent") + '</div>' : '') + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
   }
   if (state.step === "other") {
     return shell("Tell us what is missing", "Your words help us teach the builder new things.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-other-name">WHAT WOULD YOU CALL IT?</label><input id="guided-other-name" class="latent-input guided-big-input" maxlength="80" placeholder="A name for this activity" value="' + esc(state.otherName) + '"><label class="latent-kicker" for="guided-other-description">WHAT SHOULD PEOPLE DO?</label><textarea id="guided-other-description" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="Describe what happens, in your own words.">' + esc(state.otherDescription || state.idea) + '</textarea><div class="guided-actions">' + actionButton("Save my idea and suggest it", "guided-submit-proposal") + actionButton("← Back", "guided-back") + '</div>' + (state.proposalId ? '<p class="latent-note">Your suggestion was received. Reference: ' + esc(state.proposalId.slice(0, 8)) + '</p>' : '') + '</section>');
@@ -148,7 +148,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     else state.selected.push(id);
     setActivities(context);
     state.step = state.selected.length ? "shape" : "activities";
-  } else if (action === "guided-clear-inference") {
+  } else if (action === "guided-keep-intent") {\n    state.selected = [];\n    state.relation = "single";\n    setActivities(context);\n    state.step = "shape";\n  } else if (action === "guided-clear-inference") {
     state.selected = [];
     state.step = "activities";
   } else if (action === "guided-other") {
@@ -185,7 +185,8 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
         if (error || !data) state.message = "Could not send that just now. Your idea is still here; please try again.";
         else {
           state.proposalId = data.id;
-          state.message = "Suggestion received! We will review it as a possible new building block.";
+          state.unresolvedIntent = { term: state.otherName, description: state.otherDescription, proposalId: data.id };
+          state.message = "Your word is saved, and a review ticket has been created. You can keep building your draft.";
           state.step = "activities";
         }
       }
@@ -249,5 +250,6 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
 }
 export function resetGuidedQuestBuilder(): void {
   state.step = "idea"; state.idea = ""; state.selected = []; state.relation = "single";
-  state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false;
+  state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null;
 }
+\nexport function getGuidedUnresolvedIntent(): { term: string; description: string; proposalId: string } | null {\n  return state.unresolvedIntent;\n}\n
