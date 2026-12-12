@@ -20,6 +20,7 @@ const phraseLexicon: Record<string, string[]> = {
   "action.walk": ["walk", "walking", "walk around", "stroll", "hike", "trek", "wander", "ramble", "go for a walk"],
   "action.photograph": ["photograph", "photography", "take a photo", "take photos", "take pictures", "snap a picture", "shoot photos"],
   "action.research": ["research", "investigate", "look into", "study", "find out about", "explore a topic", "examine", "survey"],
+  "action.practice": ["practice", "train", "rehearse", "practice a skill"],
   "action.help": ["help", "assist", "support", "lend a hand", "volunteer", "aid", "serve", "care for"],
   "action.create": ["create", "make", "craft", "produce", "design", "draw", "paint", "compose", "invent", "build something"],
   "action.clean": ["clean", "tidy", "pick up trash", "remove litter", "clear rubbish", "sweep", "sanitize", "declutter"],

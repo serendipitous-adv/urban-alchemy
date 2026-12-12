@@ -69,7 +69,7 @@ const knownActionTerms = new Set([
   "organize", "organise", "host", "coordinate", "arrange", "plan", "facilitate",
   "create", "make", "build", "design", "produce", "research", "investigate",
   "study", "explore", "gather", "meet", "clean", "repair", "restore", "fix",
-  "plant", "garden", "grow", "share", "help", "assist", "support", "walk",
+  "plant", "garden", "grow", "share", "help", "assist", "support", "walk", "practice", "train", "rehearse",
   "photograph", "visit", "observe", "teach", "attend", "write", "screen", "set", "put"
 ]);
 
