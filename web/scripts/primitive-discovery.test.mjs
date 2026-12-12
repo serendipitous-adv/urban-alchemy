@@ -26,12 +26,12 @@ test("clusters repeated exact phrases but keeps related activities distinct", ()
   const candidates = [
     ...discoverPrimitiveCandidates("I want people to practice tai chi"),
     ...discoverPrimitiveCandidates("People should practice tai chi together"),
-    ...discoverPrimitiveCandidates("I want people to teach tai chi")
+    ...discoverPrimitiveCandidates("I want people to perform tai chi")
   ];
   const clusters = clusterPrimitiveCandidates(candidates);
   assert.equal(clusters.length, 2);
   assert.ok(clusters.some(cluster => cluster.phrase === "practice tai chi" && cluster.occurrences === 2));
-  assert.ok(clusters.some(cluster => cluster.phrase === "teach tai chi" && cluster.occurrences === 1));
+  assert.ok(clusters.some(cluster => cluster.phrase === "perform tai chi" && cluster.occurrences === 1));
 });
 
 test("only approved, well-formed definitions enter the runtime registry", () => {
