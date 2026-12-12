@@ -146,7 +146,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     if (!state.selected.includes(id)) state.selected.push(id);
     setActivities(context);
     state.step = "shape";
-  } else if (action === "guided-other") {
+  } else if (action === "guided-clear-inference") {\n    state.selected = [];\n    state.step = "activities";\n  } else if (action === "guided-other") {
     state.idea = state.idea || readValue("guided-idea");
     state.otherDescription = state.idea;
     state.step = "other";
