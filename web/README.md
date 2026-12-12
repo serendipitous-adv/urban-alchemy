@@ -51,7 +51,7 @@ This web application lives in `web/` and does not replace the existing Android m
 4. Apply `web/supabase/migrations/202612110001_latent_quest_engine.sql` to create the shared primitive catalog, reusable quest compositions, primitive proposals, quest records, and immutable quest versions.
 5. In Authentication → Sign In / Providers, enable the Email provider, Anonymous Sign-Ins, and Allow Manual Linking. Keep email confirmation enabled. Guest sessions let players enter without registering; verifying an email upgrades that same identity rather than creating a second player. Existing-account login sends a passwordless magic link with account creation disabled.
 6. In Authentication → Email Templates, configure the Change Email Address template for guest account linking and email changes. Keep the Magic Link template configured to send the standard confirmation URL so sign-in links can return to the Lobby.
-6. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`.
+7. In Authentication → URL Configuration, set the Site URL and add this Redirect URL: `https://serendipitous-adv.github.io/urban-alchemy/`.
 7. In GitHub repository settings, add these Actions repository variables (not secrets):
    - `VITE_SUPABASE_URL`: the project URL
    - `VITE_SUPABASE_PUBLISHABLE_KEY`: the project's publishable key
