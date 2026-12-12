@@ -2,7 +2,7 @@ import "./latent.css";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
   addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
-  findNode, flattenActivities, moveNode, removeNode, validateComposition,
+  findNode, flattenActivities, moveNode, removeNode, resolveNodeContext, validateComposition,
   type CompositionKind, type CompositionNode, type LocationScope, type NodeContext
 } from "./composition";
 
@@ -127,9 +127,11 @@ function renderSimpleComposer():string {
 function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderSimpleComposer(); }
 function renderPreview():string {
   const participantSummary=draft.participationMode==="solo"?"1 PLAYER":draft.participationMode==="teams"?draft.teamCount+" TEAMS · "+draft.playersPerTeam+" PER TEAM · "+participantCount()+" PLAYERS":(draft.participationMode==="open"?"OPEN GROUP · ":"GROUP · ")+"MINIMUM "+draft.minimumParticipants+(draft.maximumParticipants?" · MAXIMUM "+draft.maximumParticipants:"");
-  const renderPreviewTree=(nodes:CompositionNode[],depth=0):string=>nodes.map((node,index)=>{
+  const renderPreviewTree=(nodes:CompositionNode[],depth=0,parentContext:NodeContext={locationScope:draft.locationScope,participation:{mode:draft.participationMode}}):string=>nodes.map((node,index)=>{
     if(node.kind==="activity") return renderActivity(node,index,false);
-    return '<section class="latent-tree-group" data-tree-depth="'+depth+'"><header class="latent-tree-group-head"><div><span class="latent-kicker">'+esc(node.kind.toUpperCase())+'</span><strong>'+esc(node.title||defaultGroupTitle(node.kind))+'</strong></div></header>'+renderPreviewTree(node.children,depth+1)+'</section>';
+    const effectiveContext=resolveNodeContext(parentContext,node);
+    const effectiveLocation=effectiveContext.locationScope??draft.locationScope;
+    return '<section class="latent-tree-group" data-tree-depth="'+depth+'"><header class="latent-tree-group-head"><div><span class="latent-kicker">'+esc(node.kind.toUpperCase())+' · '+esc(locationLabels[effectiveLocation])+'</span><strong>'+esc(node.title||defaultGroupTitle(node.kind))+'</strong></div></header>'+renderPreviewTree(node.children,depth+1,effectiveContext)+'</section>';
   }).join("");
   return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span> <span class="latent-tag">'+esc(locationLabels[draft.locationScope])+'</span></div></header><div class="latent-section"><strong>What happens</strong>'+renderPreviewTree(draft.composition)+'</div><div class="latent-note">This is a draft preview. A generated composition is not a published quest, and no participation or reward is being offered yet.</div><button type="button" class="latent-action" data-quest-action="edit">← Return to composer</button></section>';
 }
@@ -260,7 +262,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
   } else if(action==="remove-node"){
     const id=target.dataset.nodeId??"";
     removeNode(draft.composition,id);
-    if(draft.selectedNodeId===id) draft.selectedNodeId=null;
+    if(draft.selectedNodeId&&!findNode(draft.composition,draft.selectedNodeId)) draft.selectedNodeId=null;
   } else if(action==="move-node"){
     const direction=Number(target.dataset.direction)===-1?-1:1;
     moveNode(draft.composition,target.dataset.nodeId??"",direction);
