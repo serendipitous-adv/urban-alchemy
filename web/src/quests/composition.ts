@@ -1,18 +1,10 @@
 import type { QuestPrimitive } from "./library";
 
 export type LocationScope = "anywhere" | "online" | "place" | "route" | "area";
-export type ParticipationMode = "solo" | "group" | "teams" | "open";
 export type CompositionKind = "activity" | "sequence" | "parallel" | "choice" | "repeat";
 
 export type NodeContext = {
   locationScope?: LocationScope;
-  participation?: {
-    mode?: ParticipationMode;
-    minimum?: number;
-    maximum?: number | null;
-    teamCount?: number;
-    playersPerTeam?: number;
-  };
 };
 
 export type CompositionNode = {
@@ -96,8 +88,7 @@ export function countNodes(nodes: CompositionNode[]): number {
 export function resolveNodeContext(parent: NodeContext, node: CompositionNode): NodeContext {
   return {
     ...parent,
-    ...node.context,
-    participation: { ...parent.participation, ...node.context?.participation }
+    ...node.context
   };
 }
 
@@ -126,9 +117,6 @@ export function validateComposition(nodes: CompositionNode[], catalog: QuestPrim
           errors.push("A repeat group needs exactly one child and a positive whole-number repeat count.");
         }
         if (node.context?.locationScope && !["anywhere","online","place","route","area"].includes(node.context.locationScope)) errors.push("A group has an unknown location override.");
-        const participation = node.context?.participation;
-        if (participation?.minimum !== undefined && participation.minimum < 1) errors.push("A group participation minimum must be positive.");
-        if (participation?.maximum !== undefined && participation.maximum !== null && participation.maximum < (participation.minimum ?? 1)) errors.push("A group participation maximum cannot be below its minimum.");
         visit(node.children,label + ".");
       }
     });
