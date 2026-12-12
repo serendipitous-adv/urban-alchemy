@@ -43,3 +43,34 @@ test("recognizes cleanup as a distinct activity and preserves the environmental 
  assert.ok(result.primitiveIds.includes("action.gather"));
  assert.ok(result.concepts.some(x=>x.kind==="subject"&&x.label==="Watershed"));
 });
+
+
+test("extracts several complete activities and their objects from a research-to-exhibit quest",()=>{
+ const result=interpretQuestIntent("Players should work together to discover the history of an old building in their town. They can interview people who remember it, look through old photographs, and collect stories. Then everyone should create a small public exhibit showing what they discovered so the community can learn about the building's past.");
+ const pairs=result.activities.map(item=>[item.primitiveId,item.label]);
+ assert.deepEqual(pairs.map(x=>x[0]),["action.research","action.interview","action.observe","action.gather","action.create"]);
+ assert.match(pairs[0][1],/Discover the history/);
+ assert.match(pairs[1][1],/Interview people/);
+ assert.match(pairs[2][1],/Examine old photographs/);
+ assert.match(pairs[3][1],/Collect stories/);
+ assert.match(pairs[4][1],/Create a small public exhibit/);
+ assert.equal(result.suggestedRelation,"sequence");
+ assert.ok(result.relations.some(x=>x.relation==="happens before"));
+ assert.ok(!result.primitiveIds.includes("action.build"));
+ assert.ok(!result.primitiveIds.includes("action.photograph"));
+ assert.ok(!result.primitiveIds.includes("participation.open"));
+ assert.equal(result.primitiveCandidates.length,0);
+});
+
+test("does not treat a noun such as building or photographs as an activity",()=>{
+ const result=interpretQuestIntent("Learn about the history of an old building by looking through old photographs.");
+ assert.ok(!result.primitiveIds.includes("action.build"));
+ assert.ok(!result.primitiveIds.includes("action.photograph"));
+ assert.ok(result.primitiveIds.includes("action.observe"));
+});
+
+test("does not infer a deadline from before we leave",()=>{
+ const result=interpretQuestIntent("Everyone should clean up together before we leave.");
+ assert.ok(!result.concepts.some(x=>x.kind==="duration"));
+ assert.ok(!result.concepts.some(x=>x.kind==="time_window"));
+});

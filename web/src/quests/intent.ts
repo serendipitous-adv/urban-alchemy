@@ -3,9 +3,20 @@ import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitiv
 export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
 export type QuestIntentConcept = { id: string; kind: QuestIntentKind; label: string; evidence: string; explanation: string; confidence: "explicit" | "inferred" };
 export type QuestIntentRelation = { subject: string; relation: string; object: string; evidence: string; confidence: "explicit" | "inferred" };
+export type QuestIntentActivity = {
+  id: string;
+  primitiveId: string;
+  label: string;
+  evidence: string;
+  object: string;
+  start: number;
+  end: number;
+};
 export type QuestIntentInterpretation = {
   concepts: QuestIntentConcept[];
   relations: QuestIntentRelation[];
+  activities: QuestIntentActivity[];
+  suggestedRelation: "sequence" | "single";
   primitiveIds: string[];
   primitiveCandidates: PrimitiveCandidate[];
   summary: string;
@@ -21,10 +32,49 @@ function firstMatch(text: string, patterns: RegExp[]): string {
   return "";
 }
 
+type ActionPattern = { pattern: RegExp; primitiveId: string; verb: string; labelVerb: string };
+const actionPatterns: ActionPattern[] = [
+  { pattern: /\b(bring (?:the )?(?:neighbors|neighbours|community|people|everyone) together|get (?:the )?(?:neighbors|neighbours|community|people) together)\b/g, primitiveId: "action.gather", verb: "bring together", labelVerb: "Bring together" },
+  { pattern: /\b(clean up|cleanup|pick up litter|remove litter|collect trash|clear rubbish|clean)\b/g, primitiveId: "action.clean", verb: "clean", labelVerb: "Clean up" },
+  { pattern: /\b(restore|restoration|rehabilitate|revive|repair|fix|construct|build)\b/g, primitiveId: "action.build", verb: "repair", labelVerb: "Build or repair" },
+  { pattern: /\b(organize|organise|host|coordinate|arrange|put on|set up)\b/g, primitiveId: "action.organize", verb: "organize", labelVerb: "Organize" },
+  { pattern: /\b(create|make|design|produce|craft)\b/g, primitiveId: "action.create", verb: "create", labelVerb: "Create" },
+  { pattern: /\b(practice|train|rehearse)\b/g, primitiveId: "action.practice", verb: "practice", labelVerb: "Practice" },
+  { pattern: /\b(research|investigate|study|explore|discover|find out)\b/g, primitiveId: "action.research", verb: "discover", labelVerb: "Discover" },
+  { pattern: /\b(interview)\b/g, primitiveId: "action.interview", verb: "interview", labelVerb: "Interview" },
+  { pattern: /\b(look through|looking through|looks through|examine|inspecting|inspect|review|observe)\b/g, primitiveId: "action.observe", verb: "examine", labelVerb: "Examine" },
+  { pattern: /\b(collect|gather)\b/g, primitiveId: "action.gather", verb: "collect", labelVerb: "Collect" },
+  { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
+  { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
+  { pattern: /\b(photograph|take (?:a )?photos|take (?:a )?pictures|snap (?:a )?picture)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Photograph" },
+  { pattern: /\b(screen|movie screening|film screening)\b/g, primitiveId: "action.screen", verb: "screen", labelVerb: "Screen" },
+  { pattern: /\b(share|present|publish|display)\b/g, primitiveId: "action.share", verb: "share", labelVerb: "Share" }
+];
+
+function extractObject(text: string, start: number, end: number): string {
+  const tail = text.slice(end);
+  const stop = tail.search(/[,.;!?]|\b(?:and|then|after|before|so|while|but|they can|everyone should|people can|who|that|which|showing|containing|featuring|together|to)\b/);
+  return (stop >= 0 ? tail.slice(0, stop) : tail).trim().replace(/\s+/g, " ").slice(0, 100).trim();
+}
+function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern): QuestIntentActivity {
+  const evidence = match[0];
+  const object = extractObject(text, match.index, match.index + evidence.length);
+  const label = object ? spec.labelVerb + " " + object : spec.labelVerb;
+  return {
+    id: "activity:" + spec.primitiveId + ":" + match.index,
+    primitiveId: spec.primitiveId,
+    label: label.charAt(0).toUpperCase() + label.slice(1),
+    evidence,
+    object,
+    start: match.index,
+    end: match.index + evidence.length
+  };
+}
+
 /**
- * Deterministic, local compositional interpretation.
- * It records concepts and semantic links separately; neither is silently treated
- * as a complete executable quest. Original creator wording remains untouched.
+ * Deterministic phrase-first interpretation. It extracts complete action phrases,
+ * attaches nearby objects, preserves ordering, and keeps context separate from actions.
+ * It never treats a noun merely containing an action stem (e.g. "building") as a verb.
  */
 export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
   const text = normalizeIntent(idea);
@@ -36,66 +86,84 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     if (!concepts.some(item => item.id === id)) concepts.push({ id, kind, label, evidence, explanation, confidence });
     return id;
   };
-  const link = (subject: string, relation: string, object: string, evidence: string, confidence: "explicit" | "inferred" = "inferred") => {
-    if (!relations.some(item => item.subject === subject && item.relation === relation && item.object === object))
-      relations.push({ subject, relation, object, evidence, confidence });
-  };
 
-  const actionPatterns: [RegExp, string, string, string][] = [
-    [/\b(bring (?:the )?(?:neighbors|neighbours|community|people|everyone) together|get (?:the )?(?:neighbors|neighbours|community|people) together|gather)\b/, "Gather", "action.gather", "Bring people together for a shared activity."],
-    [/\b(clean ?up|cleanup|clean|pick up litter|remove litter|collect trash|clear rubbish)\b/, "Clean", "action.clean", "Remove litter or improve the condition of a shared place."],
-    [/\b(restore|restoration|rehabilitate|revive|repair|fix)\b/, "Restore or repair", "action.build", "Improve or bring something back into good condition."],
-    [/\b(organize|organise|host|coordinate|arrange|put on|set up)\b/, "Organize", "action.organize", "Coordinate an event or collective activity."],
-    [/\b(create|make|build|design|produce)\b/, "Create", "action.create", "Make or bring something into being."],
-    [/\b(practice|train|rehearse)\b/, "Practice", "action.practice", "Practice a skill or activity."],
-    [/\b(research|investigate|study|explore)\b/, "Explore or research", "action.research", "Investigate a subject or place."]
-  ];
-  for (const [pattern, label, primitive, explanation] of actionPatterns) {
-    const match = text.match(pattern);
-    if (match) { add("action", label, match[0], explanation); primitiveIds.add(primitive); }
+  const activities: QuestIntentActivity[] = [];
+  for (const spec of actionPatterns) {
+    spec.pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = spec.pattern.exec(text)) !== null) {
+      // "collect trash" is cleanup, not a separate gathering activity.
+      if (spec.primitiveId === "action.gather" && spec.verb === "collect" && /\b(?:trash|rubbish|litter|garbage)\b/.test(extractObject(text, match.index, match.index + match[0].length))) continue;
+      // Do not mistake a verb repeated inside an already captured object for another activity.
+      if (activities.some(item => match!.index >= item.start && match!.index < item.end)) continue;
+      activities.push(makeActivity(text, match, spec));
+    }
+  }
+  activities.sort((a, b) => a.start - b.start);
+  const actionConceptIds = new Map<string, string>();
+  for (const activity of activities) {
+    primitiveIds.add(activity.primitiveId);
+    const conceptLabel = activity.primitiveId === "action.build"
+      ? (/\b(?:restore|restoration|rehabilitate|revive)\b/.test(activity.evidence) ? "Restore or repair" : "Build or repair")
+      : activity.primitiveId === "action.gather" ? "Gather"
+      : activity.primitiveId === "action.research" ? "Explore or research"
+      : activity.primitiveId === "action.observe" ? "Examine or observe"
+      : activity.primitiveId === "action.create" ? "Create"
+      : activity.primitiveId === "action.organize" ? "Organize"
+      : activity.primitiveId === "action.practice" ? "Practice"
+      : activity.primitiveId === "action.clean" ? "Cleanup"
+      : activity.primitiveId === "action.interview" ? "Interview"
+      : activity.primitiveId === "action.meet" ? "Meet"
+      : activity.primitiveId === "action.play" ? "Play"
+      : activity.primitiveId === "action.photograph" ? "Photograph"
+      : activity.primitiveId === "action.screen" ? "Screen"
+      : "Share";
+    const conceptId = add("action", conceptLabel, activity.evidence, "A complete activity phrase found in your description.");
+    actionConceptIds.set(activity.id, conceptId);
   }
 
-  const audienceMatch = firstMatch(text, [/\bneighbors\b/, /\bneighbours\b/, /\bvolunteers\b/, /\bplayers\b/, /\bresidents\b/, /\bcommunity members\b/, /\bpeople\b/, /\beveryone\b/]);
+  const audienceMatch = firstMatch(text, [/\bneighbors\b/, /\bneighbours\b/, /\bvolunteers\b/, /\bplayers\b/, /\bresidents\b/, /\bcommunity members\b/, /\bpeople\b/, /\beveryone\b/, /\bfamilies\b/, /\bchildren\b/]);
   let audienceId = "";
   if (audienceMatch) {
     const label = /neighbou?r/.test(audienceMatch) ? "Neighbors" : audienceMatch.charAt(0).toUpperCase() + audienceMatch.slice(1);
     audienceId = add("audience", label, audienceMatch, "Who the idea appears to involve; this does not set a player limit.");
   }
 
-  const socialMatch = firstMatch(text, [/\bsocial(?: gathering| event| meetup| meet up)?\b/, /\bcommunity gathering\b/, /\bmeetup\b/, /\bmeet up\b/, /\bget together\b/]);
-  if (audienceId && primitiveIds.has("action.gather")) {
-    const gatherAction = concepts.find(item => item.kind === "action" && item.label === "Gather");
-    if (gatherAction) link(audienceId, "participates in", gatherAction.id, audienceMatch + " + bring together", "explicit");
-  }
-
-  if (socialMatch || primitiveIds.has("action.gather")) {
-    const id = add("experience", "Social gathering", socialMatch || "bring people together", "A communal experience; this describes the social purpose, not a required schedule or venue.", socialMatch ? "explicit" : "inferred");
+  const socialMatch = firstMatch(text, [/\bsocial(?: gathering| event| meetup| meet up)?\b/, /\bcommunity gathering\b/, /\bmeetup\b/, /\bmeet up\b/, /\bget together\b/, /\blounge\b/]);
+  if (socialMatch || activities.some(item => item.primitiveId === "action.gather" && item.evidence.includes("bring"))) {
     primitiveIds.add("action.gather");
-    if (audienceId) link(audienceId, "participates in", id, audienceMatch + " + " + (socialMatch || "bring together"));
+    const id = add("experience", "Social gathering", socialMatch || "bring people together", "A communal experience; this describes the social purpose, not a required schedule or venue.", socialMatch ? "explicit" : "inferred");
+    if (audienceId) relations.push({ subject: audienceId, relation: "participates in", object: id, evidence: audienceMatch + " + " + (socialMatch || "bring people together"), confidence: "inferred" });
   }
 
-  const cleanupMatch = firstMatch(text, [/\bcleanup\b/, /\bclean up\b/, /\bcleaning\b/, /\bremove litter\b/, /\bpick up (?:the )?trash\b/]);
-  if (cleanupMatch) {
-    const id = add("action", "Cleanup", cleanupMatch, "A practical activity to remove litter or improve an environment.");
-    primitiveIds.add("action.clean");
-    if (audienceId) link(audienceId, "takes part in", id, audienceMatch + " + " + cleanupMatch);
-  }
-
-  const restoreMatch = firstMatch(text, [/\brestore\b/, /\brestoration\b/, /\brehabilitate\b/, /\brevive\b/]);
   const streamMatch = firstMatch(text, [/\b(stream|creek|river|watershed|wetland|riverbank|shoreline)\b/]);
-  if (streamMatch) {
-    const subjectId = add("subject", streamMatch.charAt(0).toUpperCase() + streamMatch.slice(1), streamMatch, "The environmental subject or setting named in the idea; this is not automatically a geographic location.");
-    if (restoreMatch) {
-      const actionId = add("action", "Restore or repair", restoreMatch, "Improve or bring the named natural feature back into good condition.");
-      link(actionId, "acts on", subjectId, restoreMatch + " " + streamMatch, "explicit");
-      primitiveIds.add("action.build");
-    } else if (cleanupMatch) {
-      const actionId = add("action", "Cleanup", cleanupMatch, "A practical activity to remove litter or improve an environment.");
-      link(actionId, "takes place at or benefits", subjectId, cleanupMatch + " " + streamMatch);
+  let streamId = "";
+  if (streamMatch) streamId = add("subject", streamMatch.charAt(0).toUpperCase() + streamMatch.slice(1), streamMatch, "The subject named in the idea; this is not automatically a geographic location.");
+  const gatherConcept = activities.find(item => item.primitiveId === "action.gather");
+  const gatherConceptId = gatherConcept ? actionConceptIds.get(gatherConcept.id) : "";
+  if (audienceId && gatherConcept && gatherConceptId) relations.push({ subject: audienceId, relation: "participates in", object: gatherConceptId, evidence: audienceMatch + " + " + gatherConcept.evidence, confidence: "explicit" });
+  const restoreActivity = activities.find(item => item.primitiveId === "action.build" && /\b(?:restore|restoration|rehabilitate|revive)\b/.test(item.evidence));
+  if (restoreActivity && streamId) {
+    const restoreId = actionConceptIds.get(restoreActivity.id) ?? "";
+    if (restoreId) relations.push({ subject: restoreId, relation: "acts on", object: streamId, evidence: restoreActivity.evidence + " " + streamMatch, confidence: "explicit" });
+  }
+  const organizeActivity = activities.find(item => item.primitiveId === "action.organize");
+  if (organizeActivity && socialMatch) {
+    const organizeId = actionConceptIds.get(organizeActivity.id) ?? "";
+    const experienceId = concepts.find(item => item.kind === "experience" && item.label === "Social gathering")?.id ?? "";
+    if (organizeId && experienceId) relations.push({ subject: organizeId, relation: "coordinates", object: experienceId, evidence: organizeActivity.evidence + " + " + socialMatch, confidence: "explicit" });
+  }
+
+  const hasThen = /\bthen\b/.test(text) && activities.length > 1;
+  if (hasThen) {
+    const thenIndex = text.indexOf(" then ");
+    const before = activities.filter(item => item.start < thenIndex);
+    const after = activities.filter(item => item.start > thenIndex);
+    if (before.length && after.length) {
+      const next = after[0];
+      for (const prior of before) relations.push({ subject: prior.id, relation: "happens before", object: next.id, evidence: "then", confidence: "explicit" });
     }
   }
-
-  if (hasPhrase(text, "lounge") && !concepts.some(item => item.kind === "experience")) add("experience", "Lounge", "lounge", "A lounge-style experience; the wording alone does not prove a physical venue.");
 
   if (hasPhrase(text, "pop up") || hasPhrase(text, "popup")) add("temporary", "Temporary", "pop up", "The experience appears intended to be temporary, not recurring by default.");
   if (hasPhrase(text, "after hours") || hasPhrase(text, "after hour")) add("time_window", "After hours", "after hours", "A time-of-day or operating-window condition, not a duration.");
@@ -108,20 +176,12 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
   const place = text.match(/\b(in|at|near|around) (the )?(park|library|school|community center|town square)\b/);
   if (place) add("place", place[0].trim(), place[0].trim(), "A possible place reference; confirm the actual location when needed.");
 
-  if (audienceId && primitiveIds.has("action.gather") && !relations.some(item => item.subject === audienceId)) {
-    const gathering = concepts.find(item => item.kind === "experience" && item.label === "Social gathering");
-    if (gathering) link(audienceId, "participates in", gathering.id, audienceMatch + " + gathering");
-  }
-  if (primitiveIds.has("action.organize") && concepts.some(item => item.kind === "experience")) {
-    const experience = concepts.find(item => item.kind === "experience")!;
-    const action = concepts.find(item => item.kind === "action" && item.label === "Organize");
-    if (action) link(action.id, "coordinates", experience.id, action.evidence + " + " + experience.evidence, "explicit");
-  }
-
   const primitiveCandidates = discoverPrimitiveCandidates(idea);
-  const needsClarification = primitiveIds.size === 0 || (concepts.some(item => item.kind === "action") && !concepts.some(item => item.kind === "subject" || item.kind === "experience"));
-  const summary = concepts.length
-    ? "We found " + concepts.length + " parts of your idea and " + relations.length + " connection" + (relations.length === 1 ? "" : "s") + ". Review how they fit together before building the quest."
-    : "We haven't identified enough meaning to make a reliable suggestion yet.";
-  return { concepts, relations, primitiveIds: [...primitiveIds], primitiveCandidates, summary, needsClarification };
+  const primitiveIdsList = [...primitiveIds];
+  const suggestedRelation = hasThen ? "sequence" : "single";
+  const needsClarification = activities.length === 0;
+  const summary = activities.length
+    ? "We found " + activities.length + " activities in your idea."
+    : "We haven't identified an activity yet. Your original idea is still here.";
+  return { concepts, relations, activities, suggestedRelation, primitiveIds: primitiveIdsList, primitiveCandidates, summary, needsClarification };
 }
