@@ -18,6 +18,44 @@ type Table<Row, Insert, Update> = {
 export type Database = {
   public: {
     Tables: {
+      quest_vocabulary: Table<
+        { id: string; user_id: string; term: string; normalized_term: string; description: string; created_at: string },
+        { id?: string; user_id: string; term: string; normalized_term: string; description: string; created_at?: string },
+        { term?: string; normalized_term?: string; description?: string }
+      >;
+      quest_primitive_proposals: Table<
+        {
+          id: string;
+          submitted_by: string;
+          vocabulary_id: string | null;
+          name: string;
+          normalized_name: string;
+          description: string;
+          example_quest: string | null;
+          status: "received" | "under_review" | "accepted" | "in_development" | "available" | "declined";
+          review_note: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          submitted_by: string;
+          vocabulary_id?: string | null;
+          name: string;
+          normalized_name: string;
+          description: string;
+          example_quest?: string | null;
+          status?: "received" | "under_review" | "accepted" | "in_development" | "available" | "declined";
+          review_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        },
+        {
+          status?: "received" | "under_review" | "accepted" | "in_development" | "available" | "declined";
+          review_note?: string | null;
+          updated_at?: string;
+        }
+      >;
       profiles: Table<
         {
           id: string;
