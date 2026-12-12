@@ -1,5 +1,3 @@
-import { primitiveCatalog, type QuestPrimitive } from "./library";
-
 export type PrimitiveCandidateStatus =
   | "encountered" | "candidate" | "clustered" | "validated" | "available";
 
@@ -72,7 +70,7 @@ const knownActionTerms = new Set([
   "create", "make", "build", "design", "produce", "research", "investigate",
   "study", "explore", "gather", "meet", "clean", "repair", "restore", "fix",
   "plant", "garden", "grow", "share", "help", "assist", "support", "walk",
-  "photograph", "visit", "observe", "teach", "attend", "write", "screen"
+  "photograph", "visit", "observe", "teach", "attend", "write", "screen", "set", "put"
 ]);
 
 function normalize(value: string): string {
@@ -80,7 +78,7 @@ function normalize(value: string): string {
     .replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 
-function knownPrimitive(phrase: string, catalog: QuestPrimitive[]): QuestPrimitive | undefined {
+function knownPrimitive(phrase: string, catalog: Array<{ id: string; name: string; aliases: string[] }>): { id: string } | undefined {
   const needle = normalize(phrase);
   return catalog.find(item => [item.name, ...item.aliases].some(alias => {
     const candidate = normalize(alias);
@@ -97,7 +95,7 @@ function actionPhrase(slot: string): string {
 
 export function discoverPrimitiveCandidates(
   idea: string,
-  catalog: QuestPrimitive[] = primitiveCatalog
+  catalog: Array<{ id: string; name: string; aliases: string[] }> = []
 ): PrimitiveCandidate[] {
   const candidates: PrimitiveCandidate[] = [];
   for (const pattern of actionSlotPatterns) {
