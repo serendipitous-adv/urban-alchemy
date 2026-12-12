@@ -67,7 +67,7 @@ function renderComposer(): string {
       '<button type="button" class="latent-card latent-type-option" data-quest-action="set-quest-type" data-quest-type="quest" aria-pressed="' + (draft.questType === "quest") + '"><span class="latent-type-count">03 <small>PLAYERS</small></span><h3>Quest</h3><p>A coordinated experience undertaken by a three-player team.</p><span class="latent-type-mark">' + (draft.questType === "quest" ? "SELECTED" : "CHOOSE QUEST") + '</span></button>' +
     '</div></section>' +
     '<section class="latent-section latent-composition"><div class="latent-section-head"><div><span class="latent-kicker">02 / COMPOSITION</span><h3>What happens?</h3></div><span class="latent-tag">' + draft.primitiveIds.length + ' ' + (draft.primitiveIds.length === 1 ? "BUILDING BLOCK" : "BUILDING BLOCKS") + '</span></div>' +
-      (draft.primitiveIds.length ? '<div class="latent-flow">' + draft.primitiveIds.map(renderStep).join("") + '</div>' : '<div class="latent-empty latent-canvas-empty"><span class="latent-empty-symbol">✳</span><strong>Your experience starts here.</strong><p>Add a building block to describe an action, objective, condition, or outcome. There is no required recipe.</p></div>') +
+      (draft.primitiveIds.length ? '<div class="latent-flow">' + draft.primitiveIds.map((id,index)=>renderStep(id,index,true)).join("") + '</div>' : '<div class="latent-empty latent-canvas-empty"><span class="latent-empty-symbol">✳</span><strong>Your experience starts here.</strong><p>Add a building block to describe an action, objective, condition, or outcome. There is no required recipe.</p></div>') +
       '<button type="button" class="latent-add-block" data-quest-action="browse-primitives"><span class="latent-add-symbol">＋</span><span><strong>' + (primitiveLibraryOpen ? "Building block library" : "Add a building block") + '</strong><small>' + (primitiveLibraryOpen ? "Choose from the available primitives below." : "Explore actions, objectives, places, resources, and more.") + '</small></span><span class="latent-add-chevron">' + (primitiveLibraryOpen ? "−" : "↗") + '</span></button>' +
     '</section>' +
     (primitiveLibraryOpen ? '<section class="latent-library-panel"><div class="latent-section-head"><div><span class="latent-kicker">PRIMITIVE LIBRARY</span><h3>Find a building block.</h3></div><button type="button" class="latent-action" data-quest-action="browse-primitives">Close</button></div>' +
@@ -208,7 +208,11 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     syncQuestDraftFromForm();
     if (!draft.title.trim()) draft.message = "Give this quest a title before previewing it.";
     else if (!draft.primitiveIds.length) draft.message = "Add at least one primitive to the composition.";
-    else { draft.preview = true; draft.message = ""; }
+    else {
+      const missing = draft.primitiveIds.flatMap(id => { const primitive = getPrimitive(id); return (primitive?.parameters ?? []).filter(parameter => parameter.required && (draft.primitiveParameters[id]?.[parameter.id] === undefined || draft.primitiveParameters[id]?.[parameter.id] === "")).map(parameter => parameter.label); });
+      if (missing.length) draft.message = "Complete these required details: " + missing.join(", ") + ".";
+      else { draft.preview = true; draft.message = ""; }
+    }
   } else if (action === "edit") { draft.preview = false; }
   else if (action === "reset-draft") {
     draft.title = ""; draft.description = ""; draft.idea = ""; draft.questType = "side_quest"; draft.primitiveIds = []; draft.primitiveParameters = {}; draft.message = ""; draft.preview = false; primitiveLibraryOpen = false; primitiveCategory = "all";
