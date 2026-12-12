@@ -53,8 +53,8 @@ const actionPatterns: ActionPattern[] = [
 
 function extractObject(text: string, start: number, end: number): string {
   const tail = text.slice(end);
-  const stop = tail.search(/[,.;!?]|\\b(?:and|then|after|before|so|while|but|they can|everyone should|people can|who|that|which|showing|containing|featuring|together)\\b/);
-  return (stop >= 0 ? tail.slice(0, stop) : tail).trim().replace(/\\s+/g, " ").slice(0, 100).trim();
+  const stop = tail.search(/[,.;!?]|\b(?:and|then|after|before|so|while|but|they can|everyone should|people can|who|that|which|showing|containing|featuring|together)\b/);
+  return (stop >= 0 ? tail.slice(0, stop) : tail).trim().replace(/\s+/g, " ").slice(0, 100).trim();
 }
 function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern): QuestIntentActivity {
   const evidence = match[0];
