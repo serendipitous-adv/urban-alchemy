@@ -1,4 +1,5 @@
-import { primitiveCatalog, getPrimitive, type QuestPrimitive } from "./library";
+import { primitiveCatalog, getPrimitive } from "./library";
+import { detectQuestPrimitives } from "./recognition";
 import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
 
@@ -43,17 +44,6 @@ function esc(value: unknown): string {
 function normalize(value: string): string {
   return value.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
 }
-function inferPrimitive(idea: string): QuestPrimitive | null {
-  const text = normalize(idea);
-  if (!text) return null;
-  let best: { item: QuestPrimitive; score: number } | null = null;
-  for (const item of primitiveCatalog.filter(item => item.kind === "action")) {
-    const terms = [item.name, ...item.aliases].map(normalize).filter(Boolean);
-    const score = terms.reduce((total, term) => total + ((" " + text + " ").includes(" " + term + " ") ? Math.max(2, term.split(" ").length) : 0), 0);
-    if (score && (!best || score > best.score)) best = { item, score };
-  }
-  return best?.item ?? null;
-}
 function progress(step: GuidedStep): string {
   const order: GuidedStep[] = ["idea", "activities", "shape", "details", "people", "place", "finish"];
   const index = Math.max(0, order.indexOf(step));
@@ -72,8 +62,8 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Let's make it ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + '</div></section>');
   }
   if (state.step === "activities") {
-    const inferred = inferPrimitive(state.idea);
-    const suggestion = inferred ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND A POSSIBLE MATCH</span><strong>' + esc(inferred.name) + '</strong><p>' + esc(inferred.description) + '</p>' + actionButton("Yes, that's it", "guided-use-inference", 'data-primitive-id="' + esc(inferred.id) + '"') + actionButton("No, show me other ideas", "guided-clear-inference") + '</div>' : "";
+    const inferred = detectQuestPrimitives(state.idea);
+    const suggestion = inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND THESE POSSIBLE BUILDING BLOCKS</span><p>We read your whole sentence, not just its first action. Check what we understood; add or remove anything before continuing.</p><div class="guided-detected-list">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc(match.primitive.name) + '</strong><small>' + esc(match.primitive.description) + '</small><small>Matched: ' + esc(match.matchedTerms.slice(0, 3).join(", ")) + '</small>' + (state.selected.includes(match.primitive.id) ? '<small>✓ INCLUDED · TAP TO REMOVE</small>' : '<small>＋ ADD TO QUEST</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "";
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This idea is saved and has been sent for review as a possible new building block.</p>' + actionButton("Keep this idea in my draft", "guided-keep-intent") + '</div>' : '') + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
   }
@@ -125,17 +115,28 @@ function readValue(id: string): string {
 }
 function setActivities(context: GuidedQuestContext): void {
   const ids = [...new Set(state.selected)].filter(id => getPrimitive(id));
-  const activities = ids.map(createActivityNode);
-  if (activities.length <= 1 || state.relation === "single") context.composition = activities;
+  const actionIds = ids.filter(id => getPrimitive(id)?.kind === "action");
+  const contextIds = ids.filter(id => getPrimitive(id)?.kind !== "action");
+  const actions = actionIds.map(createActivityNode);
+  const modifiers = contextIds.map(createActivityNode);
+
+  if (actions.length <= 1 || state.relation === "single") context.composition = [...actions, ...modifiers];
   else if (state.relation === "repeat") {
     const group = createGroupNode("repeat");
-    group.children = [activities[0]];
+    group.children = [actions[0]];
     group.repeatCount = 2;
-    context.composition = [group];
+    context.composition = [group, ...modifiers];
   } else {
     const group = createGroupNode(state.relation);
-    group.children = activities;
-    context.composition = [group];
+    group.children = actions;
+    context.composition = [group, ...modifiers];
+  }
+
+  // Carry obvious details forward from the creator's own wording.
+  const hasFilm = ids.includes("action.screen");
+  for (const node of flattenActivities(context.composition)) {
+    if (node.primitiveId === "action.organize" && hasFilm && !node.parameters.event) node.parameters.event = "movie screening";
+    if (node.primitiveId === "location.public" && /park/i.test(state.idea) && !node.parameters.place) node.parameters.place = "park";
   }
 }
 export async function handleGuidedQuestAction(action: string, target: HTMLElement, context: GuidedQuestContext, rerender: () => void): Promise<boolean> {
@@ -144,20 +145,26 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     state.idea = readValue("guided-idea");
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
-    const match = inferPrimitive(state.idea);
-    state.selected = match ? [match.id] : [];
+    const matches = detectQuestPrimitives(state.idea);
+    state.selected = matches.map(match => match.primitive.id);
+    state.relation = "single";
+    setActivities(context);
     state.step = "activities";
   } else if (action === "guided-show-ideas") {
     state.idea = readValue("guided-idea");
     state.selected = [];
+    context.composition = [];
     state.step = "activities";
-  } else if (action === "guided-use-inference" || action === "guided-pick") {
+  } else if (action === "guided-toggle-detected" || action === "guided-pick" || action === "guided-use-inference") {
     const id = target.dataset.primitiveId ?? "";
     if (!getPrimitive(id)) return false;
     if (state.selected.includes(id)) state.selected = state.selected.filter(item => item !== id);
     else state.selected.push(id);
     setActivities(context);
-    state.step = state.selected.length ? "shape" : "activities";
+    state.step = "activities";
+  } else if (action === "guided-continue-activities") {
+    if (!state.selected.length) state.message = "Choose at least one building block, or describe something different.";
+    else state.step = "shape";
   } else if (action === "guided-keep-intent") {
     state.selected = [];
     state.relation = "single";
@@ -165,6 +172,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     state.step = "shape";
   } else if (action === "guided-clear-inference") {
     state.selected = [];
+    setActivities(context);
     state.step = "activities";
   } else if (action === "guided-other") {
     state.idea = state.idea || readValue("guided-idea");
