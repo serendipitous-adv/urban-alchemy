@@ -18,6 +18,37 @@ type Table<Row, Insert, Update> = {
 export type Database = {
   public: {
     Tables: {
+      quest_primitive_proposals: Table<
+        {
+          id: string;
+          submitted_by: string;
+          name: string;
+          normalized_name: string;
+          description: string;
+          example_quest: string | null;
+          status: "received" | "under_review" | "accepted" | "in_development" | "available" | "declined";
+          review_note: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          submitted_by: string;
+          name: string;
+          normalized_name: string;
+          description: string;
+          example_quest?: string | null;
+          status?: "received" | "under_review" | "accepted" | "in_development" | "available" | "declined";
+          review_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        },
+        {
+          status?: "received" | "under_review" | "accepted" | "in_development" | "available" | "declined";
+          review_note?: string | null;
+          updated_at?: string;
+        }
+      >;
       profiles: Table<
         {
           id: string;
