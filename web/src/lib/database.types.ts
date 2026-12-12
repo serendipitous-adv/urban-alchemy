@@ -18,10 +18,16 @@ type Table<Row, Insert, Update> = {
 export type Database = {
   public: {
     Tables: {
+      quest_vocabulary: Table<
+        { id: string; user_id: string; term: string; normalized_term: string; description: string; created_at: string },
+        { id?: string; user_id: string; term: string; normalized_term: string; description: string; created_at?: string },
+        { term?: string; normalized_term?: string; description?: string }
+      >;
       quest_primitive_proposals: Table<
         {
           id: string;
           submitted_by: string;
+          vocabulary_id: string | null;
           name: string;
           normalized_name: string;
           description: string;
@@ -34,6 +40,7 @@ export type Database = {
         {
           id?: string;
           submitted_by: string;
+          vocabulary_id?: string | null;
           name: string;
           normalized_name: string;
           description: string;
