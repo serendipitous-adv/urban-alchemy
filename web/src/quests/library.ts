@@ -38,6 +38,7 @@ export let primitiveCatalog: QuestPrimitive[] = [
   { id:"action.help", name:"Help", kind:"action", category:"Contribute", description:"Offer practical assistance to a person or group.", aliases:["assist","support","lend a hand","volunteer"], parameters:[{id:"need",label:"What help is needed",type:"text"}], compatibleWith:["objective","location","schedule","participation","verification","outcome"] },
   { id:"action.gather", name:"Gather", kind:"action", category:"Connect", description:"Bring people, materials, or resources together.", aliases:["assemble","meet up","convene","collect"], parameters:[{id:"purpose",label:"Purpose",type:"text"}], compatibleWith:["objective","location","schedule","participation","constraint","verification"] },
   { id:"action.organize", name:"Organize", kind:"action", category:"Connect", description:"Coordinate an event, activity, or collective effort.", aliases:["host","arrange","put on","coordinate"], parameters:[{id:"event",label:"What to organize",type:"text",required:true}], compatibleWith:["objective","location","schedule","participation","constraint","verification","reward"] },
+  { id:"action.screen", name:"Screen a film", kind:"action", category:"Events", description:"Show a film or movie for an audience.", aliases:["movie","movies","film","films","movie night","film screening","show a movie","show a film","screen a movie"], parameters:[{id:"film",label:"Film (optional)",type:"text"}], compatibleWith:["objective","location","schedule","participation","verification","outcome"] },
   { id:"action.attend", name:"Attend", kind:"action", category:"Connect", description:"Take part in an event or shared activity.", aliases:["participate","join","show up"], parameters:[{id:"event",label:"Event",type:"text"}], compatibleWith:["objective","location","schedule","participation","verification"] },
   { id:"action.teach", name:"Teach", kind:"action", category:"Learn", description:"Share a skill or knowledge with another person.", aliases:["instruct","demonstrate","show someone how"], parameters:[{id:"skill",label:"Skill or knowledge",type:"text",required:true}], compatibleWith:["objective","location","schedule","participation","verification","outcome"] },
   { id:"action.build", name:"Build or repair", kind:"action", category:"Make", description:"Construct, maintain, or repair something useful.", aliases:["repair","fix","construct","restore"], parameters:[{id:"thing",label:"What to build or repair",type:"text",required:true}], compatibleWith:["objective","location","schedule","participation","verification","outcome"] },
@@ -59,6 +60,8 @@ export let primitiveCatalog: QuestPrimitive[] = [
   { id:"reward.scaf", name:"SCAF reward", kind:"reward", category:"Rewards", description:"Attach a configured SCAF reward to completion.", aliases:["reward","scaf","points"], parameters:[{id:"amount",label:"Amount",type:"number"}], compatibleWith:["objective","outcome"] },
   { id:"outcome.community", name:"Community benefit", kind:"outcome", category:"Impact", description:"Describe a benefit produced for a community.", aliases:["community impact","public benefit","collective good"], parameters:[{id:"benefit",label:"Expected benefit",type:"text"}], compatibleWith:["action","objective","verification"] }
 ];
+
+const localRecognitionPrimitives = primitiveCatalog.filter(item => item.id === "action.screen");
 
 export let questPatterns: QuestPattern[] = [
   { id:"pattern.community-gathering", title:"Bring people together", description:"Create a shared gathering around a purpose, place, and time.", primitiveIds:["action.organize","location.public","schedule.deadline","participation.open","verification.attestation"], tags:["community","social","event"], minutes:120, participation:"group", impact:"Connection and shared experience" },
@@ -159,13 +162,15 @@ export async function loadQuestLibrary(): Promise<boolean> {
     ]);
     if (primitiveResult.error || patternResult.error) throw primitiveResult.error ?? patternResult.error;
     if (primitiveResult.data?.length) {
-      primitiveCatalog = primitiveResult.data.map(row => ({
+      const remotePrimitives = primitiveResult.data.map(row => ({
         id:String(row.id), name:String(row.name), kind:String(row.kind) as PrimitiveKind,
         category:String(row.category), description:String(row.description ?? ""),
         aliases:Array.isArray(row.aliases) ? row.aliases.map(String) : [],
         parameters:Array.isArray(row.parameters) ? row.parameters as QuestPrimitive["parameters"] : [],
         compatibleWith:Array.isArray(row.compatible_with) ? row.compatible_with.map(String) as PrimitiveKind[] : []
       }));
+      const remoteIds = new Set(remotePrimitives.map(item => item.id));
+      primitiveCatalog = [...remotePrimitives, ...localRecognitionPrimitives.filter(item => !remoteIds.has(item.id))];
     }
     if (patternResult.data?.length) {
       questPatterns = patternResult.data.map(row => ({

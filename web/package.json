@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "predev": "node scripts/prepare-quest-lexicon.mjs",
     "build": "tsc --noEmit && vite build",
+    "prebuild": "node scripts/prepare-quest-lexicon.mjs",
+    "test:lexicon": "node --test scripts/prepare-quest-lexicon.test.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {
