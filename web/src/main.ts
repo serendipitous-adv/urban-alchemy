@@ -1,6 +1,6 @@
 import "./styles.css";
 import "./cyberdeck-restyle.css";
-import { renderQuestWorkspace, handleQuestWorkshopAction, syncQuestDraftFromForm } from "./quests/workshop";
+import { renderQuestWorkspace, handleQuestWorkshopAction, syncQuestDraftFromForm, filterQuestAddOptions } from "./quests/workshop";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { requireSupabase } from "./lib/supabase";
@@ -1052,6 +1052,7 @@ app.addEventListener("change", (event: Event) => {
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.closest("#quest-builder-form")) syncQuestDraftFromForm();
+  if (target.id === "quest-parameter-search") filterQuestAddOptions(target);
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
     const query = target.value.split(",").at(-1)?.trim() ?? "";
