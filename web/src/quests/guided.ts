@@ -70,8 +70,8 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       const primitive = getPrimitive(activity.primitiveId);
       return primitive ? [{ primitive, matchedTerms: [activity.evidence], confidence: "high" as const, label: activity.label, object: activity.object }] : [];
     });
-    const explicitOpenParticipation = /\\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\\b/i.test(state.idea);
-    const explicitDeadline = /\\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\/\\d{1,2}))\\b/i.test(state.idea);
+    const explicitOpenParticipation = /\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\b/i.test(state.idea);
+    const explicitDeadline = /\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\/\\d{1,2}))\b/i.test(state.idea);
     const contextSuggestions = detectQuestPrimitives(state.idea)
       .filter(match => match.primitive.kind !== "action")
       .filter(match => match.primitive.id !== "participation.open" || explicitOpenParticipation)
@@ -256,8 +256,8 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
     const interpretation = interpretQuestIntent(state.idea);
-    const explicitOpenParticipation = /\\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\\b/i.test(state.idea);
-    const explicitDeadline = /\\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\/\\d{1,2}))\\b/i.test(state.idea);
+    const explicitOpenParticipation = /\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\b/i.test(state.idea);
+    const explicitDeadline = /\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\/\\d{1,2}))\b/i.test(state.idea);
     const contextIds = detectQuestPrimitives(state.idea)
       .filter(match => match.primitive.kind !== "action")
       .filter(match => match.primitive.id !== "participation.open" || explicitOpenParticipation)

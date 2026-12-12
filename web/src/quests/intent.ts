@@ -47,12 +47,13 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(meet (?:new )?(?:people|neighbors|neighbours|residents|community members))\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
   { pattern: /\b(play (?:some )?(?:outdoor )?(?:games|sports|music|an instrument))\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
   { pattern: /\b(photograph|take (?:a )?photos|take (?:a )?pictures|snap (?:a )?picture)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Photograph" },
+  { pattern: /\b(screen (?:a )?(?:movie|film)|show (?:a )?(?:movie|film)|movie screening|film screening)\b/g, primitiveId: "action.screen", verb: "screen", labelVerb: "Screen" },
   { pattern: /\b(share|present|publish|display)\b/g, primitiveId: "action.share", verb: "share", labelVerb: "Share" }
 ];
 
 function extractObject(text: string, start: number, end: number): string {
   let tail = text.slice(end);
-  const stop = tail.search(/[,.;!?]|\b(?:and|then|after|before|so|while|but|they can|everyone should|people can|who|that|which)\b/);
+  const stop = tail.search(/[,.;!?]|\b(?:and|then|after|before|so|while|but|they can|everyone should|people can|who|that|which|showing|containing|featuring)\b/);
   if (stop >= 0) tail = tail.slice(0, stop);
   return tail.trim().replace(/^(?:the|a|an|some|any|their|our|his|her)\s+/, "").replace(/\s+/g, " ").slice(0, 100).trim();
 }
