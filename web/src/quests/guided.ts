@@ -71,8 +71,9 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     return shell("Tell us what is missing", "Your words help us teach the builder new things.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-other-name">WHAT WOULD YOU CALL IT?</label><input id="guided-other-name" class="latent-input guided-big-input" maxlength="80" placeholder="A name for this activity" value="' + esc(state.otherName) + '"><label class="latent-kicker" for="guided-other-description">WHAT SHOULD PEOPLE DO?</label><textarea id="guided-other-description" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="Describe what happens, in your own words.">' + esc(state.otherDescription || state.idea) + '</textarea><div class="guided-actions">' + actionButton("Save my idea and suggest it", "guided-submit-proposal") + actionButton("← Back", "guided-back") + '</div>' + (state.proposalId ? '<p class="latent-note">Your suggestion was received. Reference: ' + esc(state.proposalId.slice(0, 8)) + '</p>' : '') + '</section>');
   }
   if (state.step === "shape") {
+    const actionCount = state.selected.filter(id => getPrimitive(id)?.kind === "action").length;
     const choices = [
-      ["single", "Just this one thing", "One activity is enough."],
+      ["single", actionCount > 1 ? "No fixed order" : "Just this one thing", actionCount > 1 ? "Keep these activities without requiring an order." : "One activity is enough."],
       ["sequence", "First this, then that", "Do the activities in order."],
       ["parallel", "Do these together", "Activities can happen side by side."],
       ["choice", "Let people choose", "People choose which path to take."],
