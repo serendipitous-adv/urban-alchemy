@@ -1857,3 +1857,5 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   .quest-definition-tools{align-items:flex-start;flex-direction:column}
   .quest-preview-actions>*{flex:1 1 100%}
 }
+
+.quest-preview-objectives .quest-preview-target{color:var(--telemetry-label);font-size:10px;letter-spacing:.15px}
