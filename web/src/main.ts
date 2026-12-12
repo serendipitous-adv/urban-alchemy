@@ -1606,6 +1606,20 @@ async function refreshWorldMetrics(): Promise<void> {
 }
 
 void applyPlatformState().then(async () => {
+  // Keep this tab in sync when a magic link is completed in-place or another
+  // tab changes the active Supabase identity. The initial bootstrap above
+  // already handles sessions restored from the email redirect URL.
+  if (platformStatus === "ONLINE") {
+    const { data: { subscription } } = requireSupabase().auth.onAuthStateChange((event, session) => {
+      if ((event !== "SIGNED_IN" && event !== "USER_UPDATED") || !session) return;
+      queueMicrotask(() => {
+        if (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail) {
+          void applyPlatformState();
+        }
+      });
+    });
+    window.addEventListener("pagehide", () => { void subscription.unsubscribe(); }, { once: true });
+  }
   try {
     await recordSiteVisit();
   } catch (error) {
