@@ -70,12 +70,22 @@ create table if not exists public.quests (
   creator_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (length(trim(title)) between 2 and 120),
   description text not null default '',
+  quest_type text not null default 'side_quest' check (quest_type in ('side_quest','quest')),
+  participant_count smallint not null default 1 check (participant_count in (1,3)),
   status text not null default 'draft' check (status in ('draft','published','archived')),
   tags text[] not null default '{}',
   discovery_metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(discovery_metadata) = 'object'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.quests add column if not exists quest_type text not null default 'side_quest';
+alter table public.quests add column if not exists participant_count smallint not null default 1;
+do $ begin
+  if not exists (select 1 from pg_constraint where conname = 'quests_type_participant_count_check' and conrelid = 'public.quests'::regclass) then
+    alter table public.quests add constraint quests_type_participant_count_check
+      check ((quest_type = 'side_quest' and participant_count = 1) or (quest_type = 'quest' and participant_count = 3));
+  end if;
+end $;
 create index if not exists quests_public_discovery_idx on public.quests(status, created_at desc);
 create index if not exists quests_tags_idx on public.quests using gin(tags);
 create trigger quests_set_updated_at before update on public.quests
