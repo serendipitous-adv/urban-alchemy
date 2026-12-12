@@ -235,14 +235,14 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     if(!["sequence","parallel","choice","repeat"].includes(kind)) return false;
     const group=createGroupNode(kind);
     const parentId=action==="add-child-group"?(target.dataset.nodeId??draft.selectedNodeId):null;
-    if(!addNode(draft.composition,parentId,group)){draft.message="Select a group before nesting another group.";return false;}
+    if(!addNode(draft.composition,parentId,group)){draft.message="A repeat group holds one child. Put several activities inside a nested sequence.";rerender();return true;}
     draft.selectedNodeId=group.id;draft.message="Group added. Select it to add activities or more groups inside.";
   } else if(action==="add-primitive"){
     syncQuestDraftFromForm();
     const id=target.dataset.primitiveId??"";
     if(!getPrimitive(id)) return false;
     const node=createActivityNode(id);
-    if(!addNode(draft.composition,draft.selectedNodeId,node)){draft.message="Choose a group to add this activity inside, or add it to the whole quest.";return false;}
+    if(!addNode(draft.composition,draft.selectedNodeId,node)){draft.message="A repeat group holds one child. Put several activities inside a nested sequence.";rerender();return true;}
     draft.message="Activity added. Each copy has its own settings.";
   } else if(action==="adjust-repeat"){
     const node=findNode(draft.composition,target.dataset.nodeId??"");
