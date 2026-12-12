@@ -1,6 +1,7 @@
 import "./styles.css";
 import "./cyberdeck-restyle.css";
 import { renderQuestWorkspace, handleQuestWorkshopAction, syncQuestDraftFromForm, filterQuestAddOptions } from "./quests/workshop";
+import { loadQuestLibrary } from "./quests/library";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { requireSupabase } from "./lib/supabase";
@@ -1060,7 +1061,7 @@ app.addEventListener("input", (event: Event) => {
     refreshed?.setSelectionRange(cursor, cursor);
     return;
   }
-  if (target.id === "quest-parameter-search") filterQuestAddOptions(target);
+  if (target.id === "quest-parameter-search" || target.id === "quest-discovery-search") filterQuestAddOptions(target);
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
     const query = target.value.split(",").at(-1)?.trim() ?? "";
@@ -1419,6 +1420,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     if (activeModule) window.history.replaceState(nextNavigationState, "", window.location.href);
     else window.history.pushState(nextNavigationState, "", window.location.href);
     activeModule = nextModule;
+    if (activeModule === "quests") void loadQuestLibrary().then(() => { if (activeModule === "quests") render(); });
     selectedTab = activeModule === "quests" ? "Discover" : activeModule === "guilds" ? "Explore" : activeModule === "communications" ? "Messages" : activeModule === "player" ? "Profile" : activeModule === "discovery" ? "For you" : "Overview";
     notice = "";
     render();
