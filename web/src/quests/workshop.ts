@@ -1,7 +1,7 @@
 import "./latent.css";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
-  addNode, countNodes, createActivityNode, createGroupNode, defaultGroupTitle,
+  addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
   findNode, flattenActivities, moveNode, removeNode, validateComposition,
   type CompositionKind, type CompositionNode, type LocationScope, type NodeContext
 } from "./composition";
@@ -188,7 +188,7 @@ function parseComposition(value:unknown):CompositionNode[] {
     if(!["activity","sequence","parallel","choice","repeat"].includes(kind)) throw new Error("Unknown composition node type.");
     const children=kind==="activity"?[]:parse(item.children??[]);
     const parameters=item.parameters&&typeof item.parameters==="object"&&!Array.isArray(item.parameters)?item.parameters as Record<string,string|number>:{};
-    return {id:String(item.id||"node-"+Math.random().toString(36).slice(2)),kind,primitiveId:String(item.primitiveId??item.primitive_id??""),title:typeof item.title==="string"?item.title:undefined,parameters,children,repeatCount:Number(item.repeatCount??item.repeat_count??2),context:item.context&&typeof item.context==="object"?item.context as NodeContext:undefined};
+    return {id:String(item.id||createNodeId()),kind,primitiveId:String(item.primitiveId??item.primitive_id??""),title:typeof item.title==="string"?item.title:undefined,parameters,children,repeatCount:Number(item.repeatCount??item.repeat_count??2),context:item.context&&typeof item.context==="object"?item.context as NodeContext:undefined};
   };
   return value.map(parse);
 }
