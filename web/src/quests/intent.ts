@@ -42,7 +42,7 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(practice|train|rehearse)\b/g, primitiveId: "action.practice", verb: "practice", labelVerb: "Practice" },
   { pattern: /\b(research|investigate|study|explore|discover|find out)\b/g, primitiveId: "action.research", verb: "discover", labelVerb: "Discover" },
   { pattern: /\b(interview)\b/g, primitiveId: "action.interview", verb: "interview", labelVerb: "Interview" },
-  { pattern: /\b(look through|examine|inspect|review|observe)\b/g, primitiveId: "action.observe", verb: "examine", labelVerb: "Examine" },
+  { pattern: /\b(look through|looking through|looks through|examine|inspecting|inspect|review|observe)\b/g, primitiveId: "action.observe", verb: "examine", labelVerb: "Examine" },
   { pattern: /\b(collect|gather)\b/g, primitiveId: "action.gather", verb: "collect", labelVerb: "Collect" },
   { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
   { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
@@ -141,7 +141,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
   if (streamMatch) streamId = add("subject", streamMatch.charAt(0).toUpperCase() + streamMatch.slice(1), streamMatch, "The subject named in the idea; this is not automatically a geographic location.");
   const gatherConcept = activities.find(item => item.primitiveId === "action.gather");
   const gatherConceptId = gatherConcept ? actionConceptIds.get(gatherConcept.id) : "";
-  if (audienceId && gatherConceptId) relations.push({ subject: audienceId, relation: "participates in", object: gatherConceptId, evidence: audienceMatch + " + " + gatherConcept.evidence, confidence: "explicit" });
+  if (audienceId && gatherConcept && gatherConceptId) relations.push({ subject: audienceId, relation: "participates in", object: gatherConceptId, evidence: audienceMatch + " + " + gatherConcept.evidence, confidence: "explicit" });
   const restoreActivity = activities.find(item => item.primitiveId === "action.build" && /\b(?:restore|restoration|rehabilitate|revive)\b/.test(item.evidence));
   if (restoreActivity && streamId) {
     const restoreId = actionConceptIds.get(restoreActivity.id) ?? "";
