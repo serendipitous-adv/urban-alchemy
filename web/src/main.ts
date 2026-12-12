@@ -847,8 +847,7 @@ async function handleLogout(): Promise<void> {
     await signOutCurrentSession();
     playerSessions = [];
     await applyPlatformState();
-    activeModule = null;
-    selectedTab = "Overview";
+    commitRoute(null, "Overview", true);
     notice = "Signed out. A fresh guest identity is ready on this device.";
     render();
   } catch (error) {
@@ -906,7 +905,7 @@ async function handlePlayerAction(action: string): Promise<void> {
   const target = playerActionMenu;
   if (!target) return;
   if (action === "profile") {
-    playerActionMenu = null; activeModule = "player"; selectedTab = "Profile"; profileEditOpen = false;
+    playerActionMenu = null; navigateToModule("player", "Profile"); profileEditOpen = false;
     void loadPlayerProfile(target.id).catch(error => { notice = error instanceof Error ? error.message : "Could not open player profile."; render(); });
     return;
   }
@@ -1476,7 +1475,7 @@ app.addEventListener("click", (event: MouseEvent) => {
 });
 
 document.addEventListener("ua:signup-for-guild", () => { navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; render(); });
-window.addEventListener("ua:guild-tab", (event: Event) => { selectedTab = (event as CustomEvent<string>).detail; render(); });
+window.addEventListener("ua:guild-tab", (event: Event) => { navigateToTab((event as CustomEvent<string>).detail); render(); });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === "Escape" && forumPostDialog) { forumPostDialog = null; render(); return; }
