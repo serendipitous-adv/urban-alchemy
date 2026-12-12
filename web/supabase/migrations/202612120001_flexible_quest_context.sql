@@ -9,12 +9,30 @@ alter table public.quests
 alter table public.quests
   alter column participant_count type integer using participant_count::integer,
   add constraint quests_participant_count_positive check (participant_count >= 1),
-  add column if not exists participation_config jsonb not null
-    default '{"mode":"solo","minimum":1,"maximum":1,"team_count":null,"players_per_team":null}'::jsonb
-    check (jsonb_typeof(participation_config) = 'object'),
+  add column if not exists participation_config jsonb
+    check (participation_config is null or jsonb_typeof(participation_config) = 'object'),
   add column if not exists location_config jsonb not null
     default '{"scope":"anywhere"}'::jsonb
     check (jsonb_typeof(location_config) = 'object');
+
+-- Preserve the meaning of records created before flexible participation existed.
+update public.quests
+set participation_config = case
+  when quest_type = 'side_quest'
+    then '{"mode":"solo","minimum":1,"maximum":1,"team_count":null,"players_per_team":null}'::jsonb
+  else jsonb_build_object(
+    'mode','group',
+    'minimum',participant_count,
+    'maximum',null,
+    'team_count',null,
+    'players_per_team',null
+  )
+end
+where participation_config is null;
+
+alter table public.quests
+  alter column participation_config set default '{"mode":"solo","minimum":1,"maximum":1,"team_count":null,"players_per_team":null}'::jsonb,
+  alter column participation_config set not null;
 
 comment on column public.quests.participant_count is
   'Legacy-compatible expected participant total; no fixed three-player ceiling.';
