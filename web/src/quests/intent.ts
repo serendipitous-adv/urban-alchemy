@@ -1,4 +1,3 @@
-import { primitiveCatalog } from "./library";
 import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitive-discovery";
 
 export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
@@ -118,7 +117,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     if (action) link(action.id, "coordinates", experience.id, action.evidence + " + " + experience.evidence, "explicit");
   }
 
-  const primitiveCandidates = discoverPrimitiveCandidates(idea, primitiveCatalog);
+  const primitiveCandidates = discoverPrimitiveCandidates(idea);
   const needsClarification = primitiveIds.size === 0 || (concepts.some(item => item.kind === "action") && !concepts.some(item => item.kind === "subject" || item.kind === "experience"));
   const summary = concepts.length
     ? "We found " + concepts.length + " parts of your idea and " + relations.length + " connection" + (relations.length === 1 ? "" : "s") + ". Review how they fit together before building the quest."
