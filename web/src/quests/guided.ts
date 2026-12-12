@@ -73,7 +73,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   if (state.step === "activities") {
     const inferred = inferPrimitive(state.idea);
     const suggestion = inferred ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND A POSSIBLE MATCH</span><strong>' + esc(inferred.name) + '</strong><p>' + esc(inferred.description) + '</p>' + actionButton("Yes, that's it", "guided-use-inference", 'data-primitive-id="' + esc(inferred.id) + '"') + actionButton("No, show me other ideas", "guided-clear-inference") + '</div>' : "";
-    const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small></button>').join("");
+    const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
   }
   if (state.step === "other") {
@@ -139,13 +139,15 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     state.step = "activities";
   } else if (action === "guided-show-ideas") {
     state.idea = readValue("guided-idea");
+    state.selected = [];
     state.step = "activities";
   } else if (action === "guided-use-inference" || action === "guided-pick") {
     const id = target.dataset.primitiveId ?? "";
     if (!getPrimitive(id)) return false;
-    if (!state.selected.includes(id)) state.selected.push(id);
+    if (state.selected.includes(id)) state.selected = state.selected.filter(item => item !== id);
+    else state.selected.push(id);
     setActivities(context);
-    state.step = "shape";
+    state.step = state.selected.length ? "shape" : "activities";
   } else if (action === "guided-clear-inference") {
     state.selected = [];
     state.step = "activities";
@@ -240,7 +242,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     }
   } else if (action === "guided-back") {
     const order: GuidedStep[] = ["idea","activities","shape","details","people","place","finish"];
-    state.step = order[Math.max(0, order.indexOf(state.step) - 1)];
+    state.step = state.step === "other" ? "activities" : order[Math.max(0, order.indexOf(state.step) - 1)];
   } else return false;
   rerender();
   return true;
