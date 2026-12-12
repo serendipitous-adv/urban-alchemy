@@ -215,9 +215,11 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
   if(!action) return false;
   if(action.startsWith("guided-")) {
     const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition};
-    void handleGuidedQuestAction(action,target,context,rerender).then(()=>{
+    const renderWithDraftSync=()=>{
       draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope;
-    });
+      rerender();
+    };
+    void handleGuidedQuestAction(action,target,context,renderWithDraftSync);
     return true;
   }
   if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true;draft.message="";rerender();return true;}
