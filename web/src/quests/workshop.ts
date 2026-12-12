@@ -124,7 +124,9 @@ function renderSimpleComposer(): string {
 }
 function renderComposer(): string { return draft.advanced ? renderAdvancedComposer() : renderSimpleComposer(); }
 function renderPreview(): string {
-  return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>' + esc(draft.title || "Untitled quest") + '</h2><p class="latent-muted">' + esc(draft.description || draft.idea || "No description yet.") + '</p><span class="latent-tag">' + (draft.questType === "side_quest" ? "SIDE QUEST · 1 PLAYER" : "QUEST · 3 PLAYERS") + '</span></div></header>' +
+  const participantSummary = draft.participationMode === "solo" ? "1 PLAYER" : draft.participationMode === "teams" ? draft.teamCount + " TEAMS · " + draft.playersPerTeam + " PER TEAM · " + (draft.teamCount * draft.playersPerTeam) + " PLAYERS" : (draft.participationMode === "open" ? "OPEN GROUP · " : "GROUP · ") + "MINIMUM " + draft.minimumParticipants + (draft.maximumParticipants ? " · MAXIMUM " + draft.maximumParticipants : "");
+  const locationSummary = ({anywhere:"ANYWHERE",online:"ONLINE",place:"ONE PLACE",route:"ROUTE",area:"DEFINED AREA"} as Record<string,string>)[draft.locationScope];
+  return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>' + esc(draft.title || "Untitled quest") + '</h2><p class="latent-muted">' + esc(draft.description || draft.idea || "No description yet.") + '</p><span class="latent-tag">' + (draft.questType === "side_quest" ? "SIDE QUEST" : "QUEST") + '</span> <span class="latent-tag">' + esc(participantSummary) + '</span> <span class="latent-tag">' + esc(locationSummary) + '</span></div></header>' +
     '<div class="latent-section"><strong>What happens</strong>' + draft.primitiveIds.map((id,index)=>renderStep(id,index,false)).join("") + '</div>' +
     '<div class="latent-note">This is a draft preview. A generated composition is not a published quest, and no participation or reward is being offered yet.</div>' +
     '<button type="button" class="latent-action" data-quest-action="edit">← Return to composer</button></section>';
@@ -196,7 +198,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     rerender(); return true;
   }
   if (action === "open-builder") {
-    draft.preview = false;
+    draft.preview = false; draft.advanced = false;
     (window as Window & { uaQuestTab?: string }).uaQuestTab = "Create";
     document.dispatchEvent(new CustomEvent("ua:quest-open-builder"));
     return true;
@@ -207,7 +209,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     const pattern = discoverLatentQuests({ category:discoveryCategory }).find(item => item.id === target.dataset.patternId) ?? questPatterns.find(item => item.id === target.dataset.patternId);
     if (!pattern) return false;
     draft.primitiveIds = [...pattern.primitiveIds]; draft.primitiveParameters = {}; draft.title = pattern.title; draft.description = pattern.description;
-    draft.idea = ""; draft.preview = false; primitiveLibraryOpen = false; draft.message = "A starting composition has been loaded. Make it your own."; if (pattern.participation === "solo") { draft.questType = "side_quest"; draft.participationMode = "solo"; } else if (pattern.participation === "group") { draft.questType = "quest"; draft.participationMode = "group"; draft.minimumParticipants = Math.max(3,draft.minimumParticipants); }
+    draft.idea = ""; draft.preview = false; draft.advanced = false; primitiveLibraryOpen = false; draft.message = "A starting composition has been loaded. Make it your own."; if (pattern.participation === "solo") { draft.questType = "side_quest"; draft.participationMode = "solo"; } else if (pattern.participation === "group") { draft.questType = "quest"; draft.participationMode = "group"; draft.minimumParticipants = Math.max(3,draft.minimumParticipants); }
     (window as Window & { uaQuestTab?: string }).uaQuestTab = "Create";
     document.dispatchEvent(new CustomEvent("ua:quest-open-builder")); return true;
   } else if (action === "browse-primitives") {
@@ -270,7 +272,9 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
   } else if (action === "preview") {
     syncQuestDraftFromForm();
     if (!draft.title.trim()) draft.message = "Give this quest a title before previewing it.";
-    else if (!draft.primitiveIds.length) draft.message = "Add at least one primitive to the composition.";
+    else if (!draft.primitiveIds.length) draft.message = "Add at least one activity to the composition.";
+    else if (draft.participationMode === "teams" && (draft.teamCount < 2 || draft.playersPerTeam < 1)) draft.message = "Choose at least two teams and one player per team.";
+    else if (draft.participationMode !== "solo" && draft.participationMode !== "teams" && (draft.minimumParticipants < 2 || (draft.maximumParticipants !== null && draft.maximumParticipants < draft.minimumParticipants))) draft.message = "Check the minimum and maximum participant numbers.";
     else {
       const missing = draft.primitiveIds.flatMap(id => { const primitive = getPrimitive(id); return (primitive?.parameters ?? []).filter(parameter => parameter.required && (draft.primitiveParameters[id]?.[parameter.id] === undefined || draft.primitiveParameters[id]?.[parameter.id] === "")).map(parameter => parameter.label); });
       if (missing.length) draft.message = "Complete these required details: " + missing.join(", ") + ".";
