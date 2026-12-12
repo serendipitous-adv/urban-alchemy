@@ -66,10 +66,18 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   }
   if (state.step === "activities") {
     const interpretation = interpretQuestIntent(state.idea);
-    const inferred = interpretation.activities.flatMap(activity => {
+    const activitySuggestions = interpretation.activities.flatMap(activity => {
       const primitive = getPrimitive(activity.primitiveId);
       return primitive ? [{ primitive, matchedTerms: [activity.evidence], confidence: "high" as const, label: activity.label, object: activity.object }] : [];
     });
+    const explicitOpenParticipation = /\\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\\b/i.test(state.idea);
+    const explicitDeadline = /\\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\/\\d{1,2}))\\b/i.test(state.idea);
+    const contextSuggestions = detectQuestPrimitives(state.idea)
+      .filter(match => match.primitive.kind !== "action")
+      .filter(match => match.primitive.id !== "participation.open" || explicitOpenParticipation)
+      .filter(match => match.primitive.id !== "schedule.deadline" || explicitDeadline)
+      .map(match => ({ ...match, label: match.primitive.name, object: "" }));
+    const inferred = [...activitySuggestions, ...contextSuggestions];
     const ideaFeedback = '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(state.idea) + '</p></div>';
     const candidateFeedback = state.discoveredCandidates.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">NEW ACTIVITY CANDIDATES</span>' +
@@ -247,8 +255,15 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     await submitDiscoveredCandidates(state.idea);
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
-    const matches = detectQuestPrimitives(state.idea);
-    state.selected = matches.map(match => match.primitive.id);
+    const interpretation = interpretQuestIntent(state.idea);
+    const explicitOpenParticipation = /\\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\\b/i.test(state.idea);
+    const explicitDeadline = /\\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}\\/\\d{1,2}))\\b/i.test(state.idea);
+    const contextIds = detectQuestPrimitives(state.idea)
+      .filter(match => match.primitive.kind !== "action")
+      .filter(match => match.primitive.id !== "participation.open" || explicitOpenParticipation)
+      .filter(match => match.primitive.id !== "schedule.deadline" || explicitDeadline)
+      .map(match => match.primitive.id);
+    state.selected = [...new Set([...interpretation.primitiveIds, ...contextIds])];
     state.relation = interpretQuestIntent(state.idea).suggestedRelation;
     setActivities(context);
     state.step = "activities";
