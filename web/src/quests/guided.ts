@@ -151,11 +151,16 @@ function setActivities(context: GuidedQuestContext): void {
     context.composition = [group, ...modifiers];
   }
 
-  // Carry obvious details forward from the creator's own wording.
+  // Carry only explicit details from the creator's own wording into activity parameters.
   const hasFilm = ids.includes("action.screen");
+  const interpretation = interpretQuestIntent(state.idea);
+  const environmentalSubject = interpretation.concepts.find(concept => concept.kind === "subject")?.label.toLocaleLowerCase("en-US");
+  const explicitlyRestoring = interpretation.concepts.some(concept => concept.kind === "action" && concept.label === "Restore or repair");
   for (const node of flattenActivities(context.composition)) {
     if (node.primitiveId === "action.organize" && hasFilm && !node.parameters.event) node.parameters.event = "movie screening";
     if (node.primitiveId === "location.public" && /park/i.test(state.idea) && !node.parameters.place) node.parameters.place = "park";
+    if (node.primitiveId === "action.build" && environmentalSubject && explicitlyRestoring && !node.parameters.thing) node.parameters.thing = environmentalSubject;
+    if (node.primitiveId === "action.clean" && environmentalSubject && !node.parameters.place) node.parameters.place = environmentalSubject;
   }
 }
 export async function handleGuidedQuestAction(action: string, target: HTMLElement, context: GuidedQuestContext, rerender: () => void): Promise<boolean> {
