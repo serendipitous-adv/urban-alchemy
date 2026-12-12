@@ -1371,7 +1371,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   }
   if (target.dataset.action === "my-profile") {
     viewedPlayerProfile = null;
-    selectedTab = "Profile";
+    navigateToTab("Profile");
     if (playerId) void loadPlayerProfile(playerId);
     else render();
     return;
@@ -1411,7 +1411,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     return;
   }
   if (target.dataset.openForum) {
-    activeModule = "communications"; selectedTab = "Forums";
+    navigateToModule("communications", "Forums");
     void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
     return;
   }
