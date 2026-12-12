@@ -20,7 +20,7 @@ type Objective = {
 type Detail = { id: string; kind: DetailKind; value: string };
 type QuestDraft = {
   title: string; description: string; sentence: string; objective: Objective | null;
-  details: Detail[]; advanced: boolean; definitionOpen: boolean; preview: boolean; message: string;
+  details: Detail[]; advanced: boolean; definitionOpen: boolean; addMenuOpen: boolean; preview: boolean; message: string;
 };
 type Option = { value: string; label: string };
 
@@ -52,7 +52,7 @@ const detailCatalog: Array<{kind: DetailKind; label: string; description: string
 let sequence = 1;
 const draft: QuestDraft = {
   title: "", description: "", sentence: "", objective: null, details: [],
-  advanced: false, definitionOpen: false, preview: false, message: ""
+  advanced: false, definitionOpen: false, addMenuOpen: false, preview: false, message: ""
 };
 
 function escape(value: unknown): string {
