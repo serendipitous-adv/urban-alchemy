@@ -227,7 +227,7 @@ function setActivities(context: GuidedQuestContext): void {
   const hasFilm = ids.includes("action.screen");
   const interpretation = interpretQuestIntent(state.idea);
   const environmentalSubject = interpretation.concepts.find(concept => concept.kind === "subject")?.label.toLocaleLowerCase("en-US");
-  const explicitlyRestoring = interpretation.concepts.some(concept => concept.kind === "action" && concept.label.startsWith("Build or repair"));
+  const explicitlyRestoring = interpretation.concepts.some(concept => concept.kind === "action" && (concept.label === "Restore or repair" || concept.label.startsWith("Build or repair")));
   const activityQueue = [...interpretation.activities];
   for (const node of flattenActivities(context.composition)) {
     const activityIndex = activityQueue.findIndex(activity => activity.primitiveId === node.primitiveId);
