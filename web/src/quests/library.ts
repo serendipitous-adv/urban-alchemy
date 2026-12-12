@@ -91,7 +91,45 @@ export function compatiblePrimitives(selectedIds: string[]): QuestPrimitive[] {
 export function discoverLatentQuests(filters: {
   query?: string; category?: string; maxMinutes?: number; participation?: string;
 } = {}): QuestPattern[] {
-  return questPatterns
+  // Curated patterns are starting archetypes. The latent layer expands every
+  // compatible action across optional context facets at request time.
+  const facets = [
+    { id:"location.public", phrase:"in a public place" },
+    { id:"location.online", phrase:"online" },
+    { id:"participation.open", phrase:"with open participation" },
+    { id:"verification.photo", phrase:"with photo evidence" },
+    { id:"outcome.community", phrase:"for community benefit" },
+    { id:"schedule.duration", phrase:"with a defined time commitment" }
+  ];
+  const generated: QuestPattern[] = [];
+  for (const action of primitiveCatalog.filter(item => item.kind === "action")) {
+    const compatible = facets.filter(facet => {
+      const primitive = getPrimitive(facet.id);
+      return Boolean(primitive && action.compatibleWith.includes(primitive.kind));
+    });
+    const combinations = 1 << compatible.length;
+    for (let mask = 1; mask < combinations; mask++) {
+      const chosen = compatible.filter((_, index) => (mask & (1 << index)) !== 0);
+      const ids = [action.id, ...chosen.map(item => item.id)];
+      const suffix = chosen.map(item => item.phrase).join(" ");
+      const tags = [action.category.toLowerCase(), ...chosen.map(item => {
+        const primitive = getPrimitive(item.id);
+        return primitive?.category.toLowerCase() ?? "";
+      })].filter(Boolean);
+      generated.push({
+        id: "latent:" + action.id + ":" + mask,
+        title: action.name + " " + suffix,
+        description: action.description + (suffix ? " This possibility adds " + chosen.map(item => item.phrase).join(", ") + "." : ""),
+        primitiveIds: ids,
+        tags: [...new Set(tags)],
+        minutes: action.category === "Movement" ? 45 : action.category === "Connect" ? 90 : 60,
+        participation: chosen.some(item => item.id === "participation.open") ? "either" : "solo",
+        impact: chosen.some(item => item.id === "outcome.community") ? "Potential community benefit" : "A self-directed or shared experience"
+      });
+    }
+  }
+  const candidates = [...questPatterns, ...generated];
+  return candidates
     .map(pattern => {
       const haystack = [pattern.title,pattern.description,pattern.impact,...pattern.tags].join(" ").toLowerCase();
       let score = 0;
@@ -104,9 +142,9 @@ export function discoverLatentQuests(filters: {
     })
     .filter(item => item.score >= 0)
     .sort((a,b) => b.score - a.score || a.pattern.minutes - b.pattern.minutes)
+    .slice(0, 60)
     .map(item => item.pattern);
 }
-
 
 /** Load the shared catalog when Supabase is configured; retain the bundled seed as an offline fallback. */
 export async function loadQuestLibrary(): Promise<boolean> {
