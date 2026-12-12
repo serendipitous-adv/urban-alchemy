@@ -1,4 +1,5 @@
 import "./latent.css";
+import { renderGuidedQuestBuilder, handleGuidedQuestAction, resetGuidedQuestBuilder } from "./guided";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
   addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
@@ -141,7 +142,7 @@ function renderSimpleComposer():string {
     '<button type="button" class="latent-add-block" data-quest-action="open-advanced"><span class="latent-add-symbol">＋</span><span><strong>More ways to build</strong><small>Open the full composition tree and activity library.</small></span><span class="latent-add-chevron">↗</span></button></section>'+
     (draft.message?'<p role="status" class="latent-note">'+esc(draft.message)+'</p>':"")+'<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="preview">Preview experience ↗</button><button type="button" class="latent-text-action" data-quest-action="reset-draft">Start over</button></footer><p class="latent-builder-footnote">Your draft is private. Nothing is published or offered to other players yet.</p></form>';
 }
-function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderSimpleComposer(); }
+function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderGuidedQuestBuilder({title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition}); }
 function renderPreview():string {
   const participantSummary=draft.questType==="side_quest"?"SIDE QUEST · 1 PLAYER":"QUEST · EXACTLY 3 PLAYERS";
   const renderPreviewTree=(nodes:CompositionNode[],depth=0,parentContext:NodeContext={locationScope:draft.locationScope}):string=>nodes.map((node,index)=>{
@@ -212,6 +213,16 @@ function parseComposition(value:unknown):CompositionNode[] {
 }
 export function handleQuestWorkshopAction(action:string,target:HTMLElement,rerender:()=>void):boolean {
   if(!action) return false;
+  if(action.startsWith("guided-")) {
+    void handleGuidedQuestAction(action,target,{title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition},rerender).then(handled=>{
+      if(handled) {
+        const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition};
+        // The guided controller mutates this shared composition array and its scalar values are copied back below.
+        draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope;
+      }
+    });
+    return true;
+  }
   if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true;draft.message="";rerender();return true;}
   if(action==="return-guided"){syncQuestDraftFromForm();draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
   if(action==="set-quest-type"){syncQuestDraftFromForm();const type=target.dataset.type;if(type!=="quest"&&type!=="side_quest")return false;draft.questType=type;rerender();return true;}
@@ -297,7 +308,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
   } else if(action==="edit"){draft.preview=false;}
   else if(action==="reset-draft"){
     draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.composition=[];draft.message="";draft.preview=false;draft.advanced=false;
-    draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";
+    draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";resetGuidedQuestBuilder();
   } else return false;
   rerender();return true;
 }
