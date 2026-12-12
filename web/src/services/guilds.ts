@@ -85,6 +85,18 @@ function guildHome(identityKind: string): string {
 
 export function showGuildPreview(id: string): void { previewGuildId = id; }
 export function closeGuildPreview(): void { previewGuildId = ""; }
+export function clearSelectedGuild(): void {
+  selectedGuild = null;
+  selectedGuildMembers = [];
+  selectedGuildInvites = [];
+  selectedGuildForums = [];
+  guildForumTopics = [];
+  guildForumPosts = [];
+  guildForumAuthorProfiles = {};
+  guildForumTopicId = "";
+  guildSection = "Overview";
+  editingGuild = false;
+}
 export function renderGuildPreview(identityKind: string): string {
   const g = [...guilds, ...myGuilds].find(item => item.id === previewGuildId);
   if (!g) return "";

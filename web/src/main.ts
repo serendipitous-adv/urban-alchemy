@@ -13,7 +13,7 @@ import { findMessageRecipient, listDirectMessages, listMessagePlayers, searchMes
 import { createGroupConversation, listMyGroupConversations, listGroupMessages, listGroupMembers, sendGroupMessage, joinGroupTypingPresence, subscribeToGroupMessages, type GroupConversation, type GroupMessage } from "./services/groupMessenger";
 import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger, listMyPlayerFollowers, listMyPlayerFollowing, type PlayerAssociation } from "./services/playerActions";
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
-import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview } from "./services/guilds";
+import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview, clearSelectedGuild } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
@@ -131,6 +131,7 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false, comp
 function navigateToModule(module: ModuleId, tab?: string): void {
   const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview" };
   const nextTab = tab || defaults[module];
+  if (module === "guilds" && nextTab !== "Explore") clearSelectedGuild();
   if (activeModule === module && selectedTab === nextTab) {
     if (composeOpen) commitRoute(module, nextTab, false, false);
     return;
@@ -139,11 +140,13 @@ function navigateToModule(module: ModuleId, tab?: string): void {
 }
 function navigateToTab(tab: string): void {
   if (!activeModule) return;
+  if (activeModule === "guilds" && tab !== "Explore") clearSelectedGuild();
   if (selectedTab === tab) return;
   commitRoute(activeModule, tab);
 }
 function returnToInstrumentConsole(): void {
   if (!activeModule) return;
+  if (activeModule === "guilds") clearSelectedGuild();
   commitRoute(activeModule, "Console");
   render();
 }
