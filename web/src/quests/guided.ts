@@ -72,7 +72,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   }
   if (state.step === "activities") {
     const inferred = inferPrimitive(state.idea);
-    const suggestion = inferred ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND A POSSIBLE MATCH</span><strong>' + esc(inferred.name) + '</strong><p>' + esc(inferred.description) + '</p>' + actionButton("Yes, that's it", "guided-use-inference", 'data-primitive-id="' + esc(inferred.id) + '"') + '</div>' : "";
+    const suggestion = inferred ? '<div class="guided-suggestion"><span class="latent-kicker">WE FOUND A POSSIBLE MATCH</span><strong>' + esc(inferred.name) + '</strong><p>' + esc(inferred.description) + '</p>' + actionButton("Yes, that's it", "guided-use-inference", 'data-primitive-id="' + esc(inferred.id) + '"') + actionButton("No, show me other ideas", "guided-clear-inference") + '</div>' : "";
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small></button>').join("");
     return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
   }
