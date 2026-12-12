@@ -24,7 +24,7 @@ const phraseLexicon: Record<string, string[]> = {
   "action.create": ["create", "make", "craft", "produce", "design", "draw", "paint", "compose", "invent", "build something"],
   "action.clean": ["clean", "tidy", "pick up trash", "remove litter", "clear rubbish", "sweep", "sanitize", "declutter"],
   "action.plant": ["plant", "garden", "grow", "cultivate", "seed", "sow", "water plants", "tend a garden"],
-  "action.gather": ["gather", "meet up", "bring people together", "assemble", "convene", "get together", "hold a gathering", "social lounge", "social gathering"],
+  "action.gather": ["gather", "meet up", "bring people together", "assemble", "convene", "get together", "hold a gathering"],
   "action.attend": ["attend", "participate", "join", "take part", "show up", "take part in"],
   "action.build": ["build", "repair", "fix", "construct", "restore", "assemble", "install", "maintain", "renovate"],
   "action.share": ["share", "give", "offer", "contribute", "exchange", "donate", "distribute", "hand out"],
