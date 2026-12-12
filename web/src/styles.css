@@ -2045,3 +2045,36 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .guided-intent-concept p{margin:0;color:var(--telemetry-muted);font-size:10px;line-height:1.45}
 .guided-intent-reading>small{color:var(--telemetry-muted);font-size:10px;line-height:1.5}
 @media(max-width:700px){.guided-intent-concepts{grid-template-columns:minmax(0,1fr)}.page-lobby-return{width:calc(100% - 20px)}}
+
+/* Relationships in the deterministic quest interpretation are first-class,
+   so the creator can see who is connected to which activity. */
+.guided-intent-relations{
+  display:grid;
+  gap:7px;
+  margin-top:12px;
+  padding:11px;
+  border:1px solid #55745d;
+  background:#07120c;
+}
+.guided-intent-relations>strong{
+  color:var(--telemetry-label);
+  font:8px var(--mono,monospace);
+  letter-spacing:.8px;
+}
+.guided-intent-relations p{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:5px;
+  margin:0;
+  color:var(--telemetry-value);
+  font-size:11px;
+}
+.guided-intent-relations p small{
+  flex-basis:100%;
+  color:var(--telemetry-muted);
+  font:8px var(--mono,monospace);
+}
+.guided-intent-concept small{
+  letter-spacing:.45px;
+}
