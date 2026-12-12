@@ -21,6 +21,7 @@ type GuidedState = {
   message: string;
   proposalId: string;
   busy: boolean;
+  unresolvedIntent: { term: string; description: string; proposalId: string } | null;
 };
 const state: GuidedState = {
   step: "idea", idea: "", selected: [], relation: "single", otherName: "",
