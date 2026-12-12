@@ -129,6 +129,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
     (window as Window & { uaQuestTab?: string }).uaQuestTab = "Create";
     document.dispatchEvent(new CustomEvent("ua:quest-open-builder")); return true;
   } else if (action === "set-quest-type") {
+    syncQuestDraftFromForm();
     const questType = target.dataset.questType;
     if (questType !== "side_quest" && questType !== "quest") return false;
     draft.questType = questType;
