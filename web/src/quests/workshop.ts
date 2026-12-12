@@ -90,13 +90,10 @@ const optionSets: Record<string, Option[]> = {
     { value: "any", label: "Complete any one required objective" }
   ],
   reward: [
-    { value: "0", label: "No reward · 0 SCAF" },
-    { value: "5", label: "5 SCAF" },
-    { value: "10", label: "10 SCAF" },
-    { value: "15", label: "15 SCAF" },
-    { value: "20", label: "20 SCAF" },
-    { value: "50", label: "50 SCAF" },
-    { value: "100", label: "100 SCAF" }
+    { value: "none", label: "No reward" },
+    { value: "participant-10", label: "Participant reward · 10 SCAF" },
+    { value: "balanced", label: "Balanced · 10 SCAF participant + 5 SCAF creator royalty" },
+    { value: "participant-20", label: "Participant reward · 20 SCAF" }
   ],
   visibility: [
     { value: "public", label: "Public" },
@@ -140,7 +137,7 @@ function newParameter(kind: ParameterKind): ParameterDraft {
   }
   const defaults: Record<Exclude<ParameterKind, "objective">, string> = {
     completion: "all",
-    reward: "10",
+    reward: "balanced",
     visibility: "public",
     location: "none",
     schedule: "open"
@@ -194,7 +191,13 @@ function definition() {
     description: draft.description,
     objectives,
     completion: { rule: parameterValue("completion", "all") },
-    reward: { type: "scaf", amount: Number(parameterValue("reward", "0")) },
+    reward: (() => {
+      const model = parameterValue("reward", "balanced");
+      if (model === "balanced") return { type: "scaf", model, amount: 10, creator_royalty: 5 };
+      if (model === "participant-20") return { type: "scaf", model, amount: 20, creator_royalty: 0 };
+      if (model === "participant-10") return { type: "scaf", model, amount: 10, creator_royalty: 0 };
+      return { type: "scaf", model: "none", amount: 0, creator_royalty: 0 };
+    })(),
     visibility: parameterValue("visibility", "public"),
     location: parameterValue("location", "none"),
     schedule: parameterValue("schedule", "open")
@@ -273,7 +276,7 @@ function renderObjective(item: ObjectiveParameter, index: number): string {
 function renderChoiceParameter(item: ChoiceParameter): string {
   const config: Record<Exclude<ParameterKind, "objective">, { title: string; fieldLabel: string; field: string; options: Option[] }> = {
     completion: { title: "Completion rule", fieldLabel: "HOW OBJECTIVES COMBINE", field: "value", options: optionSets.completion },
-    reward: { title: "Reward", fieldLabel: "COMPLETION REWARD", field: "value", options: optionSets.reward },
+    reward: { title: "Reward", fieldLabel: "REWARD MODEL", field: "value", options: optionSets.reward },
     visibility: { title: "Visibility", fieldLabel: "WHO CAN DISCOVER THIS QUEST", field: "value", options: optionSets.visibility },
     location: { title: "Location", fieldLabel: "LOCATION REQUIREMENT", field: "value", options: optionSets.location },
     schedule: { title: "Availability", fieldLabel: "WHEN CAN IT BE COMPLETED", field: "value", options: optionSets.schedule }
@@ -336,7 +339,7 @@ function renderEditor(): string {
 function renderPreview(): string {
   const objectives = draft.parameters.filter((item): item is ObjectiveParameter => item.kind === "objective");
   const completion = parameterValue("completion", "all");
-  const reward = Number(parameterValue("reward", "0"));
+  const reward = labelFor(optionSets.reward, parameterValue("reward", "balanced"));
   const title = draft.title.trim() || "Untitled quest";
   return '<section class="quest-preview">' +
     '<div class="quest-preview-top"><span class="quest-kicker">PARTICIPANT VIEW / PREVIEW</span><span class="quest-preview-state">NOT PUBLISHED</span></div>' +
@@ -345,7 +348,7 @@ function renderPreview(): string {
     '<div class="quest-preview-objectives">' + objectives.map((item, index) =>
       '<article><span class="quest-preview-index">' + String(index + 1).padStart(2, "0") + '</span><div><strong>' + escape(labelFor(actionOptions, item.action)) + '</strong><p>' + escape(labelFor(targetOptions, item.target)) + '</p><small>' + (item.required === "required" ? "REQUIRED" : "OPTIONAL") + ' · ' + escape(labelFor(verificationOptions, item.verification)) + '</small></div></article>'
     ).join("") + '</div>' +
-    '<div class="quest-preview-reward"><span>COMPLETION REWARD</span><strong>' + reward + ' <small>SCAF</small></strong></div>' +
+    '<div class="quest-preview-reward"><span>REWARD MODEL</span><strong>' + escape(reward) + '</strong></div>' +
     '<div class="quest-preview-actions"><button type="button" class="quest-secondary-button" data-quest-action="edit">← BACK TO BUILDER</button><button type="button" class="quest-publish-disabled" disabled title="Publishing is not connected yet">PUBLISH · COMING LATER</button></div>' +
     '<p class="quest-prototype-note">Preview only. This quest has not been published or made available to participants.</p></section>';
 }
@@ -464,11 +467,17 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
       });
       if (!nextParameters.length) throw new Error("Add at least one objective.");
       const completion = parsed.completion?.rule === "any" ? "any" : "all";
-      const reward = String(Math.max(0, Number(parsed.reward?.amount ?? 0) || 0));
+      const reward = String(parsed.reward?.model ?? (
+        Number(parsed.reward?.creator_royalty ?? 0) === 5 && Number(parsed.reward?.amount ?? 0) === 10
+          ? "balanced"
+          : Number(parsed.reward?.amount ?? 0) === 20 ? "participant-20"
+          : Number(parsed.reward?.amount ?? 0) === 10 ? "participant-10"
+          : "none"
+      ));
       const visibility = parsed.visibility === "unlisted" ? "unlisted" : "public";
       const location = String(parsed.location ?? "none");
       const schedule = String(parsed.schedule ?? "open");
-      if (!optionSets.reward.some(option => option.value === reward)) throw new Error("Choose a reward amount from the available reward options.");
+      if (!optionSets.reward.some(option => option.value === reward)) throw new Error("Choose a reward model from the available reward options.");
       if (!optionSets.location.some(option => option.value === location)) throw new Error("The definition contains an unknown location setting.");
       if (!optionSets.schedule.some(option => option.value === schedule)) throw new Error("The definition contains an unknown availability setting.");
       nextParameters.push(
