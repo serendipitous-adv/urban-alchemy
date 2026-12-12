@@ -24,13 +24,38 @@ function esc(value:unknown):string {
   return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]??char));
 }
 function allActivities():CompositionNode[] { return flattenActivities(draft.composition); }
+function primitiveIsSelected(id:string):boolean { return allActivities().some(node=>node.primitiveId===id); }
+function selectionHaptic():void {
+  if(typeof navigator!=="undefined" && "vibrate" in navigator) {
+    try { navigator.vibrate(12); } catch { /* Visual feedback remains authoritative. */ }
+  }
+}
+function togglePrimitiveSelection(id:string):boolean {
+  const item=getPrimitive(id);
+  if(!item) return false;
+  const existing=allActivities().find(node=>node.primitiveId===id);
+  if(existing) {
+    removeNode(draft.composition,existing.id);
+    draft.message=item.name+" removed from your quest.";
+  } else {
+    const node=createActivityNode(id);
+    if(!addNode(draft.composition,draft.selectedNodeId,node)) {
+      draft.message="A repeat group holds one child. Put several activities inside a nested sequence.";
+      return false;
+    }
+    draft.message=item.name+" added to your quest. Tap it again to remove it.";
+  }
+  selectionHaptic();
+  return true;
+}
 function renderPrimitiveCard(id:string):string {
   const item=getPrimitive(id);
   if(!item) return "";
-  return '<article class="latent-card latent-primitive-option" data-primitive-search="'+esc([item.name,item.description,item.category,...item.aliases].join(" ").toLowerCase())+'">'+
-    '<div class="latent-section-head"><span class="latent-kicker">'+esc(item.category)+' / '+esc(item.kind)+'</span><span class="latent-tag">BUILDING BLOCK</span></div>'+
+  const selected=primitiveIsSelected(item.id);
+  return '<article class="latent-card latent-primitive-option '+(selected?"is-added":"")+'" data-primitive-search="'+esc([item.name,item.description,item.category,...item.aliases].join(" ").toLowerCase())+'">'+
+    '<div class="latent-section-head"><span class="latent-kicker">'+esc(item.category)+' / '+esc(item.kind)+'</span><span class="latent-tag">'+(selected?"ADDED ✓":"BUILDING BLOCK")+'</span></div>'+
     '<h3>'+esc(item.name)+'</h3><p>'+esc(item.description)+'</p><div class="latent-tags">'+item.aliases.slice(0,3).map(alias=>'<span class="latent-tag">'+esc(alias)+'</span>').join("")+'</div>'+
-    '<button type="button" class="latent-action" data-quest-action="add-primitive" data-primitive-id="'+esc(item.id)+'">Add activity ＋</button></article>';
+    '<button type="button" class="latent-action latent-primitive-toggle" data-quest-action="add-primitive" data-primitive-id="'+esc(item.id)+'" aria-pressed="'+selected+'">'+(selected?"Added ✓ · Tap to remove":"Add activity ＋")+'</button></article>';
 }
 function renderDiscovery():string {
   const patterns=discoverLatentQuests({category:discoveryCategory});
@@ -89,7 +114,7 @@ function renderAdvancedComposer():string {
     (draft.composition.length?'<div class="latent-flow latent-composition-tree">'+renderTree(draft.composition,true)+'</div>':'<div class="latent-empty latent-canvas-empty"><strong>Your composition starts here.</strong><p>Add an activity or a group. Groups can contain other groups, with their own rules and place settings.</p></div>')+
     '<div class="latent-tree-root-tools"><button type="button" class="latent-action" data-quest-action="select-root">＋ Add to the whole quest</button>'+(["sequence","parallel","choice","repeat"] as const).map(kind=>'<button type="button" class="latent-action" data-quest-action="add-root-group" data-kind="'+kind+'">＋ '+({sequence:"Sequence",parallel:"Together",choice:"Choice",repeat:"Repeat"})[kind]+'</button>').join("")+'</div>'+
     '<button type="button" class="latent-add-block" data-quest-action="browse-primitives"><span class="latent-add-symbol">＋</span><span><strong>'+ (primitiveLibraryOpen?"Building block library":"Add an activity")+'</strong><small>'+(draft.selectedNodeId?"Add inside the selected group.":"Add an activity at the quest level.")+'</small></span><span class="latent-add-chevron">'+(primitiveLibraryOpen?"−":"↗")+'</span></button></section>'+
-    (primitiveLibraryOpen?'<section class="latent-library-panel"><div class="latent-section-head"><div><span class="latent-kicker">ACTIVITY LIBRARY</span><h3>Choose an activity.</h3></div><button type="button" class="latent-action" data-quest-action="browse-primitives">Close</button></div><input id="quest-parameter-search" class="latent-input" type="search" placeholder="Search by action, idea, or synonym…"><div class="latent-toolbar latent-category-toolbar">'+["all",...categories].map(category=>'<button type="button" class="latent-action" data-quest-action="filter-primitive-category" data-category="'+esc(category)+'" aria-pressed="'+(category===primitiveCategory)+'">'+(category==="all"?"Everything":esc(category))+'</button>').join("")+'</div><div class="latent-grid latent-primitive-grid" id="quest-primitive-results">'+primitiveCatalog.map(item=>renderPrimitiveCard(item.id)).join("")+'</div>'+(suggested.length?'<div class="latent-section latent-suggestions"><span class="latent-kicker">POSSIBLE NEXT ACTIVITIES</span><div class="latent-tags">'+suggested.slice(0,10).map(item=>'<button type="button" class="latent-action" data-quest-action="add-primitive" data-primitive-id="'+esc(item.id)+'">'+esc(item.name)+' ＋</button>').join("")+'</div></div>':"")+'</section>':"")+
+    (primitiveLibraryOpen?'<section class="latent-library-panel"><div class="latent-section-head"><div><span class="latent-kicker">ACTIVITY LIBRARY</span><h3>Choose an activity.</h3></div><button type="button" class="latent-action" data-quest-action="browse-primitives">Close</button></div><input id="quest-parameter-search" class="latent-input" type="search" placeholder="Search by action, idea, or synonym…"><div class="latent-toolbar latent-category-toolbar">'+["all",...categories].map(category=>'<button type="button" class="latent-action" data-quest-action="filter-primitive-category" data-category="'+esc(category)+'" aria-pressed="'+(category===primitiveCategory)+'">'+(category==="all"?"Everything":esc(category))+'</button>').join("")+'</div><div class="latent-grid latent-primitive-grid" id="quest-primitive-results">'+primitiveCatalog.map(item=>renderPrimitiveCard(item.id)).join("")+'</div>'+(suggested.length?'<div class="latent-section latent-suggestions"><span class="latent-kicker">POSSIBLE NEXT ACTIVITIES</span><div class="latent-tags">'+suggested.slice(0,10).map(item=>{const selected=primitiveIsSelected(item.id);return '<button type="button" class="latent-action latent-primitive-toggle" data-quest-action="add-primitive" data-primitive-id="'+esc(item.id)+'" aria-pressed="'+selected+'">'+esc(item.name)+(selected?" ✓ · Remove":" ＋")+'</button>';}).join("")+'</div></div>':"")+'</section>':"")+
     '<section class="latent-section latent-context-section"><span class="latent-kicker">QUEST TYPE</span><h3>'+(draft.questType==="quest"?"Quest · exactly 3 players":"Side quest · 1 player")+'</h3><div class="latent-grid latent-context-grid"><button type="button" class="latent-card latent-context-option" data-quest-action="set-quest-type" data-type="side_quest" aria-pressed="'+(draft.questType==="side_quest")+'"><strong>Side quest</strong><small>One person.</small></button><button type="button" class="latent-card latent-context-option" data-quest-action="set-quest-type" data-type="quest" aria-pressed="'+(draft.questType==="quest")+'"><strong>Quest</strong><small>Exactly three players.</small></button></div></section>'+
     '<section class="latent-section latent-context-section"><span class="latent-kicker">QUEST-WIDE DEFAULT</span><h3>Where can it happen?</h3><label>Default location<select class="latent-input" name="locationScope">'+(["anywhere","online","place","route","area"] as LocationScope[]).map(scope=>'<option value="'+scope+'" '+(draft.locationScope===scope?"selected":"")+'>'+locationLabels[scope]+'</option>').join("")+'</label><p class="latent-muted">Groups can override this setting when an activity needs a different place.</p></section>'+
     '<section class="latent-advanced"><button type="button" class="latent-advanced-toggle" data-quest-action="toggle-definition"><span><span class="latent-kicker">ADVANCED</span><strong>Inspect the quest definition</strong></span><span>'+(draft.definitionOpen?"−":"+")+'</span></button>'+(draft.definitionOpen?'<div class="latent-advanced-body"><p class="latent-muted">The complete nested composition is represented here. Every activity has its own node ID and parameters.</p><textarea class="latent-textarea" id="quest-definition-editor" rows="18" spellcheck="false">'+esc(JSON.stringify(definition(),null,2))+'</textarea><button type="button" class="latent-action" data-quest-action="apply-definition">Apply definition</button></div>':"")+'</section>'+
@@ -105,7 +130,7 @@ const activityChoices=[
   {id:"gather",title:"Bring people together",description:"Gather people around a purpose or shared experience.",primitiveId:"action.gather"}
 ];
 function renderSimpleComposer():string {
-  const activities=activityChoices.map(choice=>'<button type="button" class="latent-card latent-activity-option" data-quest-action="add-activity" data-activity-id="'+choice.id+'"><h3>'+choice.title+'</h3><p>'+choice.description+'</p><span class="latent-type-mark">'+"ADD THIS ACTION ＋"+'</span></button>').join("");
+  const activities=activityChoices.map(choice=>{const selected=primitiveIsSelected(choice.primitiveId);return '<button type="button" class="latent-card latent-activity-option '+(selected?"is-added":"")+'" data-quest-action="add-activity" data-activity-id="'+choice.id+'" aria-pressed="'+selected+'"><span class="latent-activity-state">'+(selected?"✓ ADDED":"＋ ADD THIS ACTION")+'</span><h3>'+choice.title+'</h3><p>'+choice.description+'</p><span class="latent-type-mark">'+(selected?"TAP AGAIN TO REMOVE":"SELECT TO ADD")+'</span></button>';}).join("");
   const locations:[LocationScope,string,string][]=[["anywhere","Anywhere","No particular place required."],["online","Online","On the internet or remotely."],["place","At a place","One specific destination or venue."],["route","Along a route","Move between places."],["area","Within an area","A neighborhood, park, or region."]];
   return '<form id="quest-builder-form" class="latent-quest latent-builder latent-simple-builder" autocomplete="off"><header class="latent-hero latent-builder-hero"><div><span class="latent-kicker">QUEST WORKSHOP / CREATOR STUDIO</span><h2>What would you like to make happen?</h2><p class="latent-muted">Start with an idea. We will help shape the details as you go.</p></div><span class="latent-tag">PRIVATE DRAFT</span></header>'+
     '<section class="latent-builder-basics"><label class="latent-section"><span class="latent-kicker">GIVE IT A NAME</span><input class="latent-input latent-title-input" name="title" maxlength="120" placeholder="A name people will remember" value="'+esc(draft.title)+'"></label><label class="latent-section"><span class="latent-kicker">TELL US THE IDEA</span><textarea class="latent-textarea" name="description" rows="3" maxlength="1200" placeholder="What do you imagine happening?">'+esc(draft.description||draft.idea)+'</textarea></label></section>'+
@@ -195,9 +220,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     syncQuestDraftFromForm();
     const choice=activityChoices.find(item=>item.id===target.dataset.activityId);
     if(!choice) return false;
-    if(!getPrimitive(choice.primitiveId)) return false;
-    draft.composition.push(createActivityNode(choice.primitiveId));
-    draft.message=choice.title+" added. Other activities remain optional and can be added separately.";
+    if(!togglePrimitiveSelection(choice.primitiveId)) { rerender(); return true; }
     rerender();return true;
   }
   if(action==="open-builder"){draft.preview=false;draft.advanced=false;(window as Window&{uaQuestTab?:string}).uaQuestTab="Create";document.dispatchEvent(new CustomEvent("ua:quest-open-builder"));return true;}
@@ -225,10 +248,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
   } else if(action==="add-primitive"){
     syncQuestDraftFromForm();
     const id=target.dataset.primitiveId??"";
-    if(!getPrimitive(id)) return false;
-    const node=createActivityNode(id);
-    if(!addNode(draft.composition,draft.selectedNodeId,node)){draft.message="A repeat group holds one child. Put several activities inside a nested sequence.";rerender();return true;}
-    draft.message="Activity added. Each copy has its own settings.";
+    if(!togglePrimitiveSelection(id)) { rerender(); return true; }
   } else if(action==="adjust-repeat"){
     const node=findNode(draft.composition,target.dataset.nodeId??"");
     if(!node||node.kind!=="repeat") return false;
