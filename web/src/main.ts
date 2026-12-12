@@ -254,7 +254,7 @@ function shell(content: string): string {
           ${headerMenuOpen === "profile" ? `<div class="header-dropdown header-profile-menu" role="menu" aria-label="Player menu">
             <div class="header-profile-summary"><span class="avatar">${avatarMarkup}</span><span><strong>${escapeHtml(playerDisplayName)}</strong><small>${identityKind === "EMAIL-LINKED PLAYER" ? "EMAIL-LINKED PLAYER" : "GUEST PLAYER"}</small></span></div>
             <button class="header-menu-item" data-module="player">VIEW PLAYER PROFILE <span>↗</span></button>
-            \${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="header-menu-item" data-action="profile-settings">ACCOUNT SETTINGS <span>↗</span></button><button class="header-menu-item" data-action="logout">SIGN OUT <span>↗</span></button>' : platformStatus === "LOCAL PREVIEW" ? "" : '<button class="header-menu-item" data-action="open-login">SIGN IN <span>↗</span></button>' + (identityKind === "GUEST PLAYER" ? '<button class="header-menu-item" data-action="open-signup">SIGN UP <span>↗</span></button>' : "")}
+            ${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="header-menu-item" data-action="profile-settings">ACCOUNT SETTINGS <span>↗</span></button><button class="header-menu-item" data-action="logout">SIGN OUT <span>↗</span></button>' : platformStatus === "LOCAL PREVIEW" ? "" : '<button class="header-menu-item" data-action="open-login">SIGN IN <span>↗</span></button>' + (identityKind === "GUEST PLAYER" ? '<button class="header-menu-item" data-action="open-signup">SIGN UP <span>↗</span></button>' : "")}
           </div>` : ""}
         </div>
         ${headerMenuOpen === "notifications" ? headerNotificationsMenu() : ""}
