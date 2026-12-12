@@ -181,18 +181,21 @@ export function filterQuestAddOptions(input:HTMLInputElement):void {
   if(input.id==="quest-discovery-search") document.querySelectorAll<HTMLElement>("[data-discovery-card]").forEach(card=>{card.hidden=!(card.dataset.discoveryCard??"").includes(query);});
 }
 function parseComposition(value:unknown):CompositionNode[] {
-  if(!Array.isArray(value)) throw new Error("Definition must contain a composition array.");
-  const parse=(raw:unknown):CompositionNode=>{
+  const parseNode=(raw:unknown):CompositionNode=>{
     if(!raw||typeof raw!=="object") throw new Error("Each composition node must be an object.");
     const item=raw as Record<string,unknown>;
     const legacy=!item.kind&&item.primitive_id;
     const kind=(legacy?"activity":item.kind) as CompositionKind;
     if(!["activity","sequence","parallel","choice","repeat"].includes(kind)) throw new Error("Unknown composition node type.");
-    const children=kind==="activity"?[]:parse(item.children??[]);
+    const children=kind==="activity"?[]:parseList(item.children??[]);
     const parameters=item.parameters&&typeof item.parameters==="object"&&!Array.isArray(item.parameters)?item.parameters as Record<string,string|number>:{};
     return {id:String(item.id||createNodeId()),kind,primitiveId:String(item.primitiveId??item.primitive_id??""),title:typeof item.title==="string"?item.title:undefined,parameters,children,repeatCount:Number(item.repeatCount??item.repeat_count??2),context:item.context&&typeof item.context==="object"?item.context as NodeContext:undefined};
   };
-  return value.map(parse);
+  const parseList=(raw:unknown):CompositionNode[]=>{
+    if(!Array.isArray(raw)) throw new Error("Every group must contain a children array.");
+    return raw.map(parseNode);
+  };
+  return parseList(value);
 }
 export function handleQuestWorkshopAction(action:string,target:HTMLElement,rerender:()=>void):boolean {
   if(!action) return false;
