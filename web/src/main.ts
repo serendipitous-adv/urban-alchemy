@@ -122,6 +122,7 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false): voi
   else window.history.pushState(state, "", url);
   activeModule = module;
   selectedTab = tab;
+  if (module === null) hasLobbyHistoryEntry = true;
 }
 function navigateToModule(module: ModuleId, tab?: string): void {
   const defaults: Record<ModuleId, string> = { world: "Overview", discovery: "For you", quests: "Discover", guilds: "Explore", communications: "Messages", inventory: "Overview", player: "Profile", telemetry: "Overview" };
@@ -136,8 +137,9 @@ function navigateToTab(tab: string): void {
 }
 function returnToLobbyFromNavigation(): void {
   if (!activeModule) return;
-  if (hasLobbyHistoryEntry) window.history.back();
-  else commitRoute(null, "Overview");
+  // Home is an explicit destination, not an instruction to go to an
+  // arbitrary previous module. Browser Back remains free to traverse history.
+  commitRoute(null, "Overview");
 }
 function restoreRouteFromLocation(): void {
   const route = parseAppRoute();
