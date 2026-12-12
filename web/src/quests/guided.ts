@@ -87,7 +87,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ["choice", "Let people choose", "People choose which path to take."],
       ["repeat", "Do it again", "Repeat an activity."]
     ] as const;
-    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '"><strong>' + label + '</strong><small>' + hint + '</small></button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
+    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" ' + (id === "choice" && state.selected.length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small></button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
   }
   if (state.step === "details") {
     const fields = flattenActivities(context.composition).flatMap(node => {
