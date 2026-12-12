@@ -91,6 +91,8 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     }
   }
 
+  if (hasPhrase(text, "lounge") && !concepts.some(item => item.kind === "experience")) add("experience", "Lounge", "lounge", "A lounge-style experience; the wording alone does not prove a physical venue.");
+
   if (hasPhrase(text, "pop up") || hasPhrase(text, "popup")) add("temporary", "Temporary", "pop up", "The experience appears intended to be temporary, not recurring by default.");
   if (hasPhrase(text, "after hours") || hasPhrase(text, "after hour")) add("time_window", "After hours", "after hours", "A time-of-day or operating-window condition, not a duration.");
   else if (hasPhrase(text, "late night") || hasPhrase(text, "at night") || hasPhrase(text, "in the evening")) {
