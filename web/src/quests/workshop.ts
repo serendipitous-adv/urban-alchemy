@@ -11,6 +11,7 @@ type ObjectiveDraft = {
   id: string;
   title: string;
   description: string;
+  target: string;
   action: ActionType;
   verification: VerificationType;
   required: boolean;
@@ -58,6 +59,7 @@ const newObjective = (): ObjectiveDraft => ({
   id: `objective-${objectiveSequence++}`,
   title: "",
   description: "",
+  target: "",
   action: "action.observe",
   verification: "verify.attestation",
   required: true
@@ -92,6 +94,7 @@ function definition() {
       order: index + 1,
       title: item.title,
       description: item.description,
+      target: { description: item.target },
       required: item.required,
       action: { type: item.action },
       verification: { type: item.verification }
@@ -118,6 +121,7 @@ function syncFromForm(): void {
       id: card.dataset.objectiveCard || newObjective().id,
       title: read("objective-title")?.value ?? "",
       description: read("objective-description")?.value ?? "",
+      target: read("objective-target")?.value ?? "",
       action: (read("action")?.value as ActionType) ?? "action.observe",
       verification: (read("verification")?.value as VerificationType) ?? "verify.attestation",
       required: card.querySelector<HTMLInputElement>('[name="required"]')?.checked ?? true
@@ -140,6 +144,9 @@ function renderObjective(item: ObjectiveDraft, index: number): string {
     </div>
     <label class="quest-field-label">WHAT SHOULD PARTICIPANTS DO?
       <input name="objective-title" maxlength="120" value="${escape(item.title)}" placeholder="e.g. Find a place worth sharing" required>
+    </label>
+    <label class="quest-field-label">WHAT / WHO / WHERE IS THIS ABOUT? <span class="quest-optional">OPTIONAL</span>
+      <input name="objective-target" maxlength="240" value="${escape(item.target)}" placeholder="A mural, a neighborhood park, a community group…">
     </label>
     <label class="quest-field-label">A LITTLE MORE GUIDANCE <span class="quest-optional">OPTIONAL</span>
       <textarea name="objective-description" rows="2" maxlength="500" placeholder="Give participants enough context to get started…">${escape(item.description)}</textarea>
@@ -217,7 +224,7 @@ function renderPreview(): string {
     <h2>${escape(title)}</h2>
     <p class="quest-preview-description">${escape(draft.description || "The creator hasn't added an introduction yet.")}</p>
     <div class="quest-preview-meta"><span>${draft.objectives.length} OBJECTIVE${draft.objectives.length === 1 ? "" : "S"}</span><span>${draft.completion === "any" ? "ONE REQUIRED OBJECTIVE" : "ALL REQUIRED OBJECTIVES"}</span></div>
-    <div class="quest-preview-objectives">${draft.objectives.map((item, index) => `<article><span class="quest-preview-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escape(item.title || "Untitled objective")}</strong><p>${escape(item.description || actionOptions.find(([key]) => key === item.action)?.[1] || "Complete this objective.")}</p><small>${item.required ? "REQUIRED" : "OPTIONAL"} · ${escape(verificationOptions.find(([key]) => key === item.verification)?.[1] || item.verification)}</small></div></article>`).join("")}</div>
+    <div class="quest-preview-objectives">${draft.objectives.map((item, index) => `<article><span class="quest-preview-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escape(item.title || "Untitled objective")}</strong><p>${escape(item.description || actionOptions.find(([key]) => key === item.action)?.[1] || "Complete this objective.")}</p>${item.target ? `<p class="quest-preview-target">ABOUT · ${escape(item.target)}</p>` : ""}<small>${item.required ? "REQUIRED" : "OPTIONAL"} · ${escape(verificationOptions.find(([key]) => key === item.verification)?.[1] || item.verification)}</small></div></article>`).join("")}</div>
     <div class="quest-preview-reward"><span>COMPLETION REWARD</span><strong>${draft.reward} <small>SCAF</small></strong></div>
     <div class="quest-preview-actions"><button type="button" class="quest-secondary-button" data-quest-action="edit">← BACK TO BUILDER</button><button type="button" class="quest-publish-disabled" disabled title="Publishing is not connected yet">PUBLISH · COMING LATER</button></div>
     <p class="quest-prototype-note">Preview only. This experience has not been published, scheduled, or made available to participants.</p>
@@ -290,6 +297,7 @@ export function handleQuestWorkshopAction(action: string, target: HTMLElement, r
         id: String(item.id || `objective-${objectiveSequence++}`),
         title: String(item.title ?? ""),
         description: String(item.description ?? ""),
+        target: String((item.target as { description?: string })?.description ?? item.target ?? ""),
         action: (actionOptions.some(([key]) => key === (item.action as { type?: string })?.type) ? (item.action as { type: ActionType }).type : "action.observe"),
         verification: (verificationOptions.some(([key]) => key === (item.verification as { type?: string })?.type) ? (item.verification as { type: VerificationType }).type : "verify.attestation"),
         required: item.required !== false
