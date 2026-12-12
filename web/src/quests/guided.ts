@@ -78,7 +78,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ["choice", "Let people choose", "People choose which path to take."],
       ["repeat", "Do it again", "Repeat an activity."]
     ] as const;
-    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice guided-relation-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" aria-pressed="' + (state.relation === id) + '" ' + (id === "choice" && state.selected.length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small>' + (state.relation === id ? '<small class="guided-selected-mark">✓ SELECTED</small>' : '') + '</button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
+    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice guided-relation-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" aria-pressed="' + (state.relation === id) + '" ' + (id === "choice" && state.selected.filter(primitiveId => getPrimitive(primitiveId)?.kind === "action").length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small>' + (state.relation === id ? '<small class="guided-selected-mark">✓ SELECTED</small>' : '') + '</button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
   }
   if (state.step === "details") {
     const fields = flattenActivities(context.composition).flatMap(node => {
@@ -219,7 +219,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     const relation = target.dataset.relation;
     if (!["single","sequence","parallel","choice","repeat"].includes(relation ?? "")) return false;
     state.relation = relation as GuidedState["relation"];
-    if (state.relation === "repeat" && state.selected.length > 1) state.selected = state.selected.slice(0,1);
+    if (state.relation === "repeat" && state.selected.filter(id => getPrimitive(id)?.kind === "action").length > 1) {\n      const firstAction = state.selected.find(id => getPrimitive(id)?.kind === "action");\n      state.selected = [...(firstAction ? [firstAction] : []), ...state.selected.filter(id => getPrimitive(id)?.kind !== "action")];\n    }
     setActivities(context);
   } else if (action === "guided-add-more") {
     state.step = "activities";
