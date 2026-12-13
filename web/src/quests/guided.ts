@@ -215,11 +215,35 @@ function setActivities(context: GuidedQuestContext): void {
   const semantic = state.semantic ?? composeQuestSemantics(idea);
   state.semantic = semantic;
   context.semantic = semantic;
-  const composed = JSON.parse(JSON.stringify(semantic.composition)) as CompositionNode[];
-  const manualIds = [...new Set(state.selected)].filter(id => getPrimitive(id));
+  const selectedIds = new Set([...new Set(state.selected)].filter(id => getPrimitive(id)));
+  const filterSelected = (nodes: CompositionNode[]): CompositionNode[] => nodes.flatMap(node => {
+    if (node.kind === "activity") return !node.primitiveId || selectedIds.has(node.primitiveId) ? [node] : [];
+    const children = filterSelected(node.children);
+    return children.length ? [{ ...node, children }] : [];
+  });
+  const composed = filterSelected(JSON.parse(JSON.stringify(semantic.composition)) as CompositionNode[]);
   const already = new Set(composed.flatMap(node => flattenActivities([node]).map(item => item.primitiveId)));
-  const manual = manualIds.filter(id => !already.has(id)).map(createActivityNode);
-  if (manual.length) composed.push(...manual);
+  const manual = [...selectedIds].filter(id => !already.has(id)).map(createActivityNode);
+  if (manual.length) {
+    composed.push(...manual);
+    for (const node of manual) {
+      const primitive = getPrimitive(node.primitiveId ?? "");
+      const actionId = node.id;
+      semantic.actions.push({
+        id: actionId, wording: primitive?.name ?? "Creator-added activity",
+        primitiveId: node.primitiveId ?? null, actorId: "actor:participant",
+        actorResolution: "explicit", targetIds: [], requirement: "required",
+        status: "recognized", evidence: "Added explicitly by the creator in the guided Workshop.",
+        sourceOrder: null, confidence: "high"
+      });
+      const participantActor = semantic.actors.find(actor => actor.id === "actor:participant");
+      if (participantActor) participantActor.evidence = [...new Set([...participantActor.evidence, "Added explicitly by the creator in the guided Workshop."])];
+      semantic.relationships.push({
+        id: "rel:performs:" + actionId, from: "actor:participant", relation: "performs",
+        to: actionId, evidence: "Added explicitly by the creator in the guided Workshop.", confidence: "high"
+      });
+    }
+  }
   if (state.relation !== "single" && composed.length > 1) {
     const group = createGroupNode(state.relation === "repeat" ? "sequence" : state.relation);
     group.children = composed.splice(0);
