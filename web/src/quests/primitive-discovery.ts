@@ -54,8 +54,8 @@ export type QuestPrimitiveDefinition = {
  * an unfamiliar noun or adjective is an activity.
  */
 const actionSlotPatterns = [
-  /\b(?:i want (?:people )?to|we want to|people should|players should|participants should|please)\s+([a-z][a-z -]{1,48})/i,
-  /\b(?:try to|plan to|hope to|need to)\s+([a-z][a-z -]{1,48})/i
+  /\b(?:i want (?:people )?to|we want to|people should|players should|participants should|please)\s+([a-z][a-z -]{1,80})/i,
+  /\b(?:try to|plan to|hope to|need to)\s+([a-z][a-z -]{1,80})/i
 ];
 
 const stopWords = new Set([
@@ -66,11 +66,11 @@ const stopWords = new Set([
 ]);
 
 const knownActionTerms = new Set([
-  "organize", "organise", "host", "coordinate", "arrange", "plan", "facilitate",
+  "organize", "organise", "host", "coordinate", "arrange", "plan", "facilitate", "discover", "interview", "examine", "collect", "meet", "play", "present", "document",
   "create", "make", "build", "design", "produce", "research", "investigate",
   "study", "explore", "gather", "meet", "clean", "repair", "restore", "fix",
   "plant", "garden", "grow", "share", "help", "assist", "support", "walk", "practice", "train", "rehearse",
-  "photograph", "visit", "observe", "teach", "attend", "write", "screen", "set", "put"
+  "photograph", "visit", "observe", "teach", "attend", "write", "screen", "set", "put", "discover", "interview", "examine", "collect", "meet", "play", "present", "document"
 ]);
 
 function normalize(value: string): string {
@@ -88,9 +88,13 @@ function knownPrimitive(phrase: string, catalog: Array<{ id: string; name: strin
 
 function actionPhrase(slot: string): string {
   const words = normalize(slot).split(" ").filter(Boolean);
-  while (words.length && stopWords.has(words[words.length - 1])) words.pop();
-  const phrase = words.slice(0, 3).filter((word, index) => index === 0 || !stopWords.has(word)).join(" ");
-  return phrase;
+  while (words.length && ["together", "collaboratively", "collectively"].includes(words[0])) words.shift();
+  if (words[0] === "work" && words[1] === "together") words.splice(0, words[2] === "to" ? 3 : 2);
+  while (words.length && ["to", "try", "plan", "hope", "need"].includes(words[0])) words.shift();
+  const first = words[0] ?? "";
+  if (!first || stopWords.has(first)) return "";
+  const object = words.slice(1).filter((word, index) => !stopWords.has(word) || index === 0).slice(0, 2);
+  return [first, ...object].join(" ");
 }
 
 export function discoverPrimitiveCandidates(

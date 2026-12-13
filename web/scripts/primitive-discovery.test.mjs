@@ -55,3 +55,15 @@ test("only approved, well-formed definitions enter the runtime registry", () => 
   ]);
   assert.deepEqual(registry.map(item => item.id), ["action.approved"]);
 });
+
+
+test("does not submit collaboration scaffolding or incomplete fragments as new activities",()=>{
+ assert.deepEqual(discoverPrimitiveCandidates("Players should work together to discover the history of an old building"),[]);
+ assert.deepEqual(discoverPrimitiveCandidates("Players should interview people who remember it"),[]);
+});
+
+test("still proposes a complete unfamiliar verb phrase",()=>{
+ const found=discoverPrimitiveCandidates("Players should perform tai chi together");
+ assert.equal(found.length,1);
+ assert.equal(found[0].phrase,"perform tai chi");
+});
