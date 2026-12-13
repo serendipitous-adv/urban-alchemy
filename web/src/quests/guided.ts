@@ -216,6 +216,11 @@ function setActivities(context: GuidedQuestContext): void {
   state.semantic = semantic;
   context.semantic = semantic;
   const selectedIds = new Set([...new Set(state.selected)].filter(id => getPrimitive(id)));
+  for (const action of semantic.actions) {
+    if (action.primitiveId && semantic.actors.find(actor => actor.id === action.actorId)?.kind === "participant") {
+      action.includedInComposition = selectedIds.has(action.primitiveId);
+    }
+  }
   const filterSelected = (nodes: CompositionNode[]): CompositionNode[] => nodes.flatMap(node => {
     if (node.kind === "activity") return !node.primitiveId || selectedIds.has(node.primitiveId) ? [node] : [];
     const children = filterSelected(node.children);
@@ -236,7 +241,7 @@ function setActivities(context: GuidedQuestContext): void {
         semantic.actions.push({
           id: actionId, wording: primitive?.name ?? "Creator-added activity",
           primitiveId: node.primitiveId ?? null, actorId: "actor:participant",
-          actorResolution: "explicit", targetIds: [], requirement: "required",
+          actorResolution: "explicit", includedInComposition: true, targetIds: [], requirement: "required",
           status: "recognized", evidence, sourceOrder: null, confidence: "high"
         });
         const participantActor = semantic.actors.find(actor => actor.id === "actor:participant");
