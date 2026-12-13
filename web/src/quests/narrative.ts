@@ -165,7 +165,7 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
   const purpose = outcomes.find(item => /help us|help me|understand|explore how|learn how/i.test(item.wording))?.wording
     ?? (originalText.match(/\b(?:explore|understand|learn|investigate|study)\s+how\b[^.!?]*/i)?.[0] ?? "");
   const exhibit = originalText.match(/\b(?:public |interactive )?(?:exhibit|map|gallery|archive)\b[^.!?]*/i);
-  if (exhibit && !outcomes.some(item => item.wording.toLowerCase().includes(exhibit[0].toLowerCase()))) {
+  if (exhibit && !possibilities.some(item => item.evidence.toLowerCase().includes(exhibit[0].toLowerCase())) && !outcomes.some(item => item.wording.toLowerCase().includes(exhibit[0].toLowerCase()))) {
     outcomes.push({ wording: clean(exhibit[0]), evidence: exhibit[0] });
   }
 
