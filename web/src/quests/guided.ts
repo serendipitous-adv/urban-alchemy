@@ -7,6 +7,7 @@ import { renderQuestSemanticUnderstanding } from "./understanding";
 import { buildPrimitiveProposalInput, getPrimitiveProposalDisposition, normalizePrimitiveProposalName } from "./primitive-proposals";
 import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
+import { syncSemanticComposition } from "./composition-sync";
 
 export type GuidedQuestContext = {
   title: string;
@@ -46,13 +47,7 @@ export function syncGuidedSelectionFromComposition(composition: CompositionNode[
   state.selected = selected;
   if (!state.semantic) return;
 
-  const selectedIds = new Set(selected);
-  for (const action of state.semantic.actions) {
-    if (action.primitiveId && state.semantic.actors.find(actor => actor.id === action.actorId)?.kind === "participant") {
-      action.includedInComposition = selectedIds.has(action.primitiveId);
-    }
-  }
-  state.semantic.composition = composition;
+  syncSemanticComposition(state.semantic, composition, selected);
 }
 
 /** Restore the review context after the creator links an email and returns to the Workshop. */
