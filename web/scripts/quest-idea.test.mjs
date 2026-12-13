@@ -49,8 +49,8 @@ test("online RPG player idea separates IRL activities, optional roles, rewards, 
   assert.ok(activities.some(x=>/discover interesting places/.test(x)), "discovering places is a participant activity");
   assert.ok(activities.some(x=>/complete little challenges/.test(x)), "challenges are a participant activity");
   assert.ok(!activities.some(x=>/create a quest|build a party/.test(x)), "creator framing and future community goals are not activities");
-  assert.ok(idea.roles.some(x=>/navigate/.test(x.wording)), "navigation is preserved as an optional role");
-  assert.ok(idea.roles.some(x=>/document/.test(x.wording)), "documentation is preserved as an optional role");
+  assert.ok(idea.roles.some(x=>/navigate/i.test(x.wording)), "navigation is preserved as an optional role");
+  assert.ok(idea.roles.some(x=>/document/i.test(x.wording)), "documentation is preserved as an optional role");
   assert.ok(idea.mechanics.some(x=>/points/.test(x.wording)), "points are preserved as a game mechanic");
   assert.ok(idea.future.some(x=>/level up|unlock harder quests|regular adventurers/i.test(x.wording)), "long-term progression stays separate");
   assert.ok(idea.context.experienceRequirements.some(x=>/actual adventure/i.test(x)), "the desired feeling is preserved");

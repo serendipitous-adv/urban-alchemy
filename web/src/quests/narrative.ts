@@ -90,7 +90,7 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
       experienceRequirements.push(clean(raw));
       continue;
     }
-    if (/\b(?:accessible|no scientific background|never played|new to|beginner|no experience|should feel|shouldn't feel|should not feel|not a test|not taking a test)\b/i.test(lower)) {
+    if (/\b(?:accessible|no scientific background|never played|new to|beginner|no experience|should feel|shouldn't feel|should not feel|nobody should feel|not a test|not taking a test)\b/i.test(lower)) {
       participationConstraints.push(clean(raw));
       continue;
     }
