@@ -43,6 +43,7 @@ test("the primary composition screen is the simple builder, not the technical tr
     assert.ok(!simple.includes(phrase), "technical or unnecessary control exposed: " + phrase);
   }
   assert.ok(workshop.includes("syncGuidedSelectionFromComposition(draft.composition)"));
+  assert.ok(workshop.includes('if(action==="return-simple")'), "advanced controls should return to the simple shaping screen");
 });
 
 test("advanced construction is optional and hidden behind an explicit action", () => {
@@ -59,6 +60,7 @@ test("preview is a distinct final review stage with a clear way back", () => {
     assert.ok(preview.includes(phrase), "preview missing " + phrase);
   }
   assert.ok(!preview.includes("renderQuestSemanticPreviewContext"));
+  assert.ok(!preview.includes("locationLabels[draft.locationScope]"), "do not imply an inferred location when none was confirmed");
 });
 
 test("back navigation preserves the linear path and returns to the right previous stage", () => {
