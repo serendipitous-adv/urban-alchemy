@@ -76,7 +76,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       .filter(match => match.primitive.kind !== "action")
       .filter(match => match.primitive.id !== "participation.open" || explicitOpenParticipation)
       .filter(match => match.primitive.id !== "schedule.deadline" || explicitDeadline)
-      .map(match => ({ ...match, label: match.primitive.name, object: "" }));
+      .map(match => ({ ...match, label: match.primitive.name, object: "", objects: [] as { label: string; relation: "alternative" }[] }));
     const inferred = [...activitySuggestions, ...contextSuggestions];
     const ideaFeedback = '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(state.idea) + '</p></div>';
     const candidateFeedback = state.discoveredCandidates.length
