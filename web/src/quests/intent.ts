@@ -102,7 +102,7 @@ function extractPlainLanguageThoughts(idea: string): { steps: QuestIntentStep[];
   const possibilities: QuestIntentPossibility[] = [];
   let searchFrom = 0;
   for (const raw of clauses) {
-    const clause = raw.trim();
+    const clause = raw.trim().replace(/[,;:]+$/, "");
     const start = text.indexOf(clause, searchFrom);
     if (start < 0) continue;
     searchFrom = start + clause.length;
