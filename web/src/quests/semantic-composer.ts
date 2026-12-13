@@ -15,17 +15,10 @@ export type SemanticRelationKind =
 
 export type SemanticActor = { id: string; kind: QuestActorKind; label: string; evidence: string[] };
 export type SemanticAction = {
-  id: string;
-  wording: string;
-  primitiveId: string | null;
-  actorId: string;
-  actorResolution: "inferred" | "explicit" | "unresolved";
-  targetIds: string[];
-  requirement: Requirement;
-  status: "recognized" | "unmapped";
-  evidence: string;
-  sourceOrder: number | null;
-  confidence: "high" | "medium" | "low";
+  id: string; wording: string; primitiveId: string | null; actorId: string;
+  actorResolution: "inferred" | "explicit" | "unresolved"; targetIds: string[];
+  requirement: Requirement; status: "recognized" | "unmapped"; evidence: string;
+  sourceOrder: number | null; confidence: "high" | "medium" | "low";
 };
 export type SemanticEntity = { id: string; kind: "object" | "subject" | "place" | "condition"; label: string; evidence: string[] };
 export type SemanticRelationship = { id: string; from: string; relation: SemanticRelationKind; to: string; evidence: string; confidence: "high" | "medium" | "low" };
@@ -55,9 +48,6 @@ const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
 function actorFor(activity: QuestIdea["activities"][number]): { kind: QuestActorKind; resolution: "inferred" | "unresolved"; confidence: "high" | "medium" | "low" } {
   const text = activity.evidence + " " + activity.wording;
-  // Preparation/operation verbs belong to the organizer unless the source explicitly
-  // assigns them to participants. This is a general responsibility distinction,
-  // not a quest-genre-specific rule.
   if (/\b(?:organizers?|hosts?|facilitators?|creators?)\b/i.test(text)) return { kind: /\bparticipants?\b/i.test(text) ? "participant" : "organizer", resolution: "inferred", confidence: "high" };
   if (/^\s*(?:hide|prepare|arrange|set up|install|place|schedule|host|publish|distribute|provide)\b/i.test(activity.wording)) {
     return { kind: "organizer", resolution: "inferred", confidence: "medium" };
@@ -65,8 +55,6 @@ function actorFor(activity: QuestIdea["activities"][number]): { kind: QuestActor
   if (/\b(?:participants?|players?|attendees|visitors|people|everyone|a small party|the group)\b/i.test(text)) {
     return { kind: "participant", resolution: "inferred", confidence: "high" };
   }
-  // Activities extracted as things people do in the experience are provisionally
-  // participant actions, but retain medium confidence so the creator can correct them.
   if (activity.status === "recognized" || activity.primitiveId) return { kind: "participant", resolution: "inferred", confidence: "medium" };
   return { kind: "unresolved", resolution: "unresolved", confidence: "low" };
 }
@@ -90,14 +78,16 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
   for (const value of idea.context.conditions) addEntity("condition", value);
 
   const relationships: SemanticRelationship[] = [];
-  const actions: SemanticAction[] = idea.activities.map((activity, index) => {
+  const actions: SemanticAction[] = idea.activities.map(activity => {
     const actor = actorFor(activity);
     const actorId = "actor:" + actor.kind;
     const actorNode = actors.find(item => item.id === actorId)!;
     actorNode.evidence = unique([...actorNode.evidence, activity.evidence]);
-    const targetIds = unique([
-      ...Object.entries(activity.parameters).filter(([key]) => /subject|object|target/i.test(key)).map(([, value]) => addEntity("object", String(value), [activity.evidence]))
-    ]);
+    const targetIds = unique(
+      Object.entries(activity.parameters)
+        .filter(([key]) => /subject|object|target/i.test(key))
+        .map(([, value]) => addEntity("object", String(value), [activity.evidence]))
+    );
     relationships.push({
       id: "rel:performs:" + activity.id, from: actorId, relation: "performs", to: activity.id,
       evidence: activity.evidence, confidence: actor.confidence
@@ -117,6 +107,7 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
 
   const notes = (kind: SemanticNote["kind"], items: { wording: string; evidence: string }[], requirement: Requirement = "unresolved"): SemanticNote[] =>
     items.map((item, index) => ({ id: kind + ":" + index + ":" + normalize(item.wording), kind, wording: item.wording, evidence: item.evidence, requirement }));
+  const experienceItems = idea.context.experienceRequirements.map(wording => ({ wording, evidence: wording }));
   return {
     schemaVersion: QUEST_SEMANTIC_SCHEMA_VERSION,
     source: { originalText: idea.source.originalText },
@@ -131,7 +122,7 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     mechanics: notes("mechanic", idea.mechanics),
     possibilities: notes("possibility", idea.possibilities, "optional"),
     future: notes("future", idea.future, "optional"),
-    experience: notes("experience", idea.context.experienceRequirements),
+    experience: notes("experience", experienceItems),
     outcomes: idea.outcomes.map((item, index) => ({ id: "outcome:" + index + ":" + normalize(item.wording), wording: item.wording, evidence: item.evidence, requirement: item.optional ? "optional" : "unresolved" })),
     uncertainties: idea.uncertainties.map((item, index) => ({ id: "uncertainty:" + index, ...item })),
     composition: composeQuestIdea(idea)
