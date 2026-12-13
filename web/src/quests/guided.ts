@@ -41,6 +41,11 @@ const state: GuidedState = {
   otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: [], showManualChoices: false
 };
 
+/** Keep the review screen aligned with edits made in the simplified composer. */
+export function syncGuidedSelectionFromComposition(composition: CompositionNode[]): void {
+  state.selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+}
+
 const easyChoices: { id: string; label: string; hint: string; primitive: string }[] = [
   { id: "explore", label: "Explore something", hint: "Go somewhere, look around, or find something.", primitive: "action.visit" },
   { id: "make", label: "Make something", hint: "Build, fix, draw, write, or create.", primitive: "action.create" },
