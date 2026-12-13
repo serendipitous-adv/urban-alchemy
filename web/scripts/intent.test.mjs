@@ -101,3 +101,32 @@ test("preserves simple imperative quest steps before requiring activity categori
  ]);
  assert.equal(result.suggestedRelation,"sequence");
 });
+
+
+test("understands a childlike tree idea as separate thoughts and keeps maybe-thoughts out of the activity list",()=>{
+ const idea="I want to find a really big tree and climb it. I want to see what I can see from up there. Maybe I can see a bird or a squirrel. Then I want to draw a picture of it.";
+ const result=interpretQuestIntent(idea);
+ assert.deepEqual(result.steps.map(step=>step.label),[
+  "Find a really big tree",
+  "Climb it",
+  "See what i can see from up there",
+  "Draw a picture of it"
+ ]);
+ assert.deepEqual(result.possibilities.map(item=>item.label),[
+  "Maybe i can see a bird or a squirrel"
+ ]);
+ assert.equal(result.primitiveCandidates.length,0);
+ assert.equal(result.suggestedRelation,"sequence");
+});
+
+test("keeps a second child's imaginative quest in natural action-sized thoughts",()=>{
+ const idea="I want to make a little fairy house in the garden with sticks and leaves. Then we can leave it there and see if any fairies come to visit.";
+ const result=interpretQuestIntent(idea);
+ assert.deepEqual(result.steps.map(step=>step.label),[
+  "Make a little fairy house in the garden with sticks and leaves",
+  "Leave it there",
+  "See if any fairies come to visit"
+ ]);
+ assert.equal(result.possibilities.length,0);
+ assert.equal(result.primitiveCandidates.length,0);
+});

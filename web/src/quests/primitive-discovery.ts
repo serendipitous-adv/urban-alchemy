@@ -70,7 +70,7 @@ const knownActionTerms = new Set([
   "create", "make", "build", "design", "produce", "research", "investigate",
   "study", "explore", "gather", "meet", "clean", "repair", "restore", "fix",
   "plant", "garden", "grow", "share", "help", "assist", "support", "walk", "practice", "train", "rehearse",
-  "photograph", "visit", "observe", "teach", "attend", "write", "screen", "set", "put", "discover", "interview", "examine", "collect", "meet", "play", "present", "document"
+  "photograph", "visit", "observe", "teach", "attend", "write", "screen", "set", "put", "discover", "interview", "examine", "collect", "meet", "play", "present", "document", "find", "climb", "draw", "see", "spot", "look"
 ]);
 
 function normalize(value: string): string {
