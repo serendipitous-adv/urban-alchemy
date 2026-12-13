@@ -40,13 +40,16 @@ test("guest creators are sent to account linking without losing their preview", 
   assert.ok(workshop.includes("restorePendingQuestDraft()"));
   assert.ok(workshop.includes("restoreGuidedQuestBuilder(originalIdea"));
   assert.ok(main.includes('ua:signup-for-quest'));
-  assert.ok(main.includes("Your draft will be restored after confirmation."));
+  assert.ok(main.includes("Your draft is saved in this browser."));
+  assert.ok(workshop.includes("window.localStorage.setItem"));
+  assert.ok(workshop.includes("window.localStorage.getItem"));
+  assert.ok(workshop.includes("7 * 24 * 60 * 60 * 1000"));
   assert.ok(guided.includes("export function restoreGuidedQuestBuilder"));
 });
 
 test("successful submission has a confirmation screen and can start a fresh draft", () => {
   assert.ok(workshop.includes("function renderSubmissionSuccess()"));
-  assert.ok(workshop.includes("Your quest is live."));
+  assert.ok(workshop.includes("Quest submitted."));
   assert.ok(workshop.includes('data-quest-action="submit"'));
   assert.ok(workshop.includes('data-quest-action="reset-draft">Create another quest'));
   assert.ok(workshop.includes("clearPendingQuestDraft()"));
