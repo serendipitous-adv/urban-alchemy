@@ -99,7 +99,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       section("THE ORGANIZER MAY PREPARE", organizers.map(action => action.wording)) +
       '<div class="guided-actions">' + actionButton("Compose my quest ↗", "guided-compose") +
       actionButton(state.showManualChoices ? "Done adding activities" : "Add something", "guided-toggle-manual") +
-      actionButton("Change my idea", "guided-back") + '</div>' + manualChoices +
+      actionButton("← Back to my idea", "guided-back") + '</div>' + manualChoices +
       '</section>');
   }
   if (state.step === "other") {
