@@ -34,7 +34,7 @@ type GuidedState = {
   discoveredCandidates: { term: string; status: "submitted" | "already-submitted" | "previously-declined" | "sign-in-required" | "error"; proposalId?: string }[];
 };
 const state: GuidedState = {
-  step: "idea", idea: "", relation: "single",
+  step: "idea", idea: "", relation: "single", otherName: "",
   otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: []
 };
 
