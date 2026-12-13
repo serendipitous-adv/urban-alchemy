@@ -206,3 +206,27 @@
 .guided-summary{padding:12px;border-top:1px solid #344a39;color:#d5e8d8}
 .guided-summary p{margin:5px 0 0;color:#9eb5a2;font-size:12px}
 @media(max-width:520px){.latent-guided-grid{grid-template-columns:1fr}.latent-guided-choice{padding:14px}.guided-question{padding:13px}}
+
+
+/* Human-readable interpretation: the engine's structure stays behind a calm, editable summary. */
+.guided-understanding{gap:16px}
+.guided-understanding-card{display:grid;gap:9px;padding:16px 17px;border:1px solid #3a5542;border-radius:8px;background:linear-gradient(145deg,#17271c,#101a14)}
+.guided-original-idea{margin:0;color:#e3eee5;font:500 15px/1.7 var(--display,sans-serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.guided-intent-list{display:grid;gap:10px;margin:0;padding-left:19px;color:#dcebe0}
+.guided-intent-list li{padding-left:3px}
+.guided-intent-list li strong{display:block;font:600 14px var(--display,sans-serif)}
+.guided-intent-list li small{display:block;margin-top:3px;color:#a2b9a7;font:12px/1.55 var(--display,sans-serif)}
+.guided-understanding-note{margin:0;color:#8fa99a;font-size:11px;line-height:1.55}
+.guided-optional-card{border-style:dashed;background:linear-gradient(145deg,#18251c,#111a14)}
+.guided-optional-card p{margin:0;color:#c3d6c7;font-size:13px;line-height:1.65}
+.guided-understanding-context{display:grid;gap:9px;padding:3px 2px}
+.guided-understanding-context h3{margin:0;color:#b8d7be;font:600 13px var(--display,sans-serif)}
+.guided-refine{border:1px solid #405b47;border-radius:7px;background:#0e1912;overflow:hidden}
+.guided-refine summary{padding:14px 16px;color:#c8e3cd;font:600 13px var(--display,sans-serif);cursor:pointer;list-style-position:inside}
+.guided-refine[open]{padding-bottom:14px}
+.guided-refine>p,.guided-refine>.guided-detected-list,.guided-refine>.latent-guided-grid,.guided-refine>.latent-guided-choice{margin-left:14px;margin-right:14px}
+.guided-refine>p{color:#91aa98;font-size:11px;line-height:1.5}
+.guided-refine>.guided-detected-list,.guided-refine>.latent-guided-grid{margin-top:10px}
+.guided-refine>.latent-guided-choice{margin-top:10px;width:calc(100% - 28px)}
+.guided-refine>.guided-actions{margin:12px 14px 0}
+@media(max-width:520px){.guided-understanding-card{padding:14px}.guided-original-idea{font-size:14px}.guided-refine summary{padding:13px}}
