@@ -42,7 +42,7 @@ test("the primary composition screen is the simple builder, not the technical tr
   for (const phrase of ["COMPOSITION TREE", "NODES", "QUEST TYPE", "Where can it happen?"]) {
     assert.ok(!simple.includes(phrase), "technical or unnecessary control exposed: " + phrase);
   }
-  assert.ok(workshop.includes("syncGuidedSelectionFromComposition(draft.composition)"));
+  assert.ok(workshop.includes("syncGuidedSelectionFromComposition(draft.composition,draft.semantic)"));
   assert.ok(workshop.includes('if(action==="return-simple")'), "advanced controls should return to the simple shaping screen");
 });
 
@@ -72,7 +72,9 @@ test("back navigation preserves the linear path and returns to the right previou
 });
 
 test("the original idea and unresolved actions remain available through composition and preview", () => {
-  assert.ok(guided.includes("state.semantic = composeQuestSemantics(state.questIdea)"));
+  assert.ok(guided.includes("context.semantic = composeQuestSemantics(context.questIdea)"));
+  assert.ok(!/state\.(?:questIdea|semantic|selected)/.test(guided), "guided UI state must not duplicate the Workshop draft model");
+  assert.ok(guided.includes("flattenActivities(context.composition)"), "selected activities should be derived from the canonical composition");
   assert.ok(workshop.includes("draft.description||draft.idea"));
   assert.ok(workshop.includes("Still in your own words"));
   assert.ok(workshop.includes("These details are preserved for the next step"));

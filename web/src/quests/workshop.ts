@@ -52,7 +52,7 @@ function restorePendingQuestDraft(): void {
     draft.preview = true;
     draft.composition = Array.isArray(stored.composition) ? stored.composition : [];
     const originalIdea = draft.semantic?.source.originalText || draft.description || draft.idea;
-    restoreGuidedQuestBuilder(originalIdea, draft.questIdea, draft.semantic, draft.composition);
+    restoreGuidedQuestBuilder(originalIdea, draft.semantic, draft.composition);
   } catch { /* Invalid or unavailable saved data must not prevent the Workshop from opening. */ }
 }
 
@@ -360,7 +360,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     return true;
   }
   if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true;draft.message="";rerender();return true;}
-  if(action==="return-guided"){syncQuestDraftFromForm();syncGuidedSelectionFromComposition(draft.composition);draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
+  if(action==="return-guided"){syncQuestDraftFromForm();syncGuidedSelectionFromComposition(draft.composition,draft.semantic);draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
   if(action==="return-simple"){syncQuestDraftFromForm();draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
   if(action==="set-quest-type"){syncQuestDraftFromForm();const type=target.dataset.type;if(type!=="quest"&&type!=="side_quest")return false;draft.questType=type;rerender();return true;}
   if(action==="set-location-scope"){syncQuestDraftFromForm();draft.locationScope=(target.dataset.scope??"anywhere") as LocationScope;rerender();return true;}

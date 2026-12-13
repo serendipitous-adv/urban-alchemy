@@ -24,9 +24,6 @@ type GuidedStep = "idea" | "review" | "activities" | "shape" | "details" | "peop
 type GuidedState = {
   step: GuidedStep;
   idea: string;
-  questIdea: QuestIdea | null;
-  semantic: QuestSemanticModel | null;
-  selected: string[];
   relation: "sequence" | "parallel" | "choice" | "repeat" | "single";
   otherName: string;
   otherDescription: string;
@@ -37,26 +34,21 @@ type GuidedState = {
   discoveredCandidates: { term: string; status: "submitted" | "already-submitted" | "previously-declined" | "sign-in-required" | "error"; proposalId?: string }[];
 };
 const state: GuidedState = {
-  step: "idea", idea: "", questIdea: null, semantic: null, selected: [], relation: "single", otherName: "",
+  step: "idea", idea: "", relation: "single", otherName: "",
   otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: []
 };
 
 /** Keep the review screen and semantic model aligned with the current composition. */
-export function syncGuidedSelectionFromComposition(composition: CompositionNode[]): void {
+export function syncGuidedSelectionFromComposition(composition: CompositionNode[], semantic: QuestSemanticModel | null): void {
   const selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
-  state.selected = selected;
-  if (!state.semantic) return;
-
-  syncSemanticComposition(state.semantic, composition, selected);
+  syncSemanticComposition(semantic, composition, selected);
 }
 
 /** Restore the review context after the creator links an email and returns to the Workshop. */
-export function restoreGuidedQuestBuilder(idea: string, questIdea: QuestIdea | null, semantic: QuestSemanticModel | null, composition: CompositionNode[]): void {
+export function restoreGuidedQuestBuilder(idea: string, semantic: QuestSemanticModel | null, composition: CompositionNode[]): void {
   state.step = "review";
   state.idea = idea;
-  state.questIdea = questIdea;
-  state.semantic = semantic;
-  syncGuidedSelectionFromComposition(composition);
+  syncGuidedSelectionFromComposition(composition, semantic);
   state.message = "";
 }
 
@@ -88,7 +80,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Review my idea ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + actionButton("← Back to quests", "back-to-quests") + '</div></section>');
   }
   if (state.step === "review") {
-    const model = state.semantic ?? composeQuestSemantics(state.questIdea ?? buildQuestIdea(state.idea));
+    const model = context.semantic ?? composeQuestSemantics(context.questIdea ?? buildQuestIdea(state.idea));
     const participants = model.actions.filter(action =>
       action.includedInComposition !== false && model.actors.find(actor => actor.id === action.actorId)?.kind === "participant"
     );
@@ -96,13 +88,13 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ? '<ul class="guided-review-list">' + participants.map(action => '<li>' + (action.requirement === "optional" ? '<span class="guided-optional">OPTIONAL</span> ' : '') + esc(action.wording) + '</li>').join("") + '</ul>'
       : '<p class="latent-muted">Your original idea is preserved. You can add activities in the next step if needed.</p>';
     const contextItems = [...new Set([...model.environment.audience, ...model.environment.geographicScope, ...model.environment.places])];
-    const context = contextItems.length
+    const contextSummary = contextItems.length
       ? '<div class="guided-review-section"><span class="latent-kicker">PEOPLE AND PLACE</span><p>' + contextItems.map(esc).join(" · ") + '</p></div>'
       : '';
     return shell("Here's what we understood.", "Check that this matches your idea. We will carry it into the builder.", '<section class="latent-section guided-question">' +
       '<div class="guided-review-section"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(state.idea) + '</p></div>' +
       '<div class="guided-review-section"><span class="latent-kicker">WHAT PEOPLE WILL DO</span>' + actionList + '</div>' +
-      context +
+      contextSummary +
       '<div class="guided-actions">' + actionButton("Continue to shape ↗", "guided-compose") +
       actionButton("← Back to my idea", "guided-back") + '</div>' +
       '</section>');
@@ -111,7 +103,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     return shell("Tell us what is missing", "Your words help us teach the builder new things.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-other-name">WHAT WOULD YOU CALL IT?</label><input id="guided-other-name" class="latent-input guided-big-input" maxlength="80" placeholder="A name for this activity" value="' + esc(state.otherName) + '"><label class="latent-kicker" for="guided-other-description">WHAT SHOULD PEOPLE DO?</label><textarea id="guided-other-description" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="Describe what happens, in your own words.">' + esc(state.otherDescription || state.idea) + '</textarea><div class="guided-actions">' + actionButton("Save my idea and suggest it", "guided-submit-proposal") + actionButton("← Back", "guided-back") + '</div>' + (state.proposalId ? '<p class="latent-note">Your suggestion was received. Reference: ' + esc(state.proposalId.slice(0, 8)) + '</p>' : '') + '</section>');
   }
   if (state.step === "shape") {
-    const actionCount = state.selected.filter(id => getPrimitive(id)?.kind === "action").length;
+    const actionCount = flattenActivities(context.composition).filter(node => getPrimitive(node.primitiveId ?? "")?.kind === "action").length;
     const choices = [
       ["single", actionCount > 1 ? "No fixed order" : "Just this one thing", actionCount > 1 ? "Keep these activities without requiring an order." : "One activity is enough."],
       ["sequence", "First this, then that", "Do the activities in order."],
@@ -119,7 +111,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ["choice", "Let people choose", "People choose which path to take."],
       ["repeat", "Do it again", "Repeat an activity."]
     ] as const;
-    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice guided-relation-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" aria-pressed="' + (state.relation === id) + '" ' + (id === "choice" && state.selected.filter(primitiveId => getPrimitive(primitiveId)?.kind === "action").length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small>' + (state.relation === id ? '<small class="guided-selected-mark">✓ SELECTED</small>' : '') + '</button>').join("") + '</div><div class="guided-actions">' + actionButton("← Back", "guided-back") + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
+    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice guided-relation-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" aria-pressed="' + (state.relation === id) + '" ' + (id === "choice" && flattenActivities(context.composition).filter(node => getPrimitive(node.primitiveId ?? "")?.kind === "action").length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small>' + (state.relation === id ? '<small class="guided-selected-mark">✓ SELECTED</small>' : '') + '</button>').join("") + '</div><div class="guided-actions">' + actionButton("← Back", "guided-back") + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
   }
   if (state.step === "details") {
     const fields = flattenActivities(context.composition).flatMap(node => {
@@ -225,14 +217,12 @@ function displayPracticeLabel(primitiveId: string, idea: string, fallback: strin
 function readValue(id: string): string {
   return document.querySelector<HTMLInputElement | HTMLTextAreaElement>("#" + id)?.value.trim() ?? "";
 }
-function setActivities(context: GuidedQuestContext): void {
-  const idea = state.questIdea ?? buildQuestIdea(state.idea);
-  state.questIdea = idea;
+function setActivities(context: GuidedQuestContext, selectedPrimitiveIds: string[] = flattenActivities(context.composition).map(node => node.primitiveId ?? "").filter(Boolean)): void {
+  const idea = context.questIdea ?? buildQuestIdea(state.idea);
   context.questIdea = idea;
-  const semantic = state.semantic ?? composeQuestSemantics(idea);
-  state.semantic = semantic;
+  const semantic = context.semantic ?? composeQuestSemantics(idea);
   context.semantic = semantic;
-  const selectedIds = new Set([...new Set(state.selected)].filter(id => getPrimitive(id)));
+  const selectedIds = new Set([...new Set(selectedPrimitiveIds)].filter(id => getPrimitive(id)));
   for (const action of semantic.actions) {
     if (action.primitiveId && semantic.actors.find(actor => actor.id === action.actorId)?.kind === "participant") {
       action.includedInComposition = selectedIds.has(action.primitiveId);
@@ -287,11 +277,9 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
     const interpretation = interpretQuestIntent(state.idea);
-    state.questIdea = buildQuestIdea(state.idea);
-    state.semantic = composeQuestSemantics(state.questIdea);
-    context.questIdea = state.questIdea;
-    context.semantic = state.semantic;
-    context.participationMode = state.semantic.participation.mode;
+    context.questIdea = buildQuestIdea(state.idea);
+    context.semantic = composeQuestSemantics(context.questIdea);
+    context.participationMode = context.semantic.participation.mode;
     const explicitOpenParticipation = /\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\b/i.test(state.idea);
     const explicitDeadline = /\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}\/\d{1,2}))\b/i.test(state.idea);
     const contextIds = detectQuestPrimitives(state.idea)
@@ -299,33 +287,29 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
       .filter(match => match.primitive.id !== "participation.open" || explicitOpenParticipation)
       .filter(match => match.primitive.id !== "schedule.deadline" || explicitDeadline)
       .map(match => match.primitive.id);
-    state.selected = [...new Set([...interpretation.primitiveIds, ...contextIds])];
+    const selected = [...new Set([...interpretation.primitiveIds, ...contextIds])];
     state.relation = interpretQuestIntent(state.idea).suggestedRelation;
-    setActivities(context);
+    setActivities(context, selected);
     state.step = "review";
   } else if (action === "guided-show-ideas") {
     state.idea = readValue("guided-idea");
-    state.selected = [];
     context.composition = [];
     state.step = "review";
   } else if (action === "guided-toggle-detected" || action === "guided-pick" || action === "guided-use-inference") {
     const id = target.dataset.primitiveId ?? "";
     if (!getPrimitive(id)) return false;
-    if (state.selected.includes(id)) state.selected = state.selected.filter(item => item !== id);
-    else state.selected.push(id);
-    setActivities(context);
+    const selected = [...new Set(flattenActivities(context.composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+    setActivities(context, selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id]);
     state.step = "review";
   } else if (action === "guided-compose") {
     setActivities(context);
     state.step = "review";
   } else if (action === "guided-keep-intent") {
-    state.selected = [];
     state.relation = "single";
-    setActivities(context);
+    setActivities(context, []);
     state.step = "shape";
   } else if (action === "guided-clear-inference") {
-    state.selected = [];
-    setActivities(context);
+    setActivities(context, []);
     state.step = "review";
   } else if (action === "guided-other") {
     state.idea = state.idea || readValue("guided-idea");
@@ -372,11 +356,12 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     const relation = target.dataset.relation;
     if (!["single","sequence","parallel","choice","repeat"].includes(relation ?? "")) return false;
     state.relation = relation as GuidedState["relation"];
-    if (state.relation === "repeat" && state.selected.filter(id => getPrimitive(id)?.kind === "action").length > 1) {
-      const firstAction = state.selected.find(id => getPrimitive(id)?.kind === "action");
-      state.selected = [...(firstAction ? [firstAction] : []), ...state.selected.filter(id => getPrimitive(id)?.kind !== "action")];
+    let selected = [...new Set(flattenActivities(context.composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+    if (state.relation === "repeat" && selected.filter(id => getPrimitive(id)?.kind === "action").length > 1) {
+      const firstAction = selected.find(id => getPrimitive(id)?.kind === "action");
+      selected = [...(firstAction ? [firstAction] : []), ...selected.filter(id => getPrimitive(id)?.kind !== "action")];
     }
-    setActivities(context);
+    setActivities(context, selected);
   } else if (action === "guided-add-more") {
     state.step = "review";
   } else if (action === "guided-next-people") {
@@ -446,7 +431,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   return true;
 }
 export function resetGuidedQuestBuilder(): void {
-  state.step = "idea"; state.idea = ""; state.questIdea = null; state.semantic = null; state.selected = []; state.relation = "single";
+  state.step = "idea"; state.idea = ""; state.relation = "single";
   state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null; state.discoveredCandidates = [];
 }
 
