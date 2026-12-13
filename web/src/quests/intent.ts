@@ -173,6 +173,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
       : activity.primitiveId === "action.observe" ? "Examine or observe"
       : activity.primitiveId === "action.create" ? "Create"
       : activity.primitiveId === "action.organize" ? "Organize"
+      : activity.primitiveId === "action.write" ? "Write"
       : activity.primitiveId === "action.practice" ? "Practice"
       : activity.primitiveId === "action.clean" ? "Cleanup"
       : activity.primitiveId === "action.interview" ? "Interview"
@@ -215,6 +216,14 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     const organizeId = actionConceptIds.get(organizeActivity.id) ?? "";
     const experienceId = concepts.find(item => item.kind === "experience" && item.label === "Social gathering")?.id ?? "";
     if (organizeId && experienceId) relations.push({ subject: organizeId, relation: "coordinates", object: experienceId, evidence: organizeActivity.evidence + " + " + socialMatch, confidence: "explicit" });
+  }
+
+  const strangerMatch = text.match(/\b(?:someone|somebody|a person|people)\s+(?:they|you|we)\s+(?:do not|dont)\s+know\b/);
+  if (strangerMatch) {
+    const recipientId = add("relationship", "Someone they do not know", strangerMatch[0], "The notes are intended for an unknown recipient.");
+    const noteActivity = activities.find(item => item.primitiveId === "action.write" && /note/.test(item.object));
+    const noteConceptId = noteActivity ? actionConceptIds.get(noteActivity.id) : "";
+    if (noteConceptId) relations.push({ subject: noteConceptId, relation: "intended for", object: recipientId, evidence: noteActivity!.evidence + " " + strangerMatch[0], confidence: "explicit" });
   }
 
   const hasThen = /\bthen\b/.test(text) && activities.length > 1;
