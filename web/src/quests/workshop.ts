@@ -2,7 +2,6 @@ import "./latent.css";
 import { renderGuidedQuestBuilder, handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent } from "./guided";
 import { type QuestIdea } from "./quest-idea";
 import { type QuestSemanticModel } from "./semantic-composer";
-import { renderQuestSemanticPreviewContext } from "./understanding";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
   addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
@@ -136,18 +135,26 @@ const activityChoices=[
   {id:"gather",title:"Bring people together",description:"Gather people around a purpose or shared experience.",primitiveId:"action.gather"}
 ];
 function renderSimpleComposer():string {
-  const activities=activityChoices.map(choice=>{const selected=primitiveIsSelected(choice.primitiveId);return '<button type="button" class="latent-card latent-activity-option '+(selected?"is-added":"")+'" data-quest-action="add-activity" data-activity-id="'+choice.id+'" aria-pressed="'+selected+'"><span class="latent-activity-state">'+(selected?"✓ ADDED":"＋ ADD THIS ACTION")+'</span><h3>'+choice.title+'</h3><p>'+choice.description+'</p><span class="latent-type-mark">'+(selected?"TAP AGAIN TO REMOVE":"SELECT TO ADD")+'</span></button>';}).join("");
-  const locations:[LocationScope,string,string][]=[["anywhere","Anywhere","No particular place required."],["online","Online","On the internet or remotely."],["place","At a place","One specific destination or venue."],["route","Along a route","Move between places."],["area","Within an area","A neighborhood, park, or region."]];
-  return '<form id="quest-builder-form" class="latent-quest latent-builder latent-simple-builder" autocomplete="off"><header class="latent-hero latent-builder-hero"><div><span class="latent-kicker">QUEST WORKSHOP / CREATOR STUDIO</span><h2>What would you like to make happen?</h2><p class="latent-muted">Start with an idea. We will help shape the details as you go.</p></div><span class="latent-tag">PRIVATE DRAFT</span></header>'+
-    '<section class="latent-builder-basics"><label class="latent-section"><span class="latent-kicker">GIVE IT A NAME</span><input class="latent-input latent-title-input" name="title" maxlength="120" placeholder="A name people will remember" value="'+esc(draft.title)+'"></label><label class="latent-section"><span class="latent-kicker">TELL US THE IDEA</span><textarea class="latent-textarea" name="description" rows="3" maxlength="1200" placeholder="What do you imagine happening?">'+esc(draft.description||draft.idea)+'</textarea></label></section>'+
-    '<section class="latent-section"><div class="latent-section-head"><div><span class="latent-kicker">01 / START WITH AN ACTIVITY</span><h3>What will people do?</h3></div><span class="latent-muted">Choose one or more. Change them later.</span></div><div class="latent-grid latent-activity-grid">'+activities+'<button type="button" class="latent-card latent-activity-option" data-quest-action="open-advanced"><h3>Something different</h3><p>Explore the full activity and building-block library.</p><span class="latent-type-mark">ADVANCED CONSTRUCTION ↗</span></button></div></section>'+
-    '<section class="latent-section"><div class="latent-section-head"><div><span class="latent-kicker">02 / WHAT KIND?</span><h3>Is this a quest or a side quest?</h3></div></div><div class="latent-grid latent-context-grid"><button type="button" class="latent-card latent-context-option" data-quest-action="set-quest-type" data-type="side_quest" aria-pressed="'+(draft.questType==="side_quest")+'"><strong>Side quest</strong><small>One person can complete it independently.</small><span class="latent-type-mark">1 PLAYER</span></button><button type="button" class="latent-card latent-context-option" data-quest-action="set-quest-type" data-type="quest" aria-pressed="'+(draft.questType==="quest")+'"><strong>Quest</strong><small>Designed for exactly three players.</small><span class="latent-type-mark">3 PLAYERS</span></button></div></section>'+
-    '<section class="latent-section"><div class="latent-section-head"><div><span class="latent-kicker">02 / WHERE?</span><h3>Where can it happen?</h3></div><span class="latent-muted">A place is optional.</span></div><div class="latent-grid latent-context-grid">'+locations.map(([id,label,desc])=>'<button type="button" class="latent-card latent-context-option" data-quest-action="set-location-scope" data-scope="'+id+'" aria-pressed="'+(draft.locationScope===id)+'"><strong>'+label+'</strong><small>'+desc+'</small></button>').join("")+'</div></section>'+
-    '<section class="latent-section latent-composition"><div class="latent-section-head"><div><span class="latent-kicker">04 / YOUR QUEST</span><h3>What happens?</h3></div><span class="latent-tag">'+countNodes(draft.composition)+' NODES</span></div>'+(draft.composition.length?'<div class="latent-flow">'+renderTree(draft.composition,false)+'</div>':'<div class="latent-empty latent-canvas-empty"><strong>Your quest is taking shape.</strong><p>Choose an activity above. You can reveal more detail whenever you need it.</p></div>')+
-    '<button type="button" class="latent-add-block" data-quest-action="open-advanced"><span class="latent-add-symbol">＋</span><span><strong>More ways to build</strong><small>Open the full composition tree and activity library.</small></span><span class="latent-add-chevron">↗</span></button></section>'+
-    (draft.message?'<p role="status" class="latent-note">'+esc(draft.message)+'</p>':"")+'<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="preview">Preview experience ↗</button><button type="button" class="latent-text-action" data-quest-action="reset-draft">Start over</button></footer><p class="latent-builder-footnote">Your draft is private. Nothing is published or offered to other players yet.</p></form>';
+  const activities=activityChoices.map(choice=>{
+    const selected=primitiveIsSelected(choice.primitiveId);
+    return '<button type="button" class="latent-card latent-activity-option '+(selected?"is-added":"")+'" data-quest-action="add-activity" data-activity-id="'+choice.id+'" aria-pressed="'+selected+'"><span class="latent-activity-state">'+(selected?"✓ ADDED":"＋ ADD THIS ACTION")+'</span><h3>'+choice.title+'</h3><p>'+choice.description+'</p></button>';
+  }).join("");
+  const progress='<div class="guided-progress guided-progress-simple" aria-label="Quest building progress"><span class="is-done">01 · IDEA</span><span class="is-done">02 · REVIEW</span><span class="is-done">03 · SHAPE</span><span>04 · PREVIEW</span></div>';
+  const actions=draft.composition.length
+    ? '<div class="latent-flow">'+renderTree(draft.composition,false)+'</div>'
+    : '<div class="latent-empty latent-canvas-empty"><strong>Your activities will appear here.</strong><p>We have kept your original idea. Add or remove an activity only if something is missing.</p></div>';
+  return '<form id="quest-builder-form" class="latent-quest latent-builder latent-simple-builder" autocomplete="off">'+
+    '<button type="button" class="latent-action" data-quest-action="return-guided">← Back to review</button>'+
+    '<header class="latent-hero latent-builder-hero"><div><span class="latent-kicker">QUEST WORKSHOP / STEP 3 OF 4</span><h2>Shape your quest.</h2><p class="latent-muted">Make any changes you need. We have already carried your idea forward.</p></div></header>'+progress+
+    '<section class="latent-builder-basics"><label class="latent-section"><span class="latent-kicker">QUEST NAME</span><input class="latent-input latent-title-input" name="title" maxlength="120" placeholder="A name people will remember" value="'+esc(draft.title)+'"></label><label class="latent-section"><span class="latent-kicker">YOUR IDEA</span><textarea class="latent-textarea" name="description" rows="3" maxlength="1200" placeholder="Your original idea…">'+esc(draft.description||draft.idea)+'</textarea></label></section>'+
+    '<section class="latent-section"><div class="latent-section-head"><div><span class="latent-kicker">ACTIVITIES</span><h3>What will people do?</h3></div><span class="latent-muted">Add or remove anything.</span></div><div class="latent-grid latent-activity-grid">'+activities+'</div></section>'+
+    '<section class="latent-section latent-composition"><div class="latent-section-head"><div><span class="latent-kicker">YOUR QUEST SO FAR</span><h3>What happens</h3></div></div>'+actions+'</section>'+
+    '<button type="button" class="latent-add-block" data-quest-action="open-advanced"><span class="latent-add-symbol">＋</span><span><strong>More ways to shape it</strong><small>Optional advanced controls for custom sequences and activities.</small></span><span class="latent-add-chevron">↗</span></button>'+
+    (draft.message?'<p role="status" class="latent-note">'+esc(draft.message)+'</p>':"")+
+    '<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="preview">Continue to preview ↗</button><button type="button" class="latent-text-action" data-quest-action="reset-draft">Start over</button></footer>'+
+    '<p class="latent-builder-footnote">Your draft is private. Nothing is submitted or published yet.</p></form>';
 }
-function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderGuidedQuestBuilder({title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition,questIdea:draft.questIdea,semantic:draft.semantic,participationMode:draft.participationMode}); }
+function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderSimpleComposer(); }
 function renderPreview():string {
   const participantSummary=draft.participationMode==="solo"?"SOLO · 1 PLAYER":draft.participationMode==="team"?"TEAM PARTICIPATION":draft.participationMode==="either"?"SOLO OR TEAM":"PARTICIPATION TO BE CONFIRMED";
   const renderPreviewTree=(nodes:CompositionNode[],depth=0,parentContext:NodeContext={locationScope:draft.locationScope}):string=>nodes.map((node,index)=>{
@@ -156,7 +163,15 @@ function renderPreview():string {
     const effectiveLocation=effectiveContext.locationScope??draft.locationScope;
     return '<section class="latent-tree-group" data-tree-depth="'+depth+'"><header class="latent-tree-group-head"><div><span class="latent-kicker">'+esc(node.kind.toUpperCase())+' · '+esc(locationLabels[effectiveLocation])+'</span><strong>'+esc(node.title||defaultGroupTitle(node.kind))+'</strong></div></header>'+renderPreviewTree(node.children,depth+1,effectiveContext)+'</section>';
   }).join("");
-  return '<section class="latent-quest"><button type="button" class="latent-action" data-quest-action="edit">← Back to composition</button><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span> <span class="latent-tag">'+esc(locationLabels[draft.locationScope])+'</span></div></header><div class="latent-section"><strong>What happens</strong>'+(draft.composition.length?renderPreviewTree(draft.semantic?.composition ?? draft.composition):'<div class="latent-empty">This idea is waiting for a new building block.</div>')+(draft.semantic?renderQuestSemanticPreviewContext(draft.semantic):"")+'</div>'+(getGuidedUnresolvedIntent()?'<div class="latent-note"><strong>Steps still in your own words</strong><ol>'+(getGuidedUnresolvedIntent()?.description.split(" / ")??[]).map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol><p>These instructions are preserved, but need to be connected to building blocks before this quest can be published.</p></div>':'')+'<div class="latent-note">This is a draft preview. A generated composition is not a published quest, and no participation or reward is being offered yet.</div><button type="button" class="latent-action" data-quest-action="edit">← Back to composition</button></section>';
+  const unresolved=getGuidedUnresolvedIntent();
+  const progress='<div class="guided-progress guided-progress-simple" aria-label="Quest building progress"><span class="is-done">01 · IDEA</span><span class="is-done">02 · REVIEW</span><span class="is-done">03 · SHAPE</span><span class="is-done">04 · PREVIEW</span></div>';
+  return '<section class="latent-quest">'+
+    '<button type="button" class="latent-action" data-quest-action="edit">← Back to shaping</button>'+
+    '<header class="latent-hero"><div><span class="latent-kicker">QUEST WORKSHOP / STEP 4 OF 4</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span> <span class="latent-tag">'+esc(locationLabels[draft.locationScope])+'</span></div></header>'+progress+
+    '<div class="latent-section"><h3>What participants will do</h3>'+(draft.composition.length?renderPreviewTree(draft.semantic?.composition ?? draft.composition):'<div class="latent-empty">Your original idea is preserved. Add an activity if you want to make the participant steps more specific.</div>')+'</div>'+
+    (unresolved?'<div class="latent-note"><strong>Still in your own words</strong><p>'+esc(unresolved.description)+'</p><small>These details are preserved for the next step; they have not been silently discarded.</small></div>':'')+
+    '<div class="latent-note">This is your review copy. The next step will let you submit your quest.</div>'+
+    '<button type="button" class="latent-action" data-quest-action="edit">← Back to shaping</button></section>';
 }
 function renderEmpty(tab:string):string {
   const hosted=tab==="Hosted";
@@ -226,7 +241,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     };
     void handleGuidedQuestAction(action,target,context,renderWithDraftSync).then(()=>{
       if(action==="guided-compose") {
-        draft.advanced=true;
+        draft.advanced=false;
         draft.preview=false;
         rerender();
       }
@@ -235,7 +250,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     return true;
   }
   if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true;draft.message="";rerender();return true;}
-  if(action==="return-guided"){syncQuestDraftFromForm();draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
+  if(action==="return-guided"){syncQuestDraftFromForm();syncGuidedSelectionFromComposition(draft.composition);draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
   if(action==="set-quest-type"){syncQuestDraftFromForm();const type=target.dataset.type;if(type!=="quest"&&type!=="side_quest")return false;draft.questType=type;rerender();return true;}
   if(action==="set-location-scope"){syncQuestDraftFromForm();draft.locationScope=(target.dataset.scope??"anywhere") as LocationScope;rerender();return true;}
   if(action==="add-activity"){
