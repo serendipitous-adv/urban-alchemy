@@ -19,11 +19,15 @@ export type QuestIdea = {
 
 function unique(values: string[]): string[] { return [...new Set(values.filter(Boolean))]; }
 export function buildQuestIdea(originalText: string, interpretation: QuestIntentInterpretation = interpretQuestIntent(originalText)): QuestIdea {
-  const activities = interpretation.activities.map((item,index)=>({
-    id:item.id, wording:item.label, evidence:item.evidence, primitiveId:item.primitiveId,
-    required:!item.optional, order:item.start, parameters:item.object ? { subject:item.object } : {},
-    status:"recognized" as const
-  }));
+  const activities: QuestIdea["activities"] = [];
+  for (const item of interpretation.activities) {
+    const parameters: Record<string,string|number> = {};
+    if (item.object) parameters.subject = item.object;
+    activities.push({
+      id:item.id, wording:item.label, evidence:item.evidence, primitiveId:item.primitiveId,
+      required:!item.optional, order:item.start, parameters, status:"recognized"
+    });
+  }
   // Preserve action-sized thoughts that the primitive matcher did not map. Do not collapse by primitive ID.
   for (const step of interpretation.steps) {
     const represented = activities.some(item => {
