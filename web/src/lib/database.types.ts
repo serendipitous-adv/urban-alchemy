@@ -277,6 +277,19 @@ export type Database = {
         Args: { p_post_id: string; p_reaction: string };
         Returns: undefined;
       };
+      ua_publish_quest_v1: {
+        Args: {
+          p_quest_id: string;
+          p_title: string;
+          p_description: string;
+          p_quest_type: "side_quest" | "quest";
+          p_participation_config: Json;
+          p_location_config: Json;
+          p_definition: Json;
+          p_tags?: string[];
+        };
+        Returns: string;
+      };
       ua_list_public_guild_members: {
         Args: { p_guild_id: string };
         Returns: {
