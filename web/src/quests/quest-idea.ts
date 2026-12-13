@@ -94,9 +94,9 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     const b = evidence.toLocaleLowerCase("en-US");
     return a.includes(b) || b.includes(a);
   });
-  const optionalSentences = originalText.split(/(?<=[.!?])\\s+/)
+  const optionalSentences = originalText.split(/(?<=[.!?])\s+/)
     .map(value => value.trim())
-    .filter(value => /^(?:maybe|perhaps|we could|i could|it would be cool|it would be interesting|it might be nice)\\b/i.test(value))
+    .filter(value => /^(?:maybe|perhaps|we could|i could|it would be cool|it would be interesting|it might be nice)\b/i.test(value))
     .filter(value => !overlapsNonPossibility(value))
     .map(value => ({ wording: value, evidence: value }));
   const recoveredPossibilities = interpretation.possibilities
