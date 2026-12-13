@@ -23,6 +23,16 @@ test("the creator journey has four clear, linear stages", () => {
   assert.ok(workshop.includes('data-quest-action="preview">Continue to preview ↗'));
 });
 
+test("the review screen is a concise confirmation, not a second builder", () => {
+  const review = section(guided, 'if (state.step === "review") {', 'if (state.step === "other") {');
+  for (const phrase of ["YOUR IDEA", "WHAT PEOPLE WILL DO", "Continue to shape ↗", "← Back to my idea"]) {
+    assert.ok(review.includes(phrase), "review missing " + phrase);
+  }
+  for (const phrase of ["ADD SOMETHING TO YOUR QUEST", "HOW IT SHOULD FEEL", "THE ORGANIZER MAY PREPARE", "guided-toggle-manual"]) {
+    assert.ok(!review.includes(phrase), "review exposes unnecessary builder detail: " + phrase);
+  }
+});
+
 test("the primary composition screen is the simple builder, not the technical tree", () => {
   assert.ok(workshop.includes("function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderSimpleComposer(); }"));
   const simple = section(workshop, "function renderSimpleComposer():string {", "\nfunction renderComposer()");
