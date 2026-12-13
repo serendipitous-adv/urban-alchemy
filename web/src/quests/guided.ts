@@ -19,7 +19,7 @@ export type GuidedQuestContext = {
   participationMode?: "solo" | "team" | "either" | "unresolved";
 };
 
-type GuidedStep = "idea" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
+type GuidedStep = "idea" | "review" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
 type GuidedState = {
   step: GuidedStep;
   idea: string;
@@ -57,9 +57,8 @@ function normalize(value: string): string {
   return value.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
 }
 function progress(step: GuidedStep): string {
-  const order: GuidedStep[] = ["idea", "activities", "shape", "details", "people", "place", "finish"];
-  const index = Math.max(0, order.indexOf(step));
-  return '<div class="guided-progress" aria-label="Quest building progress">' + order.map((_, i) => '<span class="' + (i <= index ? "is-done" : "") + '"></span>').join("") + '</div>';
+  const review = step !== "idea";
+  return '<div class="guided-progress guided-progress-simple" aria-label="Quest building progress"><span class="' + (!review ? "is-done" : "") + '">01 · YOUR IDEA</span><span class="' + (review ? "is-done" : "") + '">02 · REVIEW</span></div>';
 }
 function shell(title: string, prompt: string, body: string): string {
   return '<section class="latent-quest latent-builder latent-guided-builder"><header class="latent-hero latent-builder-hero"><div><span class="latent-kicker">QUEST WORKSHOP / YOUR IDEA, YOUR QUEST</span><h2>' + title + '</h2><p class="latent-muted">' + prompt + '</p></div></header>' + progress(state.step) + body +
@@ -73,21 +72,34 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   if (state.step === "idea") {
     return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Let's make it ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + '</div></section>');
   }
-  if (state.step === "activities") {
-    const questIdea = state.questIdea ?? buildQuestIdea(state.idea);
-    const semantic = state.semantic ?? composeQuestSemantics(questIdea);
-    const understanding = renderQuestSemanticUnderstanding(semantic);
+  if (state.step === "review") {
+    const model = state.semantic ?? composeQuestSemantics(state.questIdea ?? buildQuestIdea(state.idea));
+    const participants = model.actions.filter(action =>
+      action.includedInComposition !== false && model.actors.find(actor => actor.id === action.actorId)?.kind === "participant"
+    );
+    const organizers = model.actions.filter(action =>
+      model.actors.find(actor => actor.id === action.actorId)?.kind === "organizer"
+    );
+    const actionList = participants.length
+      ? '<ul class="guided-review-list">' + participants.map(action => '<li>' + (action.requirement === "optional" ? '<span class="guided-optional">OPTIONAL</span> ' : '') + esc(action.wording) + '</li>').join("") + '</ul>'
+      : '<p class="latent-muted">Your original idea is preserved. You can add a starting activity below, or continue into composition to shape it.</p>';
+    const contextItems = [...new Set([...model.environment.audience, ...model.environment.geographicScope, ...model.environment.places])];
+    const experience = [...model.experience.map(item => item.wording), ...model.environment.constraints];
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     const manualChoices = state.showManualChoices
-      ? '<div class="guided-suggestion"><span class="latent-kicker">ADD AN ACTIVITY MANUALLY</span><div class="latent-guided-grid">' + cards + '</div></div>'
+      ? '<div class="guided-suggestion"><span class="latent-kicker">ADD SOMETHING TO YOUR QUEST</span><div class="latent-guided-grid">' + cards + '</div></div>'
       : '';
-    return shell("Does this capture your idea?", "We will show you what we heard. You can correct it or add something we missed.", '<section class="latent-section guided-question">' +
-      understanding +
-      '<div class="guided-actions">' + actionButton("Yes, that's what I meant ↗", "guided-continue-activities") +
-      actionButton(state.showManualChoices ? "Hide activity choices" : "Add or change an activity", "guided-toggle-manual") +
-      actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</div>' +
-      manualChoices +
-      (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This part of your idea is being kept in its original words for the next building step.</p></div>' : '') +
+    const section = (label: string, items: string[]) => items.length
+      ? '<div class="guided-review-section"><span class="latent-kicker">' + esc(label) + '</span><p>' + items.map(esc).join(" · ") + '</p></div>' : '';
+    return shell("Here's your quest taking shape.", "Does this feel like what you had in mind? You can change the idea, add something, or continue.", '<section class="latent-section guided-question">' +
+      '<div class="guided-review-section"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(state.idea) + '</p></div>' +
+      '<div class="guided-review-section"><span class="latent-kicker">WHAT PEOPLE WILL DO</span>' + actionList + '</div>' +
+      section("WHO AND WHERE", contextItems) +
+      section("HOW IT SHOULD FEEL", experience) +
+      section("THE ORGANIZER MAY PREPARE", organizers.map(action => action.wording)) +
+      '<div class="guided-actions">' + actionButton("Compose my quest ↗", "guided-compose") +
+      actionButton(state.showManualChoices ? "Done adding activities" : "Add something", "guided-toggle-manual") +
+      actionButton("Change my idea", "guided-back") + '</div>' + manualChoices +
       '</section>');
   }
   if (state.step === "other") {
@@ -268,7 +280,6 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     state.idea = readValue("guided-idea");
     state.unresolvedIntent = null;
     state.showManualChoices = false;
-    await submitDiscoveredCandidates(state.idea);
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
     const interpretation = interpretQuestIntent(state.idea);
@@ -287,31 +298,25 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     state.selected = [...new Set([...interpretation.primitiveIds, ...contextIds])];
     state.relation = interpretQuestIntent(state.idea).suggestedRelation;
     setActivities(context);
-    state.step = "activities";
+    state.step = "review";
   } else if (action === "guided-show-ideas") {
     state.idea = readValue("guided-idea");
     state.selected = [];
     state.showManualChoices = true;
     context.composition = [];
-    state.step = "activities";
+    state.step = "review";
   } else if (action === "guided-toggle-detected" || action === "guided-pick" || action === "guided-use-inference") {
     const id = target.dataset.primitiveId ?? "";
     if (!getPrimitive(id)) return false;
     if (state.selected.includes(id)) state.selected = state.selected.filter(item => item !== id);
     else state.selected.push(id);
     setActivities(context);
-    state.step = "activities";
+    state.step = "review";
   } else if (action === "guided-toggle-manual") {
     state.showManualChoices = !state.showManualChoices;
-  } else if (action === "guided-continue-activities") {
-    const interpretation = interpretQuestIntent(state.idea);
-    if (interpretation.steps.length || state.selected.length) {
-      if (interpretation.steps.length) {
-        state.unresolvedIntent = { term: "Steps kept in your original wording", description: interpretation.steps.map(step => step.label).join(" / "), proposalId: "" };
-      }
-      setActivities(context);
-      state.step = "shape";
-    } else state.message = "Add an activity, or go back and describe what people should do.";
+  } else if (action === "guided-compose") {
+    setActivities(context);
+    state.step = "review";
   } else if (action === "guided-keep-intent") {
     state.selected = [];
     state.relation = "single";
@@ -320,7 +325,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   } else if (action === "guided-clear-inference") {
     state.selected = [];
     setActivities(context);
-    state.step = "activities";
+    state.step = "review";
   } else if (action === "guided-other") {
     state.idea = state.idea || readValue("guided-idea");
     state.otherDescription = state.idea;
@@ -357,7 +362,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
           state.proposalId = data.id;
           state.unresolvedIntent = { term: state.otherName, description: state.otherDescription, proposalId: data.id };
           state.message = "Your word is saved, and a review ticket has been created. You can keep building your draft.";
-          state.step = "activities";
+          state.step = "review";
         }
       }
       state.busy = false;
@@ -372,7 +377,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     }
     setActivities(context);
   } else if (action === "guided-add-more") {
-    state.step = "activities";
+    state.step = "review";
   } else if (action === "guided-next-people") {
     setActivities(context);
     const needsDetails = flattenActivities(context.composition).some(node => {
