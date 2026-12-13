@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildQuestIdea, composeQuestIdea } from "../src/quests/quest-idea.ts";
 import { analyzeQuestNarrative } from "../src/quests/narrative.ts";
+import { renderQuestIdeaUnderstanding } from "../src/quests/understanding.ts";
 
 const prompts = [
   ["tree", "I want to find a really big tree and climb it. I want to see what I can see from up there. Maybe I can see a bird or a squirrel. Then I want to draw a picture of it.", ["Find a really big tree","Climb it","See what i can see from up there","Draw a picture of it"], ["Maybe i can see a bird or a squirrel"]],
@@ -65,4 +66,26 @@ test("optional party roles stay out of required activities",()=>{
   assert.ok(result.roles.length>=2);
   assert.ok(result.roles.every(role=>role.optional));
   assert.ok(result.activities.every(activity=>activity.required));
+});
+
+
+test("the complete understanding screen renders each canonical classification exactly once", () => {
+  const idea = buildQuestIdea(gamerPrompt);
+  const html = renderQuestIdeaUnderstanding(idea);
+  const section = heading => html.split('>' + heading + '</span>').length - 1;
+  for (const heading of ["YOUR IDEA","WHY YOU WANT TO MAKE IT","WHAT WE HEARD PEOPLE WILL DO","PEOPLE AND CONTEXT","OPTIONAL PARTY ROLES","REWARDS AND GAME MECHANICS","THE EXPERIENCE YOU WANT","FUTURE POSSIBILITIES"]) {
+    assert.equal(section(heading), 1, heading + " should render once");
+  }
+  const listText = html.replace(/<[^>]+>/g, " ").toLowerCase();
+  for (const phrase of ["explore our town together","discover interesting places","complete little challenges","navigate","document","earn points","level up"]) {
+    assert.ok(listText.includes(phrase), "rendered understanding preserves " + phrase);
+  }
+  const activitySection=html.split("WHAT WE HEARD PEOPLE WILL DO")[1].split("PEOPLE AND CONTEXT")[0];
+  const roleSection=html.split("OPTIONAL PARTY ROLES")[1].split("REWARDS AND GAME MECHANICS")[0];
+  const futureSection=html.split("FUTURE POSSIBILITIES")[1].split("MAYBE / POSSIBILITIES")[0];
+  assert.equal(roleSection.split("<li>Navigate</li>").length - 1, 1, "navigation role renders once");
+  assert.equal(roleSection.split("<li>Document</li>").length - 1, 1, "documentation role renders once");
+  assert.equal((futureSection.match(/level up/gi) ?? []).length, 1, "future progression renders once");
+  assert.ok(!/create a quest where/.test(activitySection), "creator framing is not an activity");
+  assert.ok(!/build a party of regular adventurers/i.test(activitySection), "future party-building is not an activity");
 });

@@ -37,6 +37,7 @@ function splitVerbClauses(sentence: string): string[] {
 function actionPhrase(clause: string): string {
   return clean(clause
     .replace(/^(?:then\s+)?(?:i|we|they|you|people|players|participants|everyone|someone|anyone)\s+(?:would like|want|hope|plan|need|can|could|might|should|will|to)\s+/i, "")
+    .replace(/^(?:people|participants|players)\s+(?:in|from)\s+(?:different|multiple|many|several)\s+(?:places|towns|cities|countries|regions)\s+/i, "")
     .replace(/^(?:a small party of people|the party|people|players|participants|everyone|someone|anyone|one person|someone else)\s+/i, "")
     .replace(/^(?:to)\s+/i, ""));
 }
@@ -164,11 +165,9 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
   const purpose = outcomes.find(item => /help us|help me|understand|explore how|learn how/i.test(item.wording))?.wording
     ?? (originalText.match(/\b(?:explore|understand|learn|investigate|study)\s+how\b[^.!?]*/i)?.[0] ?? "");
   const exhibit = originalText.match(/\b(?:public |interactive )?(?:exhibit|map|gallery|archive)\b[^.!?]*/i);
-  if (exhibit && !outcomes.some(item => item.wording.toLowerCase().includes(exhibit[0].toLowerCase()))) {
+  if (exhibit && !possibilities.some(item => item.evidence.toLowerCase().includes(exhibit[0].toLowerCase())) && !outcomes.some(item => item.wording.toLowerCase().includes(exhibit[0].toLowerCase()))) {
     outcomes.push({ wording: clean(exhibit[0]), evidence: exhibit[0] });
   }
-  const futureText = originalText.match(/\b(?:eventually|someday|in the future|over time)\b[^.!?]*/i);
-  if (futureText && !future.some(item => item.evidence===futureText[0])) future.push({wording:clean(futureText[0]),evidence:futureText[0]});
 
   return {
     activities: activities.sort((a,b)=>a.order-b.order),
