@@ -40,9 +40,19 @@ const state: GuidedState = {
   otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: []
 };
 
-/** Keep the review screen aligned with edits made in the simplified composer. */
+/** Keep the review screen and semantic model aligned with the current composition. */
 export function syncGuidedSelectionFromComposition(composition: CompositionNode[]): void {
-  state.selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+  const selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+  state.selected = selected;
+  if (!state.semantic) return;
+
+  const selectedIds = new Set(selected);
+  for (const action of state.semantic.actions) {
+    if (action.primitiveId && state.semantic.actors.find(actor => actor.id === action.actorId)?.kind === "participant") {
+      action.includedInComposition = selectedIds.has(action.primitiveId);
+    }
+  }
+  state.semantic.composition = composition;
 }
 
 /** Restore the review context after the creator links an email and returns to the Workshop. */
@@ -51,7 +61,7 @@ export function restoreGuidedQuestBuilder(idea: string, questIdea: QuestIdea | n
   state.idea = idea;
   state.questIdea = questIdea;
   state.semantic = semantic;
-  state.selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+  syncGuidedSelectionFromComposition(composition);
   state.message = "";
 }
 
