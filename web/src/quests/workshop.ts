@@ -225,6 +225,11 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
       rerender();
     };
     void handleGuidedQuestAction(action,target,context,renderWithDraftSync).then(()=>{
+      if(action==="guided-compose") {
+        draft.advanced=true;
+        draft.preview=false;
+        rerender();
+      }
       if(action==="guided-finish") handleQuestWorkshopAction("preview",target,rerender);
     });
     return true;
