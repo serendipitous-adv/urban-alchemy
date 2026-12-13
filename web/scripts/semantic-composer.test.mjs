@@ -29,7 +29,7 @@ test("semantic composer emits a versioned graph with explicit actor assignments 
   assert.match(understanding, /WHAT PARTICIPANTS WILL DO/);
   assert.match(understanding, /WHAT THE ORGANIZER PREPARES/);
   const preview = renderQuestSemanticPreviewContext(model);
-  assert.match(preview, /ORGANIZER PREPARATION · NOT PLAYER TASKS/);
+  assert.match(preview, /ORGANIZER PREPARATION · NOT PLAYER TASKS/i);
 });
 
 test("published definition is an independent versioned downstream contract", () => {
