@@ -114,7 +114,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ["choice", "Let people choose", "People choose which path to take."],
       ["repeat", "Do it again", "Repeat an activity."]
     ] as const;
-    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice guided-relation-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" aria-pressed="' + (state.relation === id) + '" ' + (id === "choice" && state.selected.filter(primitiveId => getPrimitive(primitiveId)?.kind === "action").length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small>' + (state.relation === id ? '<small class="guided-selected-mark">✓ SELECTED</small>' : '') + '</button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
+    return shell("How should it happen?", "There is no wrong answer. Pick what feels right.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice guided-relation-choice ' + (state.relation === id ? "is-selected" : "") + '" data-quest-action="guided-relation" data-relation="' + id + '" aria-pressed="' + (state.relation === id) + '" ' + (id === "choice" && state.selected.filter(primitiveId => getPrimitive(primitiveId)?.kind === "action").length < 2 ? "disabled" : "") + '><strong>' + label + '</strong><small>' + hint + '</small>' + (state.relation === id ? '<small class="guided-selected-mark">✓ SELECTED</small>' : '') + '</button>').join("") + '</div><div class="guided-actions">' + actionButton("← Back", "guided-back") + actionButton("Next →", "guided-next-people") + actionButton("Add another activity", "guided-add-more") + '</div></section>');
   }
   if (state.step === "details") {
     const fields = flattenActivities(context.composition).flatMap(node => {
@@ -429,8 +429,17 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
       state.message = "Your quest is ready to preview.";
     }
   } else if (action === "guided-back") {
-    const order: GuidedStep[] = ["idea","activities","shape","details","people","place","finish"];
-    state.step = state.step === "other" ? "activities" : order[Math.max(0, order.indexOf(state.step) - 1)];
+    const previous: Partial<Record<GuidedStep, GuidedStep>> = {
+      review: "idea",
+      activities: "review",
+      shape: "review",
+      details: "shape",
+      people: "details",
+      place: "people",
+      finish: "place",
+      other: "review"
+    };
+    state.step = previous[state.step] ?? "idea";
   } else return false;
   rerender();
   return true;
