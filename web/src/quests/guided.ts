@@ -96,7 +96,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     const heardActivities = questIdea.activities;
     const stepFeedback = heardActivities.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT WE HEARD PEOPLE WILL DO</span><ol class="guided-step-list">' +
-        heardActivities.map(activity => '<li>' + (activity.optional ? '<span class="latent-muted">Maybe: </span>' : '') + esc(activity.label) + '</li>').join("") +
+        heardActivities.map(activity => '<li>' + (!activity.required ? '<span class="latent-muted">Maybe: </span>' : '') + esc(activity.wording) + '</li>').join("") +
         '</ol></div>'
       : interpretation.steps.length
         ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT WE HEARD</span><ol class="guided-step-list">' +
