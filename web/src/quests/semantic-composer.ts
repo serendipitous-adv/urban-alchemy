@@ -16,7 +16,7 @@ export type SemanticRelationKind =
 export type SemanticActor = { id: string; kind: QuestActorKind; label: string; evidence: string[] };
 export type SemanticAction = {
   id: string; wording: string; primitiveId: string | null; actorId: string;
-  actorResolution: "inferred" | "explicit" | "unresolved"; targetIds: string[];
+  actorResolution: "inferred" | "explicit" | "unresolved"; includedInComposition: boolean; targetIds: string[];
   requirement: Requirement; status: "recognized" | "unmapped"; evidence: string;
   sourceOrder: number | null; confidence: "high" | "medium" | "low";
 };
@@ -100,7 +100,7 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     });
     return {
       id: activity.id, wording: activity.wording, primitiveId: activity.primitiveId,
-      actorId, actorResolution: actor.resolution, targetIds,
+      actorId, actorResolution: actor.resolution, includedInComposition: true, targetIds,
       requirement: activity.required ? "required" : "optional",
       status: activity.status, evidence: activity.evidence, sourceOrder: activity.order,
       confidence: actor.confidence
