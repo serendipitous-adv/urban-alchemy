@@ -116,12 +116,12 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     intent: { statement: idea.purpose.statement, evidence: idea.purpose.evidence },
     actors,
     participation: {
-      mode: /\\b(?:by themselves|alone|individually)\\b/i.test(idea.source.originalText) && /\\b(?:teams?|groups?)\\b/i.test(idea.source.originalText)
+      mode: /\b(?:by themselves|alone|individually)\b/i.test(idea.source.originalText) && /\b(?:teams?|groups?)\b/i.test(idea.source.originalText)
         ? "either"
-        : /\\b(?:teams?|groups?)\\b/i.test(idea.source.originalText) ? "team"
-        : /\\b(?:solo|alone|by themselves|one person|individually)\\b/i.test(idea.source.originalText) ? "solo"
+        : /\b(?:teams?|groups?)\b/i.test(idea.source.originalText) ? "team"
+        : /\b(?:solo|alone|by themselves|one person|individually)\b/i.test(idea.source.originalText) ? "solo"
         : "unresolved",
-      evidence: idea.participants.participationConstraints.filter(value => /\\b(?:by themselves|alone|individually|teams?|groups?)\\b/i.test(value))
+      evidence: idea.participants.participationConstraints.filter(value => /\b(?:by themselves|alone|individually|teams?|groups?)\b/i.test(value))
     },
     actions, roles: idea.roles, entities,
     environment: {
