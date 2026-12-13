@@ -16,6 +16,7 @@ export type GuidedQuestContext = {
   composition: CompositionNode[];
   questIdea?: QuestIdea | null;
   semantic?: QuestSemanticModel | null;
+  participationMode?: "solo" | "team" | "either" | "unresolved";
 };
 
 type GuidedStep = "idea" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
@@ -122,7 +123,13 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       '<div class="guided-actions">' + actionButton("Next →", "guided-save-details") + actionButton("← Back", "guided-back") + '</div></section>');
   }
   if (state.step === "people") {
-    return shell("Who is this for?", "This only changes how many players the quest is made for.", '<section class="latent-section guided-question"><div class="latent-guided-grid"><button type="button" class="latent-guided-choice ' + (context.questType === "side_quest" ? "is-selected" : "") + '" data-quest-action="guided-quest-type" data-type="side_quest"><strong>Just me, or one person</strong><small>A side quest for exactly one player.</small></button><button type="button" class="latent-guided-choice ' + (context.questType === "quest" ? "is-selected" : "") + '" data-quest-action="guided-quest-type" data-type="quest"><strong>A team of three</strong><small>A quest for exactly three players.</small></button></div><div class="guided-actions">' + actionButton("Next →", "guided-next-place") + actionButton("← Back", "guided-back") + '</div></section>');
+    const mode = context.participationMode ?? context.semantic?.participation.mode ?? "unresolved";
+    const choices: ["solo" | "team" | "either", string, string][] = [
+      ["solo", "One person", "Someone can complete it independently."],
+      ["team", "A team", "People complete it together."],
+      ["either", "Solo or teams", "People can choose to play alone or together."]
+    ];
+    return shell("How can people take part?", "We noticed how your idea describes participation. Confirm or change it.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice ' + (mode === id ? "is-selected" : "") + '" data-quest-action="guided-participation-mode" data-mode="' + id + '" aria-pressed="' + (mode === id) + '"><strong>' + label + '</strong><small>' + hint + '</small></button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-place") + actionButton("← Back", "guided-back") + '</div></section>');
   }
   if (state.step === "place") {
     const scopes: [LocationScope, string, string][] = [["anywhere","Anywhere","No special place."],["online","Online","On the internet."],["place","One place","A building, park, or destination."],["route","Along a route","Go from place to place."],["area","In an area","A neighborhood or region."]];
@@ -236,6 +243,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     state.semantic = composeQuestSemantics(state.questIdea);
     context.questIdea = state.questIdea;
     context.semantic = state.semantic;
+    context.participationMode = state.semantic.participation.mode;
     const explicitOpenParticipation = /\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\b/i.test(state.idea);
     const explicitDeadline = /\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}\/\d{1,2}))\b/i.test(state.idea);
     const contextIds = detectQuestPrimitives(state.idea)
@@ -356,6 +364,15 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   } else if (action === "guided-quest-type") {
     const type = target.dataset.type;
     if (type === "quest" || type === "side_quest") context.questType = type;
+  } else if (action === "guided-participation-mode") {
+    const mode = target.dataset.mode;
+    if (mode === "solo" || mode === "team" || mode === "either") {
+      context.participationMode = mode;
+      if (context.semantic) {
+        context.semantic.participation.mode = mode;
+        context.semantic.participation.evidence = [...new Set([...context.semantic.participation.evidence, "Confirmed by the quest creator."])];
+      }
+    }
   } else if (action === "guided-next-place") {
     state.step = "place";
   } else if (action === "guided-location") {
