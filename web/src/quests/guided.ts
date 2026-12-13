@@ -99,7 +99,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     ];
     const contextFeedback = contextItems.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">PEOPLE AND CONTEXT</span><ul>' +
-        contextItems.map(item => '<li><strong>' + esc(item.label) + '</strong><small>' + esc(item.group) + '</small></li>').join("") +
+        contextItems.map(item => '<li><strong>' + esc(item.wording) + '</strong><small>' + esc(item.group) + '</small></li>').join("") +
         '</ul></div>'
       : '';
     const possibilityFeedback = questIdea.possibilities.length
