@@ -45,6 +45,16 @@ export function syncGuidedSelectionFromComposition(composition: CompositionNode[
   state.selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
 }
 
+/** Restore the review context after the creator links an email and returns to the Workshop. */
+export function restoreGuidedQuestBuilder(idea: string, questIdea: QuestIdea | null, semantic: QuestSemanticModel | null, composition: CompositionNode[]): void {
+  state.step = "review";
+  state.idea = idea;
+  state.questIdea = questIdea;
+  state.semantic = semantic;
+  state.selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+  state.message = "";
+}
+
 
 
 function esc(value: unknown): string {
