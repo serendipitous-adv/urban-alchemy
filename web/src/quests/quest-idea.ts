@@ -27,7 +27,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
   const narrative = analyzeQuestNarrative(originalText);
   const classifiedEvidence = [
     ...narrative.roles, ...narrative.mechanics, ...narrative.future,
-    ...narrative.possibilities, ...narrative.outcomes
+    ...narrative.possibilities
   ].map(item => item.evidence.toLocaleLowerCase("en-US"));
   const nonActivityEvidence = [
     ...classifiedEvidence, ...narrative.participationConstraints.map(x => x.toLocaleLowerCase("en-US")),
