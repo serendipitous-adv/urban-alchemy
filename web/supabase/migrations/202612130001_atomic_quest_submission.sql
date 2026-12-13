@@ -55,26 +55,32 @@ begin
     raise exception 'Unknown location scope.';
   end if;
 
-  if p_definition ->> 'schemaVersion' <> '1.0.0'
-    or p_definition ->> 'questId' <> p_quest_id::text
-    or p_definition ->> 'version' <> '1'
-    or p_definition ->> 'createdBy' <> v_user_id::text
-    or p_definition ->> 'title' <> trim(p_title)
+  if p_definition ->> 'schemaVersion' is distinct from '1.0.0'
+    or p_definition ->> 'questId' is distinct from p_quest_id::text
+    or p_definition ->> 'version' is distinct from '1'
+    or p_definition ->> 'createdBy' is distinct from v_user_id::text
+    or p_definition ->> 'title' is distinct from trim(p_title)
     or nullif(p_definition ->> 'createdAt', '') is null then
     raise exception 'The published quest definition does not match this submission.';
   end if;
 
-  if jsonb_typeof(p_definition -> 'semantic') is distinct from 'object'
-    or jsonb_typeof(p_definition -> 'composition') is distinct from 'array'
-    or coalesce(jsonb_array_length(p_definition -> 'composition'), 0) = 0 then
-    raise exception 'A quest needs a valid semantic model and at least one activity.';
+  if jsonb_typeof(p_definition -> 'semantic') is distinct from 'object' then
+    raise exception 'A quest needs a valid semantic model.';
+  end if;
+
+  if p_definition -> 'semantic' ->> 'schemaVersion' is distinct from '1.0.0' then
+    raise exception 'The semantic model version is not supported.';
+  end if;
+
+  if jsonb_typeof(p_definition -> 'composition') is distinct from 'array' then
+    raise exception 'A quest needs a valid composition.';
+  end if;
+
+  if jsonb_array_length(p_definition -> 'composition') = 0 then
+    raise exception 'A quest needs at least one activity.';
   end if;
 
   perform (p_definition ->> 'createdAt')::timestamptz;
-
-  if p_definition -> 'semantic' ->> 'schemaVersion' <> '1.0.0' then
-    raise exception 'The semantic model version is not supported.';
-  end if;
 
   v_participant_count := greatest(
     1,
