@@ -36,9 +36,10 @@ function splitVerbClauses(sentence: string): string[] {
 }
 function actionPhrase(clause: string): string {
   return clean(clause
-    .replace(/^(?:then\s+)?(?:i|we|they|you|people|players|participants|everyone|someone|anyone)\s+(?:would like|want|hope|plan|need|can|could|might|should|will|to)\s+/i, "")
-    .replace(/^(?:a small party of people|the party|people|players|participants|everyone|someone|anyone|one person|someone else)\s+/i, "")
-    .replace(/^(?:to)\s+/i, ""));
+    .replace(/^(?:then\\s+)?(?:i|we|they|you|people|players|participants|everyone|someone|anyone)\\s+(?:would like|want|hope|plan|need|can|could|might|should|will|to)\\s+/i, "")
+    .replace(/^(?:people|participants|players)\\s+(?:in|from)\\s+(?:different|multiple|many|several)\\s+(?:places|towns|cities|countries|regions)\\s+/i, "")
+    .replace(/^(?:a small party of people|the party|people|players|participants|everyone|someone|anyone|one person|someone else)\\s+/i, "")
+    .replace(/^(?:to)\\s+/i, ""));
 }
 
 function isActionClause(clause: string): boolean {

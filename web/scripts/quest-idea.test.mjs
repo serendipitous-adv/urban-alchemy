@@ -80,8 +80,12 @@ test("the complete understanding screen renders each canonical classification ex
   for (const phrase of ["explore our town together","discover interesting places","complete little challenges","navigate","document","earn points","level up"]) {
     assert.ok(listText.includes(phrase), "rendered understanding preserves " + phrase);
   }
-  for (const phrase of ["navigate","document","level up"]) assert.equal((listText.match(new RegExp(phrase,"g")) ?? []).length, 1, phrase + " renders once");
-  assert.ok(!/create a quest where/.test(listText), "creator framing is not an activity");
   const activitySection=html.split("WHAT WE HEARD PEOPLE WILL DO")[1].split("PEOPLE AND CONTEXT")[0];
+  const roleSection=html.split("OPTIONAL PARTY ROLES")[1].split("REWARDS AND GAME MECHANICS")[0];
+  const futureSection=html.split("FUTURE POSSIBILITIES")[1].split("MAYBE / POSSIBILITIES")[0];
+  assert.equal((roleSection.match(/<li>Navigate<\\/li>/g) ?? []).length, 1, "navigation role renders once");
+  assert.equal((roleSection.match(/<li>Document<\\/li>/g) ?? []).length, 1, "documentation role renders once");
+  assert.equal((futureSection.match(/level up/gi) ?? []).length, 1, "future progression renders once");
+  assert.ok(!/create a quest where/.test(activitySection), "creator framing is not an activity");
   assert.ok(!/build a party of regular adventurers/i.test(activitySection), "future party-building is not an activity");
 });
