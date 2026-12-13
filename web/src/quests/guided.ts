@@ -62,20 +62,23 @@ function normalize(value: string): string {
   return value.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
 }
 function progress(step: GuidedStep): string {
-  const review = step !== "idea";
-  return '<div class="guided-progress guided-progress-simple" aria-label="Quest building progress"><span class="' + (!review ? "is-done" : "") + '">01 · YOUR IDEA</span><span class="' + (review ? "is-done" : "") + '">02 · REVIEW</span></div>';
+  const active = step === "idea" ? 0 : 1;
+  const stages = ["01 · IDEA", "02 · REVIEW", "03 · SHAPE", "04 · PREVIEW"];
+  return '<div class="guided-progress guided-progress-simple" aria-label="Quest building progress">' +
+    stages.map((label, index) => '<span class="' + (index <= active ? "is-done" : "") + '">' + label + '</span>').join("") +
+    '</div>';
 }
 function shell(title: string, prompt: string, body: string): string {
   return '<section class="latent-quest latent-builder latent-guided-builder"><header class="latent-hero latent-builder-hero"><div><span class="latent-kicker">QUEST WORKSHOP / YOUR IDEA, YOUR QUEST</span><h2>' + title + '</h2><p class="latent-muted">' + prompt + '</p></div></header>' + progress(state.step) + body +
     (state.message ? '<p class="latent-note" role="status">' + esc(state.message) + '</p>' : '') +
-    '<p class="latent-builder-footnote">You can change your answers. Nothing is published until you choose to publish it.</p></section>';
+    '<p class="latent-builder-footnote">Your idea stays with you as you build. Nothing is submitted yet.</p></section>';
 }
 function actionButton(label: string, action: string, extra = ""): string {
   return '<button type="button" class="latent-guided-choice" data-quest-action="' + action + '" ' + extra + '>' + label + '</button>';
 }
 export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   if (state.step === "idea") {
-    return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Let's make it ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + actionButton("← Back to quests", "back-to-quests") + '</div></section>');
+    return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Review my idea ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + actionButton("← Back to quests", "back-to-quests") + '</div></section>');
   }
   if (state.step === "review") {
     const model = state.semantic ?? composeQuestSemantics(state.questIdea ?? buildQuestIdea(state.idea));
@@ -102,7 +105,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       section("WHO AND WHERE", contextItems) +
       section("HOW IT SHOULD FEEL", experience) +
       section("THE ORGANIZER MAY PREPARE", organizers.map(action => action.wording)) +
-      '<div class="guided-actions">' + actionButton("Compose my quest ↗", "guided-compose") +
+      '<div class="guided-actions">' + actionButton("Continue to shape ↗", "guided-compose") +
       actionButton(state.showManualChoices ? "Done adding activities" : "Add something", "guided-toggle-manual") +
       actionButton("← Back to my idea", "guided-back") + '</div>' + manualChoices +
       '</section>');
