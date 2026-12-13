@@ -61,3 +61,14 @@ test("the typed Supabase RPC matches the SQL function contract", () => {
     assert.ok(types.includes(field), "missing typed RPC argument " + field);
   }
 });
+
+
+test("start over resets the workshop before any form values can be synchronized back into the draft", () => {
+  const dispatch = main.indexOf('if (target.dataset.questAction === "reset-draft")');
+  const openBuilder = main.indexOf('if (target.dataset.questAction === "open-builder")', dispatch);
+  assert.notEqual(dispatch, -1, "reset has a dedicated click path");
+  assert.ok(main.slice(dispatch, openBuilder).includes("event.preventDefault()"));
+  assert.ok(dispatch < openBuilder, "reset is handled before generic form synchronization");
+  assert.ok(workshop.includes('else if(action==="reset-draft")'));
+  assert.ok(workshop.includes("resetGuidedQuestBuilder()"));
+});
