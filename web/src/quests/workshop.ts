@@ -270,15 +270,19 @@ function renderPreview():string {
     '<header class="latent-hero"><div><span class="latent-kicker">QUEST WORKSHOP / STEP 4 OF 4</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span></div></header>'+progress+
     '<div class="latent-section"><h3>What participants will do</h3>'+(draft.composition.length?renderPreviewTree(draft.semantic?.composition ?? draft.composition):'<div class="latent-empty">Your original idea is preserved. Add an activity if you want to make the participant steps more specific.</div>')+'</div>'+
     (unresolved?'<div class="latent-note"><strong>Still in your own words</strong><p>'+esc(unresolved.description)+'</p><small>These details are preserved for the next step; they have not been silently discarded.</small></div>':'')+
-    '<div class="latent-note">This is your review copy. The next step will let you submit your quest.</div>'+
-    '<button type="button" class="latent-action" data-quest-action="edit">← Back to shaping</button></section>';
+    (draft.message?'<p class="latent-note" role="status">'+esc(draft.message)+'</p>':'')+
+    '<div class="latent-note">Your quest will be published to the community when you submit it.</div>'+
+    '<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="submit" '+(draft.submitting?'disabled aria-busy="true"':'')+'>'+(draft.submitting?"Submitting…":"Submit quest ↗")+'</button></footer></section>';
+}
+function renderSubmissionSuccess():string {
+  return '<section class="latent-quest"><div class="guided-progress guided-progress-simple" aria-label="Quest building progress"><span class="is-done">01 · IDEA</span><span class="is-done">02 · REVIEW</span><span class="is-done">03 · SHAPE</span><span class="is-done">04 · SUBMITTED</span></div><header class="latent-hero"><div><span class="latent-kicker">QUEST WORKSHOP / SUBMISSION COMPLETE</span><h2>Your quest is live.</h2><p class="latent-muted">'+esc(draft.title)+' is now published and available to the community.</p></div></header><div class="latent-note">Your quest and its first immutable version have been saved.</div><button type="button" class="latent-action" data-quest-action="reset-draft">Create another quest ↗</button></section>';
 }
 function renderEmpty(tab:string):string {
   const hosted=tab==="Hosted";
   return '<section class="latent-quest"><span class="latent-kicker">QUESTS / '+esc(tab.toUpperCase())+'</span><h2>'+(hosted?"Your hosted quests":"Your quest activity")+'</h2><p class="latent-muted">'+(hosted?"Published quests you create will appear here once publishing is connected.":"Quests you join and your progress will appear here once participation is connected.")+'</p><div class="latent-empty">This view is reserved for real saved records. We will not fill it with generated placeholders.</div><button type="button" class="latent-action" data-quest-action="open-builder">Create a quest ↗</button></section>';
 }
 export function renderQuestWorkspace(tab:string):string {
-  if(tab==="Create") return draft.preview?renderPreview():renderComposer();
+  if(tab==="Create") return draft.submittedId?renderSubmissionSuccess():draft.preview?renderPreview():renderComposer();
   if(tab==="My quests"||tab==="Hosted") return renderEmpty(tab);
   return renderDiscovery();
 }
