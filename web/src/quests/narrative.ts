@@ -167,8 +167,6 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
   if (exhibit && !outcomes.some(item => item.wording.toLowerCase().includes(exhibit[0].toLowerCase()))) {
     outcomes.push({ wording: clean(exhibit[0]), evidence: exhibit[0] });
   }
-  const futureText = originalText.match(/\b(?:eventually|someday|in the future|over time)\b[^.!?]*/i);
-  if (futureText && !future.some(item => item.evidence===futureText[0])) future.push({wording:clean(futureText[0]),evidence:futureText[0]});
 
   return {
     activities: activities.sort((a,b)=>a.order-b.order),
