@@ -1,7 +1,10 @@
 import "./latent.css";
-import { handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent, syncGuidedSelectionFromComposition } from "./guided";
+import { handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent, syncGuidedSelectionFromComposition, restoreGuidedQuestBuilder } from "./guided";
 import { type QuestIdea } from "./quest-idea";
-import { type QuestSemanticModel } from "./semantic-composer";
+import { createPublishedQuestDefinition, validatePublishedQuestDefinition } from "./published-quest-definition";
+import { supabase } from "../lib/supabase";
+import type { Json } from "../lib/database.types";
+import { composeQuestFromText, type QuestSemanticModel } from "./semantic-composer";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
   addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
@@ -11,14 +14,44 @@ import {
 
 type Draft = {
   title:string; description:string; idea:string; questType:"side_quest"|"quest"; participationMode:"solo"|"team"|"either"|"unresolved";
-  composition:CompositionNode[]; questIdea:QuestIdea|null; semantic:QuestSemanticModel|null; message:string; advanced:boolean; definitionOpen:boolean; preview:boolean;
+  composition:CompositionNode[]; questIdea:QuestIdea|null; semantic:QuestSemanticModel|null; message:string; advanced:boolean; definitionOpen:boolean; preview:boolean; submitting:boolean; submittedId:string|null;
   category:string; locationScope:LocationScope;
   selectedNodeId:string|null;
 };
 const draft:Draft = {
   title:"",description:"",idea:"",questType:"side_quest",participationMode:"unresolved",composition:[],questIdea:null,semantic:null,message:"",advanced:false,
-  definitionOpen:false,preview:false,category:"all",locationScope:"anywhere",selectedNodeId:null
+  definitionOpen:false,preview:false,submitting:false,submittedId:null,category:"all",locationScope:"anywhere",selectedNodeId:null
 };
+
+const PENDING_QUEST_DRAFT_KEY = "ua.quest-workshop.pending.v1";
+
+function clearPendingQuestDraft(): void {
+  try { if (typeof window !== "undefined") window.sessionStorage.removeItem(PENDING_QUEST_DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
+}
+
+function persistPendingQuestDraft(): void {
+  try { if (typeof window !== "undefined") window.sessionStorage.setItem(PENDING_QUEST_DRAFT_KEY, JSON.stringify(draft)); } catch { /* The in-memory draft remains available for this session. */ }
+}
+
+function restorePendingQuestDraft(): void {
+  try {
+    if (typeof window === "undefined") return;
+    const raw = window.sessionStorage.getItem(PENDING_QUEST_DRAFT_KEY);
+    if (!raw) return;
+    const stored = JSON.parse(raw) as Partial<Draft>;
+    if (!stored || typeof stored.title !== "string" || typeof stored.description !== "string") return;
+    Object.assign(draft, stored);
+    draft.submitting = false;
+    draft.submittedId = null;
+    draft.preview = true;
+    draft.composition = Array.isArray(stored.composition) ? stored.composition : [];
+    const originalIdea = draft.semantic?.source.originalText || draft.description || draft.idea;
+    restoreGuidedQuestBuilder(originalIdea, draft.questIdea, draft.semantic, draft.composition);
+  } catch { /* Invalid or unavailable saved data must not prevent the Workshop from opening. */ }
+}
+
+restorePendingQuestDraft();
+
 let discoveryCategory="all";
 let primitiveCategory="all";
 let primitiveLibraryOpen=false;
