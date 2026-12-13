@@ -1,6 +1,6 @@
-import { interpretQuestIntent, type QuestIntentInterpretation } from "./intent";
-import { analyzeQuestNarrative } from "./narrative";
-import { createActivityNode, createGroupNode, type CompositionNode } from "./composition";
+import { interpretQuestIntent, type QuestIntentInterpretation } from "./intent.ts";
+import { analyzeQuestNarrative } from "./narrative.ts";
+import { createActivityNode, createGroupNode, type CompositionNode } from "./composition.ts";
 
 export type QuestIdea = {
   source: { originalText: string };
