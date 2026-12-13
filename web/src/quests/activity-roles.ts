@@ -17,21 +17,24 @@ export function extractObjectChoices(value: string): QuestObjectChoice[] {
     .trim();
 
   const knownObjects = [
-    "handwritten note", "photograph", "photo", "picture", "drawing", "sketch",
-    "small object", "object", "letter", "story", "recording", "keepsake"
+    "small object", "handwritten note", "photograph", "photo", "picture",
+    "drawing", "sketch", "object", "letter", "story", "recording", "keepsake"
   ];
-  const found: string[] = [];
+  const matches: Array<{ label: string; index: number }> = [];
   for (const object of knownObjects) {
-    const escaped = object.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    if (new RegExp("\\b" + escaped + "\\b").test(list) && !found.includes(object)) found.push(object);
+    const escaped = object.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+    const match = new RegExp("\\b" + escaped + "\\b").exec(list);
+    if (match && !matches.some(item => item.index === match.index)) {
+      matches.push({ label: object, index: match.index });
+    }
+  }
+  matches.sort((a, b) => a.index - b.index);
+  if (matches.length > 1) {
+    return matches.map(item => ({ label: item.label, relation: "alternative" }));
   }
 
-  if (found.length > 1) {
-    return found.map(label => ({ label, relation: "alternative" }));
-  }
-
-  const alternatives = list.split(/\\s+or\\s+/).map(part =>
-    part.replace(/^(?:a|an|the|some|any|each|every)\\s+/, "").trim()
+  const alternatives = list.split(/\s+or\s+/).map(part =>
+    part.replace(/^(?:a|an|the|some|any|each|every)\s+/, "").trim()
   ).filter(Boolean);
   if (alternatives.length > 1) {
     return alternatives.map(label => ({ label, relation: "alternative" }));
@@ -42,7 +45,7 @@ export function extractObjectChoices(value: string): QuestObjectChoice[] {
 /** Reject common noun uses that happen to match an action spelling. */
 export function isLikelyActionOccurrence(text: string, start: number, evidence: string): boolean {
   const before = text.slice(Math.max(0, start - 36), start).trim();
-  const previous = before.split(/\\s+/).at(-1) ?? "";
+  const previous = before.split(/\s+/).at(-1) ?? "";
   if (evidence === "photograph" && /^(?:object|small|a|an|the|this|that)$/.test(previous)) return false;
   if (/^(?:photograph|drawing|painting|building|gathering|meeting|screening)$/.test(evidence) &&
       /^(?:a|an|the|small|old|public|community)$/.test(previous)) return false;
