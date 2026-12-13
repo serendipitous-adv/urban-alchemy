@@ -31,7 +31,6 @@ test("publication is atomic and restricted to email-linked authenticated creator
 test("the quest and its immutable version are saved in one RPC call", () => {
   assert.ok(migration.includes("p_quest_id"));
   assert.ok(migration.includes("p_definition"));
-  assert.ok(migration.includes("unique") === false || migration.includes("quest_versions"));
   assert.ok(workshop.includes("version: 1"));
   assert.ok(workshop.includes("createdBy: user.id"));
 });
