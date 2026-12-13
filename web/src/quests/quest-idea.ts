@@ -99,6 +99,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     .filter(value => /^(?:maybe|perhaps|we could|i could|it would be cool|it would be interesting|it might be nice)\b/i.test(value))
     .filter(value => !overlapsNonPossibility(value))
     .map(value => ({ wording: value, evidence: value }));
+  const narrativeOptional = [...narrative.possibilities];
   const recoveredPossibilities = interpretation.possibilities
     .filter(item => !narrativeOptional.some(candidate => {
       const a = candidate.evidence.toLocaleLowerCase("en-US");
