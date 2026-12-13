@@ -16,7 +16,7 @@ export type SemanticRelationKind =
 export type SemanticActor = { id: string; kind: QuestActorKind; label: string; evidence: string[] };
 export type SemanticAction = {
   id: string; wording: string; primitiveId: string | null; actorId: string;
-  actorResolution: "inferred" | "explicit" | "unresolved"; targetIds: string[];
+  actorResolution: "inferred" | "explicit" | "unresolved"; includedInComposition: boolean; targetIds: string[];
   requirement: Requirement; status: "recognized" | "unmapped"; evidence: string;
   sourceOrder: number | null; confidence: "high" | "medium" | "low";
 };
@@ -30,7 +30,9 @@ export type QuestSemanticModel = {
   source: { originalText: string };
   intent: { statement: string; evidence: string[] };
   actors: SemanticActor[];
+  participation: { mode: "solo" | "team" | "either" | "unresolved"; evidence: string[] };
   actions: SemanticAction[];
+  roles: { wording: string; evidence: string; optional: boolean }[];
   entities: SemanticEntity[];
   environment: { geographicScope: string[]; places: string[]; conditions: string[]; audience: string[]; constraints: string[] };
   relationships: SemanticRelationship[];
@@ -98,7 +100,7 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     });
     return {
       id: activity.id, wording: activity.wording, primitiveId: activity.primitiveId,
-      actorId, actorResolution: actor.resolution, targetIds,
+      actorId, actorResolution: actor.resolution, includedInComposition: true, targetIds,
       requirement: activity.required ? "required" : "optional",
       status: activity.status, evidence: activity.evidence, sourceOrder: activity.order,
       confidence: actor.confidence
@@ -112,7 +114,16 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     schemaVersion: QUEST_SEMANTIC_SCHEMA_VERSION,
     source: { originalText: idea.source.originalText },
     intent: { statement: idea.purpose.statement, evidence: idea.purpose.evidence },
-    actors, actions, entities,
+    actors,
+    participation: {
+      mode: /\b(?:by themselves|alone|individually)\b/i.test(idea.source.originalText) && /\b(?:teams?|groups?)\b/i.test(idea.source.originalText)
+        ? "either"
+        : /\b(?:teams?|groups?)\b/i.test(idea.source.originalText) ? "team"
+        : /\b(?:solo|alone|by themselves|one person|individually)\b/i.test(idea.source.originalText) ? "solo"
+        : "unresolved",
+      evidence: idea.participants.participationConstraints.filter(value => /\b(?:by themselves|alone|individually|teams?|groups?)\b/i.test(value))
+    },
+    actions, roles: idea.roles, entities,
     environment: {
       geographicScope: unique(idea.participants.geographicScope), places: unique(idea.context.places),
       conditions: unique(idea.context.conditions), audience: unique(idea.participants.audience),
@@ -125,7 +136,9 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     experience: notes("experience", experienceItems),
     outcomes: idea.outcomes.map((item, index) => ({ id: "outcome:" + index + ":" + normalize(item.wording), wording: item.wording, evidence: item.evidence, requirement: item.optional ? "optional" : "unresolved" })),
     uncertainties: idea.uncertainties.map((item, index) => ({ id: "uncertainty:" + index, ...item })),
-    composition: composeQuestIdea(idea)
+    // Only participant-owned actions become executable player steps. Organizer setup remains
+    // in the semantic graph and is rendered separately as preparation.
+    composition: composeQuestIdea({ ...idea, activities: idea.activities.filter(activity => actorFor(activity).kind === "participant") })
   };
 }
 

@@ -1,8 +1,9 @@
 import { primitiveCatalog, getPrimitive } from "./library";
 import { detectQuestPrimitives } from "./recognition";
 import { interpretQuestIntent } from "./intent";
-import { buildQuestIdea, composeQuestIdea, type QuestIdea } from "./quest-idea";
-import { renderQuestIdeaUnderstanding } from "./understanding";
+import { buildQuestIdea, type QuestIdea } from "./quest-idea";
+import { composeQuestSemantics, type QuestSemanticModel } from "./semantic-composer";
+import { renderQuestSemanticUnderstanding } from "./understanding";
 import { buildPrimitiveProposalInput, getPrimitiveProposalDisposition, normalizePrimitiveProposalName } from "./primitive-proposals";
 import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
@@ -14,6 +15,8 @@ export type GuidedQuestContext = {
   locationScope: LocationScope;
   composition: CompositionNode[];
   questIdea?: QuestIdea | null;
+  semantic?: QuestSemanticModel | null;
+  participationMode?: "solo" | "team" | "either" | "unresolved";
 };
 
 type GuidedStep = "idea" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
@@ -21,6 +24,7 @@ type GuidedState = {
   step: GuidedStep;
   idea: string;
   questIdea: QuestIdea | null;
+  semantic: QuestSemanticModel | null;
   selected: string[];
   relation: "sequence" | "parallel" | "choice" | "repeat" | "single";
   otherName: string;
@@ -33,7 +37,7 @@ type GuidedState = {
   showManualChoices: boolean;
 };
 const state: GuidedState = {
-  step: "idea", idea: "", questIdea: null, selected: [], relation: "single", otherName: "",
+  step: "idea", idea: "", questIdea: null, semantic: null, selected: [], relation: "single", otherName: "",
   otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: [], showManualChoices: false
 };
 
@@ -71,7 +75,8 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   }
   if (state.step === "activities") {
     const questIdea = state.questIdea ?? buildQuestIdea(state.idea);
-    const understanding = renderQuestIdeaUnderstanding(questIdea);
+    const semantic = state.semantic ?? composeQuestSemantics(questIdea);
+    const understanding = renderQuestSemanticUnderstanding(semantic);
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     const manualChoices = state.showManualChoices
       ? '<div class="guided-suggestion"><span class="latent-kicker">ADD AN ACTIVITY MANUALLY</span><div class="latent-guided-grid">' + cards + '</div></div>'
@@ -118,7 +123,13 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       '<div class="guided-actions">' + actionButton("Next →", "guided-save-details") + actionButton("← Back", "guided-back") + '</div></section>');
   }
   if (state.step === "people") {
-    return shell("Who is this for?", "This only changes how many players the quest is made for.", '<section class="latent-section guided-question"><div class="latent-guided-grid"><button type="button" class="latent-guided-choice ' + (context.questType === "side_quest" ? "is-selected" : "") + '" data-quest-action="guided-quest-type" data-type="side_quest"><strong>Just me, or one person</strong><small>A side quest for exactly one player.</small></button><button type="button" class="latent-guided-choice ' + (context.questType === "quest" ? "is-selected" : "") + '" data-quest-action="guided-quest-type" data-type="quest"><strong>A team of three</strong><small>A quest for exactly three players.</small></button></div><div class="guided-actions">' + actionButton("Next →", "guided-next-place") + actionButton("← Back", "guided-back") + '</div></section>');
+    const mode = context.participationMode ?? context.semantic?.participation.mode ?? "unresolved";
+    const choices: ["solo" | "team" | "either", string, string][] = [
+      ["solo", "One person", "Someone can complete it independently."],
+      ["team", "A team", "People complete it together."],
+      ["either", "Solo or teams", "People can choose to play alone or together."]
+    ];
+    return shell("How can people take part?", "We noticed how your idea describes participation. Confirm or change it.", '<section class="latent-section guided-question"><div class="latent-guided-grid">' + choices.map(([id,label,hint]) => '<button type="button" class="latent-guided-choice ' + (mode === id ? "is-selected" : "") + '" data-quest-action="guided-participation-mode" data-mode="' + id + '" aria-pressed="' + (mode === id) + '"><strong>' + label + '</strong><small>' + hint + '</small></button>').join("") + '</div><div class="guided-actions">' + actionButton("Next →", "guided-next-place") + actionButton("← Back", "guided-back") + '</div></section>');
   }
   if (state.step === "place") {
     const scopes: [LocationScope, string, string][] = [["anywhere","Anywhere","No special place."],["online","Online","On the internet."],["place","One place","A building, park, or destination."],["route","Along a route","Go from place to place."],["area","In an area","A neighborhood or region."]];
@@ -201,16 +212,54 @@ function setActivities(context: GuidedQuestContext): void {
   const idea = state.questIdea ?? buildQuestIdea(state.idea);
   state.questIdea = idea;
   context.questIdea = idea;
-  const composed = composeQuestIdea(idea);
-  const manualIds = [...new Set(state.selected)].filter(id => getPrimitive(id));
+  const semantic = state.semantic ?? composeQuestSemantics(idea);
+  state.semantic = semantic;
+  context.semantic = semantic;
+  const selectedIds = new Set([...new Set(state.selected)].filter(id => getPrimitive(id)));
+  for (const action of semantic.actions) {
+    if (action.primitiveId && semantic.actors.find(actor => actor.id === action.actorId)?.kind === "participant") {
+      action.includedInComposition = selectedIds.has(action.primitiveId);
+    }
+  }
+  const filterSelected = (nodes: CompositionNode[]): CompositionNode[] => nodes.flatMap(node => {
+    if (node.kind === "activity") return !node.primitiveId || selectedIds.has(node.primitiveId) ? [node] : [];
+    const children = filterSelected(node.children);
+    return children.length ? [{ ...node, children }] : [];
+  });
+  const composed = filterSelected(JSON.parse(JSON.stringify(semantic.composition)) as CompositionNode[]);
   const already = new Set(composed.flatMap(node => flattenActivities([node]).map(item => item.primitiveId)));
-  const manual = manualIds.filter(id => !already.has(id)).map(createActivityNode);
-  if (manual.length) composed.push(...manual);
+  const manual = [...selectedIds].filter(id => !already.has(id)).map(createActivityNode);
+  if (manual.length) {
+    composed.push(...manual);
+    for (const node of manual) {
+      const primitive = getPrimitive(node.primitiveId ?? "");
+      const existingAction = semantic.actions.find(action => action.primitiveId === node.primitiveId
+        && semantic.actors.find(actor => actor.id === action.actorId)?.kind === "participant");
+      if (!existingAction) {
+        const actionId = node.id;
+        const evidence = "Added explicitly by the creator in the guided Workshop.";
+        semantic.actions.push({
+          id: actionId, wording: primitive?.name ?? "Creator-added activity",
+          primitiveId: node.primitiveId ?? null, actorId: "actor:participant",
+          actorResolution: "explicit", includedInComposition: true, targetIds: [], requirement: "required",
+          status: "recognized", evidence, sourceOrder: null, confidence: "high"
+        });
+        const participantActor = semantic.actors.find(actor => actor.id === "actor:participant");
+        if (participantActor) participantActor.evidence = [...new Set([...participantActor.evidence, evidence])];
+        semantic.relationships.push({
+          id: "rel:performs:" + actionId, from: "actor:participant", relation: "performs",
+          to: actionId, evidence, confidence: "high"
+        });
+      }
+    }
+  }
   if (state.relation !== "single" && composed.length > 1) {
     const group = createGroupNode(state.relation === "repeat" ? "sequence" : state.relation);
     group.children = composed.splice(0);
     context.composition = [group];
   } else context.composition = composed;
+  semantic.composition = context.composition;
+  context.semantic = semantic;
 }
 
 export async function handleGuidedQuestAction(action: string, target: HTMLElement, context: GuidedQuestContext, rerender: () => void): Promise<boolean> {
@@ -224,7 +273,10 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     context.title = context.title || state.idea.slice(0, 64);
     const interpretation = interpretQuestIntent(state.idea);
     state.questIdea = buildQuestIdea(state.idea);
+    state.semantic = composeQuestSemantics(state.questIdea);
     context.questIdea = state.questIdea;
+    context.semantic = state.semantic;
+    context.participationMode = state.semantic.participation.mode;
     const explicitOpenParticipation = /\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\b/i.test(state.idea);
     const explicitDeadline = /\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}\/\d{1,2}))\b/i.test(state.idea);
     const contextIds = detectQuestPrimitives(state.idea)
@@ -345,6 +397,15 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   } else if (action === "guided-quest-type") {
     const type = target.dataset.type;
     if (type === "quest" || type === "side_quest") context.questType = type;
+  } else if (action === "guided-participation-mode") {
+    const mode = target.dataset.mode;
+    if (mode === "solo" || mode === "team" || mode === "either") {
+      context.participationMode = mode;
+      if (context.semantic) {
+        context.semantic.participation.mode = mode;
+        context.semantic.participation.evidence = [...new Set([...context.semantic.participation.evidence, "Confirmed by the quest creator."])];
+      }
+    }
   } else if (action === "guided-next-place") {
     state.step = "place";
   } else if (action === "guided-location") {
@@ -370,7 +431,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   return true;
 }
 export function resetGuidedQuestBuilder(): void {
-  state.step = "idea"; state.idea = ""; state.questIdea = null; state.selected = []; state.relation = "single"; state.showManualChoices = false;
+  state.step = "idea"; state.idea = ""; state.questIdea = null; state.semantic = null; state.selected = []; state.relation = "single"; state.showManualChoices = false;
   state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null; state.discoveredCandidates = [];
 }
 

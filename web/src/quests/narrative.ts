@@ -12,7 +12,7 @@ export type QuestNarrative = {
   outcomes: { wording: string; evidence: string }[];
 };
 
-const ACTION = String.raw`(?:explor(?:e|es|ing)|discover(?:s|ing)?|find(?:s|ing)?|complet(?:e|es|ing)|do(?:es|ing)?|visit(?:s|ing)?|walk(?:s|ing)?|listen(?:s|ing)?|describ(?:e|es|ing)|say(?:s|ing)?|notic(?:e|es|ing)|observ(?:e|es|ing)|compar(?:e|es|ing)|document(?:s|ing)?|navigat(?:e|es|ing)|help(?:s|ing)?|build(?:s|ing)?|make(?:s|ing)?|creat(?:e|es|ing)|draw(?:s|ing)?|climb(?:s|ing)?|leav(?:e|ing)|write(?:s|ing)?|collect(?:s|ing)?|interview(?:s|ing)?|photograph(?:s|ing)?|share(?:s|ing)?|play(?:s|ing)?|earn(?:s|ing)?|level(?:s|ing)?|unlock(?:s|ing)?|join(?:s|ing)?|gather(?:s|ing)?|plant(?:s|ing)?|clean(?:s|ing)?|repair(?:s|ing)?|take(?:s|ing)?)`;
+const ACTION = String.raw`(?:explor(?:e|es|ing)|discover(?:s|ing)?|find(?:s|ing)?|complet(?:e|es|ing)|do(?:es|ing)?|visit(?:s|ing)?|walk(?:s|ing)?|listen(?:s|ing)?|describ(?:e|es|ing)|say(?:s|ing)?|notic(?:e|es|ing)|observ(?:e|es|ing)|compar(?:e|es|ing)|document(?:s|ing)?|navigat(?:e|es|ing)|help(?:s|ing)?|build(?:s|ing)?|make(?:s|ing)?|creat(?:e|es|ing)|draw(?:s|ing)?|climb(?:s|ing)?|leav(?:e|ing)|write(?:s|ing)?|collect(?:s|ing)?|interview(?:s|ing)?|photograph(?:s|ing)?|share(?:s|ing)?|play(?:s|ing)?|earn(?:s|ing)?|level(?:s|ing)?|unlock(?:s|ing)?|join(?:s|ing)?|gather(?:s|ing)?|plant(?:s|ing)?|clean(?:s|ing)?|repair(?:s|ing)?|take(?:s|ing)?|hide(?:s|ing)?|solv(?:e|es|ing)|ask(?:s|ing)?)`;
 
 const clean = (value: string) => value.trim().replace(/^[,;:\s]+|[,;:\s]+$/g, "").replace(/\s+/g, " ");
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
@@ -30,7 +30,7 @@ function splitSentences(text: string): { text: string; start: number }[] {
 
 function splitVerbClauses(sentence: string): string[] {
   const subject = String.raw`(?:(?:we|they|people|players|participants|everyone|someone|anyone|one person|someone else|a small party of people|the party)\s+(?:(?:can|could|might|should|will)\s+)?)?`;
-  const boundary = new RegExp(String.raw`,\s*(?:(?:and|then)\s+)?(?=${subject}${ACTION}\b)|\s+(?:and|then)\s+(?=${subject}${ACTION}\b)`, "i");
+  const boundary = new RegExp(String.raw`,\s*(?:(?:and|then)\s+)?(?=${subject}${ACTION}\b)|\s+(?:and|then)\s+(?=${subject}${ACTION}\b)|\s+and\s+(?=(?:have|let|allow)\s+(?:people|participants|players|everyone|the group)\b)`, "i");
   const whereBoundary = /\bwhere\s+(?=(?:people|someone|anyone)\s+can\s+)/i;
   return sentence.split(boundary).flatMap(part => part.split(whereBoundary)).map(clean).filter(Boolean);
 }
@@ -89,6 +89,12 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
 
     if (/\b(?:actual adventure|not a boring|welcoming|fun and|playful)\b/i.test(lower)) {
       experienceRequirements.push(clean(raw));
+      continue;
+    }
+    if (/\b(?:play|participate|take part)\s+(?:by themselves|alone|individually)\b/i.test(raw) && /\b(?:teams?|groups?)\b/i.test(raw)) {
+      participationConstraints.push(clean(raw));
+      const people = raw.match(/\b(?:people|participants|players|everyone)\b/i);
+      if (people) audience.push(people[0].replace(/^./, c => c.toUpperCase()));
       continue;
     }
     if (/\b(?:accessible|no scientific background|never played|new to|beginner|no experience|should feel|shouldn't feel|should not feel|nobody should feel|not a test|not taking a test)\b/i.test(lower)) {
@@ -159,6 +165,16 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
         continue;
       }
       activities.push({ wording: value, evidence: clause, required: true, order: sentence.start + Math.max(0, raw.indexOf(clause)) + order++ });
+    }
+    // Capture delegated infinitives such as “have people work together to find them”.
+    // Preserve the grammatical actor in evidence for semantic actor assignment.
+    const delegated = raw.match(new RegExp(String.raw`\b(?:have|let|allow)\s+(people|participants|players|everyone|the group)\b[^.!?]*?\bto\s+(${ACTION})\s+([^,.!?]*)`, "i"));
+    if (delegated) {
+      const wording = clean(delegated[2] + (delegated[3] ? " " + delegated[3] : ""));
+      const key = wording.toLocaleLowerCase("en-US");
+      if (!activities.some(item => item.wording.toLocaleLowerCase("en-US") === key)) {
+        activities.push({ wording: wording.charAt(0).toUpperCase() + wording.slice(1), evidence: clean(delegated[0]), required: true, order: sentence.start + raw.indexOf(delegated[0]) + order++ });
+      }
     }
   }
 
