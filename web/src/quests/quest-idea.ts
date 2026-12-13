@@ -1,4 +1,5 @@
 import { interpretQuestIntent, type QuestIntentInterpretation } from "./intent";
+import { analyzeQuestNarrative } from "./narrative";
 import { createActivityNode, createGroupNode, type CompositionNode } from "./composition";
 
 export type QuestIdea = {
@@ -9,6 +10,9 @@ export type QuestIdea = {
     required: boolean; order: number | null; parameters: Record<string, string | number>;
     status: "recognized" | "unmapped";
   }[];
+  roles: { wording: string; evidence: string; optional: boolean }[];
+  mechanics: { wording: string; evidence: string }[];
+  future: { wording: string; evidence: string }[];
   participants: { audience: string[]; geographicScope: string[]; participationConstraints: string[] };
   context: { subjects: string[]; places: string[]; conditions: string[]; experienceRequirements: string[] };
   relationships: { from: string; relation: string; to: string; evidence: string }[];
@@ -18,46 +22,82 @@ export type QuestIdea = {
 };
 
 function unique(values: string[]): string[] { return [...new Set(values.filter(Boolean))]; }
+
 export function buildQuestIdea(originalText: string, interpretation: QuestIntentInterpretation = interpretQuestIntent(originalText)): QuestIdea {
+  const narrative = analyzeQuestNarrative(originalText);
   const activities: QuestIdea["activities"] = [];
-  for (const item of interpretation.activities) {
+  const sourceActivities = narrative.activities.length
+    ? [
+        ...narrative.activities,
+        ...interpretation.activities
+          .filter(item => !/\\b(?:create|make)\\s+(?:a |an )?quest\\b|\\bhelp us\\s+(?:explore|understand|learn)\\b|\\bexplore how\\b/i.test(item.label + " " + item.evidence))
+          .filter(item => !narrative.activities.some(candidate =>
+            candidate.evidence.toLowerCase().includes(item.evidence.toLowerCase())
+            || item.evidence.toLowerCase().includes(candidate.evidence.toLowerCase())))
+          .map(item => ({ wording:item.label, evidence:item.evidence, required:!item.optional, order:item.start }))
+      ]
+    : interpretation.activities.map(item => ({ wording:item.label, evidence:item.evidence, required:!item.optional, order:item.start }));
+  for (const [index,item] of sourceActivities.entries()) {
+    const recognized = interpretation.activities.find(candidate =>
+      candidate.evidence.toLowerCase() === item.evidence.toLowerCase()
+      || item.evidence.toLowerCase().includes(candidate.evidence.toLowerCase())
+      || candidate.evidence.toLowerCase().includes(item.evidence.toLowerCase()));
+    const primitiveId = recognized?.primitiveId ?? null;
     const parameters: Record<string,string|number> = {};
-    if (item.object) parameters.subject = item.object;
+    if (recognized?.object) parameters.subject = recognized.object;
     activities.push({
-      id:item.id, wording:item.label, evidence:item.evidence, primitiveId:item.primitiveId,
-      required:!item.optional, order:item.start, parameters, status:"recognized"
+      id: "narrative-activity:" + index + ":" + item.order,
+      wording:item.wording, evidence:item.evidence, primitiveId,
+      required:item.required, order:item.order, parameters,
+      status:primitiveId ? "recognized" : "unmapped"
     });
   }
-  // Preserve action-sized thoughts that the primitive matcher did not map. Do not collapse by primitive ID.
+  // Preserve simple, action-sized thoughts that the narrative pass did not yet classify.
   for (const step of interpretation.steps) {
-    const represented = activities.some(item => {
-      const known = interpretation.activities.find(activity=>activity.id===item.id);
-      return known && step.start < known.end && step.end > known.start;
-    });
-    if (!represented) activities.push({
+    const represented = activities.some(item => item.evidence.toLowerCase().includes(step.evidence.toLowerCase())
+      || step.evidence.toLowerCase().includes(item.evidence.toLowerCase()));
+    const alreadyOptional = interpretation.possibilities.some(item => item.start < step.end && item.end > step.start);
+    if (!represented && !alreadyOptional) activities.push({
       id:step.id, wording:step.label, evidence:step.evidence, primitiveId:null,
       required:true, order:step.start, parameters:{}, status:"unmapped"
     });
   }
   activities.sort((a,b)=>(a.order??Number.MAX_SAFE_INTEGER)-(b.order??Number.MAX_SAFE_INTEGER));
   const concepts=interpretation.concepts;
-  const audience=unique(concepts.filter(x=>x.kind==="audience").map(x=>x.label));
+  const audience=unique([...concepts.filter(x=>x.kind==="audience").map(x=>x.label),...narrative.audience]);
   const subjects=unique(concepts.filter(x=>x.kind==="subject").map(x=>x.label));
-  const places=unique(concepts.filter(x=>x.kind==="place").map(x=>x.label));
+  const places=unique([
+    ...concepts.filter(x=>x.kind==="place").map(x=>x.label),
+    ...(/\\b(?:our town|the town|around town)\\b/i.test(originalText)?["Our town"]:[])
+  ]);
   const conditions=unique(concepts.filter(x=>["temporary","time_window","duration"].includes(x.kind)).map(x=>x.label));
-  const outcomes=concepts.filter(x=>x.kind==="outcome").map(x=>({wording:x.label,evidence:x.evidence,optional:true}));
+  const possibilities=unique([...interpretation.possibilities.map(x=>x.label),...narrative.possibilities.map(x=>x.wording)])
+    .map(wording=>({wording,evidence:wording}));
+  const outcomes=unique([
+    ...concepts.filter(x=>x.kind==="outcome").map(x=>x.label),
+    ...narrative.outcomes.map(x=>x.wording)
+  ]).map(wording=>({wording,evidence:wording,optional:true}));
+  const purpose = narrative.purpose || (originalText.match(/\\b(?:try|explore|understand|learn|investigate|study)\\b[^.!?]*/i)?.[0] ?? "Create an experience people can take part in.");
   return {
     source:{originalText},
-    purpose:{statement:originalText,evidence:[originalText]},
+    purpose:{statement:purpose,evidence:narrative.purpose?[narrative.purpose]:[]},
     activities,
-    participants:{audience,geographicScope:unique(audience.filter(x=>/different|multiple|many|several towns/i.test(x))),participationConstraints:[]},
-    context:{subjects,places,conditions,experienceRequirements:[]},
+    roles:narrative.roles,
+    mechanics:narrative.mechanics,
+    future:narrative.future,
+    participants:{
+      audience,
+      geographicScope:unique([...narrative.geographicScope,...audience.filter(x=>/different|multiple|many|several places|towns/i.test(x))]),
+      participationConstraints:narrative.participationConstraints
+    },
+    context:{subjects,places,conditions,experienceRequirements:narrative.experienceRequirements},
     relationships:interpretation.relations.map(x=>({from:x.subject,relation:x.relation,to:x.object,evidence:x.evidence})),
-    possibilities:interpretation.possibilities.map(x=>({wording:x.label,evidence:x.evidence})),
+    possibilities,
     outcomes,
-    uncertainties:interpretation.needsClarification?[{wording:originalText,reason:"No participant activity was confidently separated from the original idea."}]:[]
+    uncertainties:activities.length===0?[{wording:originalText,reason:"No participant activity could be separated confidently; the original wording is preserved."}]:[]
   };
 }
+
 export function composeQuestIdea(idea: QuestIdea): CompositionNode[] {
   const activities=idea.activities.map(activity=>{
     const node:CompositionNode = activity.primitiveId
