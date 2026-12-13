@@ -1355,6 +1355,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     return;
   }
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
+  if (target.dataset.questAction === "reset-draft") { event.preventDefault(); handleQuestWorkshopAction("reset-draft", target, () => render()); return; }
   if (target.dataset.questAction === "open-builder") { navigateToTab("Create"); render(); return; }
   if (target.dataset.questAction === "back-to-quests") { navigateToTab("Discover"); render(); return; }
   if (target.dataset.questAction) { syncQuestDraftFromForm(); handleQuestWorkshopAction(target.dataset.questAction, target, () => render()); return; }
