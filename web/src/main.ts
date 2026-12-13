@@ -1356,6 +1356,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   }
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
   if (target.dataset.questAction === "open-builder") { navigateToTab("Create"); render(); return; }
+  if (target.dataset.questAction === "back-to-quests") { navigateToTab("Discover"); render(); return; }
   if (target.dataset.questAction) { syncQuestDraftFromForm(); handleQuestWorkshopAction(target.dataset.questAction, target, () => render()); return; }
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
