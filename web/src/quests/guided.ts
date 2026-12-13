@@ -94,6 +94,11 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
         interpretation.steps.map(step => '<li>' + esc(step.label) + '</li>').join("") +
         '</ol></div>'
       : '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>We have kept your original words, but we have not separated the actions yet.</p></div>';
+    const possibilityFeedback = interpretation.possibilities.length
+      ? '<div class="guided-suggestion"><span class="latent-kicker">MAYBE / THINGS YOU MIGHT SEE</span><ul>' +
+        interpretation.possibilities.map(item => '<li>' + esc(item.label) + '</li>').join("") +
+        '</ul></div>'
+      : '';
     const detectedFeedback = inferred.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">BUILDING BLOCKS WE RECOGNIZED</span><p>' +
         inferred.map(match => esc(match.label || match.primitive.name)).join(' · ') +
@@ -104,7 +109,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ? '<div class="guided-suggestion"><span class="latent-kicker">ADD AN ACTIVITY MANUALLY</span><div class="latent-guided-grid">' + cards + '</div></div>'
       : '';
     return shell("Does this capture your idea?", "We will show you what we heard. You can correct it or add something we missed.", '<section class="latent-section guided-question">' +
-      ideaFeedback + stepFeedback + detectedFeedback + candidateFeedback +
+      ideaFeedback + stepFeedback + possibilityFeedback + detectedFeedback + candidateFeedback +
       '<div class="guided-actions">' + actionButton("Yes, that's what I meant ↗", "guided-continue-activities") +
       actionButton(state.showManualChoices ? "Hide activity choices" : "Add or change an activity", "guided-toggle-manual") +
       actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</div>' +
