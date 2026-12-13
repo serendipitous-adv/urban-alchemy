@@ -130,7 +130,11 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
       if (who) audience.push(who[1].replace(/^./, c=>c.toUpperCase()));
     }
 
-    if (/\bcompare\s+responses?\b/i.test(raw)) {\n      outcomes.push({ wording: clean(raw), evidence: raw });\n      continue;\n    }\n    if (optional || /\bmaybe\b/i.test(raw)) {
+    if (/\bcompare\s+responses?\b/i.test(raw)) {
+      outcomes.push({ wording: clean(raw), evidence: raw });
+      continue;
+    }
+    if (optional || /\bmaybe\b/i.test(raw)) {
       // Optional role clauses are handled above; remaining optional ideas stay possibilities.
       possibilities.push({ wording: clean(raw), evidence: raw });
       continue;
