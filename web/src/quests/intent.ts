@@ -1,7 +1,7 @@
 import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitive-discovery.ts";
 import { extractObjectChoices, isLikelyActionOccurrence, type QuestObjectChoice } from "./activity-roles.ts";
 
-export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
+export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship" | "outcome";
 export type QuestIntentConcept = { id: string; kind: QuestIntentKind; label: string; evidence: string; explanation: string; confidence: "explicit" | "inferred" };
 export type QuestIntentRelation = { subject: string; relation: string; object: string; evidence: string; confidence: "explicit" | "inferred" };
 export type QuestIntentStep = { id: string; label: string; evidence: string; start: number; end: number };
@@ -56,7 +56,7 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(write|write up|document)\b/g, primitiveId: "action.write", verb: "write", labelVerb: "Write" },
   { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
   { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
-  { pattern: /\b(photograph|take (?:a )?photos|take (?:a )?pictures|snap (?:a )?picture)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Photograph" },
+  { pattern: /\b(photograph|take (?:a )?photos?|take (?:a )?pictures?|snap (?:a )?pictures?)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Take a photo" },
   { pattern: /\b(screen|movie screening|film screening)\b/g, primitiveId: "action.screen", verb: "screen", labelVerb: "Screen" },
   { pattern: /\b(share|present|publish|display)\b/g, primitiveId: "action.share", verb: "share", labelVerb: "Share" }
 ];
@@ -245,6 +245,15 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
   }
   const duration = text.match(/\bfor (?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten) (?:hours?|minutes?|days?|weeks?)\b/);
   if (duration) add("duration", "Duration", duration[0], "An explicit length of time.");
+  // Preserve audience, subject, and intended collective outcomes as distinct concepts.
+  const townSpan = text.match(/\b(?:people|participants|players|contributors)\s+in\s+(?:different|multiple|many|several)\s+towns?\b|\bfrom\s+(?:different|multiple|many|several)\s+towns?\b/);
+  if (townSpan) add("audience", "People in different towns", townSpan[0], "The idea invites contributions across more than one town; it does not require travel between them.");
+  const welcomingPlace = text.match(/\b(?:a\s+)?place\s+that\s+(?:makes|made)\s+(?:someone|you|them|people)\s+feel\s+welcome\b|\bwelcoming\s+places?\b/);
+  if (welcomingPlace) add("subject", "A place that feels welcoming", welcomingPlace[0], "The photograph is about a place chosen because it makes someone feel welcome.");
+  const sharedMap = text.match(/\b(?:put|place|collect|show|bring)\s+(?:all\s+)?(?:the\s+)?photos?\s+on\s+(?:one|a)\s+map\b|\bshared\s+map\b/);
+  if (sharedMap) add("outcome", "A shared map", sharedMap[0], "The contributions could be brought together on one map; this is a possible result, not a required participant action.");
+  const discoveryOutcome = text.match(/\bdiscover\s+(?:new\s+|welcoming\s+)?places?\b|\bplaces?\s+(?:they|you|people)\s+have\s+never\s+visited\b/);
+  if (discoveryOutcome) add("outcome", "Discover welcoming places", discoveryOutcome[0], "The collection could help people discover places they have not visited; this describes a possible benefit.");
   const place = text.match(/\b(in|at|near|around) (the )?(park|library|school|community center|town square)\b/);
   if (place) add("place", place[0].trim(), place[0].trim(), "A possible place reference; confirm the actual location when needed.");
 
