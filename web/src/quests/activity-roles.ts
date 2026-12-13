@@ -20,12 +20,12 @@ export function extractObjectChoices(value: string): QuestObjectChoice[] {
     "small object", "handwritten note", "photograph", "photo", "picture",
     "drawing", "sketch", "object", "letter", "story", "recording", "keepsake"
   ];
-  const matches: Array<{ label: string; index: number }> = [];
+  const matches: Array<{ label: string; index: number; end: number }> = [];
   for (const object of knownObjects) {
     const escaped = object.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
     const match = new RegExp("\\b" + escaped + "\\b").exec(list);
-    if (match && !matches.some(item => item.index === match.index)) {
-      matches.push({ label: object, index: match.index });
+    if (match && !matches.some(item => match!.index < item.end && match!.index + object.length > item.index)) {
+      matches.push({ label: object, index: match.index, end: match.index + object.length });
     }
   }
   matches.sort((a, b) => a.index - b.index);
