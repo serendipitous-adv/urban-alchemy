@@ -32,6 +32,7 @@ export type QuestSemanticModel = {
   actors: SemanticActor[];
   participation: { mode: "solo" | "team" | "either" | "unresolved"; evidence: string[] };
   actions: SemanticAction[];
+  roles: { wording: string; evidence: string; optional: boolean }[];
   entities: SemanticEntity[];
   environment: { geographicScope: string[]; places: string[]; conditions: string[]; audience: string[]; constraints: string[] };
   relationships: SemanticRelationship[];
@@ -122,7 +123,7 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
         : "unresolved",
       evidence: idea.participants.participationConstraints.filter(value => /\\b(?:by themselves|alone|individually|teams?|groups?)\\b/i.test(value))
     },
-    actions, entities,
+    actions, roles: idea.roles, entities,
     environment: {
       geographicScope: unique(idea.participants.geographicScope), places: unique(idea.context.places),
       conditions: unique(idea.context.conditions), audience: unique(idea.participants.audience),
