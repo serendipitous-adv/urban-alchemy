@@ -140,6 +140,73 @@ function definition():object {
     completion:{rule:"all"},publication:{status:"draft"}
   };
 }
+async function publishQuestDraft(): Promise<string | null> {
+  if (!supabase) throw new Error("Quest submission is not connected yet.");
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!user || user.is_anonymous || !user.email) {
+    persistPendingQuestDraft();
+    document.dispatchEvent(new CustomEvent("ua:signup-for-quest"));
+    return null;
+  }
+
+  const title = draft.title.trim();
+  const semantic = draft.semantic ?? composeQuestFromText(draft.description || draft.idea);
+  semantic.composition = draft.composition;
+  const participationMode = draft.participationMode === "unresolved" ? semantic.participation.mode : draft.participationMode;
+  const minimumParticipants = participationMode === "solo" ? 1 : participationMode === "team" ? 2 : participationMode === "either" ? 1 : null;
+  const maximumParticipants = participationMode === "solo" ? 1 : null;
+  const questId = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const definition = createPublishedQuestDefinition({
+    questId,
+    version: 1,
+    title,
+    summary: draft.description.trim() || semantic.source.originalText,
+    createdAt,
+    createdBy: user.id,
+    semantic,
+    composition: draft.composition,
+    participation: { mode: participationMode, minimumParticipants, maximumParticipants },
+    execution: {
+      locationScope: draft.locationScope,
+      schedule: { startsAt: null, endsAt: null, durationMinutes: null, recurrence: null }
+    },
+    completion: { criteria: [], rewards: [] },
+    extensions: {
+      originalIdea: semantic.source.originalText,
+      unresolvedIntent: getGuidedUnresolvedIntent()
+    }
+  });
+  const errors = [
+    ...validateComposition(draft.composition, primitiveCatalog),
+    ...validatePublishedQuestDefinition(definition)
+  ];
+  if (errors.length) throw new Error(errors[0]);
+
+  const participationConfig: Json = {
+    mode: participationMode === "team" ? "group" : participationMode,
+    minimum: minimumParticipants,
+    maximum: maximumParticipants,
+    team_count: null,
+    players_per_team: null
+  };
+  const locationConfig: Json = { scope: draft.locationScope };
+  const { data, error } = await supabase.rpc("ua_publish_quest_v1", {
+    p_quest_id: questId,
+    p_title: title,
+    p_description: draft.description.trim(),
+    p_quest_type: participationMode === "team" || participationMode === "either" ? "quest" : "side_quest",
+    p_participation_config: participationConfig,
+    p_location_config: locationConfig,
+    p_definition: definition as unknown as Json,
+    p_tags: []
+  });
+  if (error) throw error;
+  if (!data) throw new Error("The quest was not returned after submission.");
+  return data;
+}
+
 function renderAdvancedComposer():string {
   const selectedActivities=allActivities().map(node=>node.primitiveId??"");
   const suggested=compatiblePrimitives(selectedActivities);
