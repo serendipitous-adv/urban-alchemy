@@ -74,3 +74,18 @@ test("does not infer a deadline from before we leave",()=>{
  assert.ok(!result.concepts.some(x=>x.kind==="duration"));
  assert.ok(!result.concepts.some(x=>x.kind==="time_window"));
 });
+
+test("keeps alternative contribution objects separate from actions",()=>{
+ const result=interpretQuestIntent("Everyone can bring a small object, photograph, drawing, or handwritten note that represents life in the neighborhood today.");
+ const bring=result.activities.find(item=>item.primitiveId==="action.share");
+ assert.ok(bring);
+ assert.deepEqual(bring.objects.map(item=>item.label),["small object","photograph","drawing","handwritten note"]);
+ assert.ok(!result.activities.some(item=>item.primitiveId==="action.photograph"));
+});
+
+test("recognizes writing as a separate activity and does not promote object nouns to actions",()=>{
+ const result=interpretQuestIntent("We should gather the contributions, write a short explanation of why each item matters, and place everything in a weatherproof container.");
+ assert.ok(result.activities.some(item=>item.primitiveId==="action.gather" && /contributions/.test(item.label)));
+ assert.ok(result.activities.some(item=>item.primitiveId==="action.write" && /short explanation/.test(item.label)));
+ assert.ok(!result.activities.some(item=>item.primitiveId==="action.photograph"));
+});

@@ -1,4 +1,5 @@
 import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitive-discovery.ts";
+import { extractObjectChoices, isLikelyActionOccurrence, type QuestObjectChoice } from "./activity-roles.ts";
 
 export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
 export type QuestIntentConcept = { id: string; kind: QuestIntentKind; label: string; evidence: string; explanation: string; confidence: "explicit" | "inferred" };
@@ -9,6 +10,7 @@ export type QuestIntentActivity = {
   label: string;
   evidence: string;
   object: string;
+  objects: QuestObjectChoice[];
   start: number;
   end: number;
 };
@@ -44,6 +46,8 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(interview)\b/g, primitiveId: "action.interview", verb: "interview", labelVerb: "Interview" },
   { pattern: /\b(look through|looking through|looks through|examine|inspecting|inspect|review|observe)\b/g, primitiveId: "action.observe", verb: "examine", labelVerb: "Examine" },
   { pattern: /\b(collect|gather)\b/g, primitiveId: "action.gather", verb: "collect", labelVerb: "Collect" },
+  { pattern: /\b(bring)(?! people together)\b/g, primitiveId: "action.share", verb: "bring", labelVerb: "Bring" },
+  { pattern: /\b(write|write up|document)\b/g, primitiveId: "action.write", verb: "write", labelVerb: "Write" },
   { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
   { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
   { pattern: /\b(photograph|take (?:a )?photos|take (?:a )?pictures|snap (?:a )?picture)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Photograph" },
@@ -66,6 +70,7 @@ function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern)
     label: label.charAt(0).toUpperCase() + label.slice(1),
     evidence,
     object,
+    objects: extractObjectChoices(object),
     start: match.index,
     end: match.index + evidence.length
   };
@@ -92,6 +97,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     spec.pattern.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = spec.pattern.exec(text)) !== null) {
+      if (!isLikelyActionOccurrence(text, match.index, match[0])) continue;
       // "collect trash" is cleanup, not a separate gathering activity.
       if (spec.primitiveId === "action.gather" && spec.verb === "collect" && /\b(?:trash|rubbish|litter|garbage)\b/.test(extractObject(text, match.index, match.index + match[0].length))) continue;
       // Do not mistake a verb repeated inside an already captured object for another activity.
