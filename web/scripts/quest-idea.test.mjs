@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildQuestIdea, composeQuestIdea } from "../src/quests/quest-idea.ts";
 import { analyzeQuestNarrative } from "../src/quests/narrative.ts";
+import { renderQuestIdeaUnderstanding } from "../src/quests/understanding.ts";
 
 const prompts = [
   ["tree", "I want to find a really big tree and climb it. I want to see what I can see from up there. Maybe I can see a bird or a squirrel. Then I want to draw a picture of it.", ["Find a really big tree","Climb it","See what i can see from up there","Draw a picture of it"], ["Maybe i can see a bird or a squirrel"]],
@@ -65,4 +66,22 @@ test("optional party roles stay out of required activities",()=>{
   assert.ok(result.roles.length>=2);
   assert.ok(result.roles.every(role=>role.optional));
   assert.ok(result.activities.every(activity=>activity.required));
+});
+
+
+test("the complete understanding screen renders each canonical classification exactly once", () => {
+  const idea = buildQuestIdea(gamerPrompt);
+  const html = renderQuestIdeaUnderstanding(idea);
+  const section = heading => html.split('>' + heading + '</span>').length - 1;
+  for (const heading of ["YOUR IDEA","WHY YOU WANT TO MAKE IT","WHAT WE HEARD PEOPLE WILL DO","PEOPLE AND CONTEXT","OPTIONAL PARTY ROLES","REWARDS AND GAME MECHANICS","THE EXPERIENCE YOU WANT","FUTURE POSSIBILITIES"]) {
+    assert.equal(section(heading), 1, heading + " should render once");
+  }
+  const listText = html.replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").toLowerCase();
+  for (const phrase of ["explore our town together","discover interesting places","complete little challenges","navigate","document","earn points","level up"]) {
+    assert.ok(listText.includes(phrase), "rendered understanding preserves " + phrase);
+  }
+  for (const phrase of ["navigate","document","level up"]) assert.equal((listText.match(new RegExp(phrase,"g")) ?? []).length, 1, phrase + " renders once");
+  assert.ok(!/create a quest where/.test(listText), "creator framing is not an activity");
+  const activitySection=html.split("WHAT WE HEARD PEOPLE WILL DO")[1].split("PEOPLE AND CONTEXT")[0];
+  assert.ok(!/build a party of regular adventurers/i.test(activitySection), "future party-building is not an activity");
 });
