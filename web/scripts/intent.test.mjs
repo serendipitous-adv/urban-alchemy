@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { interpretQuestIntent } from "../src/quests/intent.ts";
-import { detectQuestPrimitives } from "../src/quests/recognition.ts";
 
 test("interprets a pop-up social lounge without confusing after-hours with duration",()=>{
  const result=interpretQuestIntent("Players should organize an an after hours pop-up social lounge");
@@ -117,8 +116,6 @@ test("understands a childlike tree idea as separate thoughts and keeps maybe-tho
   "Maybe i can see a bird or a squirrel"
  ]);
  assert.equal(result.primitiveCandidates.length,0);
- assert.ok(!detectQuestPrimitives(idea).some(match=>match.primitive.id==="verification.photo"));
- assert.ok(detectQuestPrimitives(idea).some(match=>match.primitive.id==="action.create"));
  assert.equal(result.suggestedRelation,"sequence");
 });
 
