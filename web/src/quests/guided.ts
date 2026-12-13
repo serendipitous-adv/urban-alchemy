@@ -19,7 +19,7 @@ export type GuidedQuestContext = {
   participationMode?: "solo" | "team" | "either" | "unresolved";
 };
 
-type GuidedStep = "idea" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
+type GuidedStep = "idea" | "review" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
 type GuidedState = {
   step: GuidedStep;
   idea: string;
