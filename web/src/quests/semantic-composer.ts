@@ -30,6 +30,7 @@ export type QuestSemanticModel = {
   source: { originalText: string };
   intent: { statement: string; evidence: string[] };
   actors: SemanticActor[];
+  participation: { mode: "solo" | "team" | "either" | "unresolved"; evidence: string[] };
   actions: SemanticAction[];
   entities: SemanticEntity[];
   environment: { geographicScope: string[]; places: string[]; conditions: string[]; audience: string[]; constraints: string[] };
@@ -112,7 +113,16 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     schemaVersion: QUEST_SEMANTIC_SCHEMA_VERSION,
     source: { originalText: idea.source.originalText },
     intent: { statement: idea.purpose.statement, evidence: idea.purpose.evidence },
-    actors, actions, entities,
+    actors,
+    participation: {
+      mode: /\\b(?:by themselves|alone|individually)\\b/i.test(idea.source.originalText) && /\\b(?:teams?|groups?)\\b/i.test(idea.source.originalText)
+        ? "either"
+        : /\\b(?:teams?|groups?)\\b/i.test(idea.source.originalText) ? "team"
+        : /\\b(?:solo|alone|by themselves|one person|individually)\\b/i.test(idea.source.originalText) ? "solo"
+        : "unresolved",
+      evidence: idea.participants.participationConstraints.filter(value => /\\b(?:by themselves|alone|individually|teams?|groups?)\\b/i.test(value))
+    },
+    actions, entities,
     environment: {
       geographicScope: unique(idea.participants.geographicScope), places: unique(idea.context.places),
       conditions: unique(idea.context.conditions), audience: unique(idea.participants.audience),
