@@ -1,5 +1,6 @@
 import "./latent.css";
 import { renderGuidedQuestBuilder, handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent } from "./guided";
+import { type QuestIdea } from "./quest-idea";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
   addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
@@ -9,12 +10,12 @@ import {
 
 type Draft = {
   title:string; description:string; idea:string; questType:"side_quest"|"quest";
-  composition:CompositionNode[]; message:string; advanced:boolean; definitionOpen:boolean; preview:boolean;
+  composition:CompositionNode[]; questIdea:QuestIdea|null; message:string; advanced:boolean; definitionOpen:boolean; preview:boolean;
   category:string; locationScope:LocationScope;
   selectedNodeId:string|null;
 };
 const draft:Draft = {
-  title:"",description:"",idea:"",questType:"side_quest",composition:[],message:"",advanced:false,
+  title:"",description:"",idea:"",questType:"side_quest",composition:[],questIdea:null,message:"",advanced:false,
   definitionOpen:false,preview:false,category:"all",locationScope:"anywhere",selectedNodeId:null
 };
 let discoveryCategory="all";
@@ -69,7 +70,7 @@ function renderDiscovery():string {
 }
 function renderActivity(node:CompositionNode,index:number,editable:boolean):string {
   const item=getPrimitive(node.primitiveId??"");
-  if(!item) return "";
+  if(!item) return node.wording ? '<div class="latent-step latent-tree-activity"><span class="latent-step-index">'+String(index+1).padStart(2,"0")+'</span><div class="latent-step-content"><strong>'+esc(node.optional?"Maybe: ":"")+esc(node.wording)+'</strong><small>'+esc(node.status==="unmapped"?"Preserved in your own words":"") + '</small></div></div>' : "";
   const fields=item.parameters.map(parameter=>{
     const value=node.parameters[parameter.id]??"";
     const common='data-node-param="true" data-node-id="'+esc(node.id)+'" data-parameter-id="'+esc(parameter.id)+'" '+(parameter.required?"required":"");
@@ -144,7 +145,7 @@ function renderSimpleComposer():string {
     '<button type="button" class="latent-add-block" data-quest-action="open-advanced"><span class="latent-add-symbol">＋</span><span><strong>More ways to build</strong><small>Open the full composition tree and activity library.</small></span><span class="latent-add-chevron">↗</span></button></section>'+
     (draft.message?'<p role="status" class="latent-note">'+esc(draft.message)+'</p>':"")+'<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="preview">Preview experience ↗</button><button type="button" class="latent-text-action" data-quest-action="reset-draft">Start over</button></footer><p class="latent-builder-footnote">Your draft is private. Nothing is published or offered to other players yet.</p></form>';
 }
-function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderGuidedQuestBuilder({title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition}); }
+function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderGuidedQuestBuilder({title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition,questIdea:draft.questIdea}); }
 function renderPreview():string {
   const participantSummary=draft.questType==="side_quest"?"SIDE QUEST · 1 PLAYER":"QUEST · EXACTLY 3 PLAYERS";
   const renderPreviewTree=(nodes:CompositionNode[],depth=0,parentContext:NodeContext={locationScope:draft.locationScope}):string=>nodes.map((node,index)=>{
@@ -153,7 +154,7 @@ function renderPreview():string {
     const effectiveLocation=effectiveContext.locationScope??draft.locationScope;
     return '<section class="latent-tree-group" data-tree-depth="'+depth+'"><header class="latent-tree-group-head"><div><span class="latent-kicker">'+esc(node.kind.toUpperCase())+' · '+esc(locationLabels[effectiveLocation])+'</span><strong>'+esc(node.title||defaultGroupTitle(node.kind))+'</strong></div></header>'+renderPreviewTree(node.children,depth+1,effectiveContext)+'</section>';
   }).join("");
-  return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span> <span class="latent-tag">'+esc(locationLabels[draft.locationScope])+'</span></div></header><div class="latent-section"><strong>What happens</strong>'+(draft.composition.length?renderPreviewTree(draft.composition):'<div class="latent-empty">This idea is waiting for a new building block.</div>')+'</div>'+(getGuidedUnresolvedIntent()?'<div class="latent-note"><strong>Steps still in your own words</strong><ol>'+(getGuidedUnresolvedIntent()?.description.split(" / ")??[]).map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol><p>These instructions are preserved, but need to be connected to building blocks before this quest can be published.</p></div>':'')+'<div class="latent-note">This is a draft preview. A generated composition is not a published quest, and no participation or reward is being offered yet.</div><button type="button" class="latent-action" data-quest-action="edit">← Return to composer</button></section>';
+  return '<section class="latent-quest"><header class="latent-hero"><div><span class="latent-kicker">PARTICIPANT PREVIEW / NOT PUBLISHED</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span> <span class="latent-tag">'+esc(locationLabels[draft.locationScope])+'</span></div></header><div class="latent-section"><strong>What happens</strong>'+(draft.composition.length?renderPreviewTree(draft.composition):'<div class="latent-empty">This idea is waiting for a new building block.</div>')+(draft.questIdea?'<div class="latent-note"><strong>The bigger idea</strong><p>'+esc(draft.questIdea.purpose.statement)+'</p>'+(draft.questIdea.possibilities.length?'<strong>Maybe</strong><ul>'+draft.questIdea.possibilities.map(item=>'<li>'+esc(item.wording)+'</li>').join("")+'</ul>':"")+(draft.questIdea.outcomes.length?'<strong>Possible outcomes</strong><ul>'+draft.questIdea.outcomes.map(item=>'<li>'+esc(item.wording)+'</li>').join("")+'</ul>':"")+'</div>':"")+'</div>'+(getGuidedUnresolvedIntent()?'<div class="latent-note"><strong>Steps still in your own words</strong><ol>'+(getGuidedUnresolvedIntent()?.description.split(" / ")??[]).map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol><p>These instructions are preserved, but need to be connected to building blocks before this quest can be published.</p></div>':'')+'<div class="latent-note">This is a draft preview. A generated composition is not a published quest, and no participation or reward is being offered yet.</div><button type="button" class="latent-action" data-quest-action="edit">← Return to composer</button></section>';
 }
 function renderEmpty(tab:string):string {
   const hosted=tab==="Hosted";
@@ -216,9 +217,9 @@ function parseComposition(value:unknown):CompositionNode[] {
 export function handleQuestWorkshopAction(action:string,target:HTMLElement,rerender:()=>void):boolean {
   if(!action) return false;
   if(action.startsWith("guided-")) {
-    const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition};
+    const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition,questIdea:draft.questIdea};
     const renderWithDraftSync=()=>{
-      draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope; draft.composition=context.composition;
+      draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope; draft.composition=context.composition; draft.questIdea=context.questIdea??null;
       rerender();
     };
     void handleGuidedQuestAction(action,target,context,renderWithDraftSync).then(()=>{
@@ -311,7 +312,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     else{draft.preview=true;draft.message="";}
   } else if(action==="edit"){draft.preview=false;}
   else if(action==="reset-draft"){
-    draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.composition=[];draft.message="";draft.preview=false;draft.advanced=false;
+    draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.composition=[];draft.questIdea=null;draft.message="";draft.preview=false;draft.advanced=false;
     draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";resetGuidedQuestBuilder();
   } else return false;
   rerender();return true;

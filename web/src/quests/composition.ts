@@ -12,6 +12,11 @@ export type CompositionNode = {
   kind: CompositionKind;
   primitiveId?: string;
   title?: string;
+  wording?: string;
+  evidence?: string;
+  optional?: boolean;
+  intentId?: string;
+  status?: "recognized" | "unmapped";
   parameters: Record<string, string | number>;
   children: CompositionNode[];
   repeatCount?: number;
@@ -102,7 +107,7 @@ export function validateComposition(nodes: CompositionNode[], catalog: QuestPrim
       ids.add(node.id);
       if (node.kind === "activity") {
         const primitive = catalog.find(item=>item.id===node.primitiveId);
-        if (!primitive) { errors.push("Activity " + label + " uses an unknown building block."); return; }
+        if (!primitive) { if (!node.wording) errors.push("Activity " + label + " uses an unknown building block."); return; }
         for (const parameter of primitive.parameters) {
           const value = node.parameters[parameter.id];
           if (parameter.required && (value === undefined || value === "")) errors.push("Activity " + label + " needs: " + parameter.label + ".");
