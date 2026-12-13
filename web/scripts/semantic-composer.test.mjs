@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { composeQuestFromText, validateQuestSemanticModel } from "../src/quests/semantic-composer.ts";
 import { createPublishedQuestDefinition, validatePublishedQuestDefinition } from "../src/quests/published-quest-definition.ts";
 import { renderQuestSemanticUnderstanding, renderQuestSemanticPreviewContext } from "../src/quests/understanding.ts";
+import { flattenActivities } from "../src/quests/composition.ts";
 
 const treasure = "The Giant Neighborhood Treasure Hunt. I want to make a big treasure hunt for everyone in our neighborhood! We can hide little clues around town and have people work together to find them. Some clues might be easy, and some might be tricky. Maybe we have to solve a riddle, find something funny, take a picture, or ask someone for help. People can play by themselves or make teams with their friends. At the end, everyone who finishes gets a little prize, and maybe we can hide a really special treasure for the whole group to find together. I want it to feel like a real adventure, with surprises along the way. Most importantly, I want everyone to have fun exploring and meeting people!";
 
@@ -20,8 +21,9 @@ test("semantic composer emits a versioned graph with explicit actor assignments 
   const participantActions = model.actions.filter(action => model.actors.find(actor => actor.id === action.actorId)?.kind === "participant");
   assert.ok(organizerActions.some(action => /hide little clues/i.test(action.wording)), "hiding clues is organizer preparation");
   assert.ok(participantActions.some(action => /find them/i.test(action.wording)), "finding clues is a participant activity");
-  assert.ok(!model.composition.some(node => /hide little clues/i.test(node.wording ?? "")), "organizer setup is not an executable player task");
-  assert.ok(model.composition.some(node => /find them/i.test(node.wording ?? "")), "participant action is executable");
+  const executableActions = flattenActivities(model.composition);
+  assert.ok(!executableActions.some(node => /hide little clues/i.test(node.wording ?? "")), "organizer setup is not an executable player task");
+  assert.ok(executableActions.some(node => /find them/i.test(node.wording ?? "")), "participant action is executable");
   assert.equal(model.participation.mode, "either", "solo and team participation is preserved as a choice");
   const understanding = renderQuestSemanticUnderstanding(model);
   assert.match(understanding, /WHAT PARTICIPANTS WILL DO/);
