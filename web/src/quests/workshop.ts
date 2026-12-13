@@ -112,7 +112,7 @@ function renderAdvancedComposer():string {
   const suggested=compatiblePrimitives(selectedActivities);
   const categories=[...new Set(primitiveCatalog.map(item=>item.category))].sort();
   const count=countNodes(draft.composition);
-  return '<form id="quest-builder-form" class="latent-quest latent-builder" autocomplete="off"><button type="button" class="latent-action" data-quest-action="return-guided">← Back to review</button>'+
+  return '<form id="quest-builder-form" class="latent-quest latent-builder" autocomplete="off"><button type="button" class="latent-action" data-quest-action="return-simple">← Back to shaping</button>'+
     '<header class="latent-hero latent-builder-hero"><div><span class="latent-kicker">QUEST WORKSHOP / COMPOSITION STUDIO</span><h2>Build a world of possibilities.</h2><p class="latent-muted">Groups can contain groups. The same activity can appear more than once, with its own details.</p></div><span class="latent-tag">PRIVATE DRAFT</span></header>'+
     '<section class="latent-builder-basics"><label class="latent-section"><span class="latent-kicker">GIVE IT A NAME</span><input class="latent-input latent-title-input" name="title" maxlength="120" placeholder="A name people will remember" value="'+esc(draft.title)+'"></label><label class="latent-section"><span class="latent-kicker">WHAT IS THE EXPERIENCE?</span><textarea class="latent-textarea" name="description" rows="3" maxlength="1200" placeholder="Describe what happens, why it matters, or what someone can expect…">'+esc(draft.description||draft.idea)+'</textarea></label></section>'+
     '<section class="latent-section latent-composition"><div class="latent-section-head"><div><span class="latent-kicker">COMPOSITION TREE</span><h3>What happens?</h3></div><span class="latent-tag">'+count+' NODES</span></div>'+
@@ -251,6 +251,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
   }
   if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true;draft.message="";rerender();return true;}
   if(action==="return-guided"){syncQuestDraftFromForm();syncGuidedSelectionFromComposition(draft.composition);draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
+  if(action==="return-simple"){syncQuestDraftFromForm();draft.advanced=false;draft.selectedNodeId=null;draft.message="";rerender();return true;}
   if(action==="set-quest-type"){syncQuestDraftFromForm();const type=target.dataset.type;if(type!=="quest"&&type!=="side_quest")return false;draft.questType=type;rerender();return true;}
   if(action==="set-location-scope"){syncQuestDraftFromForm();draft.locationScope=(target.dataset.scope??"anywhere") as LocationScope;rerender();return true;}
   if(action==="add-activity"){
