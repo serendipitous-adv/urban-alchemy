@@ -219,7 +219,7 @@ function parseComposition(value:unknown):CompositionNode[] {
 export function handleQuestWorkshopAction(action:string,target:HTMLElement,rerender:()=>void):boolean {
   if(!action) return false;
   if(action.startsWith("guided-")) {
-    const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition,questIdea:draft.questIdea,semantic:draft.semantic};
+    const context={title:draft.title,description:draft.description,questType:draft.questType,locationScope:draft.locationScope,composition:draft.composition,questIdea:draft.questIdea,semantic:draft.semantic,participationMode:draft.participationMode};
     const renderWithDraftSync=()=>{
       draft.title=context.title; draft.description=context.description; draft.questType=context.questType; draft.locationScope=context.locationScope; draft.composition=context.composition; draft.questIdea=context.questIdea??null; draft.semantic=context.semantic??null; draft.participationMode=context.participationMode??"unresolved";
       rerender();
