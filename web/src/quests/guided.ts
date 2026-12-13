@@ -70,7 +70,7 @@ function actionButton(label: string, action: string, extra = ""): string {
 }
 export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   if (state.step === "idea") {
-    return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Let's make it ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + '</div></section>');
+    return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Let's make it ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + actionButton("← Back to quests", "back-to-quests") + '</div></section>');
   }
   if (state.step === "review") {
     const model = state.semantic ?? composeQuestSemantics(state.questIdea ?? buildQuestIdea(state.idea));
@@ -99,7 +99,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       section("THE ORGANIZER MAY PREPARE", organizers.map(action => action.wording)) +
       '<div class="guided-actions">' + actionButton("Compose my quest ↗", "guided-compose") +
       actionButton(state.showManualChoices ? "Done adding activities" : "Add something", "guided-toggle-manual") +
-      actionButton("Change my idea", "guided-back") + '</div>' + manualChoices +
+      actionButton("← Back to my idea", "guided-back") + '</div>' + manualChoices +
       '</section>');
   }
   if (state.step === "other") {
