@@ -56,7 +56,7 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(write|write up|document)\b/g, primitiveId: "action.write", verb: "write", labelVerb: "Write" },
   { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
   { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
-  { pattern: /\b(photograph|take (?:a )?photos?|take (?:a )?pictures?|snap (?:a )?pictures?)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Take a photo of" },
+  { pattern: /\b(photograph|take (?:a )?photos?|take (?:a )?pictures?|snap (?:a )?pictures?)\b/g, primitiveId: "action.photograph", verb: "photograph", labelVerb: "Take a photo" },
   { pattern: /\b(screen|movie screening|film screening)\b/g, primitiveId: "action.screen", verb: "screen", labelVerb: "Screen" },
   { pattern: /\b(share|present|publish|display)\b/g, primitiveId: "action.share", verb: "share", labelVerb: "Share" }
 ];
