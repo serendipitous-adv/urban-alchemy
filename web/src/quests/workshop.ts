@@ -3,6 +3,7 @@ import { handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIn
 import { type QuestIdea } from "./quest-idea";
 import { createPublishedQuestDefinition, validatePublishedQuestDefinition } from "./published-quest-definition";
 import { supabase } from "../lib/supabase";
+import { activityDisplayLabel } from "./activity-label";
 import type { Json } from "../lib/database.types";
 import { composeQuestFromText, type QuestSemanticModel } from "./semantic-composer";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
@@ -117,7 +118,7 @@ function renderActivity(node:CompositionNode,index:number,editable:boolean):stri
     if(editable) return '<label class="latent-param-field"><span>'+esc(parameter.label)+(parameter.required?" *":"")+'</span><input class="latent-input" type="'+(parameter.type==="number"?"number":"text")+'" '+common+' value="'+esc(value)+'" placeholder="'+esc(parameter.label)+'"></label>';
     return value!==""?'<small class="latent-param-value">'+esc(parameter.label)+': '+esc(value)+'</small>':"";
   }).join("");
-  return '<div class="latent-step latent-tree-activity"><span class="latent-step-index">'+String(index+1).padStart(2,"0")+'</span><div class="latent-step-content"><strong>'+esc(item.name)+'</strong><small>'+esc(item.category)+' · '+esc(item.description)+'</small>'+(fields?'<div class="latent-param-grid">'+fields+'</div>':"")+'</div>'+
+  return '<div class="latent-step latent-tree-activity"><span class="latent-step-index">'+String(index+1).padStart(2,"0")+'</span><div class="latent-step-content"><strong>'+esc(activityDisplayLabel(node,item.name))+'</strong><small>'+esc(item.category)+' · '+esc(item.description)+'</small>'+(fields?'<div class="latent-param-grid">'+fields+'</div>':"")+'</div>'+
     (editable?'<div class="latent-step-tools"><button type="button" data-quest-action="move-node" data-node-id="'+esc(node.id)+'" data-direction="-1" aria-label="Move up">↑</button><button type="button" data-quest-action="move-node" data-node-id="'+esc(node.id)+'" data-direction="1" aria-label="Move down">↓</button><button type="button" data-quest-action="remove-node" data-node-id="'+esc(node.id)+'" aria-label="Remove">×</button></div>':"")+'</div>';
 }
 const locationLabels:Record<LocationScope,string>={anywhere:"Anywhere",online:"Online",place:"One place",route:"Along a route",area:"Within an area"};
