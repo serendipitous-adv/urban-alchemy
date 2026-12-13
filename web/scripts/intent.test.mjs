@@ -145,5 +145,5 @@ test("keeps note-leaving as a required activity and both garden embellishments o
  assert.ok(result.possibilities.some(item=>/pretty rocks/.test(item.label)));
  assert.ok(result.possibilities.some(item=>/little sign/.test(item.label)));
  assert.ok(!result.steps.some(item=>/little sign/.test(item.label)), "optional sign must not become a required step");
- assert.ok(result.relations.some(item=>item.relation==="intended for" && /Someone they do not know/.test(item.object)));
+ assert.ok(result.relations.some(item=>item.relation==="intended for" && item.object==="relationship:someone-they-do-not-know"));
 });
