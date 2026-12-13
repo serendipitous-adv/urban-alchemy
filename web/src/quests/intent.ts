@@ -1,4 +1,5 @@
 import { discoverPrimitiveCandidates, type PrimitiveCandidate } from "./primitive-discovery.ts";
+import { extractObjectChoices, isLikelyActionOccurrence, type QuestObjectChoice } from "./activity-roles.ts";
 
 export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
 export type QuestIntentConcept = { id: string; kind: QuestIntentKind; label: string; evidence: string; explanation: string; confidence: "explicit" | "inferred" };
@@ -9,6 +10,7 @@ export type QuestIntentActivity = {
   label: string;
   evidence: string;
   object: string;
+  objects: QuestObjectChoice[];
   start: number;
   end: number;
 };
@@ -66,6 +68,7 @@ function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern)
     label: label.charAt(0).toUpperCase() + label.slice(1),
     evidence,
     object,
+    objects: extractObjectChoices(object),
     start: match.index,
     end: match.index + evidence.length
   };
@@ -92,6 +95,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     spec.pattern.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = spec.pattern.exec(text)) !== null) {
+      if (!isLikelyActionOccurrence(text, match.index, match[0])) continue;
       // "collect trash" is cleanup, not a separate gathering activity.
       if (spec.primitiveId === "action.gather" && spec.verb === "collect" && /\b(?:trash|rubbish|litter|garbage)\b/.test(extractObject(text, match.index, match.index + match[0].length))) continue;
       // Do not mistake a verb repeated inside an already captured object for another activity.
