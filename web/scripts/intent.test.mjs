@@ -89,3 +89,15 @@ test("recognizes writing as a separate activity and does not promote object noun
  assert.ok(result.activities.some(item=>item.primitiveId==="action.write" && /short explanation/.test(item.label)));
  assert.ok(!result.activities.some(item=>item.primitiveId==="action.photograph"));
 });
+
+
+test("preserves simple imperative quest steps before requiring activity categories",()=>{
+ const result=interpretQuestIntent("Go to the highest place you can find around you, find a rock, carve eyes into it, and leave it for other players to find");
+ assert.deepEqual(result.steps.map(step=>step.label),[
+  "Go to the highest place you can find around you",
+  "Find a rock",
+  "Carve eyes into it",
+  "Leave it for other players to find"
+ ]);
+ assert.equal(result.suggestedRelation,"sequence");
+});

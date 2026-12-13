@@ -4,6 +4,7 @@ import { extractObjectChoices, isLikelyActionOccurrence, type QuestObjectChoice 
 export type QuestIntentKind = "action" | "audience" | "experience" | "temporary" | "time_window" | "duration" | "place" | "subject" | "relationship";
 export type QuestIntentConcept = { id: string; kind: QuestIntentKind; label: string; evidence: string; explanation: string; confidence: "explicit" | "inferred" };
 export type QuestIntentRelation = { subject: string; relation: string; object: string; evidence: string; confidence: "explicit" | "inferred" };
+export type QuestIntentStep = { id: string; label: string; evidence: string; start: number; end: number };
 export type QuestIntentActivity = {
   id: string;
   primitiveId: string;
@@ -18,6 +19,7 @@ export type QuestIntentInterpretation = {
   concepts: QuestIntentConcept[];
   relations: QuestIntentRelation[];
   activities: QuestIntentActivity[];
+  steps: QuestIntentStep[];
   suggestedRelation: "sequence" | "single";
   primitiveIds: string[];
   primitiveCandidates: PrimitiveCandidate[];
@@ -74,6 +76,23 @@ function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern)
     start: match.index,
     end: match.index + evidence.length
   };
+}
+
+function extractPlainLanguageSteps(idea: string): QuestIntentStep[] {
+  const text = normalizeIntent(idea);
+  const clauses = text.split(/[,;]|\bthen\b|\band\b/).map(part => part.trim()).filter(Boolean);
+  const startsWithAction = /^(?:go to|go|find|look for|carve|leave|place|put|hide|bury|take|bring|make|create|write|collect|gather|interview|visit|walk|climb|paint|draw|build|repair|clean|plant|share|show|teach|learn|explore|discover|photograph|document|ask|meet|play|choose|pick|select|carry|deliver|drop|set)\b/;
+  const steps: QuestIntentStep[] = [];
+  let searchFrom = 0;
+  for (const clause of clauses) {
+    if (!startsWithAction.test(clause)) continue;
+    const start = text.indexOf(clause, searchFrom);
+    if (start < 0) continue;
+    const label = clause.charAt(0).toLocaleUpperCase("en-US") + clause.slice(1);
+    steps.push({ id: "step:" + start, label, evidence: clause, start, end: start + clause.length });
+    searchFrom = start + clause.length;
+  }
+  return steps;
 }
 
 /**
@@ -182,12 +201,13 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
   const place = text.match(/\b(in|at|near|around) (the )?(park|library|school|community center|town square)\b/);
   if (place) add("place", place[0].trim(), place[0].trim(), "A possible place reference; confirm the actual location when needed.");
 
+  const steps = extractPlainLanguageSteps(idea);
   const primitiveCandidates = discoverPrimitiveCandidates(idea);
   const primitiveIdsList = [...primitiveIds];
-  const suggestedRelation = hasThen ? "sequence" : "single";
+  const suggestedRelation = hasThen || steps.length > 1 ? "sequence" : "single";
   const needsClarification = activities.length === 0;
   const summary = activities.length
     ? "We found " + activities.length + " activities in your idea."
     : "We haven't identified an activity yet. Your original idea is still here.";
-  return { concepts, relations, activities, suggestedRelation, primitiveIds: primitiveIdsList, primitiveCandidates, summary, needsClarification };
+  return { concepts, relations, activities, steps, suggestedRelation, primitiveIds: primitiveIdsList, primitiveCandidates, summary, needsClarification };
 }

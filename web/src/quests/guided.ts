@@ -26,10 +26,11 @@ type GuidedState = {
   busy: boolean;
   unresolvedIntent: { term: string; description: string; proposalId: string } | null;
   discoveredCandidates: { term: string; status: "submitted" | "already-submitted" | "previously-declined" | "sign-in-required" | "error"; proposalId?: string }[];
+  showManualChoices: boolean;
 };
 const state: GuidedState = {
   step: "idea", idea: "", selected: [], relation: "single", otherName: "",
-  otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: []
+  otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: [], showManualChoices: false
 };
 
 const easyChoices: { id: string; label: string; hint: string; primitive: string }[] = [
@@ -88,9 +89,28 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
            item.status === "sign-in-required" ? "Sign in to send this activity for review." :
            "We couldn't send this suggestion yet. Your original wording is preserved.") +
           '</small></p>').join("") + '</div>' : '';
-    const suggestion = candidateFeedback + ideaFeedback + (inferred.length ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT PEOPLE WILL DO</span><p>Tap an activity to add it to your quest. Tap it again to remove it.</p><div class="guided-detected-list latent-guided-grid">' + inferred.map(match => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(match.primitive.id) ? "is-selected" : "") + '" data-quest-action="guided-toggle-detected" data-primitive-id="' + esc(match.primitive.id) + '" aria-pressed="' + state.selected.includes(match.primitive.id) + '"><strong>' + esc((match.label || displayPracticeLabel(match.primitive.id, state.idea, match.primitive.name))) + '</strong><small>' + esc(match.primitive.description) + '</small>' + (match.objects?.length ? '<small>Possible items: ' + match.objects.map(item => esc(item.label)).join(' · ') + '</small>' : '') + (state.selected.includes(match.primitive.id) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '<small>＋ TAP TO ADD</small>') + '</button>').join("") + '</div>' + actionButton("Use these building blocks ↗", "guided-continue-activities") + actionButton("Clear automatic selections", "guided-clear-inference") + '</div>' : "");
+    const stepFeedback = interpretation.steps.length
+      ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT WE HEARD</span><ol class="guided-step-list">' +
+        interpretation.steps.map(step => '<li>' + esc(step.label) + '</li>').join("") +
+        '</ol></div>'
+      : '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>We have kept your original words, but we have not separated the actions yet.</p></div>';
+    const detectedFeedback = inferred.length
+      ? '<div class="guided-suggestion"><span class="latent-kicker">BUILDING BLOCKS WE RECOGNIZED</span><p>' +
+        inferred.map(match => esc(match.label || match.primitive.name)).join(' · ') +
+        '</p></div>'
+      : '';
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
-    return shell("What will people do?", "Pick the closest answer. You can add more things next.", '<section class="latent-section guided-question">' + suggestion + '<div class="latent-guided-grid">' + cards + '</div>' + (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This idea is saved and has been sent for review as a possible new building block.</p>' + actionButton("Keep this idea in my draft", "guided-keep-intent") + '</div>' : '') + actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</section>');
+    const manualChoices = state.showManualChoices
+      ? '<div class="guided-suggestion"><span class="latent-kicker">ADD AN ACTIVITY MANUALLY</span><div class="latent-guided-grid">' + cards + '</div></div>'
+      : '';
+    return shell("Does this capture your idea?", "We will show you what we heard. You can correct it or add something we missed.", '<section class="latent-section guided-question">' +
+      ideaFeedback + stepFeedback + detectedFeedback + candidateFeedback +
+      '<div class="guided-actions">' + actionButton("Yes, that's what I meant ↗", "guided-continue-activities") +
+      actionButton(state.showManualChoices ? "Hide activity choices" : "Add or change an activity", "guided-toggle-manual") +
+      actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</div>' +
+      manualChoices +
+      (state.unresolvedIntent ? '<div class="guided-suggestion"><strong>' + esc(state.unresolvedIntent.term) + '</strong><p>This part of your idea is being kept in its original words for the next building step.</p></div>' : '') +
+      '</section>');
   }
   if (state.step === "other") {
     return shell("Tell us what is missing", "Your words help us teach the builder new things.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-other-name">WHAT WOULD YOU CALL IT?</label><input id="guided-other-name" class="latent-input guided-big-input" maxlength="80" placeholder="A name for this activity" value="' + esc(state.otherName) + '"><label class="latent-kicker" for="guided-other-description">WHAT SHOULD PEOPLE DO?</label><textarea id="guided-other-description" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="Describe what happens, in your own words.">' + esc(state.otherDescription || state.idea) + '</textarea><div class="guided-actions">' + actionButton("Save my idea and suggest it", "guided-submit-proposal") + actionButton("← Back", "guided-back") + '</div>' + (state.proposalId ? '<p class="latent-note">Your suggestion was received. Reference: ' + esc(state.proposalId.slice(0, 8)) + '</p>' : '') + '</section>');
@@ -252,6 +272,8 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   if (!action.startsWith("guided-")) return false;
   if (action === "guided-understand") {
     state.idea = readValue("guided-idea");
+    state.unresolvedIntent = null;
+    state.showManualChoices = false;
     await submitDiscoveredCandidates(state.idea);
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
@@ -270,6 +292,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   } else if (action === "guided-show-ideas") {
     state.idea = readValue("guided-idea");
     state.selected = [];
+    state.showManualChoices = true;
     context.composition = [];
     state.step = "activities";
   } else if (action === "guided-toggle-detected" || action === "guided-pick" || action === "guided-use-inference") {
@@ -279,9 +302,17 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     else state.selected.push(id);
     setActivities(context);
     state.step = "activities";
+  } else if (action === "guided-toggle-manual") {
+    state.showManualChoices = !state.showManualChoices;
   } else if (action === "guided-continue-activities") {
-    if (!state.selected.length) state.message = "Choose at least one building block, or describe something different.";
-    else state.step = "shape";
+    const interpretation = interpretQuestIntent(state.idea);
+    if (interpretation.steps.length || state.selected.length) {
+      if (interpretation.steps.some(step => !interpretation.activities.some(activity => step.start >= activity.start && step.start < activity.end))) {
+        state.unresolvedIntent = { term: "Steps kept in your original wording", description: interpretation.steps.map(step => step.label).join(" / "), proposalId: "" };
+      }
+      setActivities(context);
+      state.step = "shape";
+    } else state.message = "Add an activity, or go back and describe what people should do.";
   } else if (action === "guided-keep-intent") {
     state.selected = [];
     state.relation = "single";
@@ -392,7 +423,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   return true;
 }
 export function resetGuidedQuestBuilder(): void {
-  state.step = "idea"; state.idea = ""; state.selected = []; state.relation = "single";
+  state.step = "idea"; state.idea = ""; state.selected = []; state.relation = "single"; state.showManualChoices = false;
   state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null; state.discoveredCandidates = [];
 }
 
