@@ -135,7 +135,7 @@ export function composeQuestSemantics(idea: QuestIdea): QuestSemanticModel {
     experience: notes("experience", experienceItems),
     outcomes: idea.outcomes.map((item, index) => ({ id: "outcome:" + index + ":" + normalize(item.wording), wording: item.wording, evidence: item.evidence, requirement: item.optional ? "optional" : "unresolved" })),
     uncertainties: idea.uncertainties.map((item, index) => ({ id: "uncertainty:" + index, ...item })),
-    composition: composeQuestIdea(idea)
+    // Only participant-owned actions become executable player steps. Organizer setup remains\n    // in the semantic graph and is rendered separately as preparation.\n    composition: composeQuestIdea({ ...idea, activities: idea.activities.filter(activity => actorFor(activity).kind === "participant") })
   };
 }
 
