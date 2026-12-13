@@ -1,5 +1,5 @@
 import "./latent.css";
-import { renderGuidedQuestBuilder, handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent } from "./guided";
+import { renderGuidedQuestBuilder, handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent, syncGuidedSelectionFromComposition } from "./guided";
 import { type QuestIdea } from "./quest-idea";
 import { type QuestSemanticModel } from "./semantic-composer";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
