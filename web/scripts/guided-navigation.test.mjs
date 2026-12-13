@@ -6,41 +6,62 @@ const guided = readFileSync(new URL("../src/quests/guided.ts", import.meta.url),
 const workshop = readFileSync(new URL("../src/quests/workshop.ts", import.meta.url), "utf8");
 const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 
-function screen(step, nextStep) {
-  const start = guided.indexOf(`if (state.step === "${step}")`);
-  assert.notEqual(start, -1, `missing ${step} screen`);
-  const end = nextStep
-    ? guided.indexOf(`if (state.step === "${nextStep}")`, start + 1)
-    : guided.indexOf("async function submitDiscoveredCandidates", start);
-  assert.notEqual(end, -1, `could not locate end of ${step} screen`);
-  return guided.slice(start, end);
+function section(source, start, end) {
+  const from = source.indexOf(start);
+  assert.notEqual(from, -1, "missing section start: " + start);
+  const to = source.indexOf(end, from + start.length);
+  assert.notEqual(to, -1, "missing section end: " + end);
+  return source.slice(from, to);
 }
 
-test("legacy guided steps expose a back action", () => {
-  for (const step of ["review", "other", "shape", "details", "people", "place"]) {
-    assert.match(screen(step, ({review:"other",other:"shape",shape:"details",details:"people",people:"place",place:null})[step]), /guided-back/,
-      `${step} screen should provide a back action`);
+test("the creator journey has four clear, linear stages", () => {
+  for (const stage of ["01 · IDEA", "02 · REVIEW", "03 · SHAPE", "04 · PREVIEW"]) {
+    assert.ok(guided.includes(stage) || workshop.includes(stage), "missing journey stage " + stage);
   }
-  const finish = guided.slice(guided.indexOf('return shell("Give your quest a name"'), guided.indexOf("async function submitDiscoveredCandidates"));
-  assert.match(finish, /guided-back/, "finish screen should provide a back action");
+  assert.ok(guided.includes('actionButton("Review my idea ↗", "guided-understand")'));
+  assert.ok(guided.includes('actionButton("Continue to shape ↗", "guided-compose")'));
+  assert.ok(workshop.includes('data-quest-action="preview">Continue to preview ↗'));
 });
 
-test("the live idea-to-composition path has visible back controls", () => {
-  const idea = screen("idea", "review");
-  assert.match(idea, /back-to-quests/, "idea screen should return to Quests");
-  assert.match(main, /back-to-quests.*navigateToTab\("Discover"\)/, "back-to-quests must navigate to Quests Discover");
-  assert.match(workshop, /data-quest-action="return-guided">← Back to quest review/,
-    "composition studio should return to quest review");
-  assert.match(workshop, /data-quest-action="edit">← Back to composition/,
-    "participant preview should return to composition");
+test("the primary composition screen is the simple builder, not the technical tree", () => {
+  assert.ok(workshop.includes("function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderSimpleComposer(); }"));
+  const simple = section(workshop, "function renderSimpleComposer():string {", "\\nfunction renderComposer()");
+  for (const phrase of ["← Back to review", "QUEST NAME", "What will people do?", "YOUR QUEST SO FAR", "More ways to shape it"]) {
+    assert.ok(simple.includes(phrase), "simple builder missing " + phrase);
+  }
+  for (const phrase of ["COMPOSITION TREE", "NODES", "QUEST TYPE", "Where can it happen?"]) {
+    assert.ok(!simple.includes(phrase), "technical or unnecessary control exposed: " + phrase);
+  }
+  assert.ok(workshop.includes("syncGuidedSelectionFromComposition(draft.composition)"));
 });
 
-test("back navigation returns to the previous meaningful legacy screen", () => {
-  assert.match(guided, /review:\s*"idea"/);
-  assert.match(guided, /other:\s*"review"/);
-  assert.match(guided, /shape:\s*"review"/);
-  assert.match(guided, /details:\s*"shape"/);
-  assert.match(guided, /people:\s*"details"/);
-  assert.match(guided, /place:\s*"people"/);
-  assert.match(guided, /finish:\s*"place"/);
+test("advanced construction is optional and hidden behind an explicit action", () => {
+  assert.ok(workshop.includes('if(action==="open-advanced"){syncQuestDraftFromForm();draft.advanced=true'));
+  assert.ok(workshop.includes('if(action==="guided-compose")'));
+  const composeHandler = section(workshop, 'if(action==="guided-compose")', 'if(action==="guided-finish")');
+  assert.ok(composeHandler.includes("draft.advanced=false"));
+  assert.ok(section(workshop, "function renderSimpleComposer():string {", "\\nfunction renderComposer()").includes('data-quest-action="open-advanced"'));
+});
+
+test("preview is a distinct final review stage with a clear way back", () => {
+  const preview = section(workshop, "function renderPreview():string {", "\\nfunction renderEmpty(");
+  for (const phrase of ["STEP 4 OF 4", "What participants will do", "← Back to shaping", "next step will let you submit your quest"]) {
+    assert.ok(preview.includes(phrase), "preview missing " + phrase);
+  }
+  assert.ok(!preview.includes("renderQuestSemanticPreviewContext"));
+});
+
+test("back navigation preserves the linear path and returns to the right previous stage", () => {
+  assert.ok(guided.includes('review: "idea"'));
+  assert.ok(main.includes('back-to-quests'));
+  assert.ok(main.includes('navigateToTab("Discover")'));
+  assert.ok(workshop.includes('data-quest-action="return-guided">← Back to review'));
+  assert.ok(workshop.includes('data-quest-action="edit">← Back to shaping'));
+});
+
+test("the original idea and unresolved actions remain available through composition and preview", () => {
+  assert.ok(guided.includes("state.semantic = composeQuestSemantics(state.questIdea)"));
+  assert.ok(workshop.includes("draft.description||draft.idea"));
+  assert.ok(workshop.includes("Still in your own words"));
+  assert.ok(workshop.includes("These details are preserved for the next step"));
 });
