@@ -7,6 +7,7 @@ import { renderQuestSemanticUnderstanding } from "./understanding";
 import { buildPrimitiveProposalInput, getPrimitiveProposalDisposition, normalizePrimitiveProposalName } from "./primitive-proposals";
 import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
+import { syncSemanticComposition } from "./composition-sync";
 
 export type GuidedQuestContext = {
   title: string;
@@ -40,9 +41,13 @@ const state: GuidedState = {
   otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: []
 };
 
-/** Keep the review screen aligned with edits made in the simplified composer. */
+/** Keep the review screen and semantic model aligned with the current composition. */
 export function syncGuidedSelectionFromComposition(composition: CompositionNode[]): void {
-  state.selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+  const selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+  state.selected = selected;
+  if (!state.semantic) return;
+
+  syncSemanticComposition(state.semantic, composition, selected);
 }
 
 /** Restore the review context after the creator links an email and returns to the Workshop. */
@@ -51,7 +56,7 @@ export function restoreGuidedQuestBuilder(idea: string, questIdea: QuestIdea | n
   state.idea = idea;
   state.questIdea = questIdea;
   state.semantic = semantic;
-  state.selected = [...new Set(flattenActivities(composition).map(node => node.primitiveId ?? "").filter(Boolean))];
+  syncGuidedSelectionFromComposition(composition);
   state.message = "";
 }
 
