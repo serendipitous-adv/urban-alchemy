@@ -307,7 +307,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   } else if (action === "guided-continue-activities") {
     const interpretation = interpretQuestIntent(state.idea);
     if (interpretation.steps.length || state.selected.length) {
-      if (interpretation.steps.some(step => !interpretation.activities.some(activity => step.start >= activity.start && step.start < activity.end))) {
+      if (interpretation.steps.length) {
         state.unresolvedIntent = { term: "Steps kept in your original wording", description: interpretation.steps.map(step => step.label).join(" / "), proposalId: "" };
       }
       setActivities(context);

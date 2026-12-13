@@ -79,7 +79,7 @@ function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern)
 }
 
 function extractPlainLanguageSteps(idea: string): QuestIntentStep[] {
-  const text = normalizeIntent(idea);
+  const text = idea.toLocaleLowerCase("en-US").normalize("NFKD").replace(/[’']/g, "").replace(/[.!?]/g, " ").replace(/\s+/g, " ").trim();
   const clauses = text.split(/[,;]|\bthen\b|\band\b/).map(part => part.trim()).filter(Boolean);
   const startsWithAction = /^(?:go to|go|find|look for|carve|leave|place|put|hide|bury|take|bring|make|create|write|collect|gather|interview|visit|walk|climb|paint|draw|build|repair|clean|plant|share|show|teach|learn|explore|discover|photograph|document|ask|meet|play|choose|pick|select|carry|deliver|drop|set)\b/;
   const steps: QuestIntentStep[] = [];
