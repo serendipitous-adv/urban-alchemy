@@ -12,7 +12,7 @@ export type QuestNarrative = {
   outcomes: { wording: string; evidence: string }[];
 };
 
-const ACTION = String.raw`(?:explor(?:e|es|ing)|discover(?:s|ing)?|find(?:s|ing)?|complet(?:e|es|ing)|do(?:es|ing)?|visit(?:s|ing)?|walk(?:s|ing)?|listen(?:s|ing)?|describ(?:e|es|ing)|say(?:s|ing)?|notic(?:e|es|ing)|observ(?:e|es|ing)|compar(?:e|es|ing)|document(?:s|ing)?|navigat(?:e|es|ing)|help(?:s|ing)?|build(?:s|ing)?|make(?:s|ing)?|creat(?:e|es|ing)|draw(?:s|ing)?|climb(?:s|ing)?|leave(?:s|ing)?|write(?:s|ing)?|collect(?:s|ing)?|interview(?:s|ing)?|photograph(?:s|ing)?|share(?:s|ing)?|play(?:s|ing)?|earn(?:s|ing)?|level(?:s|ing)?|unlock(?:s|ing)?|join(?:s|ing)?|gather(?:s|ing)?|plant(?:s|ing)?|clean(?:s|ing)?|repair(?:s|ing)?|take(?:s|ing)?)`;
+const ACTION = String.raw`(?:explor(?:e|es|ing)|discover(?:s|ing)?|find(?:s|ing)?|complet(?:e|es|ing)|do(?:es|ing)?|visit(?:s|ing)?|walk(?:s|ing)?|listen(?:s|ing)?|describ(?:e|es|ing)|say(?:s|ing)?|notic(?:e|es|ing)|observ(?:e|es|ing)|compar(?:e|es|ing)|document(?:s|ing)?|navigat(?:e|es|ing)|help(?:s|ing)?|build(?:s|ing)?|make(?:s|ing)?|creat(?:e|es|ing)|draw(?:s|ing)?|climb(?:s|ing)?|leav(?:e|ing)|write(?:s|ing)?|collect(?:s|ing)?|interview(?:s|ing)?|photograph(?:s|ing)?|share(?:s|ing)?|play(?:s|ing)?|earn(?:s|ing)?|level(?:s|ing)?|unlock(?:s|ing)?|join(?:s|ing)?|gather(?:s|ing)?|plant(?:s|ing)?|clean(?:s|ing)?|repair(?:s|ing)?|take(?:s|ing)?)`;
 
 const clean = (value: string) => value.trim().replace(/^[,;:\s]+|[,;:\s]+$/g, "").replace(/\s+/g, " ");
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
@@ -29,12 +29,11 @@ function splitSentences(text: string): { text: string; start: number }[] {
 }
 
 function splitVerbClauses(sentence: string): string[] {
-  const subject = String.raw`(?:(?:and|then)\s+)?(?:(?:we|they|people|players|participants|everyone|someone|anyone|one person|someone else|a small party of people|the party)\s+(?:(?:can|could|might|should|will)\s+)?)?`;
-  const boundary = new RegExp(String.raw`,\s*(?=${subject}${ACTION}\b)|\s+and\s+(?=${subject}${ACTION}\b)|\s+then\s+(?=${subject}${ACTION}\b)`, "i");
+  const subject = String.raw`(?:(?:we|they|people|players|participants|everyone|someone|anyone|one person|someone else|a small party of people|the party)\s+(?:(?:can|could|might|should|will)\s+)?)?`;
+  const boundary = new RegExp(String.raw`,\s*(?:(?:and|then)\s+)?(?=${subject}${ACTION}\b)|\s+(?:and|then)\s+(?=${subject}${ACTION}\b)`, "i");
   const whereBoundary = /\bwhere\s+(?=(?:people|someone|anyone)\s+can\s+)/i;
   return sentence.split(boundary).flatMap(part => part.split(whereBoundary)).map(clean).filter(Boolean);
 }
-
 function actionPhrase(clause: string): string {
   return clean(clause
     .replace(/^(?:then\s+)?(?:i|we|they|you|people|players|participants|everyone|someone|anyone)\s+(?:would like|want|hope|plan|need|can|could|might|should|will|to)\s+/i, "")
@@ -106,10 +105,14 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
       continue;
     }
     if (isRoleSentence) {
-      for (const clause of splitVerbClauses(raw)) {
-        if (/\b(?:earn|gain|score)\s+(?:points?|xp|experience|rewards?)\b/i.test(clause)) mechanics.push({ wording: clean(clause), evidence: clause });
-        else if (isActionClause(clause.replace(/^(?:maybe|perhaps)\s+/i, ""))) roles.push({ wording: labelAction(clause.replace(/^(?:maybe|perhaps)\s+/i, "")), evidence: clause, optional: true });
+      const rolePattern = new RegExp(String.raw`\b(?:one person|someone else|one player|another player)\s+(?:(?:can|could|might|should|will)\s+)?(${ACTION})\b`, "gi");
+      let roleMatch: RegExpExecArray | null;
+      while ((roleMatch = rolePattern.exec(raw)) !== null) {
+        const evidence = raw.slice(roleMatch.index).split(/[,;.!?]/)[0];
+        roles.push({ wording: labelAction(roleMatch[1]), evidence: clean(evidence), optional: optional || /\b(?:maybe|perhaps)\b/i.test(raw) });
       }
+      const reward = raw.match(/\b(?:earn|gain|score)\s+(?:points?|xp|experience|rewards?)\b[^,.!?]*/i);
+      if (reward) mechanics.push({ wording: clean(reward[0]).replace(/^earn/i, "Earn"), evidence: clean(reward[0]) });
       continue;
     }
     if (isPurposeOnly) {
