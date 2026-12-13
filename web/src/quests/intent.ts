@@ -15,6 +15,7 @@ export type QuestIntentActivity = {
   objects: QuestObjectChoice[];
   start: number;
   end: number;
+  optional: boolean;
 };
 export type QuestIntentInterpretation = {
   concepts: QuestIntentConcept[];
@@ -51,6 +52,7 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(look through|looking through|looks through|examine|inspecting|inspect|review|observe)\b/g, primitiveId: "action.observe", verb: "examine", labelVerb: "Examine" },
   { pattern: /\b(collect|gather)\b/g, primitiveId: "action.gather", verb: "collect", labelVerb: "Collect" },
   { pattern: /\b(bring)(?! people together)\b/g, primitiveId: "action.share", verb: "bring", labelVerb: "Bring" },
+  { pattern: /\b(leave)(?=\s+(?:a |some |the )?(?:nice |little |kind )*(?:notes?|messages?|letters?)\b)/g, primitiveId: "action.write", verb: "leave", labelVerb: "Leave" },
   { pattern: /\b(write|write up|document)\b/g, primitiveId: "action.write", verb: "write", labelVerb: "Write" },
   { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
   { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
@@ -61,8 +63,13 @@ const actionPatterns: ActionPattern[] = [
 
 function extractObject(text: string, start: number, end: number): string {
   const tail = text.slice(end);
-  const stop = tail.search(/[,.;!?]|\b(?:and|then|after|before|so|while|but|they can|everyone should|people can|who|that|which|showing|containing|featuring|together|to)\b/);
+  const stop = tail.search(/[,.;!?]|\b(?:and|then|after|before|so|while|but|they can|everyone should|people can|who|that|which|showing|containing|featuring|together|to|for)\b/);
   return (stop >= 0 ? tail.slice(0, stop) : tail).trim().replace(/\s+/g, " ").slice(0, 100).trim();
+}
+function isOptionalAction(text: string, start: number): boolean {
+  const sentenceStart = Math.max(text.lastIndexOf(".", start - 1), text.lastIndexOf("!", start - 1), text.lastIndexOf("?", start - 1)) + 1;
+  const sentencePrefix = text.slice(sentenceStart, start);
+  return /\b(?:maybe|perhaps|we could|i could|we might|i might)\b/i.test(sentencePrefix);
 }
 function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern): QuestIntentActivity {
   const evidence = match[0];
@@ -76,7 +83,8 @@ function makeActivity(text: string, match: RegExpExecArray, spec: ActionPattern)
     object,
     objects: extractObjectChoices(object),
     start: match.index,
-    end: match.index + evidence.length
+    end: match.index + evidence.length,
+    optional: isOptionalAction(text, match.index)
   };
 }
 
@@ -88,6 +96,7 @@ function extractPlainLanguageThoughts(idea: string): { steps: QuestIntentStep[];
   const removeLeadIn = (value: string) => value
     .replace(/^(?:then\s+)?(?:i|we|you|they|people|players)\s+(?:really\s+)?(?:want|would like|hope|plan|need)\s+to\s+/, "")
     .replace(/^(?:then\s+)?(?:i|we|you|they)\s+can\s+/, "")
+    .replace(/^(?:then\s+)?(?:people|someone|anyone|visitors)\s+can\s+/, "")
     .replace(/^then\s+/, "")
     .trim();
   const rawSentences = text.split(/\s*\.\s*/).filter(Boolean);
@@ -96,7 +105,10 @@ function extractPlainLanguageThoughts(idea: string): { steps: QuestIntentStep[];
     // Split "find a tree and climb it", but not "a bird and a squirrel".
     const actionLead = "(?:(?:i|we|you|they)\\s+(?:want|can|might|could)\\s+to\\s+)?(?:go|find|look|watch|spot|see|carve|leave|place|put|hide|bury|take|bring|make|create|write|collect|gather|interview|visit|walk|climb|paint|draw|build|repair|clean|plant|share|show|teach|learn|explore|discover|photograph|document|ask|meet|play|choose|pick|select|carry|deliver|drop|set)\\b";
     const parts = sentence.split(new RegExp("(?:\\s+and\\s+|,\\s*)(?=" + actionLead + ")"));
-    clauses.push(...parts);
+    // A subordinate action such as "where people can leave notes" is its own thought.
+    const expanded = parts.flatMap(part => part.split(/(?=\b(?:people|someone|anyone|visitors)\s+can\s+leave\b)/i));
+    clauses.push(...expanded.map(part => part.trim().replace(/\s+where$/, "")));
+    continue;
   }
   const steps: QuestIntentStep[] = [];
   const possibilities: QuestIntentPossibility[] = [];
@@ -106,7 +118,9 @@ function extractPlainLanguageThoughts(idea: string): { steps: QuestIntentStep[];
     const start = text.indexOf(clause, searchFrom);
     if (start < 0) continue;
     searchFrom = start + clause.length;
-    if (possibilityStart.test(clause)) {
+    const sentenceStart = Math.max(text.lastIndexOf(".", start - 1), text.lastIndexOf("!", start - 1), text.lastIndexOf("?", start - 1)) + 1;
+    const sentencePrefix = text.slice(sentenceStart, start);
+    if (possibilityStart.test(clause) || /\b(?:maybe|perhaps|we could|i could|we might|i might)\b/i.test(sentencePrefix)) {
       const label = clause.charAt(0).toLocaleUpperCase("en-US") + clause.slice(1);
       possibilities.push({ id: "possibility:" + start, label, evidence: clause, start, end: start + clause.length });
       continue;
@@ -151,7 +165,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
   activities.sort((a, b) => a.start - b.start);
   const actionConceptIds = new Map<string, string>();
   for (const activity of activities) {
-    primitiveIds.add(activity.primitiveId);
+    if (!activity.optional) primitiveIds.add(activity.primitiveId);
     const conceptLabel = activity.primitiveId === "action.build"
       ? (/\b(?:restore|restoration|rehabilitate|revive)\b/.test(activity.evidence) ? "Restore or repair" : "Build or repair")
       : activity.primitiveId === "action.gather" ? "Gather"
@@ -159,6 +173,7 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
       : activity.primitiveId === "action.observe" ? "Examine or observe"
       : activity.primitiveId === "action.create" ? "Create"
       : activity.primitiveId === "action.organize" ? "Organize"
+      : activity.primitiveId === "action.write" ? "Write"
       : activity.primitiveId === "action.practice" ? "Practice"
       : activity.primitiveId === "action.clean" ? "Cleanup"
       : activity.primitiveId === "action.interview" ? "Interview"
@@ -201,6 +216,14 @@ export function interpretQuestIntent(idea: string): QuestIntentInterpretation {
     const organizeId = actionConceptIds.get(organizeActivity.id) ?? "";
     const experienceId = concepts.find(item => item.kind === "experience" && item.label === "Social gathering")?.id ?? "";
     if (organizeId && experienceId) relations.push({ subject: organizeId, relation: "coordinates", object: experienceId, evidence: organizeActivity.evidence + " + " + socialMatch, confidence: "explicit" });
+  }
+
+  const strangerMatch = text.match(/\b(?:someone|somebody|a person|people)\s+(?:they|you|we)\s+(?:do not|dont)\s+know\b/);
+  if (strangerMatch) {
+    const recipientId = add("relationship", "Someone they do not know", strangerMatch[0], "The notes are intended for an unknown recipient.");
+    const noteActivity = activities.find(item => item.primitiveId === "action.write" && /note/.test(item.object));
+    const noteConceptId = noteActivity ? actionConceptIds.get(noteActivity.id) : "";
+    if (noteConceptId) relations.push({ subject: noteConceptId, relation: "intended for", object: recipientId, evidence: noteActivity!.evidence + " " + strangerMatch[0], confidence: "explicit" });
   }
 
   const hasThen = /\bthen\b/.test(text) && activities.length > 1;

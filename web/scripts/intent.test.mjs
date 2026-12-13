@@ -130,3 +130,20 @@ test("keeps a second child's imaginative quest in natural action-sized thoughts"
  assert.equal(result.possibilities.length,0);
  assert.equal(result.primitiveCandidates.length,0);
 });
+
+
+test("keeps note-leaving as a required activity and both garden embellishments optional",()=>{
+ const idea="I want to make a secret garden where people can leave nice little notes for someone they don't know. Maybe someone will find one when they're having a bad day. We could put pretty rocks around it and make a little sign so people know what it's for.";
+ const result=interpretQuestIntent(idea);
+ const notes=result.activities.find(item=>item.primitiveId==="action.write" && /nice little notes/.test(item.label));
+ assert.ok(notes, "leaving notes must be recognized as an activity");
+ assert.equal(notes.optional,false);
+ assert.match(notes.label,/Leave nice little notes/);
+ const sign=result.activities.find(item=>item.primitiveId==="action.create" && /little sign/.test(item.label));
+ assert.ok(sign, "the optional sign should remain recognizable");
+ assert.equal(sign.optional,true);
+ assert.ok(result.possibilities.some(item=>/pretty rocks/.test(item.label)));
+ assert.ok(result.possibilities.some(item=>/little sign/.test(item.label)));
+ assert.ok(!result.steps.some(item=>/little sign/.test(item.label)), "optional sign must not become a required step");
+ assert.ok(result.relations.some(item=>item.relation==="intended for" && item.object==="relationship:someone-they-do-not-know"));
+});
