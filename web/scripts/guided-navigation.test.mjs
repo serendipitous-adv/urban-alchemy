@@ -25,7 +25,7 @@ test("the creator journey has four clear, linear stages", () => {
 
 test("the primary composition screen is the simple builder, not the technical tree", () => {
   assert.ok(workshop.includes("function renderComposer():string { return draft.advanced?renderAdvancedComposer():renderSimpleComposer(); }"));
-  const simple = section(workshop, "function renderSimpleComposer():string {", "\\nfunction renderComposer()");
+  const simple = section(workshop, "function renderSimpleComposer():string {", "\nfunction renderComposer()");
   for (const phrase of ["← Back to review", "QUEST NAME", "What will people do?", "YOUR QUEST SO FAR", "More ways to shape it"]) {
     assert.ok(simple.includes(phrase), "simple builder missing " + phrase);
   }
@@ -40,11 +40,11 @@ test("advanced construction is optional and hidden behind an explicit action", (
   assert.ok(workshop.includes('if(action==="guided-compose")'));
   const composeHandler = section(workshop, 'if(action==="guided-compose")', 'if(action==="guided-finish")');
   assert.ok(composeHandler.includes("draft.advanced=false"));
-  assert.ok(section(workshop, "function renderSimpleComposer():string {", "\\nfunction renderComposer()").includes('data-quest-action="open-advanced"'));
+  assert.ok(section(workshop, "function renderSimpleComposer():string {", "\nfunction renderComposer()").includes('data-quest-action="open-advanced"'));
 });
 
 test("preview is a distinct final review stage with a clear way back", () => {
-  const preview = section(workshop, "function renderPreview():string {", "\\nfunction renderEmpty(");
+  const preview = section(workshop, "function renderPreview():string {", "\nfunction renderEmpty(");
   for (const phrase of ["STEP 4 OF 4", "What participants will do", "← Back to shaping", "next step will let you submit your quest"]) {
     assert.ok(preview.includes(phrase), "preview missing " + phrase);
   }
