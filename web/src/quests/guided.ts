@@ -45,7 +45,7 @@ export function syncGuidedSelectionFromComposition(composition: CompositionNode[
 }
 
 /** Restore the review context after the creator links an email and returns to the Workshop. */
-export function restoreGuidedQuestBuilder(idea: string, questIdea: QuestIdea | null, semantic: QuestSemanticModel | null, composition: CompositionNode[]): void {
+export function restoreGuidedQuestBuilder(idea: string, semantic: QuestSemanticModel | null, composition: CompositionNode[]): void {
   state.step = "review";
   state.idea = idea;
   syncGuidedSelectionFromComposition(composition, semantic);
