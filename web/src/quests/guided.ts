@@ -69,7 +69,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     const interpretation = interpretQuestIntent(state.idea);
     const activitySuggestions = interpretation.activities.flatMap(activity => {
       const primitive = getPrimitive(activity.primitiveId);
-      return primitive ? [{ primitive, matchedTerms: [activity.evidence], confidence: "high" as const, label: activity.label, object: activity.object, objects: activity.objects }] : [];
+      return primitive ? [{ primitive, matchedTerms: [activity.evidence], confidence: "high" as const, label: activity.optional ? "Maybe: " + activity.label : activity.label, object: activity.object, objects: activity.objects }] : [];
     });
     const explicitOpenParticipation = /\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\b/i.test(state.idea);
     const explicitDeadline = /\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}\/\d{1,2}))\b/i.test(state.idea);
