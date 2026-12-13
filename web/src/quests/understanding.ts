@@ -50,9 +50,10 @@ export function renderQuestIdeaUnderstanding(idea: QuestIdea): string {
 export function renderQuestSemanticUnderstanding(model: QuestSemanticModel): string {
   const section = (title: string, items: string[]) => items.length
     ? '<div class="guided-suggestion"><span class="latent-kicker">' + esc(title) + '</span><ul>' + items.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul></div>' : "";
-  const participants = model.actions.filter(action => model.actors.find(actor => actor.id === action.actorId)?.kind === "participant");
+  const participants = model.actions.filter(action => action.includedInComposition !== false && model.actors.find(actor => actor.id === action.actorId)?.kind === "participant");
   const organizers = model.actions.filter(action => model.actors.find(actor => actor.id === action.actorId)?.kind === "organizer");
   const unresolved = model.actions.filter(action => action.actorResolution === "unresolved");
+  const excluded = model.actions.filter(action => action.includedInComposition === false);
   const actionList = (items: typeof model.actions) => items.map(action =>
     (action.requirement === "optional" ? "Maybe: " : "") + action.wording
   );
@@ -66,6 +67,7 @@ export function renderQuestSemanticUnderstanding(model: QuestSemanticModel): str
     '<div class="guided-suggestion"><span class="latent-kicker">WHY YOU WANT TO MAKE IT</span><p>' + esc(model.intent.statement) + '</p></div>' +
     section("WHAT PARTICIPANTS WILL DO", actionList(participants)) +
     section("WHAT THE ORGANIZER PREPARES", actionList(organizers)) +
+    section("NOT IN THE CURRENT COMPOSITION", actionList(excluded)) +
     section("WHO AND WHERE", [...new Set(context)]) +
     section("HOW PEOPLE CAN PARTICIPATE", model.participation.evidence.length
       ? [model.participation.mode === "either" ? "People can participate solo or in teams." : model.participation.mode === "team" ? "People participate in teams." : model.participation.mode === "solo" ? "People participate individually." : "Participation format needs clarification.", ...model.participation.evidence]
@@ -82,7 +84,7 @@ export function renderQuestSemanticUnderstanding(model: QuestSemanticModel): str
 /** Participant-facing actions are selected from the same semantic graph. */
 export function renderQuestSemanticParticipantPreview(model: QuestSemanticModel): string {
   const participantActions = model.actions.filter(action =>
-    model.actors.find(actor => actor.id === action.actorId)?.kind === "participant"
+    action.includedInComposition !== false && model.actors.find(actor => actor.id === action.actorId)?.kind === "participant"
   );
   const organizerActions = model.actions.filter(action =>
     model.actors.find(actor => actor.id === action.actorId)?.kind === "organizer"
