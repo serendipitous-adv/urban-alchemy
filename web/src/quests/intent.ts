@@ -94,7 +94,8 @@ function extractPlainLanguageThoughts(idea: string): { steps: QuestIntentStep[];
   const clauses: string[] = [];
   for (const sentence of rawSentences) {
     // Split "find a tree and climb it", but not "a bird and a squirrel".
-    const parts = sentence.split(/\s+and\s+(?=(?:(?:i|we|you|they)\s+(?:want|can|might|could)\s+to\s+)?(?:go|find|look|watch|spot|see|carve|leave|place|put|hide|bury|take|bring|make|create|write|collect|gather|interview|visit|walk|climb|paint|draw|build|repair|clean|plant|share|show|teach|learn|explore|discover|photograph|document|ask|meet|play|choose|pick|select|carry|deliver|drop|set)\b)/);
+    const actionLead = "(?:(?:i|we|you|they)\\s+(?:want|can|might|could)\\s+to\\s+)?(?:go|find|look|watch|spot|see|carve|leave|place|put|hide|bury|take|bring|make|create|write|collect|gather|interview|visit|walk|climb|paint|draw|build|repair|clean|plant|share|show|teach|learn|explore|discover|photograph|document|ask|meet|play|choose|pick|select|carry|deliver|drop|set)\\b";
+    const parts = sentence.split(new RegExp("(?:\\\\s+and\\\\s+|,\\\\s*)(?=" + actionLead + ")"));
     clauses.push(...parts);
   }
   const steps: QuestIntentStep[] = [];
