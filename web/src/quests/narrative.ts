@@ -86,7 +86,7 @@ export function analyzeQuestNarrative(originalText: string): QuestNarrative {
     const isRewardSentence = /\b(?:earn|gain|score)\s+(?:points?|xp|experience|rewards?)\b/i.test(raw);
     const isPurposeOnly = /\b(?:help us|help me)\s+(?:explore|understand|learn|investigate|study)\b/i.test(raw) && !/\bparticipants?\b/i.test(raw);
 
-    if (/\b(?:actual adventure|feel like|not a boring|welcoming|fun and|playful)\b/i.test(lower)) {
+    if (/\b(?:actual adventure|not a boring|welcoming|fun and|playful)\b/i.test(lower)) {
       experienceRequirements.push(clean(raw));
       continue;
     }
