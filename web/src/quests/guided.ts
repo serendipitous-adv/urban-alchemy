@@ -65,7 +65,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   if (state.step === "activities") {
     const inferred = detectQuestPrimitives(state.idea);
     const interpretation = interpretQuestIntent(state.idea);
-    const maybeMatch = state.idea.match(/\\b(?:maybe|perhaps|possibly)\\b[\\s\\S]*/i);
+    const maybeMatch = state.idea.match(/\b(?:maybe|perhaps|possibly)\b[\s\S]*/i);
     const mainIdea = (maybeMatch ? state.idea.slice(0, maybeMatch.index) : state.idea).trim().replace(/[.,;:]+$/, "");
     const optionalIdea = maybeMatch?.[0]?.trim() ?? "";
     const actions = interpretation.concepts.filter(item => item.role === "action");
