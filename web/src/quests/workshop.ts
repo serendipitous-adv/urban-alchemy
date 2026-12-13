@@ -438,10 +438,30 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     else if(errors.length) draft.message=errors[0];
     else if(missing.length) draft.message="Complete these required details: "+missing.join(", ")+".";
     else{draft.preview=true;draft.message="";}
+  } else if(action==="submit"){
+    if(draft.submitting) return true;
+    draft.submitting=true;
+    draft.message="";
+    rerender();
+    void publishQuestDraft().then(questId=>{
+      draft.submitting=false;
+      if(questId){
+        draft.submittedId=questId;
+        draft.preview=false;
+        draft.message="";
+        clearPendingQuestDraft();
+      }
+      rerender();
+    }).catch(error=>{
+      draft.submitting=false;
+      draft.message=error instanceof Error?error.message:"Your quest could not be submitted. Your draft is still here.";
+      rerender();
+    });
+    return true;
   } else if(action==="edit"){draft.preview=false;}
   else if(action==="reset-draft"){
-    draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.participationMode="unresolved";draft.composition=[];draft.questIdea=null;draft.semantic=null;draft.message="";draft.preview=false;draft.advanced=false;
-    draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";resetGuidedQuestBuilder();
+    draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.participationMode="unresolved";draft.composition=[];draft.questIdea=null;draft.semantic=null;draft.message="";draft.preview=false;draft.submitting=false;draft.submittedId=null;draft.advanced=false;
+    draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";clearPendingQuestDraft();resetGuidedQuestBuilder();
   } else return false;
   rerender();return true;
 }
