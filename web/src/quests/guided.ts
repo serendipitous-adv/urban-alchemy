@@ -103,7 +103,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ? '<div class="guided-suggestion"><span class="latent-kicker">ADD AN ACTIVITY MANUALLY</span><div class="latent-guided-grid">' + cards + '</div></div>'
       : '';
     return shell("Does this capture your idea?", "We will show you what we heard. You can correct it or add something we missed.", '<section class="latent-section guided-question">' +
-      ideaFeedback + stepFeedback + contextFeedback + possibilityFeedback + outcomeFeedback + candidateFeedback +
+      ideaFeedback + stepFeedback + contextFeedback + possibilityFeedback + outcomeFeedback +
       '<div class="guided-actions">' + actionButton("Yes, that's what I meant ↗", "guided-continue-activities") +
       actionButton(state.showManualChoices ? "Hide activity choices" : "Add or change an activity", "guided-toggle-manual") +
       actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</div>' +
