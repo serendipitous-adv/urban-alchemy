@@ -1505,7 +1505,7 @@ app.addEventListener("click", (event: MouseEvent) => {
 });
 
 document.addEventListener("ua:signup-for-guild", () => { navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; render(); });
-document.addEventListener("ua:signup-for-quest", () => { navigateToModule("player", "Settings"); signupOpen = identityKind === "GUEST PLAYER"; loginOpen = identityKind !== "GUEST PLAYER"; notice = "Link an email to submit your quest. Your draft will be restored after confirmation."; render(); });
+document.addEventListener("ua:signup-for-quest", () => { navigateToModule("player", "Settings"); signupOpen = identityKind === "GUEST PLAYER"; loginOpen = identityKind !== "GUEST PLAYER"; notice = "Link an email to submit your quest. Your draft is saved in this browser. Open the confirmation link here to restore it."; render(); });
 window.addEventListener("ua:guild-tab", (event: Event) => { navigateToTab((event as CustomEvent<string>).detail); render(); });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
