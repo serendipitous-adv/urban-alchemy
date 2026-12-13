@@ -44,7 +44,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
   // action-sized fragment; it never contributes a second interpretation.
   const narrativeActivities = narrative.activities.length
     ? narrative.activities
-    : interpretation.activities.filter(item => !isCreatorFraming(item.label + " " + item.evidence)).map(item => ({
+    : interpretation.activities.filter(item => !isCreatorFraming(item.label + " " + item.evidence) && !overlapsClassification(item.evidence)).map(item => ({
         wording: item.label, evidence: item.evidence, required: !item.optional, order: item.start
       }));
   const recoveredSteps = narrative.activities.length
