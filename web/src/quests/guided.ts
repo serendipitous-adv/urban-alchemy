@@ -88,13 +88,13 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
       ? '<ul class="guided-review-list">' + participants.map(action => '<li>' + (action.requirement === "optional" ? '<span class="guided-optional">OPTIONAL</span> ' : '') + esc(action.wording) + '</li>').join("") + '</ul>'
       : '<p class="latent-muted">Your original idea is preserved. You can add activities in the next step if needed.</p>';
     const contextItems = [...new Set([...model.environment.audience, ...model.environment.geographicScope, ...model.environment.places])];
-    const context = contextItems.length
+    const contextSummary = contextItems.length
       ? '<div class="guided-review-section"><span class="latent-kicker">PEOPLE AND PLACE</span><p>' + contextItems.map(esc).join(" · ") + '</p></div>'
       : '';
     return shell("Here's what we understood.", "Check that this matches your idea. We will carry it into the builder.", '<section class="latent-section guided-question">' +
       '<div class="guided-review-section"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(state.idea) + '</p></div>' +
       '<div class="guided-review-section"><span class="latent-kicker">WHAT PEOPLE WILL DO</span>' + actionList + '</div>' +
-      context +
+      contextSummary +
       '<div class="guided-actions">' + actionButton("Continue to shape ↗", "guided-compose") +
       actionButton("← Back to my idea", "guided-back") + '</div>' +
       '</section>');
