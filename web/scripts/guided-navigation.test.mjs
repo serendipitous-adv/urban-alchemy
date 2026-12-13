@@ -56,7 +56,7 @@ test("advanced construction is optional and hidden behind an explicit action", (
 
 test("preview is a distinct final review stage with a clear way back", () => {
   const preview = section(workshop, "function renderPreview():string {", "\nfunction renderEmpty(");
-  for (const phrase of ["STEP 4 OF 4", "What participants will do", "← Back to shaping", "next step will let you submit your quest"]) {
+  for (const phrase of ["STEP 4 OF 4", "What participants will do", "← Back to shaping", "Your quest will be published to the community when you submit it."]) {
     assert.ok(preview.includes(phrase), "preview missing " + phrase);
   }
   assert.ok(!preview.includes("renderQuestSemanticPreviewContext"));

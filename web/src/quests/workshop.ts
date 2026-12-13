@@ -1,7 +1,10 @@
 import "./latent.css";
-import { handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent, syncGuidedSelectionFromComposition } from "./guided";
+import { handleGuidedQuestAction, resetGuidedQuestBuilder, getGuidedUnresolvedIntent, syncGuidedSelectionFromComposition, restoreGuidedQuestBuilder } from "./guided";
 import { type QuestIdea } from "./quest-idea";
-import { type QuestSemanticModel } from "./semantic-composer";
+import { createPublishedQuestDefinition, validatePublishedQuestDefinition } from "./published-quest-definition";
+import { supabase } from "../lib/supabase";
+import type { Json } from "../lib/database.types";
+import { composeQuestFromText, type QuestSemanticModel } from "./semantic-composer";
 import { compatiblePrimitives, discoverLatentQuests, getPrimitive, primitiveCatalog, questPatterns, type PrimitiveKind } from "./library";
 import {
   addNode, countNodes, createActivityNode, createGroupNode, createNodeId, defaultGroupTitle,
@@ -11,14 +14,49 @@ import {
 
 type Draft = {
   title:string; description:string; idea:string; questType:"side_quest"|"quest"; participationMode:"solo"|"team"|"either"|"unresolved";
-  composition:CompositionNode[]; questIdea:QuestIdea|null; semantic:QuestSemanticModel|null; message:string; advanced:boolean; definitionOpen:boolean; preview:boolean;
+  composition:CompositionNode[]; questIdea:QuestIdea|null; semantic:QuestSemanticModel|null; message:string; advanced:boolean; definitionOpen:boolean; preview:boolean; submitting:boolean; submittedId:string|null;
   category:string; locationScope:LocationScope;
   selectedNodeId:string|null;
 };
 const draft:Draft = {
   title:"",description:"",idea:"",questType:"side_quest",participationMode:"unresolved",composition:[],questIdea:null,semantic:null,message:"",advanced:false,
-  definitionOpen:false,preview:false,category:"all",locationScope:"anywhere",selectedNodeId:null
+  definitionOpen:false,preview:false,submitting:false,submittedId:null,category:"all",locationScope:"anywhere",selectedNodeId:null
 };
+
+const PENDING_QUEST_DRAFT_KEY = "ua.quest-workshop.pending.v1";
+
+function clearPendingQuestDraft(): void {
+  try { if (typeof window !== "undefined") window.localStorage.removeItem(PENDING_QUEST_DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
+}
+
+function persistPendingQuestDraft(): void {
+  try { if (typeof window !== "undefined") window.localStorage.setItem(PENDING_QUEST_DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), draft })); } catch { /* The in-memory draft remains available for this session. */ }
+}
+
+function restorePendingQuestDraft(): void {
+  try {
+    if (typeof window === "undefined") return;
+    const raw = window.localStorage.getItem(PENDING_QUEST_DRAFT_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as { savedAt?: number; draft?: Partial<Draft> };
+    if (!saved || typeof saved.savedAt !== "number" || Date.now() - saved.savedAt > 7 * 24 * 60 * 60 * 1000) {
+      window.localStorage.removeItem(PENDING_QUEST_DRAFT_KEY);
+      return;
+    }
+    const stored = saved.draft;
+    if (!stored || typeof stored.title !== "string" || typeof stored.description !== "string") return;
+    Object.assign(draft, stored);
+    draft.submitting = false;
+    draft.submittedId = null;
+    draft.preview = true;
+    draft.composition = Array.isArray(stored.composition) ? stored.composition : [];
+    const originalIdea = draft.semantic?.source.originalText || draft.description || draft.idea;
+    restoreGuidedQuestBuilder(originalIdea, draft.questIdea, draft.semantic, draft.composition);
+  } catch { /* Invalid or unavailable saved data must not prevent the Workshop from opening. */ }
+}
+
+restorePendingQuestDraft();
+
 let discoveryCategory="all";
 let primitiveCategory="all";
 let primitiveLibraryOpen=false;
@@ -107,6 +145,73 @@ function definition():object {
     completion:{rule:"all"},publication:{status:"draft"}
   };
 }
+async function publishQuestDraft(): Promise<string | null> {
+  if (!supabase) throw new Error("Quest submission is not connected yet.");
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!user || user.is_anonymous || !user.email) {
+    persistPendingQuestDraft();
+    document.dispatchEvent(new CustomEvent("ua:signup-for-quest"));
+    return null;
+  }
+
+  const title = draft.title.trim();
+  const semantic = draft.semantic ?? composeQuestFromText(draft.description || draft.idea);
+  semantic.composition = draft.composition;
+  const participationMode = draft.participationMode === "unresolved" ? semantic.participation.mode : draft.participationMode;
+  const minimumParticipants = participationMode === "solo" ? 1 : participationMode === "team" ? 2 : participationMode === "either" ? 1 : null;
+  const maximumParticipants = participationMode === "solo" ? 1 : null;
+  const questId = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const definition = createPublishedQuestDefinition({
+    questId,
+    version: 1,
+    title,
+    summary: draft.description.trim() || semantic.source.originalText,
+    createdAt,
+    createdBy: user.id,
+    semantic,
+    composition: draft.composition,
+    participation: { mode: participationMode, minimumParticipants, maximumParticipants },
+    execution: {
+      locationScope: draft.locationScope,
+      schedule: { startsAt: null, endsAt: null, durationMinutes: null, recurrence: null }
+    },
+    completion: { criteria: [], rewards: [] },
+    extensions: {
+      originalIdea: semantic.source.originalText,
+      unresolvedIntent: getGuidedUnresolvedIntent()
+    }
+  });
+  const errors = [
+    ...validateComposition(draft.composition, primitiveCatalog),
+    ...validatePublishedQuestDefinition(definition)
+  ];
+  if (errors.length) throw new Error(errors[0]);
+
+  const participationConfig: Json = {
+    mode: participationMode === "team" ? "group" : participationMode,
+    minimum: minimumParticipants,
+    maximum: maximumParticipants,
+    team_count: null,
+    players_per_team: null
+  };
+  const locationConfig: Json = { scope: draft.locationScope };
+  const { data, error } = await supabase.rpc("ua_publish_quest_v1", {
+    p_quest_id: questId,
+    p_title: title,
+    p_description: draft.description.trim(),
+    p_quest_type: participationMode === "team" || participationMode === "either" ? "quest" : "side_quest",
+    p_participation_config: participationConfig,
+    p_location_config: locationConfig,
+    p_definition: definition as unknown as Json,
+    p_tags: []
+  });
+  if (error) throw error;
+  if (!data) throw new Error("The quest was not returned after submission.");
+  return data;
+}
+
 function renderAdvancedComposer():string {
   const selectedActivities=allActivities().map(node=>node.primitiveId??"");
   const suggested=compatiblePrimitives(selectedActivities);
@@ -170,15 +275,19 @@ function renderPreview():string {
     '<header class="latent-hero"><div><span class="latent-kicker">QUEST WORKSHOP / STEP 4 OF 4</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span></div></header>'+progress+
     '<div class="latent-section"><h3>What participants will do</h3>'+(draft.composition.length?renderPreviewTree(draft.semantic?.composition ?? draft.composition):'<div class="latent-empty">Your original idea is preserved. Add an activity if you want to make the participant steps more specific.</div>')+'</div>'+
     (unresolved?'<div class="latent-note"><strong>Still in your own words</strong><p>'+esc(unresolved.description)+'</p><small>These details are preserved for the next step; they have not been silently discarded.</small></div>':'')+
-    '<div class="latent-note">This is your review copy. The next step will let you submit your quest.</div>'+
-    '<button type="button" class="latent-action" data-quest-action="edit">← Back to shaping</button></section>';
+    (draft.message?'<p class="latent-note" role="status">'+esc(draft.message)+'</p>':'')+
+    '<div class="latent-note">Your quest will be published to the community when you submit it.</div>'+
+    '<footer class="latent-builder-footer"><button type="button" class="latent-action latent-preview-action" data-quest-action="submit" '+(draft.submitting?'disabled aria-busy="true"':'')+'>'+(draft.submitting?"Submitting…":"Submit quest ↗")+'</button></footer></section>';
+}
+function renderSubmissionSuccess():string {
+  return '<section class="latent-quest"><div class="guided-progress guided-progress-simple" aria-label="Quest building progress"><span class="is-done">01 · IDEA</span><span class="is-done">02 · REVIEW</span><span class="is-done">03 · SHAPE</span><span class="is-done">04 · SUBMITTED</span></div><header class="latent-hero"><div><span class="latent-kicker">QUEST WORKSHOP / SUBMISSION COMPLETE</span><h2>Quest submitted.</h2><p class="latent-muted">'+esc(draft.title)+' has been published and its first version is saved.</p></div></header><div class="latent-note">Your quest and its first immutable version have been saved.</div><button type="button" class="latent-action" data-quest-action="reset-draft">Create another quest ↗</button></section>';
 }
 function renderEmpty(tab:string):string {
   const hosted=tab==="Hosted";
-  return '<section class="latent-quest"><span class="latent-kicker">QUESTS / '+esc(tab.toUpperCase())+'</span><h2>'+(hosted?"Your hosted quests":"Your quest activity")+'</h2><p class="latent-muted">'+(hosted?"Published quests you create will appear here once publishing is connected.":"Quests you join and your progress will appear here once participation is connected.")+'</p><div class="latent-empty">This view is reserved for real saved records. We will not fill it with generated placeholders.</div><button type="button" class="latent-action" data-quest-action="open-builder">Create a quest ↗</button></section>';
+  return '<section class="latent-quest"><span class="latent-kicker">QUESTS / '+esc(tab.toUpperCase())+'</span><h2>'+(hosted?"Your hosted quests":"Your quest activity")+'</h2><p class="latent-muted">'+(hosted?"Your published quests will appear here once the hosted-quest library is connected.":"Quests you join and your progress will appear here once participation is connected.")+'</p><div class="latent-empty">This view is reserved for real saved records. We will not fill it with generated placeholders.</div><button type="button" class="latent-action" data-quest-action="open-builder">Create a quest ↗</button></section>';
 }
 export function renderQuestWorkspace(tab:string):string {
-  if(tab==="Create") return draft.preview?renderPreview():renderComposer();
+  if(tab==="Create") return draft.submittedId?renderSubmissionSuccess():draft.preview?renderPreview():renderComposer();
   if(tab==="My quests"||tab==="Hosted") return renderEmpty(tab);
   return renderDiscovery();
 }
@@ -334,10 +443,30 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
     else if(errors.length) draft.message=errors[0];
     else if(missing.length) draft.message="Complete these required details: "+missing.join(", ")+".";
     else{draft.preview=true;draft.message="";}
+  } else if(action==="submit"){
+    if(draft.submitting) return true;
+    draft.submitting=true;
+    draft.message="";
+    rerender();
+    void publishQuestDraft().then(questId=>{
+      draft.submitting=false;
+      if(questId){
+        draft.submittedId=questId;
+        draft.preview=false;
+        draft.message="";
+        clearPendingQuestDraft();
+      }
+      rerender();
+    }).catch(error=>{
+      draft.submitting=false;
+      draft.message=error instanceof Error?error.message:"Your quest could not be submitted. Your draft is still here.";
+      rerender();
+    });
+    return true;
   } else if(action==="edit"){draft.preview=false;}
   else if(action==="reset-draft"){
-    draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.participationMode="unresolved";draft.composition=[];draft.questIdea=null;draft.semantic=null;draft.message="";draft.preview=false;draft.advanced=false;
-    draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";resetGuidedQuestBuilder();
+    draft.title="";draft.description="";draft.idea="";draft.questType="side_quest";draft.participationMode="unresolved";draft.composition=[];draft.questIdea=null;draft.semantic=null;draft.message="";draft.preview=false;draft.submitting=false;draft.submittedId=null;draft.advanced=false;
+    draft.locationScope="anywhere";draft.selectedNodeId=null;primitiveLibraryOpen=false;primitiveCategory="all";clearPendingQuestDraft();resetGuidedQuestBuilder();
   } else return false;
   rerender();return true;
 }
