@@ -38,7 +38,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     source.includes(evidence.toLocaleLowerCase("en-US")) || evidence.toLocaleLowerCase("en-US").includes(source)
   );
   const isCreatorFraming = (value: string) =>
-    /\\b(?:create|make)\\s+(?:a |an )?quest\\b|\\bhelp us\\s+(?:explore|understand|learn)\\b|\\bexplore how\\b/i.test(value);
+    /\b(?:create|make)\s+(?:a |an )?quest\b|\bhelp us\s+(?:explore|understand|learn)\b|\bexplore how\b/i.test(value);
   // Narrative analysis owns meaning. The legacy parser is used only to enrich a
   // recognized activity with a primitive, or recover a genuinely unclassified
   // action-sized fragment; it never contributes a second interpretation.
@@ -87,7 +87,15 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     ...(/\\b(?:our town|the town|around town)\\b/i.test(originalText) ? ["Our town"] : [])
   ]);
   const conditions = unique(concepts.filter(x => ["temporary", "time_window", "duration"].includes(x.kind)).map(x => x.label));
-  const purpose = narrative.purpose || (originalText.match(/\\b(?:try|explore|understand|learn|investigate|study)\\b[^.!?]*/i)?.[0] ?? "Create an experience people can take part in.");
+  const purpose = narrative.purpose || (originalText.match(/\b(?:try|explore|understand|learn|investigate|study)\b[^.!?]*/i)?.[0] ?? "Create an experience people can take part in.");
+  const narrativeOptional = [...narrative.possibilities, ...narrative.outcomes];
+  const recoveredPossibilities = interpretation.possibilities
+    .filter(item => !narrativeOptional.some(candidate => {
+      const a = candidate.evidence.toLocaleLowerCase("en-US");
+      const b = item.evidence.toLocaleLowerCase("en-US");
+      return a.includes(b) || b.includes(a);
+    }))
+    .map(item => ({ wording: item.label, evidence: item.evidence }));
   return {
     source: { originalText },
     purpose: { statement: purpose, evidence: narrative.purpose ? [narrative.purpose] : [] },
@@ -102,7 +110,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     },
     context: { subjects, places, conditions, experienceRequirements: unique(narrative.experienceRequirements) },
     relationships: interpretation.relations.map(x => ({ from: x.subject, relation: x.relation, to: x.object, evidence: x.evidence })),
-    possibilities: uniqueByWording(narrative.possibilities),
+    possibilities: uniqueByWording([...narrative.possibilities, ...recoveredPossibilities]),
     outcomes: uniqueByWording(narrative.outcomes).map(item => ({ ...item, optional: true })),
     uncertainties: activities.length === 0
       ? [{ wording: originalText, reason: "No participant activity could be separated confidently; the original wording is preserved." }]
