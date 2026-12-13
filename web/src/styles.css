@@ -1398,7 +1398,7 @@ html,body{overscroll-behavior-y:contain}
 .telemetry-landscape::before,
 .telemetry-landscape::after{
   content:"";position:absolute;z-index:1;inset:0;
-  pointer-events:none;background-image:url("/assets/telemetry-valley.png");
+  pointer-events:none;background-image:url("/urban-alchemy/assets/telemetry-valley.png");
   background-repeat:no-repeat;background-size:108% 100%;
   background-position:center 56%;opacity:.16;
   mix-blend-mode:screen;will-change:transform;
