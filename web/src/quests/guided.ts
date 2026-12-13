@@ -70,27 +70,13 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
   }
   if (state.step === "activities") {
     const questIdea = state.questIdea ?? buildQuestIdea(state.idea);
-    const questIdea = state.questIdea ?? buildQuestIdea(state.idea);
-    const ideaFeedback = '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(state.idea) + '</p></div>';
-    const candidateFeedback = state.discoveredCandidates.length
-      ? '<div class="guided-suggestion"><span class="latent-kicker">NEW ACTIVITY CANDIDATES</span>' +
-        state.discoveredCandidates.map(item => '<p><strong>' + esc(item.term) + '</strong><small>' +
-          (item.status === "submitted" ? "Sent to the shared review inbox." :
-           item.status === "already-submitted" ? "You already suggested this; its existing review ticket is being reused." :
-           item.status === "previously-declined" ? "A previous suggestion was declined; it has not been resubmitted automatically." :
-           item.status === "sign-in-required" ? "Sign in to send this activity for review." :
-           "We couldn't send this suggestion yet. Your original wording is preserved.") +
-          '</small></p>').join("") + '</div>' : '';
+    const ideaFeedback = '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>' + esc(questIdea.source.originalText) + '</p></div>';
     const heardActivities = questIdea.activities;
     const stepFeedback = heardActivities.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT WE HEARD PEOPLE WILL DO</span><ol class="guided-step-list">' +
         heardActivities.map(activity => '<li>' + (!activity.required ? '<span class="latent-muted">Maybe: </span>' : '') + esc(activity.wording) + '</li>').join("") +
         '</ol></div>'
-      : interpretation.steps.length
-        ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT WE HEARD</span><ol class="guided-step-list">' +
-          interpretation.steps.map(step => '<li>' + esc(step.label) + '</li>').join("") +
-          '</ol></div>'
-        : '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>We have kept your original words, but we have not separated the actions yet.</p></div>';
+      : '<div class="guided-suggestion"><span class="latent-kicker">YOUR IDEA</span><p>We have kept your original words. We may need your help separating the activities.</p></div>';
     const contextItems = [
       ...questIdea.participants.audience.map(label => ({label,group:"Participants"})),
       ...questIdea.context.subjects.map(label => ({label,group:"Subjects"})),
@@ -99,7 +85,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     ];
     const contextFeedback = contextItems.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">PEOPLE AND CONTEXT</span><ul>' +
-        contextItems.map(item => '<li><strong>' + esc(item.wording) + '</strong><small>' + esc(item.group) + '</small></li>').join("") +
+        contextItems.map(item => '<li><strong>' + esc(item.label) + '</strong><small>' + esc(item.group) + '</small></li>').join("") +
         '</ul></div>'
       : '';
     const possibilityFeedback = questIdea.possibilities.length
@@ -107,13 +93,17 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
         questIdea.possibilities.map(item => '<li>' + esc(item.wording) + '</li>').join("") +
         '</ul></div>'
       : '';
-    const detectedFeedback = '';
+    const outcomeFeedback = questIdea.outcomes.length
+      ? '<div class="guided-suggestion"><span class="latent-kicker">POSSIBLE OUTCOMES</span><ul>' +
+        questIdea.outcomes.map(item => '<li>' + esc(item.wording) + '</li>').join("") +
+        '</ul></div>'
+      : '';
     const cards = easyChoices.map(choice => '<button type="button" class="latent-guided-choice ' + (state.selected.includes(choice.primitive) ? "is-selected" : "") + '" data-quest-action="guided-pick" data-primitive-id="' + esc(choice.primitive) + '" aria-pressed="' + state.selected.includes(choice.primitive) + '"><strong>' + esc(choice.label) + '</strong><small>' + esc(choice.hint) + '</small>' + (state.selected.includes(choice.primitive) ? '<small>✓ ADDED · TAP TO REMOVE</small>' : '') + '</button>').join("");
     const manualChoices = state.showManualChoices
       ? '<div class="guided-suggestion"><span class="latent-kicker">ADD AN ACTIVITY MANUALLY</span><div class="latent-guided-grid">' + cards + '</div></div>'
       : '';
     return shell("Does this capture your idea?", "We will show you what we heard. You can correct it or add something we missed.", '<section class="latent-section guided-question">' +
-      ideaFeedback + stepFeedback + contextFeedback + possibilityFeedback + detectedFeedback + candidateFeedback +
+      ideaFeedback + stepFeedback + contextFeedback + possibilityFeedback + outcomeFeedback + candidateFeedback +
       '<div class="guided-actions">' + actionButton("Yes, that's what I meant ↗", "guided-continue-activities") +
       actionButton(state.showManualChoices ? "Hide activity choices" : "Add or change an activity", "guided-toggle-manual") +
       actionButton("I want to describe something else…", "guided-other") + actionButton("← Back", "guided-back") + '</div>' +

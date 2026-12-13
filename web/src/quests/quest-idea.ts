@@ -19,7 +19,7 @@ export type QuestIdea = {
 
 function unique(values: string[]): string[] { return [...new Set(values.filter(Boolean))]; }
 export function buildQuestIdea(originalText: string, interpretation: QuestIntentInterpretation = interpretQuestIntent(originalText)): QuestIdea {
-  const activities: QuestIdea["activities"] = interpretation.activities.map(item=>({
+  const activities = interpretation.activities.map<QuestIdea["activities"][number]>(item=>({
     id:item.id, wording:item.label, evidence:item.evidence, primitiveId:item.primitiveId,
     required:!item.optional, order:item.start, parameters:item.object ? { subject:item.object } as Record<string,string|number> : {} as Record<string,string|number>,
     status:"recognized" as const
