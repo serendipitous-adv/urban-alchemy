@@ -158,7 +158,7 @@ export function detectQuestPrimitives(idea: string): PrimitiveMatch[] {
     const terms = [
       ...(phraseLexicon[primitive.id] ?? []),
       primitive.name,
-      ...primitive.aliases
+      ...primitive.aliases.filter(alias => primitive.id !== "verification.photo" || normalize(alias) !== "picture")
     ].flatMap(term => englishForms(normalize(term))).filter(Boolean);
     const found = [...new Set(terms.filter(term => phrasePresent(text, term)))];
     if (found.length) {
