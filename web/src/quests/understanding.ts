@@ -70,6 +70,7 @@ export function renderQuestSemanticUnderstanding(model: QuestSemanticModel): str
     section("HOW PEOPLE CAN PARTICIPATE", model.participation.evidence.length
       ? [model.participation.mode === "either" ? "People can participate solo or in teams." : model.participation.mode === "team" ? "People participate in teams." : model.participation.mode === "solo" ? "People participate individually." : "Participation format needs clarification.", ...model.participation.evidence]
       : []) +
+    section("OPTIONAL ROLES", model.roles.map(item => item.wording)) +
     section("MECHANICS", model.mechanics.map(item => item.wording)) +
     section("THE EXPERIENCE YOU WANT", model.experience.map(item => item.wording)) +
     section("FUTURE POSSIBILITIES", model.future.map(item => item.wording)) +
@@ -95,4 +96,22 @@ export function renderQuestSemanticParticipantPreview(model: QuestSemanticModel)
     (organizerActions.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">ORGANIZER PREPARATION · NOT PLAYER TASKS</span><ul>' + list(organizerActions) + '</ul></div>'
       : "");
+}
+
+
+/** Contextual material for the participant preview, sourced from the same model. */
+export function renderQuestSemanticPreviewContext(model: QuestSemanticModel): string {
+  const section = (title: string, items: string[]) => items.length
+    ? '<div class="latent-note"><strong>' + esc(title) + '</strong><ul>' + items.map(item => '<li>' + esc(item) + '</li>').join("") + '</ul></div>' : "";
+  const organizerActions = model.actions
+    .filter(action => model.actors.find(actor => actor.id === action.actorId)?.kind === "organizer")
+    .map(action => action.wording);
+  return section("Organizer preparation · not player tasks", organizerActions) +
+    section("Optional party roles", model.roles.map(item => item.wording)) +
+    section("Rewards and game mechanics", model.mechanics.map(item => item.wording)) +
+    section("Participation and accessibility", model.environment.constraints) +
+    section("Intended experience", model.experience.map(item => item.wording)) +
+    section("Future possibilities", model.future.map(item => item.wording)) +
+    section("Maybe", model.possibilities.map(item => item.wording)) +
+    section("Possible outcomes", model.outcomes.map(item => item.wording));
 }
