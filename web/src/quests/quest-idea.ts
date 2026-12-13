@@ -88,19 +88,16 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
   ]);
   const conditions = unique(concepts.filter(x => ["temporary", "time_window", "duration"].includes(x.kind)).map(x => x.label));
   const purpose = narrative.purpose || (originalText.match(/\b(?:try|explore|understand|learn|investigate|study)\b[^.!?]*/i)?.[0] ?? "Create an experience people can take part in.");
-  const narrativeOptional = [
-    ...narrative.roles, ...narrative.mechanics, ...narrative.future,
-    ...narrative.possibilities, ...narrative.outcomes
-  ];
-  const overlapsOptionalClassification = (evidence: string) => narrativeOptional.some(candidate => {
+  const nonPossibilityEvidence = [...narrative.roles, ...narrative.mechanics, ...narrative.future];
+  const overlapsNonPossibility = (evidence: string) => nonPossibilityEvidence.some(candidate => {
     const a = candidate.evidence.toLocaleLowerCase("en-US");
     const b = evidence.toLocaleLowerCase("en-US");
     return a.includes(b) || b.includes(a);
   });
-  const optionalSentences = originalText.split(/(?<=[.!?])\s+/)
+  const optionalSentences = originalText.split(/(?<=[.!?])\\s+/)
     .map(value => value.trim())
-    .filter(value => /^(?:maybe|perhaps|we could|i could|it would be cool|it would be interesting|it might be nice)\b/i.test(value))
-    .filter(value => !overlapsOptionalClassification(value))
+    .filter(value => /^(?:maybe|perhaps|we could|i could|it would be cool|it would be interesting|it might be nice)\\b/i.test(value))
+    .filter(value => !overlapsNonPossibility(value))
     .map(value => ({ wording: value, evidence: value }));
   const recoveredPossibilities = interpretation.possibilities
     .filter(item => !narrativeOptional.some(candidate => {
