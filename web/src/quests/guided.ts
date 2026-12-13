@@ -1,6 +1,7 @@
 import { primitiveCatalog, getPrimitive } from "./library";
 import { detectQuestPrimitives } from "./recognition";
 import { interpretQuestIntent } from "./intent";
+import { buildQuestIdea, composeQuestIdea, type QuestIdea } from "./quest-idea";
 import { buildPrimitiveProposalInput, getPrimitiveProposalDisposition, normalizePrimitiveProposalName } from "./primitive-proposals";
 import { createActivityNode, createGroupNode, flattenActivities, type CompositionNode, type LocationScope } from "./composition";
 import { supabase } from "../lib/supabase";
@@ -11,12 +12,14 @@ export type GuidedQuestContext = {
   questType: "side_quest" | "quest";
   locationScope: LocationScope;
   composition: CompositionNode[];
+  questIdea?: QuestIdea | null;
 };
 
 type GuidedStep = "idea" | "activities" | "shape" | "details" | "people" | "place" | "finish" | "other";
 type GuidedState = {
   step: GuidedStep;
   idea: string;
+  questIdea: QuestIdea | null;
   selected: string[];
   relation: "sequence" | "parallel" | "choice" | "repeat" | "single";
   otherName: string;
@@ -29,7 +32,7 @@ type GuidedState = {
   showManualChoices: boolean;
 };
 const state: GuidedState = {
-  step: "idea", idea: "", selected: [], relation: "single", otherName: "",
+  step: "idea", idea: "", questIdea: null, selected: [], relation: "single", otherName: "",
   otherDescription: "", message: "", proposalId: "", busy: false, unresolvedIntent: null, discoveredCandidates: [], showManualChoices: false
 };
 
@@ -66,6 +69,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
     return shell("What would you like to happen?", "Tell us your idea. You can use your own words.", '<section class="latent-section guided-question"><label class="latent-kicker" for="guided-idea">YOUR IDEA</label><textarea id="guided-idea" class="latent-textarea guided-big-input" rows="4" maxlength="1200" placeholder="I want people to...">' + esc(state.idea || context.description) + '</textarea><div class="guided-actions">' + actionButton("Let's make it ↗", "guided-understand") + actionButton("Show me ideas", "guided-show-ideas") + '</div></section>');
   }
   if (state.step === "activities") {
+    const questIdea = state.questIdea ?? buildQuestIdea(state.idea);
     const interpretation = interpretQuestIntent(state.idea);
     const activitySuggestions = interpretation.activities.flatMap(activity => {
       const primitive = getPrimitive(activity.primitiveId);
@@ -89,7 +93,7 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
            item.status === "sign-in-required" ? "Sign in to send this activity for review." :
            "We couldn't send this suggestion yet. Your original wording is preserved.") +
           '</small></p>').join("") + '</div>' : '';
-    const heardActivities = interpretation.activities;
+    const heardActivities = questIdea.activities;
     const stepFeedback = heardActivities.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">WHAT WE HEARD PEOPLE WILL DO</span><ol class="guided-step-list">' +
         heardActivities.map(activity => '<li>' + (activity.optional ? '<span class="latent-muted">Maybe: </span>' : '') + esc(activity.label) + '</li>').join("") +
@@ -105,9 +109,9 @@ export function renderGuidedQuestBuilder(context: GuidedQuestContext): string {
         contextConcepts.map(item => '<li><strong>' + esc(item.label) + '</strong><small>' + esc(item.explanation) + '</small></li>').join("") +
         '</ul></div>'
       : '';
-    const possibilityFeedback = interpretation.possibilities.length
+    const possibilityFeedback = questIdea.possibilities.length
       ? '<div class="guided-suggestion"><span class="latent-kicker">MAYBE / THINGS YOU MIGHT SEE</span><ul>' +
-        interpretation.possibilities.map(item => '<li>' + esc(item.label) + '</li>').join("") +
+        questIdea.possibilities.map(item => '<li>' + esc(item.label) + '</li>').join("") +
         '</ul></div>'
       : '';
     const detectedFeedback = inferred.length
@@ -241,49 +245,21 @@ function readValue(id: string): string {
   return document.querySelector<HTMLInputElement | HTMLTextAreaElement>("#" + id)?.value.trim() ?? "";
 }
 function setActivities(context: GuidedQuestContext): void {
-  const ids = [...new Set(state.selected)].filter(id => getPrimitive(id));
-  const actionIds = ids.filter(id => getPrimitive(id)?.kind === "action");
-  const contextIds = ids.filter(id => getPrimitive(id)?.kind !== "action");
-  const actions = actionIds.map(createActivityNode);
-  const modifiers = contextIds.map(createActivityNode);
-
-  if (actions.length <= 1 || state.relation === "single") context.composition = [...actions, ...modifiers];
-  else if (state.relation === "repeat") {
-    const group = createGroupNode("repeat");
-    group.children = [actions[0]];
-    group.repeatCount = 2;
-    context.composition = [group, ...modifiers];
-  } else {
-    const group = createGroupNode(state.relation);
-    group.children = actions;
-    context.composition = [group, ...modifiers];
-  }
-
-  // Carry only explicit details from the creator's own wording into activity parameters.
-  const hasFilm = ids.includes("action.screen");
-  const interpretation = interpretQuestIntent(state.idea);
-  const environmentalSubject = interpretation.concepts.find(concept => concept.kind === "subject")?.label.toLocaleLowerCase("en-US");
-  const explicitlyRestoring = interpretation.concepts.some(concept => concept.kind === "action" && (concept.label === "Restore or repair" || concept.label.startsWith("Build or repair")));
-  const activityQueue = [...interpretation.activities];
-  for (const node of flattenActivities(context.composition)) {
-    const activityIndex = activityQueue.findIndex(activity => activity.primitiveId === node.primitiveId);
-    const matchedActivity = activityIndex >= 0 ? activityQueue.splice(activityIndex, 1)[0] : undefined;
-    if (matchedActivity?.object) {
-      if (node.primitiveId === "action.research" && !node.parameters.question) node.parameters.question = matchedActivity.object;
-      if (node.primitiveId === "action.create" && !node.parameters.artifact) node.parameters.artifact = matchedActivity.object;
-      if (node.primitiveId === "action.gather" && !node.parameters.purpose) node.parameters.purpose = matchedActivity.object;
-      if (node.primitiveId === "action.observe" && !node.parameters.subject) node.parameters.subject = matchedActivity.object;
-      if (node.primitiveId === "action.interview" && !node.parameters.subject) node.parameters.subject = matchedActivity.object;
-      if (node.primitiveId === "action.meet" && !node.parameters.group) node.parameters.group = matchedActivity.object;
-      if (node.primitiveId === "action.play" && !node.parameters.game) node.parameters.game = matchedActivity.object;
-    }
-    if (node.primitiveId === "action.practice" && !node.parameters.skill) node.parameters.skill = practiceSubject(state.idea);
-    if (node.primitiveId === "action.organize" && hasFilm && !node.parameters.event) node.parameters.event = "movie screening";
-    if (node.primitiveId === "location.public" && /park/i.test(state.idea) && !node.parameters.place) node.parameters.place = "park";
-    if (node.primitiveId === "action.build" && environmentalSubject && explicitlyRestoring && !node.parameters.thing) node.parameters.thing = environmentalSubject;
-    if (node.primitiveId === "action.clean" && environmentalSubject && !node.parameters.place) node.parameters.place = environmentalSubject;
-  }
+  const idea = state.questIdea ?? buildQuestIdea(state.idea);
+  state.questIdea = idea;
+  context.questIdea = idea;
+  const composed = composeQuestIdea(idea);
+  const manualIds = [...new Set(state.selected)].filter(id => getPrimitive(id));
+  const already = new Set(composed.flatMap(node => flattenActivities([node]).map(item => item.primitiveId)));
+  const manual = manualIds.filter(id => !already.has(id)).map(createActivityNode);
+  if (manual.length) composed.push(...manual);
+  if (state.relation !== "single" && composed.length > 1) {
+    const group = createGroupNode(state.relation === "repeat" ? "sequence" : state.relation);
+    group.children = composed.splice(0);
+    context.composition = [group];
+  } else context.composition = composed;
 }
+
 export async function handleGuidedQuestAction(action: string, target: HTMLElement, context: GuidedQuestContext, rerender: () => void): Promise<boolean> {
   if (!action.startsWith("guided-")) return false;
   if (action === "guided-understand") {
@@ -294,6 +270,8 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
     context.description = state.idea;
     context.title = context.title || state.idea.slice(0, 64);
     const interpretation = interpretQuestIntent(state.idea);
+    state.questIdea = buildQuestIdea(state.idea);
+    context.questIdea = state.questIdea;
     const explicitOpenParticipation = /\b(?:anyone can join|open to all|open to everyone|everyone is welcome)\b/i.test(state.idea);
     const explicitDeadline = /\b(?:deadline|due by|no later than|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}\/\d{1,2}))\b/i.test(state.idea);
     const contextIds = detectQuestPrimitives(state.idea)
@@ -439,7 +417,7 @@ export async function handleGuidedQuestAction(action: string, target: HTMLElemen
   return true;
 }
 export function resetGuidedQuestBuilder(): void {
-  state.step = "idea"; state.idea = ""; state.selected = []; state.relation = "single"; state.showManualChoices = false;
+  state.step = "idea"; state.idea = ""; state.questIdea = null; state.selected = []; state.relation = "single"; state.showManualChoices = false;
   state.otherName = ""; state.otherDescription = ""; state.message = ""; state.proposalId = ""; state.busy = false; state.unresolvedIntent = null; state.discoveredCandidates = [];
 }
 
