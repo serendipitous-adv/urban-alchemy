@@ -73,7 +73,7 @@ test("back navigation preserves the linear path and returns to the right previou
 
 test("the original idea and unresolved actions remain available through composition and preview", () => {
   assert.ok(guided.includes("context.semantic = composeQuestSemantics(context.questIdea)"));
-  assert.ok(!/state\\.(?:questIdea|semantic|selected)/.test(guided), "guided UI state must not duplicate the Workshop draft model");
+  assert.ok(!/state\.(?:questIdea|semantic|selected)/.test(guided), "guided UI state must not duplicate the Workshop draft model");
   assert.ok(guided.includes("flattenActivities(context.composition)"), "selected activities should be derived from the canonical composition");
   assert.ok(workshop.includes("draft.description||draft.idea"));
   assert.ok(workshop.includes("Still in your own words"));
