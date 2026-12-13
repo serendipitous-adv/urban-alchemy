@@ -26,19 +26,24 @@ const draft:Draft = {
 const PENDING_QUEST_DRAFT_KEY = "ua.quest-workshop.pending.v1";
 
 function clearPendingQuestDraft(): void {
-  try { if (typeof window !== "undefined") window.sessionStorage.removeItem(PENDING_QUEST_DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
+  try { if (typeof window !== "undefined") window.localStorage.removeItem(PENDING_QUEST_DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
 }
 
 function persistPendingQuestDraft(): void {
-  try { if (typeof window !== "undefined") window.sessionStorage.setItem(PENDING_QUEST_DRAFT_KEY, JSON.stringify(draft)); } catch { /* The in-memory draft remains available for this session. */ }
+  try { if (typeof window !== "undefined") window.localStorage.setItem(PENDING_QUEST_DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), draft })); } catch { /* The in-memory draft remains available for this session. */ }
 }
 
 function restorePendingQuestDraft(): void {
   try {
     if (typeof window === "undefined") return;
-    const raw = window.sessionStorage.getItem(PENDING_QUEST_DRAFT_KEY);
+    const raw = window.localStorage.getItem(PENDING_QUEST_DRAFT_KEY);
     if (!raw) return;
-    const stored = JSON.parse(raw) as Partial<Draft>;
+    const saved = JSON.parse(raw) as { savedAt?: number; draft?: Partial<Draft> };
+    if (!saved || typeof saved.savedAt !== "number" || Date.now() - saved.savedAt > 7 * 24 * 60 * 60 * 1000) {
+      window.localStorage.removeItem(PENDING_QUEST_DRAFT_KEY);
+      return;
+    }
+    const stored = saved.draft;
     if (!stored || typeof stored.title !== "string" || typeof stored.description !== "string") return;
     Object.assign(draft, stored);
     draft.submitting = false;
