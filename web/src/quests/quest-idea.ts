@@ -88,7 +88,20 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
   ]);
   const conditions = unique(concepts.filter(x => ["temporary", "time_window", "duration"].includes(x.kind)).map(x => x.label));
   const purpose = narrative.purpose || (originalText.match(/\b(?:try|explore|understand|learn|investigate|study)\b[^.!?]*/i)?.[0] ?? "Create an experience people can take part in.");
-  const narrativeOptional = [...narrative.possibilities, ...narrative.outcomes];
+  const narrativeOptional = [
+    ...narrative.roles, ...narrative.mechanics, ...narrative.future,
+    ...narrative.possibilities, ...narrative.outcomes
+  ];
+  const overlapsOptionalClassification = (evidence: string) => narrativeOptional.some(candidate => {
+    const a = candidate.evidence.toLocaleLowerCase("en-US");
+    const b = evidence.toLocaleLowerCase("en-US");
+    return a.includes(b) || b.includes(a);
+  });
+  const optionalSentences = originalText.split(/(?<=[.!?])\\s+/)
+    .map(value => value.trim())
+    .filter(value => /^(?:maybe|perhaps|we could|i could|it would be cool|it would be interesting|it might be nice)\\b/i.test(value))
+    .filter(value => !overlapsOptionalClassification(value))
+    .map(value => ({ wording: value, evidence: value }));
   const recoveredPossibilities = interpretation.possibilities
     .filter(item => !narrativeOptional.some(candidate => {
       const a = candidate.evidence.toLocaleLowerCase("en-US");
@@ -110,7 +123,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     },
     context: { subjects, places, conditions, experienceRequirements: unique(narrative.experienceRequirements) },
     relationships: interpretation.relations.map(x => ({ from: x.subject, relation: x.relation, to: x.object, evidence: x.evidence })),
-    possibilities: uniqueByWording([...narrative.possibilities, ...recoveredPossibilities]),
+    possibilities: uniqueByWording([...narrative.possibilities, ...recoveredPossibilities, ...optionalSentences]),
     outcomes: uniqueByWording(narrative.outcomes).map(item => ({ ...item, optional: true })),
     uncertainties: activities.length === 0
       ? [{ wording: originalText, reason: "No participant activity could be separated confidently; the original wording is preserved." }]
