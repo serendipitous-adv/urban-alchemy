@@ -30,7 +30,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     ? [
         ...narrative.activities,
         ...interpretation.activities
-          .filter(item => !/\\b(?:create|make)\\s+(?:a |an )?quest\\b|\\bhelp us\\s+(?:explore|understand|learn)\\b|\\bexplore how\\b/i.test(item.label + " " + item.evidence))
+          .filter(item => !/\b(?:create|make)\s+(?:a |an )?quest\b|\bhelp us\s+(?:explore|understand|learn)\b|\bexplore how\b|\bbuild(?: or repair)?\s+(?:a |the )?party\b/i.test(item.label + " " + item.evidence))
           .filter(item => !narrative.activities.some(candidate =>
             candidate.evidence.toLowerCase().includes(item.evidence.toLowerCase())
             || item.evidence.toLowerCase().includes(candidate.evidence.toLowerCase())))
@@ -68,7 +68,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
   const subjects=unique(concepts.filter(x=>x.kind==="subject").map(x=>x.label));
   const places=unique([
     ...concepts.filter(x=>x.kind==="place").map(x=>x.label),
-    ...(/\\b(?:our town|the town|around town)\\b/i.test(originalText)?["Our town"]:[])
+    ...(/\b(?:our town|the town|around town)\b/i.test(originalText)?["Our town"]:[])
   ]);
   const conditions=unique(concepts.filter(x=>["temporary","time_window","duration"].includes(x.kind)).map(x=>x.label));
   const possibilities=unique([...interpretation.possibilities.map(x=>x.label),...narrative.possibilities.map(x=>x.wording)])
@@ -77,7 +77,7 @@ export function buildQuestIdea(originalText: string, interpretation: QuestIntent
     ...concepts.filter(x=>x.kind==="outcome").map(x=>x.label),
     ...narrative.outcomes.map(x=>x.wording)
   ]).map(wording=>({wording,evidence:wording,optional:true}));
-  const purpose = narrative.purpose || (originalText.match(/\\b(?:try|explore|understand|learn|investigate|study)\\b[^.!?]*/i)?.[0] ?? "Create an experience people can take part in.");
+  const purpose = narrative.purpose || (originalText.match(/\b(?:try|explore|understand|learn|investigate|study)\b[^.!?]*/i)?.[0] ?? "Create an experience people can take part in.");
   return {
     source:{originalText},
     purpose:{statement:purpose,evidence:narrative.purpose?[narrative.purpose]:[]},

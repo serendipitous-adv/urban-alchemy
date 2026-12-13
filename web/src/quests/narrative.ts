@@ -31,7 +31,7 @@ function splitSentences(text: string): { text: string; start: number }[] {
 function splitVerbClauses(sentence: string): string[] {
   const subject = String.raw`(?:(?:and|then)\s+)?(?:(?:we|they|people|players|participants|everyone|someone|anyone|one person|someone else|a small party of people|the party)\s+(?:(?:can|could|might|should|will)\s+)?)?`;
   const boundary = new RegExp(String.raw`,\s*(?=${subject}${ACTION}\b)|\s+and\s+(?=${subject}${ACTION}\b)|\s+then\s+(?=${subject}${ACTION}\b)`, "i");
-  const whereBoundary = /\\bwhere\s+(?=(?:people|someone|anyone)\s+can\s+)/i;
+  const whereBoundary = /\bwhere\s+(?=(?:people|someone|anyone)\s+can\s+)/i;
   return sentence.split(boundary).flatMap(part => part.split(whereBoundary)).map(clean).filter(Boolean);
 }
 
