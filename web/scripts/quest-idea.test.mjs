@@ -76,15 +76,15 @@ test("the complete understanding screen renders each canonical classification ex
   for (const heading of ["YOUR IDEA","WHY YOU WANT TO MAKE IT","WHAT WE HEARD PEOPLE WILL DO","PEOPLE AND CONTEXT","OPTIONAL PARTY ROLES","REWARDS AND GAME MECHANICS","THE EXPERIENCE YOU WANT","FUTURE POSSIBILITIES"]) {
     assert.equal(section(heading), 1, heading + " should render once");
   }
-  const listText = html.replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").toLowerCase();
+  const listText = html.replace(/<[^>]+>/g, " ").toLowerCase();
   for (const phrase of ["explore our town together","discover interesting places","complete little challenges","navigate","document","earn points","level up"]) {
     assert.ok(listText.includes(phrase), "rendered understanding preserves " + phrase);
   }
   const activitySection=html.split("WHAT WE HEARD PEOPLE WILL DO")[1].split("PEOPLE AND CONTEXT")[0];
   const roleSection=html.split("OPTIONAL PARTY ROLES")[1].split("REWARDS AND GAME MECHANICS")[0];
   const futureSection=html.split("FUTURE POSSIBILITIES")[1].split("MAYBE / POSSIBILITIES")[0];
-  assert.equal((roleSection.match(/<li>Navigate<\\/li>/g) ?? []).length, 1, "navigation role renders once");
-  assert.equal((roleSection.match(/<li>Document<\\/li>/g) ?? []).length, 1, "documentation role renders once");
+  assert.equal(roleSection.split("<li>Navigate</li>").length - 1, 1, "navigation role renders once");
+  assert.equal(roleSection.split("<li>Document</li>").length - 1, 1, "documentation role renders once");
   assert.equal((futureSection.match(/level up/gi) ?? []).length, 1, "future progression renders once");
   assert.ok(!/create a quest where/.test(activitySection), "creator framing is not an activity");
   assert.ok(!/build a party of regular adventurers/i.test(activitySection), "future party-building is not an activity");
