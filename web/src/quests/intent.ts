@@ -52,7 +52,7 @@ const actionPatterns: ActionPattern[] = [
   { pattern: /\b(look through|looking through|looks through|examine|inspecting|inspect|review|observe)\b/g, primitiveId: "action.observe", verb: "examine", labelVerb: "Examine" },
   { pattern: /\b(collect|gather)\b/g, primitiveId: "action.gather", verb: "collect", labelVerb: "Collect" },
   { pattern: /\b(bring)(?! people together)\b/g, primitiveId: "action.share", verb: "bring", labelVerb: "Bring" },
-  { pattern: /\b(leave)\b/g, primitiveId: "action.write", verb: "leave", labelVerb: "Leave" },
+  { pattern: /\b(leave)(?=\s+(?:a |some |the )?(?:nice |little |kind )?(?:notes?|messages?|letters?)\b)/g, primitiveId: "action.write", verb: "leave", labelVerb: "Leave" },
   { pattern: /\b(write|write up|document)\b/g, primitiveId: "action.write", verb: "write", labelVerb: "Write" },
   { pattern: /\b(meet)\b/g, primitiveId: "action.meet", verb: "meet", labelVerb: "Meet" },
   { pattern: /\b(play)\b/g, primitiveId: "action.play", verb: "play", labelVerb: "Play" },
