@@ -228,20 +228,24 @@ function setActivities(context: GuidedQuestContext): void {
     composed.push(...manual);
     for (const node of manual) {
       const primitive = getPrimitive(node.primitiveId ?? "");
-      const actionId = node.id;
-      semantic.actions.push({
-        id: actionId, wording: primitive?.name ?? "Creator-added activity",
-        primitiveId: node.primitiveId ?? null, actorId: "actor:participant",
-        actorResolution: "explicit", targetIds: [], requirement: "required",
-        status: "recognized", evidence: "Added explicitly by the creator in the guided Workshop.",
-        sourceOrder: null, confidence: "high"
-      });
-      const participantActor = semantic.actors.find(actor => actor.id === "actor:participant");
-      if (participantActor) participantActor.evidence = [...new Set([...participantActor.evidence, "Added explicitly by the creator in the guided Workshop."])];
-      semantic.relationships.push({
-        id: "rel:performs:" + actionId, from: "actor:participant", relation: "performs",
-        to: actionId, evidence: "Added explicitly by the creator in the guided Workshop.", confidence: "high"
-      });
+      const existingAction = semantic.actions.find(action => action.primitiveId === node.primitiveId
+        && semantic.actors.find(actor => actor.id === action.actorId)?.kind === "participant");
+      if (!existingAction) {
+        const actionId = node.id;
+        const evidence = "Added explicitly by the creator in the guided Workshop.";
+        semantic.actions.push({
+          id: actionId, wording: primitive?.name ?? "Creator-added activity",
+          primitiveId: node.primitiveId ?? null, actorId: "actor:participant",
+          actorResolution: "explicit", targetIds: [], requirement: "required",
+          status: "recognized", evidence, sourceOrder: null, confidence: "high"
+        });
+        const participantActor = semantic.actors.find(actor => actor.id === "actor:participant");
+        if (participantActor) participantActor.evidence = [...new Set([...participantActor.evidence, evidence])];
+        semantic.relationships.push({
+          id: "rel:performs:" + actionId, from: "actor:participant", relation: "performs",
+          to: actionId, evidence, confidence: "high"
+        });
+      }
     }
   }
   if (state.relation !== "single" && composed.length > 1) {
