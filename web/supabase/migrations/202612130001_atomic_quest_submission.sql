@@ -37,21 +37,21 @@ begin
     raise exception 'Quest titles must be between 2 and 120 characters.';
   end if;
 
-  if p_quest_type not in ('side_quest', 'quest') then
+  if coalesce(p_quest_type, '') not in ('side_quest', 'quest') then
     raise exception 'Unknown quest type.';
   end if;
 
-  if jsonb_typeof(p_participation_config) <> 'object'
-    or jsonb_typeof(p_location_config) <> 'object'
-    or jsonb_typeof(p_definition) <> 'object' then
+  if jsonb_typeof(p_participation_config) is distinct from 'object'
+    or jsonb_typeof(p_location_config) is distinct from 'object'
+    or jsonb_typeof(p_definition) is distinct from 'object' then
     raise exception 'Quest submission data is incomplete.';
   end if;
 
-  if p_participation_config ->> 'mode' not in ('solo', 'group', 'team', 'either', 'unresolved') then
+  if coalesce(p_participation_config ->> 'mode', '') not in ('solo', 'group', 'team', 'either', 'unresolved') then
     raise exception 'Unknown participation mode.';
   end if;
 
-  if p_location_config ->> 'scope' not in ('anywhere', 'online', 'place', 'route', 'area', 'unresolved') then
+  if coalesce(p_location_config ->> 'scope', '') not in ('anywhere', 'online', 'place', 'route', 'area', 'unresolved') then
     raise exception 'Unknown location scope.';
   end if;
 
@@ -64,10 +64,16 @@ begin
     raise exception 'The published quest definition does not match this submission.';
   end if;
 
-  if jsonb_typeof(p_definition -> 'semantic') <> 'object'
-    or jsonb_typeof(p_definition -> 'composition') <> 'array'
-    or jsonb_array_length(p_definition -> 'composition') = 0 then
+  if jsonb_typeof(p_definition -> 'semantic') is distinct from 'object'
+    or jsonb_typeof(p_definition -> 'composition') is distinct from 'array'
+    or coalesce(jsonb_array_length(p_definition -> 'composition'), 0) = 0 then
     raise exception 'A quest needs a valid semantic model and at least one activity.';
+  end if;
+
+  perform (p_definition ->> 'createdAt')::timestamptz;
+
+  if p_definition -> 'semantic' ->> 'schemaVersion' <> '1.0.0' then
+    raise exception 'The semantic model version is not supported.';
   end if;
 
   v_participant_count := greatest(
