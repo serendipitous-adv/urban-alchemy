@@ -203,7 +203,7 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
     await loadSideQuestSuggestions(questId);
     return null;
   }
-  if (form.id !== "quest-page-builder-form") return;
+  if (form.id !== "quest-page-builder-form") return null;
   const title = String(values.get("title") ?? "").trim();
   const description = String(values.get("description") ?? "").trim();
   if (title.length < 2 || description.length < 10) throw new Error("Add a Quest name and describe its shared purpose.");
@@ -232,7 +232,7 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   const query = id
     ? client().from("ua_quest_pages").update({ title, description, banner_path: bannerPath, status, module_config: config as unknown as Json }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
     : client().from("ua_quest_pages").insert(payload).select("*").single();
-  const { data, error } = await withQuestTimeout(query.abortSignal(AbortSignal.timeout(20000)), "Saving the Quest took too long. Please check your connection and try again.");
+  const { data, error } = await withQuestTimeout(query, "Saving the Quest took too long. Please check your connection and try again.");
   if (error) throw error;
   const savedPage = { ...data, module_config: normalizeConfig(data.module_config) } as QuestPage;
   activeQuest = savedPage;
