@@ -1155,7 +1155,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       form.dataset.questSaveStage = "submit-received";
       const status = form.querySelector<HTMLElement>("[data-quest-save-status]");
       if (status) {
-        status.textContent = "Submission received · entering page save handler";
+        status.textContent = "Submission received · entering save handler";
         status.dataset.questSaveState = "saving";
         status.dataset.questSaveStage = "submit-received";
       }
