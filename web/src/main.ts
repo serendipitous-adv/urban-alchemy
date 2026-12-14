@@ -1143,26 +1143,40 @@ app.addEventListener("input", (event: Event) => {
   if (form) saveGuildDraftFromForm(form);
 });
 
+// Handle the canonical Page Quests form at the document capture boundary.
+ // This deliberately bypasses bubble-phase listeners between the form and #app.
+ // The form is dynamically rendered, so a document listener survives every render().
+document.addEventListener("submit", async (event: SubmitEvent) => {
+  const target = event.target;
+  if (!(target instanceof HTMLFormElement) || target.id !== "quest-page-builder-form") return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  target.dataset.questSubmitOwner = "document-capture-page-quest-handler";
+  target.dataset.questSaveStage = "submit-received";
+  const status = target.querySelector<HTMLElement>("[data-quest-save-status]");
+  if (status) {
+    status.textContent = "Submission received · document capture handler";
+    status.dataset.questSaveState = "saving";
+    status.dataset.questSaveStage = "submit-received";
+  }
+  console.info("[Urban Alchemy Quest save]", "Page Quests submit intercepted at document capture");
+  try {
+    const savedQuest = await submitQuestPageForm(target, event.submitter as HTMLElement | null);
+    navigateToTab("Explore");
+    notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved.";
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "Quest page could not be saved.";
+  }
+  render();
+}, true);
+
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-page-builder-form, #quest-sidequest-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
-  if (form.id === "quest-page-builder-form" || form.id === "quest-sidequest-form") {
-    if (form.id === "quest-page-builder-form") {
-      // Mark the canonical form synchronously so diagnostics can distinguish
-      // the active Page Quests handler from stale or duplicate UI listeners.
-      form.dataset.questSubmitOwner = "main-page-quest-handler";
-      form.dataset.questSaveStage = "submit-received";
-      const status = form.querySelector<HTMLElement>("[data-quest-save-status]");
-      if (status) {
-        status.textContent = "Submission received · entering save handler";
-        status.dataset.questSaveState = "saving";
-        status.dataset.questSaveStage = "submit-received";
-      }
-      console.info("[Urban Alchemy Quest save]", "Page Quests submit received by main handler");
-    }
-    try { const savedQuest = await submitQuestPageForm(form, event.submitter as HTMLElement | null); if (form.id === "quest-page-builder-form") { navigateToTab("Explore"); notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved."; } else { notice = "Side quest suggestion posted for creator review."; } }
-    catch (error) { notice = error instanceof Error ? error.message : "Quest page could not be saved."; }
+  if (form.id === "quest-sidequest-form") {
+    try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = "Side quest suggestion posted for creator review."; }
+    catch (error) { notice = error instanceof Error ? error.message : "Side quest suggestion could not be saved."; }
     render(); return;
   }
   if (form.id === "player-post-form") {
