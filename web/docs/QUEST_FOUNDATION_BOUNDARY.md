@@ -38,3 +38,8 @@ A Quest may support multiple independent Parties and Attempts. It is not a sched
 ## Definition of ready
 
 The repository is ready to accept the replacement when the Lobby builds without importing legacy Quest code, the shared platform checks pass, the old migration history remains intact, and this boundary is enforced by automated tests.
+
+
+## First replacement implementation
+
+The new Quest page implementation is introduced in `src/quests/page-builder.ts` and its own additive migration. It supplies a creator-facing page builder, a public page renderer, five preloaded configurable modules, and plain-text side-quest proposals with creator-only approval/rejection. Party reservations and attempt recording are represented in the page modules and configuration, but their transactional workflows are intentionally separate follow-on work.
