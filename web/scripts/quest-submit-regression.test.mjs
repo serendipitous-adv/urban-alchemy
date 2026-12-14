@@ -112,7 +112,8 @@ test("Page Quest save button is intercepted before delegated click handlers can 
   assert.notEqual(handlerEnd, -1, "keyboard submit fallback follows click handler");
   const handler = main.slice(handlerStart, handlerEnd);
   for (const expected of [
-    '#quest-page-builder-form button[type="submit"]',
+    "event.composedPath()",
+    "button[data-quest-save]",
     "button.form",
     "event.preventDefault()",
     "event.stopImmediatePropagation()",
