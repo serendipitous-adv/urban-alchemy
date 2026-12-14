@@ -1,0 +1,28 @@
+name: Platform Build Check
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/platform-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies and build
+        working-directory: web
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: placeholder
+        run: |
+          npm install
+          npm test
+          npm run build
