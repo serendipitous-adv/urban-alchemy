@@ -1059,10 +1059,14 @@ function render(): void {
   app!.querySelectorAll<HTMLButtonElement>("#quest-page-builder-form button[data-quest-save]").forEach(button => {
     button.addEventListener("click", event => {
       event.preventDefault();
-      const form = button.form;
-      if (!form || form.id !== "quest-page-builder-form") {
+      // Resolve the actual ancestor form from the rendered DOM. The native
+      // button.form association can be null when the browser has repaired
+      // markup while moving controls into the instrument keyboard surface.
+      const form = button.closest<HTMLFormElement>("form#quest-page-builder-form");
+      if (!form) {
         const status = app!.querySelector<HTMLElement>("#quest-page-builder-form [data-quest-save-status]");
-        if (status) status.textContent = "Save failed · Quest form could not be found.";
+        if (status) status.textContent = "Save failed · The Quest form is not an ancestor of this button.";
+        console.error("[Urban Alchemy Quest save] Save button has no ancestor Quest form", button, button.parentElement);
         return;
       }
       void handlePageQuestSave(form, button);
