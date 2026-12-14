@@ -99,7 +99,7 @@ test("native browser validation cannot bypass the visible Page Quest save diagno
 });
 
 test("draft saves return to My Quests and remain visible in the owned draft list", () => {
-  assert.match(main, /navigateToTab\(savedQuest\?\.status === "published" \? "Explore" : "My quests"\)/);
+  assert.match(main, /navigateToTab\(savedQuest\.status === "published" \? "Explore" : "My quests"\)/);
   assert.match(pageBuilder, /activeQuest = status === "published" \? savedPage : null/);
   assert.match(pageBuilder, /pages = \[savedPage, \.\.\.pages\.filter\(page => page\.id !== savedPage\.id\)\]/);
 });
@@ -131,8 +131,8 @@ test("Page Quest keyboard submissions retain a document-level submit fallback", 
 
 
 test("Page Quest save controls cannot trigger native form navigation", () => {
-  assert.match(pageBuilder, /<button class="quest-secondary" type="button" data-quest-save value=/);
-  assert.match(pageBuilder, /<button class="quest-primary" type="button" data-quest-save value="published">/);
+  assert.match(pageBuilder, /<button class="quest-secondary" type="button" data-quest-save data-quest-save-status=/);
+  assert.match(pageBuilder, /<button class="quest-primary" type="button" data-quest-save data-quest-save-status="published">/);
   assert.match(main, /app!\.querySelectorAll<HTMLButtonElement>\("#quest-page-builder-form button\[data-quest-save\]"\)/);
   assert.match(main, /button\.addEventListener\("click"/);
   assert.ok(!main.includes('document.addEventListener("click"'), "save action does not depend on a document-level delegated click interceptor");
