@@ -85,8 +85,8 @@ async function loadSideQuestSuggestions(questId: string): Promise<void> {
 export function renderQuestWorkspace(tab: string): string {
   if (!loaded && !loading) void loadQuestPages();
   if (loading) return '<section class="workspace-content panel"><p>Loading Quest pages…</p></section>';
-  if (errorMessage && !loaded) return '<section class="workspace-content panel"><p class="quest-error">' + esc(errorMessage) + '</p></section>';
-  if (activeQuest && tab === "Console") return renderQuestPage(activeQuest);
+  if (errorMessage && pages.length === 0) return '<section class="workspace-content panel"><p class="quest-error">' + esc(errorMessage) + '</p><button class="quest-secondary" data-quest-action="retry">TRY AGAIN</button></section>';
+  if (activeQuest && tab !== "Create") return renderQuestPage(activeQuest);
   if (tab === "Create") return renderBuilder();
   if (tab === "My quests") return renderQuestList(true);
   return renderQuestList(false);
@@ -149,15 +149,16 @@ function renderQuestPage(page: QuestPage): string {
 }
 export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; errorMessage = ""; }
 export function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> | void {
-  if (action === "new") { startNewQuest(); history.replaceState(history.state, "", "#/quests/Create"); return; }
-  if (action === "cancel-builder" || action === "back") { activeQuest = null; editing = false; suggestions = []; history.replaceState(history.state, "", "#/quests/Explore"); return; }
+  if (action === "new") { startNewQuest(); return; }
+  if (action === "cancel-builder" || action === "back") { activeQuest = null; editing = false; suggestions = []; return; }
+  if (action === "retry") return loadQuestPages();
   if (action === "open") {
     const page = pages.find(item => item.id === target.dataset.questId);
     if (!page) return;
     activeQuest = page; editing = false; preview = false;
     return loadSideQuestSuggestions(page.id);
   }
-  if (action === "edit") { editing = true; history.replaceState(history.state, "", "#/quests/Create"); return; }
+  if (action === "edit") { editing = true; return; }
   if (action === "review") {
     const id = target.dataset.suggestionId, decision = target.dataset.questReview;
     if (!id || (decision !== "approved" && decision !== "rejected")) return;
