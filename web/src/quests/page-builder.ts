@@ -1,0 +1,221 @@
+import { requireSupabase } from "../lib/supabase";
+import type { Json } from "../lib/database.types";
+
+type QuestStatus = "draft" | "published" | "archived";
+type SuggestionStatus = "pending" | "approved" | "rejected";
+type QuestModuleKey = "purpose" | "participation" | "parties" | "experiences" | "contributions";
+type QuestModuleConfig = Record<QuestModuleKey, { intro: string; settings: Record<string, string | number | boolean> }>;
+type QuestPage = {
+  id: string; creator_id: string; title: string; description: string;
+  status: QuestStatus; module_config: QuestModuleConfig; version: number;
+  created_at: string; updated_at: string; published_at: string | null;
+};
+type SideQuestSuggestion = {
+  id: string; quest_id: string; submitted_by: string; body: string;
+  status: SuggestionStatus; created_at: string;
+};
+const MODULES: { key: QuestModuleKey; number: string; title: string; description: string }[] = [
+  { key: "purpose", number: "01", title: "The purpose", description: "The shared idea and foundational goal." },
+  { key: "participation", number: "02", title: "Ways to participate", description: "Optional side quests and ways to contribute." },
+  { key: "parties", number: "03", title: "Find a party", description: "Independent groups forming around this Quest." },
+  { key: "experiences", number: "04", title: "Parties and experiences", description: "Stories and records from each group's attempt." },
+  { key: "contributions", number: "05", title: "Community contributions", description: "Suggestions and proposed improvements." }
+];
+function defaultConfig(): QuestModuleConfig {
+  return {
+    purpose: { intro: "Why this shared purpose matters.", settings: {} },
+    participation: { intro: "Suggest an optional way to take part. The creator decides what becomes an available side quest.", settings: {} },
+    parties: { intro: "Reserve a place in a group. Each party makes its own plans after forming.", settings: { minimumPlayers: 3, maximumPlayers: 8 } },
+    experiences: { intro: "Each party can share what happened, what it made, and what it learned.", settings: { allowStories: true, allowPhotos: true } },
+    contributions: { intro: "Help this Quest grow by suggesting improvements.", settings: { allowSuggestions: true } }
+  };
+}
+let pages: QuestPage[] = [];
+let activeQuest: QuestPage | null = null;
+let suggestions: SideQuestSuggestion[] = [];
+let currentUserId = "";
+let loading = false;
+let editing = false;
+let preview = false;
+let errorMessage = "";
+let loaded = false;
+function esc(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
+}
+function normalizeConfig(value: unknown): QuestModuleConfig {
+  const defaults = defaultConfig();
+  if (!value || typeof value !== "object") return defaults;
+  const source = value as Partial<QuestModuleConfig>;
+  for (const module of MODULES) {
+    const candidate = source[module.key];
+    if (candidate && typeof candidate === "object") {
+      defaults[module.key] = {
+        intro: typeof candidate.intro === "string" ? candidate.intro : defaults[module.key].intro,
+        settings: { ...defaults[module.key].settings, ...(candidate.settings ?? {}) }
+      };
+    }
+  }
+  return defaults;
+}
+function client() { return requireSupabase(); }
+export async function loadQuestPages(): Promise<void> {
+  loading = true; errorMessage = "";
+  try {
+    const supabase = client();
+    const [{ data: userData }, { data, error }] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.from("ua_quest_pages").select("*").order("updated_at", { ascending: false })
+    ]);
+    if (error) throw error;
+    currentUserId = userData.user?.id ?? "";
+    pages = (data ?? []).map(row => ({ ...row, module_config: normalizeConfig(row.module_config) })) as QuestPage[];
+    if (activeQuest) activeQuest = pages.find(page => page.id === activeQuest!.id) ?? null;
+    loaded = true;
+    if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
+  } catch (error) {
+    errorMessage = error instanceof Error ? error.message : "Quest pages could not be loaded.";
+    loaded = true;
+  } finally { loading = false; window.dispatchEvent(new Event("ua:quests-loaded")); }
+}
+async function loadSideQuestSuggestions(questId: string): Promise<void> {
+  const { data, error } = await client().from("ua_quest_sidequest_suggestions")
+    .select("*").eq("quest_id", questId).order("created_at", { ascending: false });
+  if (error) throw error;
+  suggestions = (data ?? []) as SideQuestSuggestion[];
+}
+export function renderQuestWorkspace(tab: string): string {
+  if (!loaded && !loading) void loadQuestPages();
+  if (loading) return '<section class="workspace-content panel"><p>Loading Quest pages…</p></section>';
+  if (errorMessage && pages.length === 0) return '<section class="workspace-content panel"><p class="quest-error">' + esc(errorMessage) + '</p><button class="quest-secondary" data-quest-action="retry">TRY AGAIN</button></section>';
+  if (activeQuest && tab !== "Create") return renderQuestPage(activeQuest);
+  if (tab === "Create") return renderBuilder();
+  if (tab === "My quests") return renderQuestList(true);
+  return renderQuestList(false);
+}
+function renderQuestList(own: boolean): string {
+  const visible = own ? pages.filter(page => page.creator_id === currentUserId) : pages.filter(page => page.status === "published");
+  return `<section class="workspace-content panel quest-workspace">
+    <div class="quest-workspace-head"><div><div class="content-kicker">QUESTS / ${own ? "YOUR PAGES" : "EXPLORE"}</div><h2>${own ? "Your Quests" : "Find a shared purpose."}</h2><p class="workspace-lead">${own ? "Return to pages you've created and continue developing them." : "Reusable Quests are living pages. Different groups can take them on independently."}</p></div><button class="quest-primary" data-quest-action="new">CREATE A QUEST +</button></div>
+    <div class="quest-search-row"><input id="quest-search" type="search" placeholder="Search Quest pages" aria-label="Search Quest pages"><span>${visible.length} ${visible.length === 1 ? "QUEST" : "QUESTS"}</span></div>
+    <div class="quest-card-grid" id="quest-card-grid">${visible.length ? visible.map(page => `<article class="quest-card"><div class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</div><h3>${esc(page.title)}</h3><p>${esc(page.description)}</p><button class="quest-secondary" data-quest-action="open" data-quest-id="${page.id}">OPEN QUEST ↗</button></article>`).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
+  </section>`;
+}
+function renderBuilder(): string {
+  const page = editing && activeQuest ? activeQuest : null;
+  const config = page ? normalizeConfig(page.module_config) : defaultConfig();
+  return `<section class="workspace-content panel quest-workspace">
+    <div class="content-kicker">QUEST PAGE BUILDER / ${page ? "EDIT" : "NEW PAGE"}</div>
+    <div class="quest-workspace-head"><div><h2>${page ? "Develop your Quest page." : "What do you want to bring into the world?"}</h2><p class="workspace-lead">The five page modules are already here. Add your idea and configure them as much or as little as you like.</p></div><button class="quest-text-button" data-quest-action="cancel-builder">CANCEL</button></div>
+    <form id="quest-page-builder-form" class="quest-builder-form">
+      <input type="hidden" name="id" value="${page?.id ?? ""}">
+      <label>QUEST NAME<input name="title" required minlength="2" maxlength="120" value="${esc(page?.title ?? "")}" placeholder="Give your Quest a name"></label>
+      <label>THE SHARED IDEA<textarea name="description" required minlength="10" maxlength="3000" rows="4" placeholder="Describe the purpose in your own words. You don't need to list activities or define every detail.">${esc(page?.description ?? "")}</textarea></label>
+      <div class="quest-config-heading"><span>PAGE MODULES</span><small>All five modules are included on every Quest page.</small></div>
+      ${MODULES.map(module => `<details class="quest-config-module" ${module.key === "purpose" || module.key === "participation" ? "open" : ""}><summary><span>${module.number}</span><strong>${module.title}</strong><small>${module.description}</small></summary><div class="quest-config-body"><label>INTRODUCTION<textarea name="intro_${module.key}" rows="2" maxlength="800">${esc(config[module.key].intro)}</textarea></label>
+        ${module.key === "parties" ? `<div class="quest-config-numbers"><label>MINIMUM PLAYERS<input type="number" name="minimumPlayers" min="2" max="50" value="${esc(config.parties.settings.minimumPlayers)}"></label><label>MAXIMUM PLAYERS<input type="number" name="maximumPlayers" min="2" max="50" value="${esc(config.parties.settings.maximumPlayers)}"></label></div>` : ""}
+        ${module.key === "experiences" ? `<label class="quest-check"><input type="checkbox" name="allowStories" ${config.experiences.settings.allowStories ? "checked" : ""}> Allow written stories and reflections</label><label class="quest-check"><input type="checkbox" name="allowPhotos" ${config.experiences.settings.allowPhotos ? "checked" : ""}> Allow photo contributions</label>` : ""}
+        ${module.key === "contributions" ? `<label class="quest-check"><input type="checkbox" name="allowSuggestions" ${config.contributions.settings.allowSuggestions !== false ? "checked" : ""}> Allow players to suggest changes and ideas</label>` : ""}
+      </div></details>`).join("")}
+      <div class="quest-builder-actions"><button class="quest-secondary" type="submit" value="${page?.status === "published" ? "published" : "draft"}">${page?.status === "published" ? "SAVE CHANGES" : "SAVE DRAFT"}</button><button class="quest-primary" type="submit" value="published">PUBLISH QUEST PAGE</button></div>
+      <p class="quest-form-note">You can publish now and continue developing the page later. No activities, dates, or locations are required.</p>
+    </form>
+  </section>`;
+}
+function renderQuestPage(page: QuestPage): string {
+  const config = normalizeConfig(page.module_config);
+  const own = page.creator_id === currentUserId;
+  const approved = suggestions.filter(item => item.status === "approved");
+  const pending = suggestions.filter(item => item.status === "pending");
+  const allowSuggestions = config.contributions.settings.allowSuggestions !== false;
+  return `<section class="workspace-content panel quest-workspace quest-page">
+    <div class="quest-page-top"><button class="quest-text-button" data-quest-action="back">← ALL QUESTS</button><span class="quest-card-kicker">${page.status.toUpperCase()} · VERSION ${page.version}</span></div>
+    <div class="quest-page-hero"><div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p>${esc(page.description)}</p><div class="quest-page-actions">${own ? '<button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button>' : ""}</div></div>
+    <div class="quest-page-modules">${MODULES.map(module => {
+      const moduleConfig = config[module.key];
+      let body = `<p>${esc(moduleConfig.intro)}</p>`;
+      if (module.key === "participation") {
+        body += `<div class="quest-sidequest-list">${approved.map(item => `<article class="quest-sidequest"><p>${esc(item.body)}</p><small>COMMUNITY SIDE QUEST</small></article>`).join("") || '<p class="quest-muted">No side quests have been approved yet. Players can suggest the first one.</p>'}</div>`;
+        if (allowSuggestions) body += `<form id="quest-sidequest-form" class="quest-suggestion-form"><input type="hidden" name="quest_id" value="${page.id}"><label>HAVE AN IDEA? POST A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="Write your suggestion in your own words…"></textarea></label><button class="quest-primary" type="submit">POST SUGGESTION</button></form>`;
+        if (own) body += `<div class="quest-pending"><h4>Suggestions awaiting your decision (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">👍 ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">👎 REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>`;
+      } else if (module.key === "parties") {
+        body += `<div class="quest-party-readout"><strong>${esc(moduleConfig.settings.minimumPlayers)}–${esc(moduleConfig.settings.maximumPlayers)} players</strong><span>Party reservations will be enabled in the next interaction layer.</span></div>`;
+      } else if (module.key === "experiences") {
+        body += '<p class="quest-muted">Each party will have its own experience record. Parties and attempts are kept separate from this reusable page.</p>';
+      } else if (module.key === "contributions") {
+        body += '<p class="quest-muted">Players can suggest improvements without directly changing the published Quest. The creator remains in control of accepted revisions.</p>';
+      }
+      return `<article class="quest-page-module"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
+    }).join("")}</div>
+  </section>`;
+}
+export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; errorMessage = ""; }
+export function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> | void {
+  if (action === "new") { startNewQuest(); return; }
+  if (action === "cancel-builder" || action === "back") { activeQuest = null; editing = false; suggestions = []; return; }
+  if (action === "retry") return loadQuestPages();
+  if (action === "open") {
+    const page = pages.find(item => item.id === target.dataset.questId);
+    if (!page) return;
+    activeQuest = page; editing = false; preview = false;
+    return loadSideQuestSuggestions(page.id);
+  }
+  if (action === "edit") { editing = true; return; }
+  if (action === "review") {
+    const id = target.dataset.suggestionId, decision = target.dataset.questReview;
+    if (!id || (decision !== "approved" && decision !== "rejected")) return;
+    return (async () => {
+      const { error } = await client().rpc("ua_review_quest_sidequest", { p_suggestion_id: id, p_decision: decision });
+      if (error) throw error;
+      if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
+    })();
+  }
+}
+export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
+  const values = new FormData(form);
+  if (form.id === "quest-sidequest-form") {
+    const body = String(values.get("body") ?? "").trim();
+    const questId = String(values.get("quest_id") ?? "");
+    if (body.length < 5) throw new Error("Write a little more so the creator understands your suggestion.");
+    const { data: userData } = await client().auth.getUser();
+    if (!userData.user) throw new Error("Sign in before suggesting a side quest.");
+    const { error } = await client().from("ua_quest_sidequest_suggestions").insert({ quest_id: questId, submitted_by: userData.user.id, body });
+    if (error) throw error;
+    await loadSideQuestSuggestions(questId);
+    return;
+  }
+  if (form.id !== "quest-page-builder-form") return;
+  const title = String(values.get("title") ?? "").trim();
+  const description = String(values.get("description") ?? "").trim();
+  if (title.length < 2 || description.length < 10) throw new Error("Add a Quest name and describe its shared purpose.");
+  const minimumPlayers = Number(values.get("minimumPlayers") ?? 3);
+  const maximumPlayers = Number(values.get("maximumPlayers") ?? 8);
+  if (!Number.isInteger(minimumPlayers) || !Number.isInteger(maximumPlayers) || minimumPlayers < 2 || maximumPlayers < minimumPlayers || maximumPlayers > 50) throw new Error("Check the party size. The maximum must be at least the minimum.");
+  const config = defaultConfig();
+  for (const module of MODULES) {
+    config[module.key].intro = String(values.get("intro_" + module.key) ?? config[module.key].intro).trim();
+  }
+  config.parties.settings = { minimumPlayers, maximumPlayers };
+  config.experiences.settings = { allowStories: values.has("allowStories"), allowPhotos: values.has("allowPhotos") };
+  config.contributions.settings = { allowSuggestions: values.has("allowSuggestions") };
+  const status: QuestStatus = (submitter as HTMLButtonElement | null)?.value === "published" ? "published" : "draft";
+  const { data: userData } = await client().auth.getUser();
+  if (!userData.user) throw new Error("Sign in before creating a Quest page.");
+  const id = String(values.get("id") ?? "").trim();
+  const payload = { creator_id: userData.user.id, title, description, status, module_config: config as unknown as Json };
+  const query = id
+    ? client().from("ua_quest_pages").update({ title, description, status, module_config: config as unknown as Json }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
+    : client().from("ua_quest_pages").insert(payload).select("*").single();
+  const { data, error } = await query;
+  if (error) throw error;
+  activeQuest = { ...data, module_config: normalizeConfig(data.module_config) } as QuestPage;
+  editing = false;
+  await loadQuestPages();
+  activeQuest = pages.find(page => page.id === data.id) ?? activeQuest;
+  if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
+}
+export function handleQuestPageSearch(query: string): void {
+  const needle = query.trim().toLowerCase();
+  const cards = document.querySelectorAll<HTMLElement>(".quest-card");
+  cards.forEach(card => { card.hidden = !!needle && !card.textContent?.toLowerCase().includes(needle); });
+}
+export function questPageStatus(): { loaded: boolean; error: string } { return { loaded, error: errorMessage }; }
