@@ -40,6 +40,7 @@ let editing = false;
 let preview = false;
 let errorMessage = "";
 let loaded = false;
+let savingQuestPage = false;
 function esc(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 }
@@ -184,11 +185,32 @@ export function handleQuestPageAction(action: string, target: HTMLElement): Prom
   }
 }
 export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<QuestPage | null> {
+  if (savingQuestPage) throw new Error("A Quest save is already in progress. Please wait a moment.");
+  savingQuestPage = true;
   const button = submitter instanceof HTMLButtonElement ? submitter : form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const submitValue = button?.value ?? "";
   const originalLabel = button?.textContent ?? "";
   if (button) { button.disabled = true; button.textContent = "PLEASE WAIT…"; }
-  try { return await persistQuestPageForm(form, submitter); }
-  finally { if (button) { button.disabled = false; button.textContent = originalLabel; } }
+  try {
+    return await withQuestTimeout(
+      persistQuestPageForm(form, submitter),
+      "The Quest save did not finish in time. Please try again. If you added a banner, try saving without it first.",
+      25000
+    );
+  } finally {
+    savingQuestPage = false;
+    // A module refresh can replace the original form while the request is
+    // pending. Restore the live button too, not only a detached old element.
+    const liveForm = document.getElementById("quest-page-builder-form") as HTMLFormElement | null;
+    const liveButton = liveForm?.querySelector<HTMLButtonElement>(
+      submitValue ? `button[type="submit"][value="${submitValue}"]` : 'button[type="submit"]'
+    );
+    const restoreButton = button?.isConnected ? button : liveButton;
+    if (restoreButton) {
+      restoreButton.disabled = false;
+      restoreButton.textContent = originalLabel || (restoreButton.value === "published" ? "PUBLISH QUEST PAGE" : "SAVE DRAFT");
+    }
+  }
 }
 async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<QuestPage | null> {
   const values = new FormData(form);
