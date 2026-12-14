@@ -40,10 +40,10 @@ test("Page Quest keyboard submissions are intercepted at the document capture bo
   ]) assert.ok(handler.includes(expected), `Expected keyboard fallback to contain: ${expected}`);
 });
 
-test("Save Draft and Publish remain distinct submit actions", () => {
-  assert.ok(pageBuilder.includes('type="submit" value="${page?.status === "published" ? "published" : "draft"}"'), "draft/save button retains its status-dependent value");
-  assert.ok(pageBuilder.includes('type="submit" value="published"'), "publish button submits the published status");
-  assert.ok(pageBuilder.includes('?.value === "published"'), "the clicked button determines the saved status");
+test("Save Draft and Publish remain distinct explicit save actions", () => {
+  assert.ok(pageBuilder.includes('type="button" data-quest-save value="${page?.status === "published" ? "published" : "draft"}"'), "draft/save control retains its status-dependent value");
+  assert.ok(pageBuilder.includes('type="button" data-quest-save value="published"'), "publish control explicitly carries the published status");
+  assert.ok(pageBuilder.includes('?.value === "published"'), "the clicked control determines the saved status");
 });
 
 test("Quest save exposes the exact stage and timing of the database write", () => {
