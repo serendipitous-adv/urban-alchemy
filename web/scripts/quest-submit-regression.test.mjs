@@ -93,3 +93,15 @@ test("The document capture handler acknowledges Page Quest before awaiting persi
   assert.ok(persistence > acknowledgement, "acknowledgement happens before persistence is awaited");
   assert.ok(handler.includes('target.querySelector<HTMLElement>("[data-quest-save-status]")'));
 });
+
+
+test("native browser validation cannot bypass the visible Page Quest save diagnostics", () => {
+  assert.match(pageBuilder, /<form id="quest-page-builder-form" class="quest-builder-form" novalidate>/);
+  assert.match(pageBuilder, /if \(title\.length < 2 \|\| description\.length < 10\) throw new Error/);
+});
+
+test("draft saves return to My Quests and remain visible in the owned draft list", () => {
+  assert.match(main, /navigateToTab\(savedQuest\?\.status === "published" \? "Explore" : "My quests"\)/);
+  assert.match(pageBuilder, /activeQuest = status === "published" \? savedPage : null/);
+  assert.match(pageBuilder, /pages = \[savedPage, \.\.\.pages\.filter\(page => page\.id !== savedPage\.id\)\]/);
+});

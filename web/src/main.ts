@@ -1162,7 +1162,7 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
   console.info("[Urban Alchemy Quest save]", "Page Quests submit intercepted at document capture");
   try {
     const savedQuest = await submitQuestPageForm(target, event.submitter as HTMLElement | null);
-    navigateToTab("Explore");
+    navigateToTab(savedQuest?.status === "published" ? "Explore" : "My quests");
     notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved.";
   } catch (error) {
     notice = error instanceof Error ? error.message : "Quest page could not be saved.";
