@@ -41,6 +41,17 @@ let preview = false;
 let errorMessage = "";
 let loaded = false;
 let savingQuestPage = false;
+let questSaveStatus = "Quest save diagnostics v1 · Ready";
+let questSaveStartedAt = 0;
+function updateQuestSaveStatus(message: string): void {
+  questSaveStatus = message;
+  const status = document.querySelector<HTMLElement>("[data-quest-save-status]");
+  if (status) status.textContent = message;
+  console.info("[Urban Alchemy Quest save]", message);
+}
+function questSaveElapsed(): string {
+  return questSaveStartedAt ? `${Date.now() - questSaveStartedAt} ms` : "—";
+}
 function esc(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 }
@@ -132,6 +143,7 @@ function renderBuilder(): string {
       </div></details>`).join("")}
       <div class="quest-builder-actions"><button class="quest-secondary" type="submit" value="${page?.status === "published" ? "published" : "draft"}">${page?.status === "published" ? "SAVE CHANGES" : "SAVE DRAFT"}</button><button class="quest-primary" type="submit" value="published">PUBLISH QUEST PAGE</button></div>
       <p class="quest-form-note">You can publish now and continue developing the page later. No activities, dates, or locations are required.</p>
+      <p class="quest-form-note" data-quest-save-status role="status" aria-live="polite">${esc(questSaveStatus)}</p>
     </form>
   </section>`;
 }
@@ -187,6 +199,8 @@ export function handleQuestPageAction(action: string, target: HTMLElement): Prom
 export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<QuestPage | null> {
   if (savingQuestPage) throw new Error("A Quest save is already in progress. Please wait a moment.");
   savingQuestPage = true;
+  questSaveStartedAt = Date.now();
+  updateQuestSaveStatus("Save started · checking form");
   const button = submitter instanceof HTMLButtonElement ? submitter : form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const submitValue = button?.value ?? "";
   const originalLabel = button?.textContent ?? "";
@@ -194,9 +208,13 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
   try {
     return await withQuestTimeout(
       persistQuestPageForm(form, submitter),
-      "The Quest save did not finish in time. Please try again. If you added a banner, try saving without it first.",
+      "The Quest save did not finish in time. Check the visible save stage to see which operation stopped responding.",
       25000
     );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown save error";
+    updateQuestSaveStatus(`Save failed after ${questSaveElapsed()} · ${message}`);
+    throw error;
   } finally {
     savingQuestPage = false;
     // A module refresh can replace the original form while the request is
@@ -240,22 +258,29 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   config.experiences.settings = { allowStories: values.has("allowStories"), allowPhotos: values.has("allowPhotos") };
   config.contributions.settings = { allowSuggestions: values.has("allowSuggestions") };
   const status: QuestStatus = (submitter as HTMLButtonElement | null)?.value === "published" ? "published" : "draft";
+  updateQuestSaveStatus("Checking sign-in…");
+  const authStartedAt = Date.now();
   const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
+  updateQuestSaveStatus(`Sign-in check returned in ${Date.now() - authStartedAt} ms`);
   if (!userData.user) throw new Error("Sign in before creating a Quest page.");
   const id = String(values.get("id") ?? "").trim();
   const bannerFile = values.get("banner") instanceof File && (values.get("banner") as File).size > 0 ? values.get("banner") as File : null;
   let bannerPath = id ? (pages.find(page => page.id === id)?.banner_path ?? activeQuest?.banner_path ?? null) : null;
   if (bannerFile) {
+    updateQuestSaveStatus("Uploading banner…");
     if (!["image/jpeg", "image/png", "image/webp"].includes(bannerFile.type)) throw new Error("Quest banners must be JPEG, PNG, or WebP images.");
     if (bannerFile.size > 10 * 1024 * 1024) throw new Error("Quest banner must be 10 MB or smaller.");
     bannerPath = await withQuestTimeout(uploadPlayerAsset(bannerFile, "cover"), "The banner upload took too long. Try a smaller image or check your connection.");
   }
   const payload = { creator_id: userData.user.id, title, description, banner_path: bannerPath, status, module_config: config as unknown as Json };
+  updateQuestSaveStatus(`Database write starting · ${questSaveElapsed()}`);
+  const databaseStartedAt = Date.now();
   const query = id
     ? client().from("ua_quest_pages").update({ title, description, banner_path: bannerPath, status, module_config: config as unknown as Json }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
     : client().from("ua_quest_pages").insert(payload).select("*").single();
   const { data, error } = await withQuestTimeout(query, "Saving the Quest took too long. Please check your connection and try again.");
   if (error) throw error;
+  updateQuestSaveStatus(`Database confirmed save in ${Date.now() - databaseStartedAt} ms · total ${questSaveElapsed()}`);
   const savedPage = { ...data, module_config: normalizeConfig(data.module_config) } as QuestPage;
   activeQuest = savedPage;
   editing = false;

@@ -45,3 +45,28 @@ test("Save Draft and Publish remain distinct submit actions", () => {
   assert.ok(pageBuilder.includes('type="submit" value="published"'), "publish button submits the published status");
   assert.ok(pageBuilder.includes('?.value === "published"'), "the clicked button determines the saved status");
 });
+
+test("Quest save exposes the exact stage and timing of the database write", () => {
+  for (const expected of [
+    'data-quest-save-status role="status" aria-live="polite"',
+    "Quest save diagnostics v1",
+    "Checking sign-in",
+    "Uploading banner",
+    "Database write starting",
+    "Database confirmed save in",
+    "Save failed after",
+    "console.info(\"[Urban Alchemy Quest save]\""
+  ]) assert.ok(pageBuilder.includes(expected), `Expected Quest save diagnostics to include: ${expected}`);
+});
+
+test("A text-only Quest save reaches the database without requiring a banner upload", () => {
+  const persistStart = pageBuilder.indexOf("async function persistQuestPageForm");
+  const persist = pageBuilder.slice(persistStart);
+  const uploadStart = persist.indexOf("if (bannerFile)");
+  const writeStart = persist.indexOf("updateQuestSaveStatus(`Database write starting");
+  assert.ok(uploadStart !== -1 && writeStart > uploadStart, "database write follows optional banner upload");
+  assert.ok(persist.includes("const query = id"), "save builds an insert or update query");
+  assert.ok(persist.includes("await withQuestTimeout(query"), "database response is awaited");
+  assert.ok(persist.includes("if (error) throw error"), "database errors are surfaced");
+  assert.ok(persist.includes("Database confirmed save in"), "successful returned row is confirmed");
+});
