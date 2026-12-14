@@ -1169,9 +1169,12 @@ async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement
 // Capture the button click before #app's delegated click handler can replace
 // the form. preventDefault suppresses the browser's later submit event.
 document.addEventListener("click", (event: MouseEvent) => {
-  const clicked = event.target;
-  if (!(clicked instanceof Element)) return;
-  const button = clicked.closest<HTMLButtonElement>('#quest-page-builder-form button[type="submit"]');
+  // Resolve from the composed event path so taps on nested text/SVG nodes
+  // still identify the explicit save control. These controls are type=button,
+  // so a missed interception can never fall through to native form navigation.
+  const button = event.composedPath().find((node): node is HTMLButtonElement =>
+    node instanceof HTMLButtonElement && node.matches('#quest-page-builder-form button[data-quest-save]')
+  );
   if (!button) return;
   const form = button.form;
   if (!form || form.id !== "quest-page-builder-form") return;

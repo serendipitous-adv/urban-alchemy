@@ -7,13 +7,13 @@ const main = readFileSync(new URL("src/main.ts", root), "utf8");
 const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "utf8");
 
 test("the page-based Quest builder is the only active Quest creation integration", () => {
-  assert.match(main, /from ["']\.\/quests\/page-builder["']/);
+  assert.ok(main.includes('from "./quests/page-builder"'));
   assert.doesNotMatch(main, /from ["'][^"']*(?:semantic|workshop|wizard)[^"']*["']/i);
-  assert.match(main, /document\.addEventListener\(["']click["']/);
-  assert.match(main, /#quest-page-builder-form button\[type="submit"\]/);
-  assert.match(main, /async function handlePageQuestSave/);
-  assert.match(main, /document\.addEventListener\(["']submit["']/);
-  assert.match(main, /await handlePageQuestSave\(target, event\.submitter/);
+  assert.ok(main.includes('document.addEventListener("click"'));
+  assert.ok(main.includes('button[data-quest-save]'));
+  assert.ok(main.includes('async function handlePageQuestSave'));
+  assert.ok(main.includes('document.addEventListener("submit"'));
+  assert.ok(main.includes('await handlePageQuestSave(target, event.submitter'));
 });
 
 test("the Page Quests form has one canonical form ID and one save status node", () => {

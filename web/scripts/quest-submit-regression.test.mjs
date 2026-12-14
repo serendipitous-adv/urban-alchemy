@@ -40,10 +40,10 @@ test("Page Quest keyboard submissions are intercepted at the document capture bo
   ]) assert.ok(handler.includes(expected), `Expected keyboard fallback to contain: ${expected}`);
 });
 
-test("Save Draft and Publish remain distinct submit actions", () => {
-  assert.ok(pageBuilder.includes('type="submit" value="${page?.status === "published" ? "published" : "draft"}"'), "draft/save button retains its status-dependent value");
-  assert.ok(pageBuilder.includes('type="submit" value="published"'), "publish button submits the published status");
-  assert.ok(pageBuilder.includes('?.value === "published"'), "the clicked button determines the saved status");
+test("Save Draft and Publish remain distinct explicit save actions", () => {
+  assert.ok(pageBuilder.includes('type="button" data-quest-save value="${page?.status === "published" ? "published" : "draft"}"'), "draft/save control retains its status-dependent value");
+  assert.ok(pageBuilder.includes('type="button" data-quest-save value="published"'), "publish control explicitly carries the published status");
+  assert.ok(pageBuilder.includes('?.value === "published"'), "the clicked control determines the saved status");
 });
 
 test("Quest save exposes the exact stage and timing of the database write", () => {
@@ -112,7 +112,8 @@ test("Page Quest save button is intercepted before delegated click handlers can 
   assert.notEqual(handlerEnd, -1, "keyboard submit fallback follows click handler");
   const handler = main.slice(handlerStart, handlerEnd);
   for (const expected of [
-    '#quest-page-builder-form button[type="submit"]',
+    "event.composedPath()",
+    "button[data-quest-save]",
     "button.form",
     "event.preventDefault()",
     "event.stopImmediatePropagation()",
@@ -128,4 +129,16 @@ test("Page Quest keyboard submissions retain a document-level submit fallback", 
   const handler = main.slice(handlerStart, handlerEnd);
   assert.ok(handler.includes('document.addEventListener("submit"'));
   assert.ok(handler.includes("await handlePageQuestSave(target, event.submitter"));
+});
+
+
+test("Page Quest save controls cannot trigger native form navigation", () => {
+  assert.match(pageBuilder, /<button class="quest-secondary" type="button" data-quest-save value=/);
+  assert.match(pageBuilder, /<button class="quest-primary" type="button" data-quest-save value="published">/);
+  const handlerStart = main.indexOf('document.addEventListener("click"');
+  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
+  const handler = main.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes("event.composedPath()"), "save handler resolves nested mobile tap targets");
+  assert.ok(handler.includes("button[data-quest-save]"), "handler targets explicit save controls");
+  assert.ok(!handler.includes('button[type="submit"]'), "save controls do not rely on native submit clicks");
 });
