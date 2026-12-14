@@ -9,7 +9,7 @@ const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "u
 test("the page-based Quest builder is the only active Quest creation integration", () => {
   assert.ok(main.includes('from "./quests/page-builder"'));
   assert.doesNotMatch(main, /from ["'][^"']*(?:semantic|workshop|wizard)[^"']*["']/i);
-  assert.ok(main.includes('document.addEventListener("click"'));
+  assert.ok(main.includes('app!.querySelectorAll<HTMLButtonElement>("#quest-page-builder-form button[data-quest-save]")'));
   assert.ok(main.includes('button[data-quest-save]'));
   assert.ok(main.includes('async function handlePageQuestSave'));
   assert.ok(main.includes('document.addEventListener("submit"'));
@@ -25,15 +25,15 @@ test("the Page Quests form has one canonical form ID and one save status node", 
 
 test("the Page Quests save handler acknowledges the form before handing off to persistence", () => {
   const start = main.indexOf("async function handlePageQuestSave");
-  const end = main.indexOf("// Capture the button click", start);
+  const end = main.indexOf("// Keyboard / assistive-technology submissions", start);
   assert.ok(start >= 0 && end > start, "shared Page Quest save handler is present");
   const handler = main.slice(start, end);
-  const acknowledgement = handler.indexOf("Submission received · document capture handler");
+  const acknowledgement = handler.indexOf("Submission received · direct save handler");
   const handoff = handler.indexOf("await submitQuestPageForm(form, submitter)");
   assert.ok(acknowledgement >= 0 && handoff > acknowledgement,
     "the active Page Quests form is acknowledged before persistence starts");
   assert.match(handler, /form\.querySelector<HTMLElement>/);
-  assert.match(handler, /document-capture-page-quest-handler/);
+  assert.match(handler, /direct-page-quest-button-handler/);
 });
 test("Page Quests owns auth and database persistence; the deprecated wizard is not required", () => {
   const start = pageBuilder.indexOf("async function persistQuestPageForm");
