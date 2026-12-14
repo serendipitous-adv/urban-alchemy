@@ -630,7 +630,7 @@ function workspaceHeading(id: ModuleId, tab: string): string {
     world: "The world is bigger than the map.",
     telemetry: "The pulse of the world, in view.",
     discovery: "Follow the thread.",
-    quests: "Shared purpose. Open possibilities."
+    quests: "Shared purpose. Open possibilities.",
     guilds: "Find your people. Make something happen.",
     communications: selectedTab === "Forums" ? "Ideas deserve a place to develop." : "Connection is a practice.",
     inventory: "A record of the things you've set in motion.",
