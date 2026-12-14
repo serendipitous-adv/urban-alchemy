@@ -146,6 +146,21 @@ function definition():object {
     completion:{rule:"all"},publication:{status:"draft"}
   };
 }
+function submissionErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) return error.message;
+  if (error && typeof error === "object") {
+    const value = error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown };
+    const message = typeof value.message === "string" ? value.message.trim() : "";
+    const details = typeof value.details === "string" ? value.details.trim() : "";
+    const hint = typeof value.hint === "string" ? value.hint.trim() : "";
+    const code = typeof value.code === "string" ? value.code.trim() : "";
+    const explanation = [message, details, hint].filter(Boolean).join(" — ");
+    if (explanation) return explanation + (code ? " (" + code + ")" : "");
+    if (code) return "Quest submission failed (" + code + "). Your draft is still here.";
+  }
+  return "Your quest could not be submitted. Your draft is still here. Please try again.";
+}
+
 async function publishQuestDraft(): Promise<string | null> {
   if (!supabase) throw new Error("Quest submission is not connected yet.");
   const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -274,7 +289,7 @@ function renderPreview():string {
   return '<section class="latent-quest">'+
     '<button type="button" class="latent-action" data-quest-action="edit">← Back to shaping</button>'+
     '<header class="latent-hero"><div><span class="latent-kicker">QUEST WORKSHOP / STEP 4 OF 4</span><h2>'+esc(draft.title||"Untitled quest")+'</h2><p class="latent-muted">'+esc(draft.description||draft.idea||"No description yet.")+'</p><span class="latent-tag">'+esc(participantSummary)+'</span></div></header>'+progress+
-    '<div class="latent-section"><h3>What participants will do</h3>'+(draft.composition.length?renderPreviewTree(draft.semantic?.composition ?? draft.composition):'<div class="latent-empty">Your original idea is preserved. Add an activity if you want to make the participant steps more specific.</div>')+'</div>'+
+    '<div class="latent-section"><h3>What participants will do</h3>'+(draft.composition.length?renderPreviewTree(draft.composition):'<div class="latent-empty">Your original idea is preserved. Add an activity if you want to make the participant steps more specific.</div>')+'</div>'+
     (unresolved?'<div class="latent-note"><strong>Still in your own words</strong><p>'+esc(unresolved.description)+'</p><small>These details are preserved for the next step; they have not been silently discarded.</small></div>':'')+
     (draft.message?'<p class="latent-note" role="status">'+esc(draft.message)+'</p>':'')+
     '<div class="latent-note">Your quest will be published to the community when you submit it.</div>'+
@@ -460,7 +475,7 @@ export function handleQuestWorkshopAction(action:string,target:HTMLElement,reren
       rerender();
     }).catch(error=>{
       draft.submitting=false;
-      draft.message=error instanceof Error?error.message:"Your quest could not be submitted. Your draft is still here.";
+      draft.message=submissionErrorMessage(error);
       rerender();
     });
     return true;
