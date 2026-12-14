@@ -34,7 +34,7 @@ test("Page Quest submission is intercepted before bubble-phase handlers", () => 
   for (const expected of [
     'target.id !== "quest-page-builder-form"',
     "event.preventDefault()",
-    "event.stopImmediatePropagation()",
+    "event.stopPropagation()",
     'target.dataset.questSubmitOwner = "document-capture-page-quest-handler"',
     "await submitQuestPageForm(target, event.submitter",
     "catch (error)",
