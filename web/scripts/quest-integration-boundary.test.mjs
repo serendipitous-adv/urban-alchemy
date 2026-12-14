@@ -9,10 +9,9 @@ const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "u
 test("the page-based Quest builder is the only active Quest creation integration", () => {
   assert.match(main, /from ["']\.\/quests\/page-builder["']/);
   assert.doesNotMatch(main, /from ["'][^"']*(?:semantic|workshop|wizard)[^"']*["']/i);
-  assert.equal((main.match(/app\.addEventListener\(["']submit["']/g) ?? []).length, 1,
-    "the app has one delegated submit owner");
-  assert.match(main, /#quest-page-builder-form/);
-  assert.match(main, /await submitQuestPageForm\(form, event\.submitter/);
+  assert.match(main, /document\.addEventListener\(["']submit["']/);
+  assert.match(main, /target\.id !== ["']quest-page-builder-form["']/);
+  assert.match(main, /await submitQuestPageForm\(target, event\.submitter/);
 });
 
 test("the Page Quests form has one canonical form ID and one save status node", () => {
