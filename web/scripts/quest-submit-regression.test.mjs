@@ -83,7 +83,7 @@ test("The active Quest form receives submit-stage updates even if another status
 
 test("Page Quest save acknowledges the form before awaiting persistence", () => {
   const handlerStart = main.indexOf("async function handlePageQuestSave");
-  const handlerEnd = main.indexOf("function render(): void", handlerStart);
+  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
   const handler = main.slice(handlerStart, handlerEnd);
   const acknowledgement = handler.indexOf("Submission received · direct save handler");
   const persistence = handler.indexOf("await submitQuestPageForm(form, submitter)");
