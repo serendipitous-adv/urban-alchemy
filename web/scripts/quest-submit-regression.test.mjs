@@ -129,3 +129,15 @@ test("Page Quest keyboard submissions retain a document-level submit fallback", 
   assert.ok(handler.includes('document.addEventListener("submit"'));
   assert.ok(handler.includes("await handlePageQuestSave(target, event.submitter"));
 });
+
+
+test("Page Quest save controls cannot trigger native form navigation", () => {
+  assert.match(pageBuilder, /<button class="quest-secondary" type="button" data-quest-save value=/);
+  assert.match(pageBuilder, /<button class="quest-primary" type="button" data-quest-save value="published">/);
+  const handlerStart = main.indexOf('document.addEventListener("click"');
+  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
+  const handler = main.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes("event.composedPath()"), "save handler resolves nested mobile tap targets");
+  assert.ok(handler.includes("button[data-quest-save]"), "handler targets explicit save controls");
+  assert.ok(!handler.includes('button[type="submit"]'), "save controls do not rely on native submit clicks");
+});
