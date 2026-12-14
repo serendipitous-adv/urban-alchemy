@@ -1150,7 +1150,7 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
   const target = event.target;
   if (!(target instanceof HTMLFormElement) || target.id !== "quest-page-builder-form") return;
   event.preventDefault();
-  event.stopImmediatePropagation();
+  event.stopPropagation();
   target.dataset.questSubmitOwner = "document-capture-page-quest-handler";
   target.dataset.questSaveStage = "submit-received";
   const status = target.querySelector<HTMLElement>("[data-quest-save-status]");
