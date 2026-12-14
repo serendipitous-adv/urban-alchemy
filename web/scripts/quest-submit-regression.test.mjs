@@ -137,3 +137,10 @@ test("Page Quest save controls cannot trigger native form navigation", () => {
   assert.match(main, /button\.addEventListener\("click"/);
   assert.ok(!main.includes('document.addEventListener("click"'), "save action does not depend on a document-level delegated click interceptor");
 });
+
+
+test("the Quest builder offers a direct saved-drafts route when drafts exist", () => {
+  assert.ok(pageBuilder.includes('data-tab="My quests"'));
+  assert.ok(pageBuilder.includes("data-quest-draft-alert"));
+  assert.ok(pageBuilder.includes('item.status === "draft"'));
+});

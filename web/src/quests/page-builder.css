@@ -69,3 +69,9 @@
 .quest-page-banner{display:block;width:100%;max-height:340px;aspect-ratio:16/7;object-fit:cover;margin:0 0 24px;border:1px solid #31483b}
 .quest-page-hero{padding-top:18px}
 .quest-primary:disabled,.quest-secondary:disabled{opacity:.65;cursor:wait}
+
+
+.quest-builder-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.quest-draft-alert{border:1px solid #648d73;background:linear-gradient(135deg,#203c2d,#14271d);color:#c5e7d0;padding:7px 10px;border-radius:2px;font:9px var(--mono);letter-spacing:.8px;white-space:nowrap}
+.quest-draft-alert:hover{border-color:#a1d7b4;background:#294b37;color:#f0fff4}
+@media(max-width:480px){.quest-builder-topline{align-items:flex-start}.quest-draft-alert{max-width:100%;white-space:normal}}

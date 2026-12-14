@@ -15,7 +15,7 @@ import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirec
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
-import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch } from "./quests/page-builder";
+import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage } from "./quests/page-builder";
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -1177,6 +1177,14 @@ async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement
   console.info("[Urban Alchemy Quest save]", "Page Quests direct save handler received the action");
   try {
     const savedQuest = await submitQuestPageForm(form, submitter);
+    if (savedQuest?.status === "draft") {
+      // Re-read the persisted row before sending the creator to My Quests.
+      // This prevents a stale in-memory list from hiding a confirmed draft.
+      await loadQuestPages();
+      if (!hasOwnedQuestPage(savedQuest.id)) {
+        throw new Error("Draft saved, but My Quests could not reload it. Your saved draft is still in the database; try My Quests again.");
+      }
+    }
     navigateToTab(savedQuest?.status === "published" ? "Explore" : "My quests");
     notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved.";
   } catch (error) {

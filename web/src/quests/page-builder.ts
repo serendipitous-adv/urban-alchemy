@@ -133,8 +133,9 @@ function renderQuestList(own: boolean): string {
 function renderBuilder(): string {
   const page = editing && activeQuest ? activeQuest : null;
   const config = page ? normalizeConfig(page.module_config) : defaultConfig();
+  const draftCount = currentUserId ? pages.filter(item => item.creator_id === currentUserId && item.status === "draft").length : 0;
   return `<section class="workspace-content panel quest-workspace">
-    <div class="content-kicker">QUEST PAGE BUILDER / ${page ? "EDIT" : "NEW PAGE"}</div>
+    <div class="quest-builder-topline"><div class="content-kicker">QUEST PAGE BUILDER / ${page ? "EDIT" : "NEW PAGE"}</div>${draftCount ? `<button type="button" class="quest-draft-alert" data-quest-draft-alert data-tab="My quests" aria-label="Open ${draftCount} saved drafts">◷ ${draftCount} SAVED ${draftCount === 1 ? "DRAFT" : "DRAFTS"} · OPEN ↗</button>` : ""}</div>
     <div class="quest-workspace-head"><div><h2>${page ? "Develop your Quest page." : "What do you want to bring into the world?"}</h2><p class="workspace-lead">The five page modules are already here. Add your idea and configure them as much or as little as you like.</p></div><button class="quest-text-button" data-quest-action="cancel-builder">CANCEL</button></div>
     <form id="quest-page-builder-form" class="quest-builder-form" novalidate>
       <input type="hidden" name="id" value="${page?.id ?? ""}">
@@ -273,6 +274,9 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
   updateQuestSaveStatus(`Sign-in check returned in ${Date.now() - authStartedAt} ms`);
   if (!userData.user) throw new Error("Sign in before creating a Quest page.");
+  // The save path is authoritative for the active account. Keep the list
+  // ownership filter in sync even if the initial workspace load was stale.
+  currentUserId = userData.user.id;
   const id = String(values.get("id") ?? "").trim();
   const bannerFile = values.get("banner") instanceof File && (values.get("banner") as File).size > 0 ? values.get("banner") as File : null;
   let bannerPath = id ? (pages.find(page => page.id === id)?.banner_path ?? activeQuest?.banner_path ?? null) : null;
@@ -301,6 +305,9 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   pages = [savedPage, ...pages.filter(page => page.id !== savedPage.id)];
   window.dispatchEvent(new Event("ua:quests-loaded"));
   return savedPage;
+}
+export function hasOwnedQuestPage(id: string): boolean {
+  return pages.some(page => page.id === id && page.creator_id === currentUserId);
 }
 export function handleQuestPageSearch(query: string): void {
   const needle = query.trim().toLowerCase();
