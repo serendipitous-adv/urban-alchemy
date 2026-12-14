@@ -105,3 +105,29 @@ test("draft saves return to My Quests and remain visible in the owned draft list
   assert.match(pageBuilder, /activeQuest = status === "published" \? savedPage : null/);
   assert.match(pageBuilder, /pages = \[savedPage, \.\.\.pages\.filter\(page => page\.id !== savedPage\.id\)\]/);
 });
+
+
+test("Page Quest save button is intercepted before delegated click handlers can detach the form", () => {
+  const handlerStart = main.indexOf('document.addEventListener("click"');
+  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
+  assert.notEqual(handlerStart, -1, "document capture click handler exists");
+  assert.notEqual(handlerEnd, -1, "keyboard submit fallback follows click handler");
+  const handler = main.slice(handlerStart, handlerEnd);
+  for (const expected of [
+    '#quest-page-builder-form button[type="submit"]',
+    "button.form",
+    "event.preventDefault()",
+    "event.stopImmediatePropagation()",
+    "handlePageQuestSave(form, button)"
+  ]) assert.ok(handler.includes(expected), `Expected click capture handler to contain: ${expected}`);
+});
+
+test("Page Quest keyboard submissions retain a document-level submit fallback", () => {
+  const handlerStart = main.indexOf("// Keyboard / assistive-technology submissions");
+  const handlerEnd = main.indexOf('app.addEventListener("submit"', handlerStart);
+  assert.notEqual(handlerStart, -1);
+  assert.notEqual(handlerEnd, -1);
+  const handler = main.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes('document.addEventListener("submit"'));
+  assert.ok(handler.includes("await handlePageQuestSave(target, event.submitter"));
+});
