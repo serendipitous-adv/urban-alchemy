@@ -41,9 +41,9 @@ test("Page Quest keyboard submissions are intercepted at the document capture bo
 });
 
 test("Save Draft and Publish remain distinct explicit save actions", () => {
-  assert.ok(pageBuilder.includes('type="button" data-quest-save value="${page?.status === "published" ? "published" : "draft"}"'), "draft/save control retains its status-dependent value");
-  assert.ok(pageBuilder.includes('type="button" data-quest-save value="published"'), "publish control explicitly carries the published status");
-  assert.ok(pageBuilder.includes('?.value === "published"'), "the clicked control determines the saved status");
+  assert.ok(pageBuilder.includes('data-quest-save-status="${page?.status === "published" ? "published" : "draft"}"'), "draft/save control explicitly carries its status");
+  assert.ok(pageBuilder.includes('data-quest-save-status="published"'), "publish control explicitly carries the published status");
+  assert.ok(pageBuilder.includes('submitter?.dataset.questSaveStatus'), "the clicked control explicitly determines the saved status");
 });
 
 test("Quest save exposes the exact stage and timing of the database write", () => {
@@ -143,4 +143,19 @@ test("the Quest builder offers a direct saved-drafts route when drafts exist", (
   assert.ok(pageBuilder.includes('data-tab="My quests"'));
   assert.ok(pageBuilder.includes("data-quest-draft-alert"));
   assert.ok(pageBuilder.includes('item.status === "draft"'));
+});
+
+
+test("successful save trusts the returned database row and does not discard it with a second list fetch", () => {
+  const handlerStart = main.indexOf("async function handlePageQuestSave");
+  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
+  const handler = main.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes("if (!savedQuest) throw new Error("));
+  assert.ok(handler.includes("savedQuest.status !== requestedStatus"));
+  assert.ok(handler.includes("The INSERT/UPDATE uses .select(\"*\").single()"));
+  assert.ok(!handler.includes("await loadQuestPages()"), "save does not immediately overwrite the confirmed row with a second query");
+});
+
+test("button restoration targets the actual non-submit Quest save controls", () => {
+  assert.ok(pageBuilder.includes('button[data-quest-save][value="${submitValue}"]'));
 });
