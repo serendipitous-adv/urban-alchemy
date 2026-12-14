@@ -244,15 +244,6 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   telemetry: { readout: ["Overview"], inputs: [] },
 };
 
-function renderQuestFoundationPlaceholder(): string {
-  return `<section class="workspace-content panel">
-    <div class="content-kicker">QUESTS / FOUNDATION RESET</div>
-    <h2>A new Quest foundation is being prepared.</h2>
-    <p class="workspace-lead">The previous guided builder has been retired. Quests are being redesigned as persistent, reusable pages that can support many independent parties and experiences.</p>
-    <div class="prototype-note"><span class="note-mark">i</span><p><strong>Preparation in progress</strong><br/>The rest of Urban Alchemy remains available while the new Quest foundation is developed.</p></div>
-  </section>`;
-}
-
 function renderInstrumentSection(id: ModuleId, tab: string): string {
   const previousTab = selectedTab;
   selectedTab = tab;
@@ -1157,7 +1148,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (!form) return;
   event.preventDefault();
   if (form.id === "quest-page-builder-form" || form.id === "quest-sidequest-form") {
-    try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = form.id === "quest-page-builder-form" ? "Quest page saved." : "Side quest suggestion posted for creator review."; }
+    try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); if (form.id === "quest-page-builder-form") navigateToTab("Explore"); notice = form.id === "quest-page-builder-form" ? "Quest page saved." : "Side quest suggestion posted for creator review."; }
     catch (error) { notice = error instanceof Error ? error.message : "Quest page could not be saved."; }
     render(); return;
   }
@@ -1353,7 +1344,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-review], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -1362,7 +1353,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
-  if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { render(); }).catch(error => { notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
+  if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
   if (target.dataset.questReview) { void Promise.resolve(handleQuestPageAction("review", target)).then(() => { notice = target.dataset.questReview === "approved" ? "Side quest approved and added to the page." : "Suggestion rejected."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Suggestion could not be reviewed."; render(); }); return; }
   if (target.dataset.playerActions) {
     if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }
