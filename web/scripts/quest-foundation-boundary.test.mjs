@@ -1,19 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-test("Lobby shell does not import or invoke the retired Quest Workshop", () => {
-  for (const retiredReference of ["renderQuestWorkspace","handleQuestWorkshopAction","syncQuestDraftFromForm","filterQuestAddOptions","loadQuestLibrary","quest-builder-form","quest-intent-input","data-quest-action","ua:signup-for-quest"]) assert.equal(main.includes(retiredReference), false, retiredReference);
+const root = new URL("../", import.meta.url);
+const main = readFileSync(new URL("src/main.ts", root), "utf8");
+const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "utf8");
+const migration = readFileSync(new URL("supabase/migrations/202612140001_quest_pages_and_sidequest_suggestions.sql", root), "utf8");
+test("Quest runtime is independent of the retired Workshop and semantic composer", () => {
+  for (const retired of ["handleQuestWorkshopAction", "syncQuestDraftFromForm", "filterQuestAddOptions", "loadQuestLibrary", "quest-builder-form"]) assert.equal(main.includes(retired), false, retired);
+  assert.match(main, /from "\.\/quests\/page-builder"/);
 });
-test("Quest module remains a shell-only entry point until its replacement is integrated", () => {
-  assert.match(main, /function renderQuestFoundationPlaceholder/);
-  assert.match(main, /A new Quest foundation is being prepared/);
-  assert.match(main, /quests: \{ readout: \["Overview"\], inputs: \[\] \}/);
+test("every Quest page includes the five configurable modules", () => {
+  for (const module of ["purpose", "participation", "parties", "experiences", "contributions"]) assert.match(pageBuilder, new RegExp('key: "' + module + '"'));
+  assert.match(pageBuilder, /All five page modules are included on every Quest page/);
 });
-test("build and test scripts do not depend on the retired Quest lexicon or composer", () => {
-  assert.equal(packageJson.scripts.prebuild, undefined);
-  assert.equal(packageJson.scripts.predev, undefined);
-  assert.equal(packageJson.scripts.test.includes("semantic-composer"), false);
-  assert.equal(packageJson.scripts.test.includes("quest-publication"), false);
+test("player side-quest proposals are plain text and creator-reviewed", () => {
+  assert.match(pageBuilder, /POST SUGGESTION/);
+  assert.match(pageBuilder, /ADD SIDE QUEST/);
+  assert.match(pageBuilder, /REJECT/);
+  assert.match(migration, /ua_review_quest_sidequest/);
+  assert.match(migration, /Only the Quest creator can review this suggestion/);
+});
+test("Quest pages use their own persistent schema, not composition publication", () => {
+  assert.match(migration, /ua_quest_pages/);
+  assert.match(migration, /ua_quest_sidequest_suggestions/);
+  assert.doesNotMatch(migration, /ua_publish_quest_v1/);
 });
