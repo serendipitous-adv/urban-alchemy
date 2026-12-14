@@ -1148,7 +1148,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (!form) return;
   event.preventDefault();
   if (form.id === "quest-page-builder-form" || form.id === "quest-sidequest-form") {
-    try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); if (form.id === "quest-page-builder-form") navigateToTab("Explore"); notice = form.id === "quest-page-builder-form" ? "Quest page saved." : "Side quest suggestion posted for creator review."; }
+    try { const savedQuest = await submitQuestPageForm(form, event.submitter as HTMLElement | null); if (form.id === "quest-page-builder-form") { navigateToTab("Explore"); notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved."; } else { notice = "Side quest suggestion posted for creator review."; } }
     catch (error) { notice = error instanceof Error ? error.message : "Quest page could not be saved."; }
     render(); return;
   }
