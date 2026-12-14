@@ -1176,17 +1176,23 @@ async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement
   }
   console.info("[Urban Alchemy Quest save]", "Page Quests direct save handler received the action");
   try {
+    const requestedStatus = submitter?.dataset.questSaveStatus
+      ?? (submitter as HTMLButtonElement | null)?.value
+      ?? "draft";
     const savedQuest = await submitQuestPageForm(form, submitter);
-    if (savedQuest?.status === "draft") {
-      // Re-read the persisted row before sending the creator to My Quests.
-      // This prevents a stale in-memory list from hiding a confirmed draft.
-      await loadQuestPages();
-      if (!hasOwnedQuestPage(savedQuest.id)) {
-        throw new Error("Draft saved, but My Quests could not reload it. Your saved draft is still in the database; try My Quests again.");
-      }
+    if (!savedQuest) throw new Error("The Quest save returned no saved page. Nothing was reported as successful.");
+    if (savedQuest.status !== requestedStatus) {
+      throw new Error(`Save status mismatch: requested ${requestedStatus}, database returned ${savedQuest.status}. Please try again.`);
     }
-    navigateToTab(savedQuest?.status === "published" ? "Explore" : "My quests");
-    notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved.";
+    // The INSERT/UPDATE uses .select("*").single(); that returned database row
+    // is the authoritative saved record. Keep it in memory rather than
+    // immediately replacing it with a second list request that can race or
+    // be filtered differently by session/RLS state.
+    if (savedQuest.status === "draft" && !hasOwnedQuestPage(savedQuest.id)) {
+      throw new Error("The database confirmed the draft, but the local Quest list could not verify its owner. Please reopen My Quests before creating another copy.");
+    }
+    navigateToTab(savedQuest.status === "published" ? "Explore" : "My quests");
+    notice = savedQuest.status === "published" ? "Quest published." : "Draft saved.";
   } catch (error) {
     notice = error instanceof Error ? error.message : "Quest page could not be saved.";
   }
