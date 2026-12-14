@@ -114,7 +114,7 @@ test("Page Quest save buttons receive direct click handlers after each interface
     'app!.querySelectorAll<HTMLButtonElement>("#quest-page-builder-form button[data-quest-save]")',
     'button.addEventListener("click"',
     "event.preventDefault()",
-    "const form = button.form",
+    'const form = button.closest<HTMLFormElement>("form#quest-page-builder-form")',
     "void handlePageQuestSave(form, button)"
   ]) assert.ok(render.includes(expected), `Expected direct save binding to contain: ${expected}`);
 });
