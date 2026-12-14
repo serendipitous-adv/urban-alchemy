@@ -74,7 +74,7 @@ export async function loadQuestPages(): Promise<void> {
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : "Quest pages could not be loaded.";
     loaded = true;
-  } finally { loading = false; }
+  } finally { loading = false; window.dispatchEvent(new Event("ua:quests-loaded")); }
 }
 async function loadSideQuestSuggestions(questId: string): Promise<void> {
   const { data, error } = await client().from("ua_quest_sidequest_suggestions")
