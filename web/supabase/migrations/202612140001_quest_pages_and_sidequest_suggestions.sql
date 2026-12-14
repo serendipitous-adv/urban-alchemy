@@ -88,7 +88,7 @@ create or replace function public.ua_review_quest_sidequest(
   p_suggestion_id uuid,
   p_decision text
 ) returns void
-language plpgsql security definer set search_path = public, auth as $
+language plpgsql security definer set search_path = public, auth as $function$
 declare
   v_creator uuid;
 begin
@@ -106,6 +106,6 @@ begin
   set status = p_decision, reviewed_by = auth.uid(), reviewed_at = now()
   where id = p_suggestion_id and status = 'pending';
 end;
-$$;
+$function$;
 revoke all on function public.ua_review_quest_sidequest(uuid,text) from public, anon;
 grant execute on function public.ua_review_quest_sidequest(uuid,text) to authenticated;
