@@ -30,7 +30,7 @@ test("the document capture handler marks the Page Quests form before handing off
   const handoff = handler.indexOf("await submitQuestPageForm(target, event.submitter");
   assert.ok(acknowledgement >= 0 && handoff > acknowledgement,
     "the active Page Quests form is acknowledged before persistence starts");
-  assert.match(handler, /target\\.querySelector<HTMLElement>/);
+  assert.match(handler, /target\.querySelector<HTMLElement>/);
   assert.match(handler, /document-capture-page-quest-handler/);
 });
 test("Page Quests owns auth and database persistence; the deprecated wizard is not required", () => {
