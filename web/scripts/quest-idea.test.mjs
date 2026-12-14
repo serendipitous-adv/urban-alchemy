@@ -11,6 +11,30 @@ const prompts = [
   ["welcoming", "People in different towns take a photo of a place that makes them feel welcome and say why. Maybe we could put all the photos on one shared map so people can discover welcoming places.", ["take a photo","say why"], ["shared map"]]
 ];
 
+
+const loungePrompt = "I want to organize a neighborhood pop-up lounge in a public park. A small group of people will bring chairs, music, and snacks, set up a comfortable gathering space, and invite passersby to stop and talk. People can help with setup or simply hang out. We should leave the park clean when we're done.";
+
+test("pop-up lounge prompt preserves every participant action, including newly recognized verbs", () => {
+  const idea = buildQuestIdea(loungePrompt);
+  const activities = idea.activities.map(item => item.wording.toLocaleLowerCase("en-US"));
+  for (const phrase of [
+    "organize a neighborhood pop-up lounge",
+    "bring chairs, music, and snacks",
+    "set up a comfortable gathering space",
+    "invite passersby to stop and talk",
+    "help with setup or simply hang out",
+    "leave the park clean"
+  ]) {
+    assert.ok(activities.some(value => value.includes(phrase)), "missing activity: " + phrase);
+  }
+  assert.equal(idea.source.originalText, loungePrompt);
+  const composition = composeQuestIdea(idea).flatMap(node => node.kind === "activity" ? [node] : node.children);
+  for (const activity of idea.activities) {
+    assert.ok(composition.some(node => node.intentId === activity.id && node.wording === activity.wording),
+      "composition must retain " + activity.wording);
+  }
+});
+
 const scientistPrompt = "I'd like to create a quest where people help us explore how the human brain responds to music. I'd like participants from different places to listen to the same short piece of music, then describe what they noticed: how it made them feel, what memories it brought up, and whether they noticed any changes in their attention or mood. It would be interesting to compare responses across different age groups and cultures. Maybe we could collect the responses into a public interactive exhibit showing how differently people experience the same music. I'd also like the quest to be accessible to people who don't have any scientific background. Nobody should feel like they're taking a test.";
 
 const gamerPrompt = "I've played online RPGs for years, and I'd love to try something like that in real life. I want to create a quest where a small party of people explores our town together, discovers interesting places, and completes little challenges along the way. Maybe one person navigates, someone else documents what we find, and we can earn points for discovering something new or helping someone. I'd like it to feel like an actual adventure, not a boring scavenger hunt. People should be able to join even if they've never played a video game. It would be cool if we could eventually level up, unlock harder quests, and build a party of regular adventurers.";
