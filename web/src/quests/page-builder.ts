@@ -152,7 +152,7 @@ function renderBuilder(): string {
         ${module.key === "experiences" ? `<label class="quest-check"><input type="checkbox" name="allowStories" ${config.experiences.settings.allowStories ? "checked" : ""}> Allow written stories and reflections</label><label class="quest-check"><input type="checkbox" name="allowPhotos" ${config.experiences.settings.allowPhotos ? "checked" : ""}> Allow photo contributions</label>` : ""}
         ${module.key === "contributions" ? `<label class="quest-check"><input type="checkbox" name="allowSuggestions" ${config.contributions.settings.allowSuggestions !== false ? "checked" : ""}> Allow players to suggest changes and ideas</label>` : ""}
       </div></details>`).join("")}
-      <div class="quest-builder-actions"><button class="quest-secondary" type="button" data-quest-save value="${page?.status === "published" ? "published" : "draft"}">${page?.status === "published" ? "SAVE CHANGES" : "SAVE DRAFT"}</button><button class="quest-primary" type="button" data-quest-save value="published">PUBLISH QUEST PAGE</button></div>
+      <div class="quest-builder-actions"><button class="quest-secondary" type="button" data-quest-save data-quest-save-status="${page?.status === "published" ? "published" : "draft"}" value="${page?.status === "published" ? "published" : "draft"}">${page?.status === "published" ? "SAVE CHANGES" : "SAVE DRAFT"}</button><button class="quest-primary" type="button" data-quest-save data-quest-save-status="published" value="published">PUBLISH QUEST PAGE</button></div>
       <p class="quest-form-note">You can publish now and continue developing the page later. No activities, dates, or locations are required.</p>
       <p class="quest-form-note" data-quest-save-status role="status" aria-live="polite">${esc(questSaveStatus)}</p>
     </form>
@@ -232,7 +232,7 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
     // pending. Restore the live button too, not only a detached old element.
     const liveForm = document.getElementById("quest-page-builder-form") as HTMLFormElement | null;
     const liveButton = liveForm?.querySelector<HTMLButtonElement>(
-      submitValue ? `button[type="submit"][value="${submitValue}"]` : 'button[type="submit"]'
+      submitValue ? `button[data-quest-save][value="${submitValue}"]` : "button[data-quest-save]"
     );
     const restoreButton = button?.isConnected ? button : liveButton;
     if (restoreButton) {
@@ -268,7 +268,9 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   config.parties.settings = { minimumPlayers, maximumPlayers };
   config.experiences.settings = { allowStories: values.has("allowStories"), allowPhotos: values.has("allowPhotos") };
   config.contributions.settings = { allowSuggestions: values.has("allowSuggestions") };
-  const status: QuestStatus = (submitter as HTMLButtonElement | null)?.value === "published" ? "published" : "draft";
+  const requestedStatus = submitter?.dataset.questSaveStatus ?? (submitter as HTMLButtonElement | null)?.value ?? "draft";
+  if (requestedStatus !== "draft" && requestedStatus !== "published") throw new Error("Choose Save Draft or Publish Quest.");
+  const status: QuestStatus = requestedStatus;
   updateQuestSaveStatus("Checking sign-in…");
   const authStartedAt = Date.now();
   const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
