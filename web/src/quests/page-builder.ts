@@ -1,4 +1,5 @@
 import { requireSupabase } from "../lib/supabase";
+import type { Json } from "../lib/database.types";
 
 type QuestStatus = "draft" | "published" | "archived";
 type SuggestionStatus = "pending" | "approved" | "rejected";
@@ -162,10 +163,11 @@ export function handleQuestPageAction(action: string, target: HTMLElement): Prom
   if (action === "review") {
     const id = target.dataset.suggestionId, decision = target.dataset.questReview;
     if (!id || (decision !== "approved" && decision !== "rejected")) return;
-    return client().rpc("ua_review_quest_sidequest", { p_suggestion_id: id, p_decision: decision }).then(async ({ error }) => {
+    return (async () => {
+      const { error } = await client().rpc("ua_review_quest_sidequest", { p_suggestion_id: id, p_decision: decision });
       if (error) throw error;
       if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
-    });
+    })();
   }
 }
 export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
@@ -195,13 +197,13 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
   config.parties.settings = { minimumPlayers, maximumPlayers };
   config.experiences.settings = { allowStories: values.has("allowStories"), allowPhotos: values.has("allowPhotos") };
   config.contributions.settings = { allowSuggestions: values.has("allowSuggestions") };
-  const status = (submitter as HTMLButtonElement | null)?.value === "published" ? "published" : "draft";
+  const status: QuestStatus = (submitter as HTMLButtonElement | null)?.value === "published" ? "published" : "draft";
   const { data: userData } = await client().auth.getUser();
   if (!userData.user) throw new Error("Sign in before creating a Quest page.");
   const id = String(values.get("id") ?? "").trim();
-  const payload = { creator_id: userData.user.id, title, description, status, module_config: config };
+  const payload = { creator_id: userData.user.id, title, description, status, module_config: config as unknown as Json };
   const query = id
-    ? client().from("ua_quest_pages").update({ title, description, status, module_config: config }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
+    ? client().from("ua_quest_pages").update({ title, description, status, module_config: config as unknown as Json }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
     : client().from("ua_quest_pages").insert(payload).select("*").single();
   const { data, error } = await query;
   if (error) throw error;
