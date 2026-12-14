@@ -83,9 +83,9 @@ test("The active Quest form receives submit-stage updates even if another status
 
 test("Page Quest save acknowledges the form before awaiting persistence", () => {
   const handlerStart = main.indexOf("async function handlePageQuestSave");
-  const handlerEnd = main.indexOf("// Capture the button click", handlerStart);
+  const handlerEnd = main.indexOf("function render(): void", handlerStart);
   const handler = main.slice(handlerStart, handlerEnd);
-  const acknowledgement = handler.indexOf("Submission received · document capture handler");
+  const acknowledgement = handler.indexOf("Submission received · direct save handler");
   const persistence = handler.indexOf("await submitQuestPageForm(form, submitter)");
   assert.ok(acknowledgement !== -1, "active form gets an immediate save acknowledgement");
   assert.ok(persistence > acknowledgement, "acknowledgement happens before persistence is awaited");
@@ -105,20 +105,18 @@ test("draft saves return to My Quests and remain visible in the owned draft list
 });
 
 
-test("Page Quest save button is intercepted before delegated click handlers can detach the form", () => {
-  const handlerStart = main.indexOf('document.addEventListener("click"');
-  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
-  assert.notEqual(handlerStart, -1, "document capture click handler exists");
-  assert.notEqual(handlerEnd, -1, "keyboard submit fallback follows click handler");
-  const handler = main.slice(handlerStart, handlerEnd);
+test("Page Quest save buttons receive direct click handlers after each interface render", () => {
+  const renderStart = main.indexOf("function render(): void");
+  const renderEnd = main.indexOf("app.addEventListener(\"pointerdown\"", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart, "render function and following app listeners exist");
+  const render = main.slice(renderStart, renderEnd);
   for (const expected of [
-    "event.composedPath()",
-    "button[data-quest-save]",
-    "button.form",
+    'app!.querySelectorAll<HTMLButtonElement>("#quest-page-builder-form button[data-quest-save]")',
+    'button.addEventListener("click"',
     "event.preventDefault()",
-    "event.stopImmediatePropagation()",
-    "handlePageQuestSave(form, button)"
-  ]) assert.ok(handler.includes(expected), `Expected click capture handler to contain: ${expected}`);
+    "const form = button.form",
+    "void handlePageQuestSave(form, button)"
+  ]) assert.ok(render.includes(expected), `Expected direct save binding to contain: ${expected}`);
 });
 
 test("Page Quest keyboard submissions retain a document-level submit fallback", () => {
@@ -135,10 +133,7 @@ test("Page Quest keyboard submissions retain a document-level submit fallback", 
 test("Page Quest save controls cannot trigger native form navigation", () => {
   assert.match(pageBuilder, /<button class="quest-secondary" type="button" data-quest-save value=/);
   assert.match(pageBuilder, /<button class="quest-primary" type="button" data-quest-save value="published">/);
-  const handlerStart = main.indexOf('document.addEventListener("click"');
-  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
-  const handler = main.slice(handlerStart, handlerEnd);
-  assert.ok(handler.includes("event.composedPath()"), "save handler resolves nested mobile tap targets");
-  assert.ok(handler.includes("button[data-quest-save]"), "handler targets explicit save controls");
-  assert.ok(!handler.includes('button[type="submit"]'), "save controls do not rely on native submit clicks");
+  assert.match(main, /app!\.querySelectorAll<HTMLButtonElement>\("#quest-page-builder-form button\[data-quest-save\]"\)/);
+  assert.match(main, /button\.addEventListener\("click"/);
+  assert.ok(!main.includes('document.addEventListener("click"'), "save action does not depend on a document-level delegated click interceptor");
 });
