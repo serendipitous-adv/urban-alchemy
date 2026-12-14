@@ -16,6 +16,21 @@ test("submission builds and validates the immutable published definition", () =>
   assert.ok(workshop.includes("p_definition: definition as unknown as Json"));
 });
 
+
+test("submission errors expose PostgREST message, details, hint, and code", () => {
+  assert.ok(workshop.includes("function submissionErrorMessage(error: unknown)"));
+  assert.ok(workshop.includes("value.message"));
+  assert.ok(workshop.includes("value.details"));
+  assert.ok(workshop.includes("value.hint"));
+  assert.ok(workshop.includes("value.code"));
+  assert.ok(workshop.includes("draft.message=submissionErrorMessage(error)"));
+});
+
+test("preview renders the creator-shaped draft composition, not a stale semantic copy", () => {
+  assert.ok(workshop.includes("renderPreviewTree(draft.composition)"));
+  assert.ok(!workshop.includes("renderPreviewTree(draft.semantic?.composition ?? draft.composition)"));
+});
+
 test("publication is atomic and restricted to email-linked authenticated creators", () => {
   assert.ok(migration.includes("security invoker"));
   assert.ok(migration.includes("auth.uid()"));
