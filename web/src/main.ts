@@ -1161,6 +1161,26 @@ app.addEventListener("input", (event: Event) => {
   if (form) saveGuildDraftFromForm(form);
 });
 
+async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
+  form.dataset.questSubmitOwner = "direct-page-quest-button-handler";
+  form.dataset.questSaveStage = "submit-received";
+  const status = form.querySelector<HTMLElement>("[data-quest-save-status]");
+  if (status) {
+    status.textContent = "Submission received · direct save handler";
+    status.dataset.questSaveState = "saving";
+    status.dataset.questSaveStage = "submit-received";
+  }
+  console.info("[Urban Alchemy Quest save]", "Page Quests direct save handler received the action");
+  try {
+    const savedQuest = await submitQuestPageForm(form, submitter);
+    navigateToTab(savedQuest?.status === "published" ? "Explore" : "My quests");
+    notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved.";
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "Quest page could not be saved.";
+  }
+  render();
+}
+
 // Keyboard / assistive-technology submissions still use the submit fallback.
 document.addEventListener("submit", async (event: SubmitEvent) => {
   const target = event.target;
