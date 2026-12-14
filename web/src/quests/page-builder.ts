@@ -116,7 +116,7 @@ function renderBuilder(): string {
         ${module.key === "experiences" ? `<label class="quest-check"><input type="checkbox" name="allowStories" ${config.experiences.settings.allowStories ? "checked" : ""}> Allow written stories and reflections</label><label class="quest-check"><input type="checkbox" name="allowPhotos" ${config.experiences.settings.allowPhotos ? "checked" : ""}> Allow photo contributions</label>` : ""}
         ${module.key === "contributions" ? `<label class="quest-check"><input type="checkbox" name="allowSuggestions" ${config.contributions.settings.allowSuggestions !== false ? "checked" : ""}> Allow players to suggest changes and ideas</label>` : ""}
       </div></details>`).join("")}
-      <div class="quest-builder-actions"><button class="quest-secondary" type="submit" value="draft">SAVE DRAFT</button><button class="quest-primary" type="submit" value="published">PUBLISH QUEST PAGE</button></div>
+      <div class="quest-builder-actions"><button class="quest-secondary" type="submit" value="${page?.status === "published" ? "published" : "draft"}">${page?.status === "published" ? "SAVE CHANGES" : "SAVE DRAFT"}</button><button class="quest-primary" type="submit" value="published">PUBLISH QUEST PAGE</button></div>
       <p class="quest-form-note">You can publish now and continue developing the page later. No activities, dates, or locations are required.</p>
     </form>
   </section>`;
