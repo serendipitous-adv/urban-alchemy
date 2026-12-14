@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test:asset-paths": "node --test scripts/asset-paths.test.mjs",
     "test:quest-boundary": "node --test scripts/quest-foundation-boundary.test.mjs",
-    "test": "npm run test:asset-paths && npm run test:quest-boundary"
+    "test": "npm run test:asset-paths && npm run test:quest-boundary && npm run test:quest-submit",
+    "test:quest-submit": "node --test scripts/quest-submit-regression.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
