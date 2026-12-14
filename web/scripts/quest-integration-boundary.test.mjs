@@ -17,7 +17,7 @@ test("the page-based Quest builder is the only active Quest creation integration
 
 test("the Page Quests form has one canonical form ID and one save status node", () => {
   assert.equal((pageBuilder.match(/id="quest-page-builder-form"/g) ?? []).length, 1);
-  assert.equal((pageBuilder.match(/data-quest-save-status/g) ?? []).length, 1);
+  assert.equal((pageBuilder.match(/data-quest-save-status role=/g) ?? []).length, 1);
   assert.match(pageBuilder, /export async function submitQuestPageForm/);
   assert.match(pageBuilder, /async function persistQuestPageForm/);
 });
