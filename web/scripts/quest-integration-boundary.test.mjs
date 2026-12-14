@@ -25,7 +25,7 @@ test("the Page Quests form has one canonical form ID and one save status node", 
 
 test("the Page Quests save handler acknowledges the form before handing off to persistence", () => {
   const start = main.indexOf("async function handlePageQuestSave");
-  const end = main.indexOf("function render(): void", start);
+  const end = main.indexOf("// Keyboard / assistive-technology submissions", start);
   assert.ok(start >= 0 && end > start, "shared Page Quest save handler is present");
   const handler = main.slice(start, end);
   const acknowledgement = handler.indexOf("Submission received · direct save handler");
