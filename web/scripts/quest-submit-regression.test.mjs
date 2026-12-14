@@ -25,19 +25,21 @@ test("Quest page submissions cannot silently remain in the busy state", () => {
   ]) assert.ok(submitHandler.includes(expected), `Expected submit handler to contain: ${expected}`);
 });
 
-test("Quest submission errors return through the app renderer", () => {
-  const handlerStart = main.indexOf('app.addEventListener("submit"');
-  const handlerEnd = main.indexOf('if (form.id === "player-post-form")', handlerStart);
-  assert.notEqual(handlerStart, -1, "application submit listener exists");
-  assert.notEqual(handlerEnd, -1, "Quest handler is followed by the next form handler");
+test("Page Quest submission is intercepted before bubble-phase handlers", () => {
+  const handlerStart = main.indexOf('document.addEventListener("submit"');
+  const handlerEnd = main.indexOf('app.addEventListener("submit"', handlerStart);
+  assert.notEqual(handlerStart, -1, "document capture listener exists");
+  assert.notEqual(handlerEnd, -1, "app bubble listener follows the capture listener");
   const handler = main.slice(handlerStart, handlerEnd);
   for (const expected of [
+    'target.id !== "quest-page-builder-form"',
     "event.preventDefault()",
-    "await submitQuestPageForm(form, event.submitter",
+    "event.stopPropagation()",
+    'target.dataset.questSubmitOwner = "document-capture-page-quest-handler"',
+    "await submitQuestPageForm(target, event.submitter",
     "catch (error)",
-    "notice =",
-    "render(); return;"
-  ]) assert.ok(handler.includes(expected), `Expected app submit handler to contain: ${expected}`);
+    "render();"
+  ]) assert.ok(handler.includes(expected), `Expected capture handler to contain: ${expected}`);
 });
 
 test("Save Draft and Publish remain distinct submit actions", () => {
@@ -81,13 +83,13 @@ test("The active Quest form receives submit-stage updates even if another status
   assert.ok(update.includes('status.dataset.questSaveState ='));
 });
 
-test("The delegated app submit handler acknowledges the active form before awaiting persistence", () => {
-  const handlerStart = main.indexOf('app.addEventListener("submit"');
-  const handlerEnd = main.indexOf('if (form.id === "player-post-form")', handlerStart);
+test("The document capture handler acknowledges Page Quest before awaiting persistence", () => {
+  const handlerStart = main.indexOf('document.addEventListener("submit"');
+  const handlerEnd = main.indexOf('app.addEventListener("submit"', handlerStart);
   const handler = main.slice(handlerStart, handlerEnd);
-  const acknowledgement = handler.indexOf("Submission received · entering save handler");
-  const persistence = handler.indexOf("await submitQuestPageForm(form, event.submitter");
+  const acknowledgement = handler.indexOf("Submission received · document capture handler");
+  const persistence = handler.indexOf("await submitQuestPageForm(target, event.submitter");
   assert.ok(acknowledgement !== -1, "active form gets an immediate submit acknowledgement");
   assert.ok(persistence > acknowledgement, "acknowledgement happens before persistence is awaited");
-  assert.ok(handler.includes('form.querySelector<HTMLElement>("[data-quest-save-status]")'));
+  assert.ok(handler.includes('target.querySelector<HTMLElement>("[data-quest-save-status]")'));
 });
