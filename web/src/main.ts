@@ -1,7 +1,5 @@
 import "./styles.css";
 import "./cyberdeck-restyle.css";
-import { renderQuestWorkspace, handleQuestWorkshopAction, syncQuestDraftFromForm, filterQuestAddOptions } from "./quests/workshop";
-import { loadQuestLibrary } from "./quests/library";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { requireSupabase } from "./lib/supabase";
@@ -236,7 +234,7 @@ function startNotificationRealtime(): void {
 const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> = {
   world: { readout: ["Overview", "Patches", "Places"], inputs: ["Layers"] },
   discovery: { readout: ["For you", "Unexpected"], inputs: ["Nearby"] },
-  quests: { readout: ["Discover", "My quests", "Hosted"], inputs: ["Create"] },
+  quests: { readout: ["Overview"], inputs: [] },
   guilds: { readout: ["Explore", "My guilds"], inputs: ["Create"] },
   communications: { readout: ["Inbox", "Channels", "Announcements"], inputs: ["Messages", "Forums"] },
   inventory: { readout: ["Overview", "Balloons", "Achievements"], inputs: ["Rewards"] },
@@ -244,11 +242,20 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   telemetry: { readout: ["Overview"], inputs: [] },
 };
 
+function renderQuestFoundationPlaceholder(): string {
+  return `<section class="workspace-content panel">
+    <div class="content-kicker">QUESTS / FOUNDATION RESET</div>
+    <h2>A new Quest foundation is being prepared.</h2>
+    <p class="workspace-lead">The previous guided builder has been retired. Quests are being redesigned as persistent, reusable pages that can support many independent parties and experiences.</p>
+    <div class="prototype-note"><span class="note-mark">i</span><p><strong>Preparation in progress</strong><br/>The rest of Urban Alchemy remains available while the new Quest foundation is developed.</p></div>
+  </section>`;
+}
+
 function renderInstrumentSection(id: ModuleId, tab: string): string {
   const previousTab = selectedTab;
   selectedTab = tab;
   let markup: string;
-  if (id === "quests") markup = renderQuestWorkspace(tab);
+  if (id === "quests") markup = renderQuestFoundationPlaceholder();
   else if (id === "player") markup = playerSectionContent();
   else if (id === "telemetry") markup = telemetryWorkspace();
   else if (id === "world" && tab === "Overview") markup = worldMapContent();
@@ -623,7 +630,7 @@ function workspaceHeading(id: ModuleId, tab: string): string {
     world: "The world is bigger than the map.",
     telemetry: "The pulse of the world, in view.",
     discovery: "Follow the thread.",
-    quests: "Find something worth doing.",
+    quests: "Shared purpose. Open possibilities.",
     guilds: "Find your people. Make something happen.",
     communications: selectedTab === "Forums" ? "Ideas deserve a place to develop." : "Connection is a practice.",
     inventory: "A record of the things you've set in motion.",
@@ -1094,7 +1101,6 @@ app.addEventListener("contextmenu", (event: MouseEvent) => {
 
 app.addEventListener("change", (event: Event) => {
   const target = event.target as HTMLElement;
-  if (target.closest("#quest-builder-form")) syncQuestDraftFromForm();
   const imageInput = target.closest<HTMLInputElement>("input[data-player-image]");
   const imageFile = imageInput?.files?.[0];
   const imageSlot = imageInput?.dataset.playerImage;
@@ -1121,16 +1127,6 @@ app.addEventListener("change", (event: Event) => {
 
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
-  if (target.closest("#quest-builder-form")) syncQuestDraftFromForm();
-  if (target.id === "quest-intent-input") {
-    const cursor = target.selectionStart ?? target.value.length;
-    render();
-    const refreshed = app?.querySelector<HTMLTextAreaElement>("#quest-intent-input");
-    refreshed?.focus();
-    refreshed?.setSelectionRange(cursor, cursor);
-    return;
-  }
-  if (target.id === "quest-parameter-search" || target.id === "quest-discovery-search") filterQuestAddOptions(target);
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
     const query = target.value.split(",").at(-1)?.trim() ?? "";
@@ -1349,16 +1345,12 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-quest-action], [data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
   }
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
-  if (target.dataset.questAction === "reset-draft") { event.preventDefault(); handleQuestWorkshopAction("reset-draft", target, () => render()); return; }
-  if (target.dataset.questAction === "open-builder") { navigateToTab("Create"); render(); return; }
-  if (target.dataset.questAction === "back-to-quests") { navigateToTab("Discover"); render(); return; }
-  if (target.dataset.questAction) { syncQuestDraftFromForm(); handleQuestWorkshopAction(target.dataset.questAction, target, () => render()); return; }
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
@@ -1489,7 +1481,6 @@ app.addEventListener("click", (event: MouseEvent) => {
     if (target.dataset.module === "player") { viewedPlayerProfile = null; playerUpdates = []; if (playerId) void loadPlayerProfile(playerId); if (identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
     const nextModule = target.dataset.module as ModuleId;
     navigateToModule(nextModule);
-    if (activeModule === "quests") void loadQuestLibrary().then(() => { if (activeModule === "quests") render(); });
     selectedTab = activeModule === "telemetry" ? "Overview" : "Console";
     notice = "";
     render();
@@ -1506,7 +1497,6 @@ app.addEventListener("click", (event: MouseEvent) => {
 });
 
 document.addEventListener("ua:signup-for-guild", () => { navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; render(); });
-document.addEventListener("ua:signup-for-quest", () => { navigateToModule("player", "Settings"); signupOpen = identityKind === "GUEST PLAYER"; loginOpen = identityKind !== "GUEST PLAYER"; notice = "Link an email to submit your quest. Your draft is saved in this browser. Open the confirmation link here to restore it."; render(); });
 window.addEventListener("ua:guild-tab", (event: Event) => { navigateToTab((event as CustomEvent<string>).detail); render(); });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
