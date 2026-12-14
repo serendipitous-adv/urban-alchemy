@@ -1051,6 +1051,24 @@ function immersivePlayerPage(): string {
 function render(): void {
   const immersivePlayer = false;
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup();
+
+  // Bind Page Quest save controls directly after each render. The builder is
+  // assembled through a template and moved into the console's keyboard surface;
+  // direct listeners avoid relying on delegated/capture event-path resolution
+  // for the one action that must never silently fail.
+  app!.querySelectorAll<HTMLButtonElement>("#quest-page-builder-form button[data-quest-save]").forEach(button => {
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      const form = button.form;
+      if (!form || form.id !== "quest-page-builder-form") {
+        const status = app!.querySelector<HTMLElement>("#quest-page-builder-form [data-quest-save-status]");
+        if (status) status.textContent = "Save failed · Quest form could not be found.";
+        return;
+      }
+      void handlePageQuestSave(form, button);
+    });
+  });
+
   // render() replaces the interface markup; reattach the persistent atmosphere
   // canvas to the shared app root so every module inherits the same web layer.
   initializeLobbySprite();
@@ -1143,46 +1161,6 @@ app.addEventListener("input", (event: Event) => {
   if (form) saveGuildDraftFromForm(form);
 });
 
-// Run the Page Quest save before any app-level click handler can rerender
-// and detach the form. This prevents the browser's later native submit event
-// from being lost if a click handler replaces the page during the click.
-async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
-  form.dataset.questSubmitOwner = "document-capture-page-quest-handler";
-  form.dataset.questSaveStage = "submit-received";
-  const status = form.querySelector<HTMLElement>("[data-quest-save-status]");
-  if (status) {
-    status.textContent = "Submission received · document capture handler";
-    status.dataset.questSaveState = "saving";
-    status.dataset.questSaveStage = "submit-received";
-  }
-  console.info("[Urban Alchemy Quest save]", "Page Quests submission intercepted before app rerender");
-  try {
-    const savedQuest = await submitQuestPageForm(form, submitter);
-    navigateToTab(savedQuest?.status === "published" ? "Explore" : "My quests");
-    notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved.";
-  } catch (error) {
-    notice = error instanceof Error ? error.message : "Quest page could not be saved.";
-  }
-  render();
-}
-
-// Capture the button click before #app's delegated click handler can replace
-// the form. preventDefault suppresses the browser's later submit event.
-document.addEventListener("click", (event: MouseEvent) => {
-  // Resolve from the composed event path so taps on nested text/SVG nodes
-  // still identify the explicit save control. These controls are type=button,
-  // so a missed interception can never fall through to native form navigation.
-  const button = event.composedPath().find((node): node is HTMLButtonElement =>
-    node instanceof HTMLButtonElement && node.matches('#quest-page-builder-form button[data-quest-save]')
-  );
-  if (!button) return;
-  const form = button.form;
-  if (!form || form.id !== "quest-page-builder-form") return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  void handlePageQuestSave(form, button);
-}, true);
-
 // Keyboard / assistive-technology submissions still use the submit fallback.
 document.addEventListener("submit", async (event: SubmitEvent) => {
   const target = event.target;
@@ -1190,7 +1168,7 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
   event.preventDefault();
   event.stopPropagation();
   await handlePageQuestSave(target, event.submitter as HTMLElement | null);
-}, true);
+});
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
   const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
