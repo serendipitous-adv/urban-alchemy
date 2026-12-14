@@ -218,7 +218,7 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   config.experiences.settings = { allowStories: values.has("allowStories"), allowPhotos: values.has("allowPhotos") };
   config.contributions.settings = { allowSuggestions: values.has("allowSuggestions") };
   const status: QuestStatus = (submitter as HTMLButtonElement | null)?.value === "published" ? "published" : "draft";
-  const { data: userData } = await client().auth.getUser();
+  const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
   if (!userData.user) throw new Error("Sign in before creating a Quest page.");
   const id = String(values.get("id") ?? "").trim();
   const bannerFile = values.get("banner") instanceof File && (values.get("banner") as File).size > 0 ? values.get("banner") as File : null;
