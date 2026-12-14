@@ -43,10 +43,20 @@ let loaded = false;
 let savingQuestPage = false;
 let questSaveStatus = "Quest save diagnostics v1 · Ready";
 let questSaveStartedAt = 0;
-function updateQuestSaveStatus(message: string): void {
+function updateQuestSaveStatus(message: string, form?: HTMLFormElement): void {
   questSaveStatus = message;
-  const status = document.querySelector<HTMLElement>("[data-quest-save-status]");
-  if (status) status.textContent = message;
+  // Update the active form first, then every rendered status node. A global
+  // first-match lookup can otherwise update a stale/hidden copy after a render.
+  const statuses = new Set<HTMLElement>();
+  form?.querySelectorAll<HTMLElement>("[data-quest-save-status]").forEach(node => statuses.add(node));
+  document.querySelectorAll<HTMLElement>("[data-quest-save-status]").forEach(node => statuses.add(node));
+  for (const status of statuses) {
+    status.textContent = message;
+    status.dataset.questSaveState = message.startsWith("Database confirmed save") ? "saved"
+      : message.startsWith("Save failed") ? "failed"
+      : message.startsWith("Save started") || message.startsWith("Checking") || message.startsWith("Sign-in")
+        || message.startsWith("Uploading") || message.startsWith("Database write") ? "saving" : "idle";
+  }
   console.info("[Urban Alchemy Quest save]", message);
 }
 function questSaveElapsed(): string {
@@ -200,7 +210,7 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
   if (savingQuestPage) throw new Error("A Quest save is already in progress. Please wait a moment.");
   savingQuestPage = true;
   questSaveStartedAt = Date.now();
-  updateQuestSaveStatus("Save started · checking form");
+  updateQuestSaveStatus("Save started · checking form", form);
   const button = submitter instanceof HTMLButtonElement ? submitter : form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const submitValue = button?.value ?? "";
   const originalLabel = button?.textContent ?? "";
@@ -213,7 +223,7 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown save error";
-    updateQuestSaveStatus(`Save failed after ${questSaveElapsed()} · ${message}`);
+    updateQuestSaveStatus(`Save failed after ${questSaveElapsed()} · ${message}`, form);
     throw error;
   } finally {
     savingQuestPage = false;

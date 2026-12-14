@@ -70,3 +70,24 @@ test("A text-only Quest save reaches the database without requiring a banner upl
   assert.ok(persist.includes("if (error) throw error"), "database errors are surfaced");
   assert.ok(persist.includes("Database confirmed save in"), "successful returned row is confirmed");
 });
+
+
+test("The active Quest form receives submit-stage updates even if another status node is stale", () => {
+  const updateStart = pageBuilder.indexOf("function updateQuestSaveStatus");
+  const updateEnd = pageBuilder.indexOf("function questSaveElapsed", updateStart);
+  const update = pageBuilder.slice(updateStart, updateEnd);
+  assert.ok(update.includes('form?.querySelectorAll<HTMLElement>("[data-quest-save-status]")'));
+  assert.ok(update.includes('document.querySelectorAll<HTMLElement>("[data-quest-save-status]")'));
+  assert.ok(update.includes('status.dataset.questSaveState ='));
+});
+
+test("The delegated app submit handler acknowledges the active form before awaiting persistence", () => {
+  const handlerStart = main.indexOf('app.addEventListener("submit"');
+  const handlerEnd = main.indexOf('if (form.id === "player-post-form")', handlerStart);
+  const handler = main.slice(handlerStart, handlerEnd);
+  const acknowledgement = handler.indexOf("Submission received · entering save handler");
+  const persistence = handler.indexOf("await submitQuestPageForm(form, event.submitter");
+  assert.ok(acknowledgement !== -1, "active form gets an immediate submit acknowledgement");
+  assert.ok(persistence > acknowledgement, "acknowledgement happens before persistence is awaited");
+  assert.ok(handler.includes('form.querySelector<HTMLElement>("[data-quest-save-status]")'));
+});
