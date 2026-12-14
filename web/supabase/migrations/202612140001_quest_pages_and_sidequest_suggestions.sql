@@ -41,15 +41,15 @@ begin
   new.updated_at := now();
   if tg_op = 'UPDATE' then
     new.version := old.version + 1;
-    if old.status <> 'published' and new.status = 'published' then
-      new.published_at := now();
-    end if;
+  end if;
+  if new.status = 'published' and new.published_at is null then
+    new.published_at := now();
   end if;
   return new;
 end;
 $$;
 drop trigger if exists ua_quest_pages_touch on public.ua_quest_pages;
-create trigger ua_quest_pages_touch before update on public.ua_quest_pages
+create trigger ua_quest_pages_touch before insert or update on public.ua_quest_pages
 for each row execute function public.ua_touch_quest_page();
 
 create table if not exists public.ua_quest_sidequest_suggestions (
