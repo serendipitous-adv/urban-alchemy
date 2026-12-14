@@ -132,7 +132,7 @@ test("Page Quest keyboard submissions retain a document-level submit fallback", 
 
 test("Page Quest save controls cannot trigger native form navigation", () => {
   assert.match(pageBuilder, /<button class="quest-secondary" type="button" data-quest-save data-quest-save-status=/);
-  assert.match(pageBuilder, /<button class="quest-primary" type="button" data-quest-save data-quest-save-status="published">/);
+  assert.match(pageBuilder, /<button(?=[^>]*class="quest-primary")(?=[^>]*type="button")(?=[^>]*data-quest-save)(?=[^>]*data-quest-save-status="published")[^>]*>/);
   assert.match(main, /app!\.querySelectorAll<HTMLButtonElement>\("#quest-page-builder-form button\[data-quest-save\]"\)/);
   assert.match(main, /button\.addEventListener\("click"/);
   assert.ok(!main.includes('document.addEventListener("click"'), "save action does not depend on a document-level delegated click interceptor");
