@@ -59,6 +59,13 @@ function normalizeConfig(value: unknown): QuestModuleConfig {
   return defaults;
 }
 function client() { return requireSupabase(); }
+function withQuestTimeout<T>(request: PromiseLike<T>, message: string, milliseconds = 20000): Promise<T> {
+  let timer = 0;
+  return Promise.race([
+    Promise.resolve(request),
+    new Promise<T>((_, reject) => { timer = window.setTimeout(() => reject(new Error(message)), milliseconds); })
+  ]).finally(() => window.clearTimeout(timer));
+}
 export async function loadQuestPages(): Promise<void> {
   loading = true; errorMessage = "";
   try {
@@ -176,25 +183,25 @@ export function handleQuestPageAction(action: string, target: HTMLElement): Prom
     })();
   }
 }
-export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
+export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<QuestPage | null> {
   const button = submitter instanceof HTMLButtonElement ? submitter : form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const originalLabel = button?.textContent ?? "";
   if (button) { button.disabled = true; button.textContent = "PLEASE WAIT…"; }
-  try { await persistQuestPageForm(form, submitter); }
+  try { return await persistQuestPageForm(form, submitter); }
   finally { if (button) { button.disabled = false; button.textContent = originalLabel; } }
 }
-async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
+async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<QuestPage | null> {
   const values = new FormData(form);
   if (form.id === "quest-sidequest-form") {
     const body = String(values.get("body") ?? "").trim();
     const questId = String(values.get("quest_id") ?? "");
     if (body.length < 5) throw new Error("Write a little more so the creator understands your suggestion.");
-    const { data: userData } = await client().auth.getUser();
+    const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
     if (!userData.user) throw new Error("Sign in before suggesting a side quest.");
     const { error } = await client().from("ua_quest_sidequest_suggestions").insert({ quest_id: questId, submitted_by: userData.user.id, body });
     if (error) throw error;
     await loadSideQuestSuggestions(questId);
-    return;
+    return null;
   }
   if (form.id !== "quest-page-builder-form") return;
   const title = String(values.get("title") ?? "").trim();
@@ -219,19 +226,23 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   if (bannerFile) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(bannerFile.type)) throw new Error("Quest banners must be JPEG, PNG, or WebP images.");
     if (bannerFile.size > 10 * 1024 * 1024) throw new Error("Quest banner must be 10 MB or smaller.");
-    bannerPath = await uploadPlayerAsset(bannerFile, "cover");
+    bannerPath = await withQuestTimeout(uploadPlayerAsset(bannerFile, "cover"), "The banner upload took too long. Try a smaller image or check your connection.");
   }
   const payload = { creator_id: userData.user.id, title, description, banner_path: bannerPath, status, module_config: config as unknown as Json };
   const query = id
     ? client().from("ua_quest_pages").update({ title, description, banner_path: bannerPath, status, module_config: config as unknown as Json }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
     : client().from("ua_quest_pages").insert(payload).select("*").single();
-  const { data, error } = await query;
+  const { data, error } = await withQuestTimeout(query.abortSignal(AbortSignal.timeout(20000)), "Saving the Quest took too long. Please check your connection and try again.");
   if (error) throw error;
-  activeQuest = { ...data, module_config: normalizeConfig(data.module_config) } as QuestPage;
+  const savedPage = { ...data, module_config: normalizeConfig(data.module_config) } as QuestPage;
+  activeQuest = savedPage;
   editing = false;
-  await loadQuestPages();
-  activeQuest = pages.find(page => page.id === data.id) ?? activeQuest;
-  if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
+  suggestions = [];
+  errorMessage = "";
+  loaded = true;
+  pages = [savedPage, ...pages.filter(page => page.id !== savedPage.id)];
+  window.dispatchEvent(new Event("ua:quests-loaded"));
+  return savedPage;
 }
 export function handleQuestPageSearch(query: string): void {
   const needle = query.trim().toLowerCase();
