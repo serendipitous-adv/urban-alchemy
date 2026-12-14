@@ -1149,15 +1149,17 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   event.preventDefault();
   if (form.id === "quest-page-builder-form" || form.id === "quest-sidequest-form") {
     if (form.id === "quest-page-builder-form") {
-      // Acknowledge the delegated submit synchronously in the same form. This
-      // is intentionally independent of the module's diagnostic helper so a
-      // stale/hidden status node cannot leave the visible form saying "Ready".
+      // Mark the canonical form synchronously so diagnostics can distinguish
+      // the active Page Quests handler from stale or duplicate UI listeners.
+      form.dataset.questSubmitOwner = "main-page-quest-handler";
+      form.dataset.questSaveStage = "submit-received";
       const status = form.querySelector<HTMLElement>("[data-quest-save-status]");
       if (status) {
-        status.textContent = "Submission received · entering save handler";
+        status.textContent = "Submission received · entering page save handler";
         status.dataset.questSaveState = "saving";
+        status.dataset.questSaveStage = "submit-received";
       }
-      console.info("[Urban Alchemy Quest save]", "Submission event received by app");
+      console.info("[Urban Alchemy Quest save]", "Page Quests submit received by main handler");
     }
     try { const savedQuest = await submitQuestPageForm(form, event.submitter as HTMLElement | null); if (form.id === "quest-page-builder-form") { navigateToTab("Explore"); notice = savedQuest?.status === "published" ? "Quest published." : "Draft saved."; } else { notice = "Side quest suggestion posted for creator review."; } }
     catch (error) { notice = error instanceof Error ? error.message : "Quest page could not be saved."; }
