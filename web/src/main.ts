@@ -15,6 +15,8 @@ import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirec
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
+import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch } from "./quests/page-builder";
+import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player" | "telemetry";
@@ -234,7 +236,7 @@ function startNotificationRealtime(): void {
 const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> = {
   world: { readout: ["Overview", "Patches", "Places"], inputs: ["Layers"] },
   discovery: { readout: ["For you", "Unexpected"], inputs: ["Nearby"] },
-  quests: { readout: ["Overview"], inputs: [] },
+  quests: { readout: ["Explore", "My quests"], inputs: ["Create"] },
   guilds: { readout: ["Explore", "My guilds"], inputs: ["Create"] },
   communications: { readout: ["Inbox", "Channels", "Announcements"], inputs: ["Messages", "Forums"] },
   inventory: { readout: ["Overview", "Balloons", "Achievements"], inputs: ["Rewards"] },
@@ -255,7 +257,7 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   const previousTab = selectedTab;
   selectedTab = tab;
   let markup: string;
-  if (id === "quests") markup = renderQuestFoundationPlaceholder();
+  if (id === "quests") markup = renderQuestWorkspace(tab);
   else if (id === "player") markup = playerSectionContent();
   else if (id === "telemetry") markup = telemetryWorkspace();
   else if (id === "world" && tab === "Overview") markup = worldMapContent();
@@ -1127,6 +1129,7 @@ app.addEventListener("change", (event: Event) => {
 
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
+  if (target.id === "quest-search") { handleQuestPageSearch(target.value); return; }
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
     const query = target.value.split(",").at(-1)?.trim() ?? "";
@@ -1150,9 +1153,14 @@ app.addEventListener("input", (event: Event) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>(#quest-page-builder-form, #quest-sidequest-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
+  if (form.id === "quest-page-builder-form" || form.id === "quest-sidequest-form") {
+    try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = form.id === "quest-page-builder-form" ? "Quest page saved." : "Side quest suggestion posted for creator review."; }
+    catch (error) { notice = error instanceof Error ? error.message : "Quest page could not be saved."; }
+    render(); return;
+  }
   if (form.id === "player-post-form") {
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     const originalLabel = submit?.textContent ?? "PUBLISH UPDATE";
@@ -1354,6 +1362,8 @@ app.addEventListener("click", (event: MouseEvent) => {
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
+  if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { render(); }).catch(error => { notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
+  if (target.dataset.questReview) { void Promise.resolve(handleQuestPageAction("review", target)).then(() => { notice = target.dataset.questReview === "approved" ? "Side quest approved and added to the page." : "Suggestion rejected."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Suggestion could not be reviewed."; render(); }); return; }
   if (target.dataset.playerActions) {
     if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }
     void openPlayerActionMenu(target.dataset.playerActions, target.dataset.playerName || "Player", target.dataset.playerHandle || "", target.dataset.playerAvatar || ""); return;
@@ -1485,6 +1495,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     notice = "";
     render();
     if (activeModule === "guilds") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); });
+    if (activeModule === "quests") void loadQuestPages().then(() => { if (activeModule === "quests") render(); });
     if (activeModule === "communications") {
       void loadCommunicationsInbox().then(() => { if (activeModule === "communications") render(); });
       void loadCommunicationsForums().then(() => { if (activeModule === "communications") render(); });
@@ -1493,7 +1504,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (target.dataset.tab) { if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); navigateToTab(target.dataset.tab); profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
+  if (target.dataset.tab) { if (activeModule === "quests" && target.dataset.tab !== "Create") void loadQuestPages().then(() => { if (activeModule === "quests") render(); }); if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); navigateToTab(target.dataset.tab); profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); }
 });
 
 document.addEventListener("ua:signup-for-guild", () => { navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; render(); });
@@ -1514,6 +1525,9 @@ async function refreshCurrentPage(): Promise<void> {
       await Promise.all([refreshWorldMetrics(), loadWorldMapConfig()]);
     } else if (activeModule === "telemetry") {
       await refreshWorldMetrics();
+    } else if (activeModule === "quests") {
+      await loadQuestPages();
+      render();
     } else if (activeModule === "guilds") {
       await loadGuildDirectory();
       render();
