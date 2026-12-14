@@ -136,7 +136,7 @@ function renderBuilder(): string {
   return `<section class="workspace-content panel quest-workspace">
     <div class="content-kicker">QUEST PAGE BUILDER / ${page ? "EDIT" : "NEW PAGE"}</div>
     <div class="quest-workspace-head"><div><h2>${page ? "Develop your Quest page." : "What do you want to bring into the world?"}</h2><p class="workspace-lead">The five page modules are already here. Add your idea and configure them as much or as little as you like.</p></div><button class="quest-text-button" data-quest-action="cancel-builder">CANCEL</button></div>
-    <form id="quest-page-builder-form" class="quest-builder-form">
+    <form id="quest-page-builder-form" class="quest-builder-form" novalidate>
       <input type="hidden" name="id" value="${page?.id ?? ""}">
       <label>QUEST NAME<input name="title" required minlength="2" maxlength="120" value="${esc(page?.title ?? "")}" placeholder="Give your Quest a name"></label>
       <label>THE SHARED IDEA<textarea name="description" required minlength="10" maxlength="3000" rows="4" placeholder="Describe the purpose in your own words. You don't need to list activities or define every detail.">${esc(page?.description ?? "")}</textarea></label>
@@ -292,7 +292,8 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   if (error) throw error;
   updateQuestSaveStatus(`Database confirmed save in ${Date.now() - databaseStartedAt} ms · total ${questSaveElapsed()}`);
   const savedPage = { ...data, module_config: normalizeConfig(data.module_config) } as QuestPage;
-  activeQuest = savedPage;
+  // Drafts belong in My Quests; published saves open their public-facing page.
+  activeQuest = status === "published" ? savedPage : null;
   editing = false;
   suggestions = [];
   errorMessage = "";
