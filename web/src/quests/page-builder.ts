@@ -1,12 +1,13 @@
 import { requireSupabase } from "../lib/supabase";
 import type { Json } from "../lib/database.types";
+import { uploadPlayerAsset, getPlayerAssetUrl } from "../services/playerProfiles";
 
 type QuestStatus = "draft" | "published" | "archived";
 type SuggestionStatus = "pending" | "approved" | "rejected";
 type QuestModuleKey = "purpose" | "participation" | "parties" | "experiences" | "contributions";
 type QuestModuleConfig = Record<QuestModuleKey, { intro: string; settings: Record<string, string | number | boolean> }>;
 type QuestPage = {
-  id: string; creator_id: string; title: string; description: string;
+  id: string; creator_id: string; title: string; description: string; banner_path?: string | null;
   status: QuestStatus; module_config: QuestModuleConfig; version: number;
   created_at: string; updated_at: string; published_at: string | null;
 };
@@ -97,7 +98,7 @@ function renderQuestList(own: boolean): string {
   return `<section class="workspace-content panel quest-workspace">
     <div class="quest-workspace-head"><div><div class="content-kicker">QUESTS / ${own ? "YOUR PAGES" : "EXPLORE"}</div><h2>${own ? "Your Quests" : "Find a shared purpose."}</h2><p class="workspace-lead">${own ? "Return to pages you've created and continue developing them." : "Reusable Quests are living pages. Different groups can take them on independently."}</p></div><button class="quest-primary" data-quest-action="new">CREATE A QUEST +</button></div>
     <div class="quest-search-row"><input id="quest-search" type="search" placeholder="Search Quest pages" aria-label="Search Quest pages"><span>${visible.length} ${visible.length === 1 ? "QUEST" : "QUESTS"}</span></div>
-    <div class="quest-card-grid" id="quest-card-grid">${visible.length ? visible.map(page => `<article class="quest-card"><div class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</div><h3>${esc(page.title)}</h3><p>${esc(page.description)}</p><button class="quest-secondary" data-quest-action="open" data-quest-id="${page.id}">OPEN QUEST ↗</button></article>`).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
+    <div class="quest-card-grid" id="quest-card-grid">${visible.length ? visible.map(page => `<article class="quest-card">${page.banner_path ? `<img class="quest-card-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<div class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></div>`}<div class="quest-card-content"><div class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</div><h3>${esc(page.title)}</h3><p>${esc(page.description)}</p><button class="quest-secondary" data-quest-action="open" data-quest-id="${page.id}">OPEN QUEST ↗</button></div></article>`).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
   </section>`;
 }
 function renderBuilder(): string {
@@ -110,6 +111,11 @@ function renderBuilder(): string {
       <input type="hidden" name="id" value="${page?.id ?? ""}">
       <label>QUEST NAME<input name="title" required minlength="2" maxlength="120" value="${esc(page?.title ?? "")}" placeholder="Give your Quest a name"></label>
       <label>THE SHARED IDEA<textarea name="description" required minlength="10" maxlength="3000" rows="4" placeholder="Describe the purpose in your own words. You don't need to list activities or define every detail.">${esc(page?.description ?? "")}</textarea></label>
+      <label class="quest-banner-field">BANNER IMAGE
+        ${page?.banner_path ? `<img class="quest-builder-banner-preview" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="Current Quest banner">` : `<span class="quest-banner-placeholder">This image represents your Quest across Urban Alchemy.</span>`}
+        <input name="banner" type="file" accept="image/jpeg,image/png,image/webp">
+        <small>JPEG, PNG, or WebP · up to 10 MB. A wide landscape image works best.</small>
+      </label>
       <div class="quest-config-heading"><span>PAGE MODULES</span><small>All five modules are included on every Quest page.</small></div>
       ${MODULES.map(module => `<details class="quest-config-module" ${module.key === "purpose" || module.key === "participation" ? "open" : ""}><summary><span>${module.number}</span><strong>${module.title}</strong><small>${module.description}</small></summary><div class="quest-config-body"><label>INTRODUCTION<textarea name="intro_${module.key}" rows="2" maxlength="800">${esc(config[module.key].intro)}</textarea></label>
         ${module.key === "parties" ? `<div class="quest-config-numbers"><label>MINIMUM PLAYERS<input type="number" name="minimumPlayers" min="2" max="50" value="${esc(config.parties.settings.minimumPlayers)}"></label><label>MAXIMUM PLAYERS<input type="number" name="maximumPlayers" min="2" max="50" value="${esc(config.parties.settings.maximumPlayers)}"></label></div>` : ""}
@@ -129,7 +135,7 @@ function renderQuestPage(page: QuestPage): string {
   const allowSuggestions = config.contributions.settings.allowSuggestions !== false;
   return `<section class="workspace-content panel quest-workspace quest-page">
     <div class="quest-page-top"><button class="quest-text-button" data-quest-action="back">← ALL QUESTS</button><span class="quest-card-kicker">${page.status.toUpperCase()} · VERSION ${page.version}</span></div>
-    <div class="quest-page-hero"><div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p>${esc(page.description)}</p><div class="quest-page-actions">${own ? '<button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button>' : ""}</div></div>
+    <div class="quest-page-hero">${page.banner_path ? `<img class="quest-page-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : ""}<div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p>${esc(page.description)}</p><div class="quest-page-actions">${own ? '<button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button>' : ""}</div></div>
     <div class="quest-page-modules">${MODULES.map(module => {
       const moduleConfig = config[module.key];
       let body = `<p>${esc(moduleConfig.intro)}</p>`;
@@ -171,6 +177,13 @@ export function handleQuestPageAction(action: string, target: HTMLElement): Prom
   }
 }
 export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
+  const button = submitter instanceof HTMLButtonElement ? submitter : form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const originalLabel = button?.textContent ?? "";
+  if (button) { button.disabled = true; button.textContent = "PLEASE WAIT…"; }
+  try { await persistQuestPageForm(form, submitter); }
+  finally { if (button) { button.disabled = false; button.textContent = originalLabel; } }
+}
+async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
   const values = new FormData(form);
   if (form.id === "quest-sidequest-form") {
     const body = String(values.get("body") ?? "").trim();
@@ -201,9 +214,16 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
   const { data: userData } = await client().auth.getUser();
   if (!userData.user) throw new Error("Sign in before creating a Quest page.");
   const id = String(values.get("id") ?? "").trim();
-  const payload = { creator_id: userData.user.id, title, description, status, module_config: config as unknown as Json };
+  const bannerFile = values.get("banner") instanceof File && (values.get("banner") as File).size > 0 ? values.get("banner") as File : null;
+  let bannerPath = id ? (pages.find(page => page.id === id)?.banner_path ?? activeQuest?.banner_path ?? null) : null;
+  if (bannerFile) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(bannerFile.type)) throw new Error("Quest banners must be JPEG, PNG, or WebP images.");
+    if (bannerFile.size > 10 * 1024 * 1024) throw new Error("Quest banner must be 10 MB or smaller.");
+    bannerPath = await uploadPlayerAsset(bannerFile, "cover");
+  }
+  const payload = { creator_id: userData.user.id, title, description, banner_path: bannerPath, status, module_config: config as unknown as Json };
   const query = id
-    ? client().from("ua_quest_pages").update({ title, description, status, module_config: config as unknown as Json }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
+    ? client().from("ua_quest_pages").update({ title, description, banner_path: bannerPath, status, module_config: config as unknown as Json }).eq("id", id).eq("creator_id", userData.user.id).select("*").single()
     : client().from("ua_quest_pages").insert(payload).select("*").single();
   const { data, error } = await query;
   if (error) throw error;
