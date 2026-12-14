@@ -9,9 +9,11 @@ const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "u
 test("the page-based Quest builder is the only active Quest creation integration", () => {
   assert.match(main, /from ["']\.\/quests\/page-builder["']/);
   assert.doesNotMatch(main, /from ["'][^"']*(?:semantic|workshop|wizard)[^"']*["']/i);
+  assert.match(main, /document\.addEventListener\(["']click["']/);
+  assert.match(main, /#quest-page-builder-form button\[type="submit"\]/);
+  assert.match(main, /async function handlePageQuestSave/);
   assert.match(main, /document\.addEventListener\(["']submit["']/);
-  assert.match(main, /target\.id !== ["']quest-page-builder-form["']/);
-  assert.match(main, /await submitQuestPageForm\(target, event\.submitter/);
+  assert.match(main, /await handlePageQuestSave\(target, event\.submitter/);
 });
 
 test("the Page Quests form has one canonical form ID and one save status node", () => {
@@ -21,16 +23,16 @@ test("the Page Quests form has one canonical form ID and one save status node", 
   assert.match(pageBuilder, /async function persistQuestPageForm/);
 });
 
-test("the document capture handler marks the Page Quests form before handing off to persistence", () => {
-  const start = main.indexOf('document.addEventListener("submit"');
-  const end = main.indexOf('app.addEventListener("submit"', start);
-  assert.ok(start >= 0 && end > start, "document capture submit handler is present");
+test("the Page Quests save handler acknowledges the form before handing off to persistence", () => {
+  const start = main.indexOf("async function handlePageQuestSave");
+  const end = main.indexOf("// Capture the button click", start);
+  assert.ok(start >= 0 && end > start, "shared Page Quest save handler is present");
   const handler = main.slice(start, end);
   const acknowledgement = handler.indexOf("Submission received · document capture handler");
-  const handoff = handler.indexOf("await submitQuestPageForm(target, event.submitter");
+  const handoff = handler.indexOf("await submitQuestPageForm(form, submitter)");
   assert.ok(acknowledgement >= 0 && handoff > acknowledgement,
     "the active Page Quests form is acknowledged before persistence starts");
-  assert.match(handler, /target\.querySelector<HTMLElement>/);
+  assert.match(handler, /form\.querySelector<HTMLElement>/);
   assert.match(handler, /document-capture-page-quest-handler/);
 });
 test("Page Quests owns auth and database persistence; the deprecated wizard is not required", () => {
