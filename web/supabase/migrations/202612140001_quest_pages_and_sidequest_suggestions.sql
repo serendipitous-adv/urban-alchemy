@@ -80,7 +80,7 @@ create policy "Players can suggest Quest side quests"
   on public.ua_quest_sidequest_suggestions for insert to authenticated
   with check (
     submitted_by = auth.uid()
-    and exists (select 1 from public.ua_quest_pages q where q.id = quest_id and q.status = 'published')
+    and exists (select 1 from public.ua_quest_pages q where q.id = quest_id and q.status = 'published' and coalesce((q.module_config #>> '{contributions,settings,allowSuggestions}')::boolean, true))
   );
 grant select, insert on public.ua_quest_sidequest_suggestions to authenticated;
 
@@ -88,7 +88,7 @@ create or replace function public.ua_review_quest_sidequest(
   p_suggestion_id uuid,
   p_decision text
 ) returns void
-language plpgsql security invoker set search_path = public, auth as $$
+language plpgsql security definer set search_path = public, auth as $
 declare
   v_creator uuid;
 begin
