@@ -1307,7 +1307,7 @@ app.addEventListener("change", (event: Event) => {
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.id === "player-directory-search") { const results = document.querySelector<HTMLElement>("#player-directory-results"); if (results) results.innerHTML = renderDiscoverablePlayerCards(target.value); return; }
-  if (target.id === "player-guide-search") { const results = document.querySelector<HTMLElement>("#player-guide-results"); if (results) results.innerHTML = renderPlayerGuide(target.value); return; }
+  if (target.id === "player-guide-search") { const template = document.createElement("template"); template.innerHTML = renderPlayerGuide(target.value); const results = document.querySelector<HTMLElement>("#player-guide-results"); const count = document.querySelector<HTMLElement>(".player-guide-result-count"); const nextResults = template.content.querySelector<HTMLElement>("#player-guide-results"); const nextCount = template.content.querySelector<HTMLElement>(".player-guide-result-count"); if (results && nextResults) results.innerHTML = nextResults.innerHTML; if (count && nextCount) count.textContent = nextCount.textContent; return; }
   if (target.id === "quest-search") { handleQuestPageSearch(target.value); return; }
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
