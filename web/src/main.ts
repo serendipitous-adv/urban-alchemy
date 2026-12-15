@@ -675,7 +675,7 @@ function instrumentConsole(id: ModuleId): string {
     "Discover":"⌕","My quests":"✓","Hosted":"⚑","Create":"＋","Explore":"⌕","My guilds":"♧",
     "Inbox":"▣","Messages":"✉","Forums":"▤","Announcements":"◉","Channels":"▥",
     "Balloons":"◌","Achievements":"✦","Rewards":"◇","Profile":"◉","Following":"↗","Followers":"↙",
-    "Discover":"⌕","Identity":"⌑","Privacy":"◈","Settings":"⚙","Devices":"▣"
+    "Identity":"⌑","Privacy":"◈","Settings":"⚙","Devices":"▣"
   };
   const tiles = sections.map((tab, index) => `
     <button type="button" class="instrument-control" data-tab="${escapeHtml(tab)}" style="--tile-index:${index}" aria-label="${escapeHtml(tab)}: ${escapeHtml(descriptions[tab] ?? item.description)}">
