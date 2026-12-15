@@ -19,7 +19,7 @@ export type Database = {
   public: {
     Tables: {
       ua_quest_pages: Table<
-        { id: string; creator_id: string; title: string; description: string; banner_path: string | null; status: "draft" | "published" | "archived"; module_config: Json; version: number; created_at: string; updated_at: string; published_at: string | null },
+        { id: string; creator_id: string; title: string; description: string; banner_path: string | null; banner_position_x: number; banner_position_y: number; status: "draft" | "published" | "archived"; module_config: Json; version: number; created_at: string; updated_at: string; published_at: string | null },
         { id?: string; creator_id: string; title: string; description: string; banner_path?: string | null; status?: "draft" | "published" | "archived"; module_config?: Json; version?: number; created_at?: string; updated_at?: string; published_at?: string | null },
         { title?: string; description?: string; banner_path?: string | null; status?: "draft" | "published" | "archived"; module_config?: Json; updated_at?: string }
       >;
