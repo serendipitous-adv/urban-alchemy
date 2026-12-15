@@ -35,3 +35,17 @@ test("Explore empty state tells players there is nothing new and to check back l
   assert.match(explore, /Nothing new to see here\./);
   assert.match(explore, /Check back later as new Guilds appear\./);
 });
+
+
+test("My Guilds labels created Guilds separately from joined Guilds", () => {
+  assert.match(source, /function guildCard\(g: GuildRow, relationship: "created" \| "member" \| "explore"/);
+  assert.match(source, /guildCard\(g, g\.owner_id === currentUserId \? "created" : "member"\)/);
+  assert.match(source, /CREATED BY YOU/);
+  assert.match(source, /"MEMBER"/);
+});
+
+test("Created and joined Guild labels have distinct visual treatments", async () => {
+  const css = await readFile(new URL("../src/services/guilds.css", import.meta.url), "utf8");
+  assert.match(css, /\.guild-card-role-created/);
+  assert.match(css, /\.guild-card-role-member/);
+});
