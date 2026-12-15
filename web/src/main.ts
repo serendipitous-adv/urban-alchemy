@@ -17,6 +17,7 @@ import { listAccessibleForums, listForumTopics, listForumPosts, createStandalone
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
 import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage } from "./quests/page-builder";
+import { renderPlayerGuide } from "./services/playerGuide";
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -323,7 +324,7 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   quests: { readout: ["Explore", "My quests"], inputs: ["Create"] },
   guilds: { readout: ["Explore", "My guilds"], inputs: ["Create"] },
   communications: { readout: ["Inbox", "Channels", "Announcements"], inputs: ["Messages", "Forums"] },
-  inventory: { readout: ["Overview", "Balloons", "Achievements"], inputs: ["Rewards"] },
+  inventory: { readout: ["Overview", "Balloons", "Achievements", "Player Guide"], inputs: ["Rewards"] },
   player: { readout: ["Profile", "Discover", "Following", "Followers", "Identity", "Privacy"], inputs: ["Settings", "Devices"] },
   telemetry: { readout: ["Overview"], inputs: [] },
 };
@@ -338,6 +339,7 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   else if (id === "world" && tab === "Overview") markup = worldMapContent();
   else if (id === "guilds") markup = renderGuildsTab(tab, identityKind);
   else if (id === "communications") markup = communicationsWorkspace(tab);
+  else if (id === "inventory" && tab === "Player Guide") markup = renderPlayerGuide();
   else markup = `<section class="workspace-content panel"><div class="content-kicker">THE ${moduleById(id).name.toUpperCase()} MODULE <span>/ ${tab.toUpperCase()}</span></div><h2>${workspaceHeading(id, tab)}</h2><p class="workspace-lead">${workspaceDescription(id, tab)}</p><div class="feature-list">${moduleById(id).detail.map((line, i) => `<div class="feature-row"><span>0${i + 1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div><div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div></section>`;
   selectedTab = previousTab;
   return `<div class="module-surface-section" data-surface-section="${tab}">${markup}</div>`;
@@ -1305,6 +1307,7 @@ app.addEventListener("change", (event: Event) => {
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.id === "player-directory-search") { const results = document.querySelector<HTMLElement>("#player-directory-results"); if (results) results.innerHTML = renderDiscoverablePlayerCards(target.value); return; }
+  if (target.id === "player-guide-search") { const template = document.createElement("template"); template.innerHTML = renderPlayerGuide(target.value); const results = document.querySelector<HTMLElement>("#player-guide-results"); const count = document.querySelector<HTMLElement>(".player-guide-result-count"); const nextResults = template.content.querySelector<HTMLElement>("#player-guide-results"); const nextCount = template.content.querySelector<HTMLElement>(".player-guide-result-count"); if (results && nextResults) results.innerHTML = nextResults.innerHTML; if (count && nextCount) count.textContent = nextCount.textContent; return; }
   if (target.id === "quest-search") { handleQuestPageSearch(target.value); return; }
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
