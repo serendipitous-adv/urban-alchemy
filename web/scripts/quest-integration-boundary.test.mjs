@@ -44,3 +44,11 @@ test("Page Quests owns auth and database persistence; the deprecated wizard is n
   assert.match(persist, /from\("ua_quest_pages"\)\.update\(/);
   assert.match(persist, /await withQuestTimeout\(query/);
 });
+
+
+test("Quest banners use the profile image preparation pipeline and a mobile-friendly upload timeout", () => {
+  assert.match(pageBuilder, /preparePlayerImage\(bannerFile, "cover"\)/);
+  assert.match(pageBuilder, /Uploading banner ·/);
+  assert.match(pageBuilder, /60000/);
+  assert.match(pageBuilder, /uploadPlayerAsset\(preparedBanner, "cover"\)/);
+});
