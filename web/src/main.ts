@@ -2,6 +2,7 @@ import "./styles.css";
 import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
+import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
@@ -53,6 +54,67 @@ let selectedTab = parseAppRoute().tab;
 let composeOpen = parseAppRoute().compose;
 let hasLobbyHistoryEntry = activeModule === null;
 let notice = "";
+
+let problemReportOpen = false;
+let problemReportSubmitting = false;
+let problemReportFailure = "";
+let problemReportContext: { kind: string; message: string; route: string; occurredAt: string } | null = null;
+
+function safeProblemText(value: unknown, limit = 240): string {
+  return String(value ?? "")
+    .replace(/https?:\/\/\S+/gi, "[link]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/(access_token|refresh_token|authorization|password|api[_-]?key)\s*[:=]\s*[^\s&]+/gi, "$1=[redacted]")
+    .replace(/[\r\n]+/g, " ")
+    .trim().slice(0, limit);
+}
+
+function rememberProblemError(kind: string, message: unknown): void {
+  const safeMessage = safeProblemText(message || "An unexpected application error occurred.");
+  const now = Date.now();
+  const fingerprint = kind + ":" + safeMessage;
+  const globalState = window as Window & { __uaLastProblemFingerprint?: string; __uaLastProblemAt?: number };
+  if (globalState.__uaLastProblemFingerprint === fingerprint && now - (globalState.__uaLastProblemAt || 0) < 30000) return;
+  globalState.__uaLastProblemFingerprint = fingerprint;
+  globalState.__uaLastProblemAt = now;
+  problemReportContext = {
+    kind: safeProblemText(kind, 60),
+    message: safeMessage,
+    route: safeProblemText(window.location.pathname + window.location.hash.split("?")[0], 180),
+    occurredAt: new Date().toISOString(),
+  };
+}
+
+function problemReportMarkup(): string {
+  const context = problemReportContext;
+  return '<button type="button" class="ua-problem-report-trigger" data-ua-report-open aria-label="Report a problem">REPORT A PROBLEM <span>↗</span></button>' +
+    (problemReportOpen ? '<div class="ua-problem-report-backdrop" data-ua-report-dismiss><section class="ua-problem-report-dialog" role="dialog" aria-modal="true" aria-labelledby="ua-problem-report-title">' +
+      '<button type="button" class="ua-problem-report-close" data-ua-report-close aria-label="Close">×</button><span class="section-index">URBAN ALCHEMY / PLAYER SUPPORT</span>' +
+      '<h2 id="ua-problem-report-title">Something went wrong?</h2><p>Send a problem report so the team can investigate. You can add what you were trying to do.</p>' +
+      (context ? '<div class="ua-problem-report-context"><strong>ISSUE DETECTED</strong><span>' + escapeHtml(context.kind) + ' · ' + escapeHtml(context.message) + '</span></div>' :
+        '<div class="ua-problem-report-context"><strong>NO AUTOMATIC ERROR ATTACHED</strong><span>Describe the problem below.</span></div>') +
+      '<form id="ua-problem-report-form"><label for="ua-problem-report-summary">WHAT HAPPENED?</label>' +
+      '<input id="ua-problem-report-summary" name="summary" maxlength="160" required placeholder="A short description" value="' + (context ? escapeHtml(context.message.slice(0, 120)) : "") + '">' +
+      '<label for="ua-problem-report-details">WHAT WERE YOU TRYING TO DO? <span>(OPTIONAL)</span></label>' +
+      '<textarea id="ua-problem-report-details" name="details" rows="4" maxlength="1000" placeholder="Steps, what you expected, or anything that might help…"></textarea>' +
+      '<p class="ua-problem-report-privacy">The report includes the current app area and limited technical diagnostics. It does not include private message contents, passwords, or sign-in tokens.</p>' +
+      (problemReportFailure ? '<p class="ua-problem-report-error" role="alert">' + escapeHtml(problemReportFailure) + '</p>' : "") +
+      '<button class="ua-problem-report-submit" type="submit" ' + (problemReportSubmitting ? "disabled" : "") + '>' + (problemReportSubmitting ? "SENDING…" : "SEND REPORT ↗") + '</button></form></section></div>' : "");
+}
+
+window.addEventListener("error", event => {
+  const target = event.target;
+  if (target && target !== window && target instanceof Element) {
+    rememberProblemError("RESOURCE LOAD", "A page resource failed to load (" + target.tagName.toLowerCase() + ").");
+    return;
+  }
+  const errorEvent = event as ErrorEvent;
+  rememberProblemError("JAVASCRIPT ERROR", errorEvent.message || errorEvent.error?.message || "An unexpected script error occurred.");
+});
+window.addEventListener("unhandledrejection", event => {
+  rememberProblemError("UNHANDLED PROMISE", event.reason instanceof Error ? event.reason.message : "An asynchronous operation failed.");
+});
+
 let platformStatus = "CONNECTING";
 let playerDisplayName = "PLAYER";
 let playerHandle = "";
@@ -329,7 +391,7 @@ function shell(content: string): string {
     <main id="workspace">${content}</main>
     ${activeModule ? `<nav class="page-lobby-return page-lobby-return--bottom" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
     <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
-    ${notice ? `<div class="toast" role="status">${escapeHtml(notice)}</div>` : ""}
+    ${notice ? `<div class="toast" role="status">${escapeHtml(notice)} <button type="button" data-ua-report-open>REPORT A PROBLEM</button></div>` : ""}
   `;
 }
 
@@ -741,17 +803,17 @@ async function loadMessenger(): Promise<void> {
       void refreshNotificationFeed();
     });
   } catch (error) {
-    communicationsError = error instanceof Error ? error.message : "Messages could not be loaded.";
+    rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Messages could not be loaded.";
   }
 }
 
 async function loadCommunicationsInbox(): Promise<void> {
   try { communicationsNotifications = await listMyNotifications(100); notificationFeed = communicationsNotifications; }
-  catch (error) { communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded."; }
+  catch (error) { rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded."; }
 }
 async function loadCommunicationsForums(): Promise<void> {
   try { communicationsForums = await listAccessibleForums(); communicationsError = ""; }
-  catch (error) { communicationsError = error instanceof Error ? error.message : "Forums could not be loaded."; }
+  catch (error) { rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Forums could not be loaded."; }
 }
 async function clearForumRealtime(): Promise<void> {
   if (!forumRealtimeChannel) return;
@@ -878,7 +940,7 @@ async function handleLogout(): Promise<void> {
     notice = "Signed out. A fresh guest identity is ready on this device.";
     render();
   } catch (error) {
-    notice = error instanceof Error ? error.message : "Could not sign out.";
+    rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not sign out.";
     render();
   }
 }
@@ -890,7 +952,7 @@ async function handleSignOutOthers(): Promise<void> {
     await refreshPlayerSessions();
     render();
   } catch (error) {
-    notice = error instanceof Error ? error.message : "Could not sign out other devices.";
+    rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not sign out other devices.";
     render();
   }
 }
@@ -924,7 +986,7 @@ async function openPlayerActionMenu(id: string, name: string, handle: string, av
     const following = await isFollowingPlayer(id);
     if (playerActionMenu?.id === id) { playerActionMenu.following = following; playerActionMenu.loading = false; render(); }
   } catch (error) {
-    if (playerActionMenu?.id === id) { playerActionMenu.loading = false; notice = error instanceof Error ? error.message : "Follow status could not be loaded."; render(); }
+    if (playerActionMenu?.id === id) { playerActionMenu.loading = false; rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Follow status could not be loaded."; render(); }
   }
 }
 
@@ -933,7 +995,7 @@ async function handlePlayerAction(action: string): Promise<void> {
   if (!target) return;
   if (action === "profile") {
     playerActionMenu = null; navigateToModule("player", "Profile"); profileEditOpen = false;
-    void loadPlayerProfile(target.id).catch(error => { notice = error instanceof Error ? error.message : "Could not open player profile."; render(); });
+    void loadPlayerProfile(target.id).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open player profile."; render(); });
     return;
   }
   if (action !== "follow" || target.loading || target.id === playerId) return;
@@ -951,7 +1013,7 @@ async function confirmPlayerAction(): Promise<void> {
   try {
     if (action === "follow") { await followPlayer(target.id); target.following = true; notice = `You are now following ${target.name}.`; }
     else { await unfollowPlayer(target.id); target.following = false; notice = `You unfollowed ${target.name}.`; }
-  } catch (error) { notice = error instanceof Error ? error.message : "Follow action could not be completed."; }
+  } catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Follow action could not be completed."; }
   if (playerActionMenu?.id === target.id) { target.loading = false; render(); }
 }
 
@@ -1008,11 +1070,11 @@ async function handleForumPostAction(action: string): Promise<void> {
     if (!body) { notice = "A message cannot be empty."; render(); forumPostDialogMode = "edit"; render(); return; }
     if (body === post.body) { forumPostDialog = null; render(); return; }
     try { await editForumPost(post.id, body); if (activeModule === "guilds") await refreshGuildForumPosts(post.topicId); else if (communicationsTopicId === post.topicId) communicationsPosts = await listForumPosts(post.topicId); forumPostDialog = null; notice = "Message updated."; render(); }
-    catch (error) { notice = error instanceof Error ? error.message : "Message could not be edited."; render(); } return;
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Message could not be edited."; render(); } return;
   }
   if (action === "confirm-delete" && post.canEdit) {
     try { await deleteForumPost(post.id); if (activeModule === "guilds") await refreshGuildForumPosts(post.topicId); else if (communicationsTopicId === post.topicId) communicationsPosts = await listForumPosts(post.topicId); forumPostDialog = null; notice = "Message deleted."; render(); }
-    catch (error) { notice = error instanceof Error ? error.message : "Message could not be deleted."; render(); }
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Message could not be deleted."; render(); }
   }
 }
 function immersivePlayerPage(): string {
@@ -1050,7 +1112,7 @@ function immersivePlayerPage(): string {
 
 function render(): void {
   const immersivePlayer = false;
-  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup();
+  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup();
 
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
@@ -1078,6 +1140,54 @@ function render(): void {
   initializeLobbySprite();
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
+
+
+app.addEventListener("click", event => {
+  const target = event.target as HTMLElement;
+  if (target.closest("[data-ua-report-open]")) {
+    event.preventDefault();
+    problemReportOpen = true;
+    problemReportFailure = "";
+    render();
+    return;
+  }
+  if (target.closest("[data-ua-report-close]") || target.matches("[data-ua-report-dismiss]")) {
+    problemReportOpen = false;
+    render();
+  }
+}, true);
+
+app.addEventListener("submit", async event => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.id !== "ua-problem-report-form") return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (problemReportSubmitting) return;
+  const values = new FormData(form);
+  const summary = safeProblemText(values.get("summary"), 160);
+  const details = safeProblemText(values.get("details"), 1000);
+  if (!summary) { problemReportFailure = "Add a short description before sending."; render(); return; }
+  problemReportSubmitting = true;
+  problemReportFailure = "";
+  render();
+  try {
+    await submitProblemReport({
+      summary, details,
+      errorKind: problemReportContext?.kind ?? "PLAYER SUBMITTED",
+      errorMessage: problemReportContext?.message ?? "",
+      route: problemReportContext?.route ?? safeProblemText(window.location.pathname + window.location.hash.split("?")[0], 180),
+      occurredAt: problemReportContext?.occurredAt ?? new Date().toISOString(),
+    });
+    problemReportOpen = false;
+    problemReportContext = null;
+    notice = "Thanks — your problem report was sent.";
+  } catch (error) {
+    problemReportFailure = error instanceof Error ? safeProblemText(error.message, 240) : "The report could not be sent. Please try again.";
+  } finally {
+    problemReportSubmitting = false;
+    render();
+  }
+}, true);
 
 app.addEventListener("pointerdown", (event: PointerEvent) => {
   const trigger = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions]");
@@ -1111,7 +1221,7 @@ app.addEventListener("contextmenu", (event: MouseEvent) => {
   event.preventDefault();
   const topicId = row.dataset.guildTopic;
   if (!topicId || !window.confirm("Delete this discussion? It will be hidden, but its history will be retained for moderation.")) return;
-  void deleteGuildForumTopic(topicId).then(() => { notice = "Discussion deleted."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not delete discussion."; render(); });
+  void deleteGuildForumTopic(topicId).then(() => { notice = "Discussion deleted."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not delete discussion."; render(); });
 });
 
 app.addEventListener("change", (event: Event) => {
@@ -1136,7 +1246,7 @@ app.addEventListener("change", (event: Event) => {
   const file = input?.files?.[0];
   const slot = input?.dataset.guildUpload;
   if (file && (slot === "profile" || slot === "cover")) {
-    void handleGuildImageUpload(file, slot).then(() => { notice = "Guild image updated."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild image upload failed."; render(); });
+    void handleGuildImageUpload(file, slot).then(() => { notice = "Guild image updated."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Guild image upload failed."; render(); });
   }
 });
 
@@ -1215,7 +1325,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   event.preventDefault();
   if (form.id === "quest-sidequest-form") {
     try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = "Side quest suggestion posted for creator review."; }
-    catch (error) { notice = error instanceof Error ? error.message : "Side quest suggestion could not be saved."; }
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Side quest suggestion could not be saved."; }
     render(); return;
   }
   if (form.id === "player-post-form") {
@@ -1244,7 +1354,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       }
       playerUpdates = await listPlayerUpdates(playerId);
       notice = "Update published.";
-    } catch (error) {      notice = error instanceof Error ? error.message : "Could not publish update.";
+    } catch (error) {      rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not publish update.";
     } finally {
       if (submit) { submit.disabled = false; submit.textContent = originalLabel; }
     }
@@ -1254,7 +1364,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     try {
       await handleGuildsSubmit(form, identityKind);
       notice = form.id === "guild-create-form" ? "Guild draft saved on this device." : form.id === "guild-forum-topic-form" ? "Discussion published." : form.id === "guild-forum-reply-form" ? "Reply posted." : "Guild settings updated.";
-    } catch (error) { notice = error instanceof Error ? error.message : "Guild update could not be saved."; }
+    } catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Guild update could not be saved."; }
     render(); return;
   }
   if (["message-new-form","message-send-form","group-new-form","group-message-send-form"].includes(form.id)) {
@@ -1307,7 +1417,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
         communicationsTopics = await listForumTopics(communicationsForumId);
         notice = "Reply posted.";
       }
-    } catch (error) { notice = error instanceof Error ? error.message : "Your contribution could not be posted."; }
+    } catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Your contribution could not be posted."; }
     render(); return;
   }
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -1383,7 +1493,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
 
 
   } catch (error) {
-    notice = error instanceof Error ? error.message : "Registration could not be completed.";
+    rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Registration could not be completed.";
     render();
   }
 });
@@ -1419,8 +1529,8 @@ app.addEventListener("click", (event: MouseEvent) => {
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
-  if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
-  if (target.dataset.questReview) { void Promise.resolve(handleQuestPageAction("review", target)).then(() => { notice = target.dataset.questReview === "approved" ? "Side quest approved and added to the page." : "Suggestion rejected."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Suggestion could not be reviewed."; render(); }); return; }
+  if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
+  if (target.dataset.questReview) { void Promise.resolve(handleQuestPageAction("review", target)).then(() => { notice = target.dataset.questReview === "approved" ? "Side quest approved and added to the page." : "Suggestion rejected."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Suggestion could not be reviewed."; render(); }); return; }
   if (target.dataset.playerActions) {
     if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }
     void openPlayerActionMenu(target.dataset.playerActions, target.dataset.playerName || "Player", target.dataset.playerHandle || "", target.dataset.playerAvatar || ""); return;
@@ -1432,14 +1542,14 @@ app.addEventListener("click", (event: MouseEvent) => {
       void togglePlayerUpdateReaction(postId, reaction).then(async () => {
         playerUpdates = await listPlayerUpdates(viewedPlayerProfile?.id || playerId);
         render();
-      }).catch(error => { notice = error instanceof Error ? error.message : "Could not save reaction."; render(); });
+      }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not save reaction."; render(); });
     }
     return;
   }
   if (target.dataset.deletePlayerUpdate) {
     void deletePlayerUpdate(target.dataset.deletePlayerUpdate).then(async () => {
       playerUpdates = await listPlayerUpdates(playerId); notice = "Update deleted."; render();
-    }).catch(error => { notice = error instanceof Error ? error.message : "Could not delete update."; render(); });
+    }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not delete update."; render(); });
     return;
   }
   if (target.dataset.playerProfile) {
@@ -1453,7 +1563,7 @@ app.addEventListener("click", (event: MouseEvent) => {
       profileEditOpen = false;
       await loadPlayerProfile(target.dataset.playerProfile!);
       render();
-    })().catch(error => { notice = error instanceof Error ? error.message : "Could not open player profile."; render(); });
+    })().catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open player profile."; render(); });
     return;
   }
   if (target.dataset.action === "my-profile") {
@@ -1474,7 +1584,7 @@ app.addEventListener("click", (event: MouseEvent) => {
         viewedPlayerFollowing = !viewedPlayerFollowing;
         notice = viewedPlayerFollowing ? "You are now following this player." : "You unfollowed this player.";
       } catch (error) {
-        notice = error instanceof Error ? error.message : "Follow action could not be completed.";
+        rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Follow action could not be completed.";
       } finally {
         playerFollowActionLoading = false;
         render();
@@ -1484,7 +1594,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   }
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
   if (target.hasAttribute("data-clear-notifications")) {
-    void markAllNotificationsRead().then(async () => { await refreshNotificationFeed(); communicationsNotifications = notificationFeed; notice = "Field console cleared. Notification history is preserved."; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not clear notifications."; render(); });
+    void markAllNotificationsRead().then(async () => { await refreshNotificationFeed(); communicationsNotifications = notificationFeed; notice = "Field console cleared. Notification history is preserved."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not clear notifications."; render(); });
     return;
   }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {
@@ -1494,12 +1604,12 @@ app.addEventListener("click", (event: MouseEvent) => {
       await openCommunicationsForum(target.dataset.notificationForum!);
       await openCommunicationsTopic(target.dataset.notificationTopic!);
       navigateToModule("communications", "Forums"); render();
-    })().catch(error => { notice = error instanceof Error ? error.message : "Could not open that discussion."; render(); });
+    })().catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open that discussion."; render(); });
     return;
   }
   if (target.dataset.openForum) {
     navigateToModule("communications", "Forums");
-    void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
+    void loadCommunicationsForums().then(() => openCommunicationsForum(target.dataset.openForum!)).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open forum."; render(); });
     return;
   }
   if(target.dataset.action==="compose"){if(activeModule==="communications" && selectedTab==="Messages" && !composeOpen) commitRoute("communications","Messages",false,true); else composeOpen=true;render();requestAnimationFrame(()=>document.querySelector<HTMLInputElement>("#messenger-recipient-input")?.focus());return;}
@@ -1511,23 +1621,23 @@ app.addEventListener("click", (event: MouseEvent) => {
     activeMessagePlayerId = target.dataset.messageThread; activeGroupId = ""; if (groupRealtimeChannel) { void requireSupabase().removeChannel(groupRealtimeChannel); groupRealtimeChannel = null; }
     headerMenuOpen = null; navigateToModule("communications", "Messages");
     const selectedPlayerId = activeMessagePlayerId;
-    void loadMessenger().then(() => { if(activeMessagePlayerId!==selectedPlayerId)return; void markDirectMessagesRead(selectedPlayerId).catch(() => undefined); const pair = [playerId, selectedPlayerId].sort().join(":"); render(); startMessengerTypingPresence("direct-" + pair); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
+    void loadMessenger().then(() => { if(activeMessagePlayerId!==selectedPlayerId)return; void markDirectMessagesRead(selectedPlayerId).catch(() => undefined); const pair = [playerId, selectedPlayerId].sort().join(":"); render(); startMessengerTypingPresence("direct-" + pair); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
     return;
   }
   if (target.hasAttribute("data-messenger-back")) { stopMessengerTypingPresence(); activeGroupId=""; activeMessagePlayerId=""; if(groupRealtimeChannel){void requireSupabase().removeChannel(groupRealtimeChannel);groupRealtimeChannel=null;} render(); return; }
-  if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
-  if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
+  if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
+  if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
   if (target.hasAttribute("data-guild-preview-close") || target.hasAttribute("data-guild-preview-backdrop")) { closeGuildPreview(); render(); return; }
-  if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
-  if (target.dataset.guildHomeJoin) { void joinGuildFromPreview(target.dataset.guildHomeJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
-  if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); navigateToModule("guilds", "Explore"); void openGuild(id).then(() => { render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
-  if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { navigateToModule("guilds", "Explore"); render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
-  if (target.dataset.guildId) { navigateToModule("guilds", "Explore"); void openGuild(target.dataset.guildId).then(() => { render(); }).catch(error => { notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
-  if (target.dataset.guildTopic) { void openGuildForumTopic(target.dataset.guildTopic).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
+  if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
+  if (target.dataset.guildHomeJoin) { void joinGuildFromPreview(target.dataset.guildHomeJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
+  if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); navigateToModule("guilds", "Explore"); void openGuild(id).then(() => { render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
+  if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { navigateToModule("guilds", "Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
+  if (target.dataset.guildId) { navigateToModule("guilds", "Explore"); void openGuild(target.dataset.guildId).then(() => { render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
+  if (target.dataset.guildTopic) { void openGuildForumTopic(target.dataset.guildTopic).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.hasAttribute("data-guild-topic-back")) { void returnToGuildForumTopics().then(() => render()); return; }
-  if (target.dataset.guildSection) { void setGuildSection(target.dataset.guildSection).then(() => render()).catch(error => { notice = error instanceof Error ? error.message : "Could not load Guild section."; render(); }); return; }
-  if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
+  if (target.dataset.guildSection) { void setGuildSection(target.dataset.guildSection).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not load Guild section."; render(); }); return; }
+  if (target.dataset.guildAction) { void handleGuildsAction(target.dataset.guildAction, identityKind, () => render(), target).then(handled => { if (handled) notice = target.dataset.guildAction === "create-managed-invite" ? "A fresh invite link was copied. Save it now; the original cannot be recovered." : ""; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Guild action could not be completed."; render(); }); return; }
   if (target.dataset.action === "open-signup") { if (identityKind !== "GUEST PLAYER") { notice = "Start a guest session before linking a new email."; render(); return; } navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-signup") { signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "open-login") { navigateToModule("player", "Settings"); loginOpen = true; signupOpen = false; notice = ""; render(); return; }
@@ -1625,7 +1735,7 @@ async function refreshCurrentPage(): Promise<void> {
       render();
     }
   } catch (error) {
-    notice = error instanceof Error ? error.message : "This page could not be refreshed.";
+    rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "This page could not be refreshed.";
     render();
   }
 }

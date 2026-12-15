@@ -38,6 +38,12 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
     if (userError) throw userError;
     if (!user) throw new Error("Supabase did not return a signed-in player.");
 
+    // Guild membership and other protected actions require a confirmed email,
+    // not merely a non-anonymous Supabase account. Keep this classification
+    // aligned with the database's ua_is_verified_player() check.
+    const isVerifiedEmailPlayer = !user.is_anonymous && Boolean(user.email_confirmed_at);
+    const identityKind = isVerifiedEmailPlayer ? "EMAIL-LINKED PLAYER" : "GUEST PLAYER";
+
     if (user.is_anonymous) {
       await touchGuestSession();
       if (guestHeartbeatTimer !== null) window.clearInterval(guestHeartbeatTimer);
@@ -53,12 +59,12 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
         status: "ONLINE",
         profile,
         playerId: user.id,
-        identityKind: user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER",
+        identityKind,
         email: user.email ?? null,
       };
     } catch (error) {
       console.error("Urban Alchemy profile setup:", error);
-      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind: user.is_anonymous ? "GUEST PLAYER" : "EMAIL-LINKED PLAYER", email: user.email ?? null };
+      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind, email: user.email ?? null };
     }
   } catch (error) {
     console.error("Urban Alchemy authentication setup:", error);
