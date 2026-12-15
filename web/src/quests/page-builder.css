@@ -75,3 +75,5 @@
 .quest-draft-alert{border:1px solid #648d73;background:linear-gradient(135deg,#203c2d,#14271d);color:#c5e7d0;padding:7px 10px;border-radius:2px;font:9px var(--mono);letter-spacing:.8px;white-space:nowrap}
 .quest-draft-alert:hover{border-color:#a1d7b4;background:#294b37;color:#f0fff4}
 @media(max-width:480px){.quest-builder-topline{align-items:flex-start}.quest-draft-alert{max-width:100%;white-space:normal}}
+
+.quest-danger{border:1px solid #765047;background:#2a1d1a;color:#e5b9a9;padding:9px 13px;border-radius:2px;font:9px var(--mono);letter-spacing:.8px;cursor:pointer}.quest-danger:hover{border-color:#d28b79;background:#3a2520;color:#fff0e9}
