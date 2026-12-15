@@ -52,6 +52,15 @@ export async function preparePlayerImage(file: File, preset: ImagePreset): Promi
 }
 const ALLOWED = new Set(["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain"]);
 
+export async function listDiscoverablePlayers(excludeId = ""): Promise<PublicPlayerProfile[]> {
+  const { data, error } = await requireSupabase().from("profiles")
+    .select("id,handle,display_name,avatar_path,cover_path,bio,created_at,updated_at")
+    .neq("id", excludeId || "00000000-0000-0000-0000-000000000000")
+    .order("display_name", { ascending: true }).limit(100);
+  if (error) throw error;
+  return (data ?? []) as PublicPlayerProfile[];
+}
+
 export async function getPublicPlayerProfile(id: string): Promise<PublicPlayerProfile> {
   const { data, error } = await requireSupabase().from("profiles")
     .select("id,handle,display_name,avatar_path,cover_path,bio,created_at,updated_at").eq("id",id).maybeSingle();
