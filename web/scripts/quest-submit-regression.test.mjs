@@ -165,3 +165,13 @@ test("unexpected Quest form IDs fail with a diagnostic instead of returning a si
   assert.ok(pageBuilder.includes('if (form.id !== "quest-page-builder-form") throw new Error('));
   assert.ok(pageBuilder.includes('Expected "quest-page-builder-form". No database write was attempted.'));
 });
+
+
+test("Quest save diagnostics identify the exact deployed build and form at runtime", () => {
+  const handlerStart = main.indexOf("async function handlePageQuestSave");
+  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
+  const handler = main.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes('import.meta.env.VITE_BUILD_SHA?.slice(0, 12)'));
+  assert.ok(handler.includes('form id="${form.id}"'));
+  assert.ok(handler.includes('Build ${buildId}'));
+});
