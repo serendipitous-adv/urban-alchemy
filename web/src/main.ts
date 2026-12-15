@@ -692,7 +692,7 @@ function instrumentConsole(id: ModuleId): string {
       <div class="welcome-row"><div><h1>THE <em>${escapeHtml(item.name.toUpperCase())}</em></h1><p class="intro">${escapeHtml(item.description)}</p></div></div>
       <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">${moduleIndex} / INSTRUMENT</span><h2>${escapeHtml(item.name)} console</h2></div></div>
       <section class="situation world-state-deck" aria-label="${escapeHtml(item.name)} field console"><div class="deck-bezel">
-        <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/${id === "quests" ? "quest-valley.webp" : "telemetry-valley.png"}" alt="" /></div><div class="telemetry-fact-stream" aria-label="${escapeHtml(item.name)} button descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
+        <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/${id === "quests" ? "quest-valley.webp" : id === "guilds" ? "guild-valley.webp" : "telemetry-valley.png"}" alt="" /></div><div class="telemetry-fact-stream" aria-label="${escapeHtml(item.name)} button descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
         <div class="instrument-console-controls">${tiles}</div>
       </div></section>
       <div class="lobby-footnote"><span>SELECT AN INSTRUMENT CONTROL.</span><span>EVERYTHING STARTS SOMEWHERE.</span></div>
