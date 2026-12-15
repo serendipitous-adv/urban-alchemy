@@ -119,7 +119,7 @@ export function renderGuildsTab(tab: string, identityKind: string): string {
   if (selectedGuild) return `<section class="workspace-content panel guilds-panel">${guildHome(identityKind)}</section>`;
   if (tab === "Create") return `<section class="workspace-content panel guilds-panel"><div class="guild-create-separator"><button class="guild-create-tile" data-guild-action="create"><span class="guild-create-icon">＋</span><span><strong>CREATE A GUILD</strong><small>Start a new gathering</small></span><span class="guild-create-arrow">↗</span></button></div>${wizard(identityKind)}</section>`;
   if (tab === "My guilds") return `<section class="workspace-content panel guilds-panel"><span class="guild-kicker">GUILDS / YOUR MEMBERSHIPS</span><h2>Where you gather.</h2><p class="workspace-lead">Guilds you belong to will appear here.</p>${myGuilds.length ? myGuilds.map(guildCard).join("") : '<div class="guild-empty">You have not joined a Guild yet.</div>'}<button class="guild-secondary" data-guild-action="refresh">REFRESH</button>${renderGuildPreview(identityKind)}</section>`;
-  return `<section class="workspace-content panel guilds-panel"><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div></div>${guilds.length ? `<div class="guild-explore-grid">${guilds.map(guildCard).join("")}</div>` : '<div class="guild-empty">The directory is quiet for now. This is a good moment to start the first Guild.</div>'}${renderGuildPreview(identityKind)}</section>`;
+  return `<section class="workspace-content panel guilds-panel"><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div></div>${guilds.length ? `<div class="guild-explore-grid">${guilds.map(guildCard).join("")}</div>` : '<div class="guild-empty"><strong>Nothing new to see here.</strong><p>You\'ve explored all the Guilds available to you. Check back later as new Guilds appear.</p></div>'}${renderGuildPreview(identityKind)}</section>`;
 }
 export async function loadGuildDirectory(): Promise<void> {
   try {
@@ -127,7 +127,7 @@ export async function loadGuildDirectory(): Promise<void> {
     const { data: auth } = await client.auth.getUser(); currentUserId = auth.user?.id || "";
     const fields = "id,name,slug,tagline,purpose,first_project,visibility,join_policy,owner_id,profile_image_path,cover_image_path";
     const { data: publicRows } = await client.from("guilds").select(fields).eq("status","published").eq("visibility","public").order("created_at",{ascending:false}).limit(50);
-    guilds = (publicRows || []) as GuildRow[];
+    const publicGuilds = (publicRows || []) as GuildRow[];
     if (currentUserId) {
       const { data: mine } = await client.from("guild_memberships").select("guild:guilds("+fields+")").eq("user_id", currentUserId).eq("status","active");
       const uniqueGuilds = new Map<string, GuildRow>();
@@ -143,6 +143,9 @@ export async function loadGuildDirectory(): Promise<void> {
       const { data: memberships } = await client.from("guild_memberships").select("guild_id,status").eq("user_id",currentUserId);
       guildMembershipStatuses = Object.fromEntries((memberships || []).map((item:any)=>[item.guild_id,item.status]));
     } else guildMembershipStatuses = {};
+    // Explore is a discovery list, not a second copy of My Guilds. Filter here
+    // in the directory data layer so active memberships never reach the cards.
+    guilds = publicGuilds.filter(guild => guildMembershipStatuses[guild.id] !== "active");
   } catch (error) { console.warn("Guild directory:", error); }
 }
 export async function openGuild(id: string): Promise<void> {
