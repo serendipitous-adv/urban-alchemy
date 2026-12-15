@@ -52,8 +52,16 @@ export async function preparePlayerImage(file: File, preset: ImagePreset): Promi
 }
 const ALLOWED = new Set(["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain"]);
 
+/** Return only profiles belonging to confirmed, non-anonymous email accounts.
+ * RLS independently enforces the same rule, so client-side checks are not the
+ * security boundary. Guests simply see an empty Explore directory. */
 export async function listDiscoverablePlayers(excludeId = ""): Promise<PublicPlayerProfile[]> {
-  const { data, error } = await requireSupabase().from("profiles")
+  const client = requireSupabase();
+  const { data: isVerifiedPlayer, error: verificationError } = await client.rpc("ua_is_verified_player");
+  if (verificationError) throw verificationError;
+  if (!isVerifiedPlayer) return [];
+
+  const { data, error } = await client.from("profiles")
     .select("id,handle,display_name,avatar_path,cover_path,bio,created_at,updated_at")
     .neq("id", excludeId || "00000000-0000-0000-0000-000000000000")
     .order("display_name", { ascending: true }).limit(100);
