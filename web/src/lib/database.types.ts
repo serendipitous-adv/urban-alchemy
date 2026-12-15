@@ -213,6 +213,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      ua_is_verified_player: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       ua_list_my_auth_sessions: {
         Args: Record<PropertyKey, never>;
         Returns: {
