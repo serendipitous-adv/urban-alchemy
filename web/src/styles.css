@@ -2104,7 +2104,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .ua-problem-report-dialog label span{color:#819184;font-weight:400}
 .ua-problem-report-dialog input,.ua-problem-report-dialog textarea{
   box-sizing:border-box;width:100%;border:1px solid #405b47;border-radius:9px;padding:12px;
-  color:#edf5ed;background:#07120c;font:14px inherit;
+  color:#edf5ed;background:#07120c;font:14px system-ui,sans-serif;
 }
 .ua-problem-report-context{display:grid;gap:5px;padding:11px 13px;border:1px solid #344b39;border-radius:9px;background:#0a170f}
 .ua-problem-report-context strong{color:#a6c6a8;font:700 8px var(--mono,monospace);letter-spacing:1px}
