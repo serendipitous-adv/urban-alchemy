@@ -127,7 +127,7 @@ function renderQuestList(own: boolean): string {
   return `<section class="workspace-content panel quest-workspace">
     <div class="quest-workspace-head"><div><div class="content-kicker">QUESTS / ${own ? "YOUR PAGES" : "EXPLORE"}</div><h2>${own ? "Your Quests" : "Find a shared purpose."}</h2><p class="workspace-lead">${own ? "Return to pages you've created and continue developing them." : "Reusable Quests are living pages. Different groups can take them on independently."}</p></div><button class="quest-primary" data-quest-action="new">CREATE A QUEST +</button></div>
     <div class="quest-search-row"><input id="quest-search" type="search" placeholder="Search Quest pages" aria-label="Search Quest pages"><span>${visible.length} ${visible.length === 1 ? "QUEST" : "QUESTS"}</span></div>
-    <div class="quest-card-grid" id="quest-card-grid">${visible.length ? visible.map(page => `<article class="quest-card">${page.banner_path ? `<img class="quest-card-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<div class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></div>`}<div class="quest-card-content"><div class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</div><h3>${esc(page.title)}</h3><p>${esc(page.description)}</p><button class="quest-secondary" data-quest-action="open" data-quest-id="${page.id}">OPEN QUEST ↗</button></div></article>`).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
+    <div class="quest-card-grid" id="quest-card-grid">${visible.length ? visible.map(page => `<article class="quest-card">${page.banner_path ? `<img class="quest-card-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<div class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></div>`}<div class="quest-card-content"><div class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</div><h3>${esc(page.title)}</h3><p>${esc(page.description)}</p><button class="quest-secondary" data-quest-action="open" data-quest-id="${page.id}">OPEN QUEST ↗</button>${own ? `<button class="quest-secondary" data-quest-action="edit-from-list" data-quest-id="${page.id}">EDIT</button><button class="quest-danger" data-quest-action="delete" data-quest-id="${page.id}">DELETE</button>` : ""}</div></article>`).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
   </section>`;
 }
 function renderBuilder(): string {
@@ -166,7 +166,7 @@ function renderQuestPage(page: QuestPage): string {
   const allowSuggestions = config.contributions.settings.allowSuggestions !== false;
   return `<section class="workspace-content panel quest-workspace quest-page">
     <div class="quest-page-top"><button class="quest-text-button" data-quest-action="back">← ALL QUESTS</button><span class="quest-card-kicker">${page.status.toUpperCase()} · VERSION ${page.version}</span></div>
-    <div class="quest-page-hero">${page.banner_path ? `<img class="quest-page-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : ""}<div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p>${esc(page.description)}</p><div class="quest-page-actions">${own ? '<button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button>' : ""}</div></div>
+    <div class="quest-page-hero">${page.banner_path ? `<img class="quest-page-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : ""}<div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p>${esc(page.description)}</p><div class="quest-page-actions">${own ? '<button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button><button class="quest-danger" data-quest-action="delete" data-quest-id="' + page.id + '">DELETE QUEST</button>' : ""}</div></div>
     <div class="quest-page-modules">${MODULES.map(module => {
       const moduleConfig = config[module.key];
       let body = `<p>${esc(moduleConfig.intro)}</p>`;
@@ -197,6 +197,28 @@ export function handleQuestPageAction(action: string, target: HTMLElement): Prom
     return loadSideQuestSuggestions(page.id);
   }
   if (action === "edit") { editing = true; return; }
+  if (action === "edit-from-list") {
+    const page = pages.find(item => item.id === target.dataset.questId && item.creator_id === currentUserId);
+    if (!page) throw new Error("Only the Quest creator can edit this page.");
+    activeQuest = page; editing = true; preview = false;
+    return;
+  }
+  if (action === "delete") {
+    const page = pages.find(item => item.id === target.dataset.questId && item.creator_id === currentUserId);
+    if (!page) throw new Error("Only the Quest creator can delete this page.");
+    if (!window.confirm("Permanently delete “" + page.title + "”? This also removes its side-quest suggestions. This cannot be undone.")) return;
+    const { data: userData, error: authError } = await client().auth.getUser();
+    if (authError) throw authError;
+    if (!userData.user || userData.user.id !== page.creator_id) throw new Error("Your session no longer matches this Quest creator.");
+    const { data: deleted, error } = await client().from("ua_quest_pages").delete().eq("id", page.id).eq("creator_id", userData.user.id).select("id").single();
+    if (error) throw error;
+    if (!deleted) throw new Error("The Quest was not deleted. Refresh and try again.");
+    pages = pages.filter(item => item.id !== page.id);
+    if (activeQuest?.id === page.id) activeQuest = null;
+    editing = false; suggestions = []; loaded = true; errorMessage = "";
+    window.dispatchEvent(new Event("ua:quests-loaded"));
+    return;
+  }
   if (action === "review") {
     const id = target.dataset.suggestionId, decision = target.dataset.questReview;
     if (!id || (decision !== "approved" && decision !== "rejected")) return;
