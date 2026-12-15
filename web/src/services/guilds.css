@@ -174,3 +174,9 @@
 .conversation-topic-studio .conversation-thread{grid-template-rows:minmax(100px,1fr) auto;min-height:0}
 .conversation-topic-studio .conversation-history{min-height:140px}
 @media(max-width:720px){.conversation-topic-studio .conversation-history{min-height:110px}}
+
+
+/* My Guilds: make origin (created vs joined) immediately scannable. */
+.guild-card-role{display:inline-flex!important;align-items:center;width:max-content;margin:2px 0 1px;padding:5px 7px;border:1px solid;font:8px var(--mono)!important;letter-spacing:.9px;line-height:1!important}
+.guild-card-role-created{border-color:#8ab99a;background:linear-gradient(100deg,rgba(64,112,76,.34),rgba(34,62,43,.18));color:#c5ebcf!important}
+.guild-card-role-member{border-color:#587a91;background:linear-gradient(100deg,rgba(47,83,105,.3),rgba(26,48,63,.16));color:#b9d9eb!important}
