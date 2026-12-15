@@ -11,6 +11,8 @@ test("problem reporting is available from every rendered app view", () => {
   assert.match(main, /problemReportMarkup\(\)/);
   assert.match(main, /data-ua-report-open/);
   assert.match(main, /rememberProblemError\("APP ACTION", error\)/);
+  assert.match(main, /replace\(\/https\?:/);
+  assert.doesNotMatch(main, /errorEvent\.error\?\.stack/);
 });
 
 test("unexpected script, resource, and rejected-promise errors are captured without auto-sending", () => {
