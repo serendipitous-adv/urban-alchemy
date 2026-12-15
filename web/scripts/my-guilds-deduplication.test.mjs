@@ -17,3 +17,14 @@ test("My Guilds renders each Guild at most once by stable Guild id", () => {
 test("My Guilds clears when no authenticated player is present", () => {
   assert.match(source, /\} else \{\s*myGuilds = \[\];\s*\}/);
 });
+
+
+test("Explore excludes Guilds where the authenticated player is already an active member", () => {
+  assert.match(source, /const publicGuilds = \(publicRows \|\| \[\]\) as GuildRow\[\]/);
+  assert.match(source, /guilds = publicGuilds\.filter\(guild => guildMembershipStatuses\[guild\.id\] !== "active"\)/);
+  assert.ok(source.indexOf("guildMembershipStatuses = Object.fromEntries") < source.indexOf("guilds = publicGuilds.filter"));
+});
+
+test("Explore keeps pending requests discoverable instead of treating them as memberships", () => {
+  assert.match(source, /guildMembershipStatuses\[guild\.id\] !== "active"/);
+});
