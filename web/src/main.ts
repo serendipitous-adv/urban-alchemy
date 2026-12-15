@@ -15,7 +15,7 @@ import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirec
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
-import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage } from "./quests/page-builder";
+import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, handleQuestBannerInput, hasOwnedQuestPage } from "./quests/page-builder";
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -1132,6 +1132,8 @@ app.addEventListener("change", (event: Event) => {
     }
     return;
   }
+  const questBannerInput = target.closest<HTMLInputElement>('#quest-page-builder-form input[name="banner"]');
+  if (questBannerInput) { handleQuestBannerInput(questBannerInput); return; }
   const input = target.closest<HTMLInputElement>("input[data-guild-upload]");
   const file = input?.files?.[0];
   const slot = input?.dataset.guildUpload;
@@ -1143,6 +1145,7 @@ app.addEventListener("change", (event: Event) => {
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.id === "quest-search") { handleQuestPageSearch(target.value); return; }
+  if (target.dataset.questBannerPosition) { handleQuestBannerInput(target); return; }
   if (target.id === "messenger-recipient-input") {
     const sequence = ++composeSearchSequence;
     const query = target.value.split(",").at(-1)?.trim() ?? "";
