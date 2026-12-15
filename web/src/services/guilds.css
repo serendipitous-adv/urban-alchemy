@@ -180,3 +180,12 @@
 .guild-card-role{display:inline-flex!important;align-items:center;width:max-content;margin:2px 0 1px;padding:5px 7px;border:1px solid;font:8px var(--mono)!important;letter-spacing:.9px;line-height:1!important}
 .guild-card-role-created{border-color:#8ab99a;background:linear-gradient(100deg,rgba(64,112,76,.34),rgba(34,62,43,.18));color:#c5ebcf!important}
 .guild-card-role-member{border-color:#587a91;background:linear-gradient(100deg,rgba(47,83,105,.3),rgba(26,48,63,.16));color:#b9d9eb!important}
+
+
+/* Keep invite copy and revoke actions paired on compact screens. */
+.guild-invite-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.guild-invite-actions button{min-height:34px;padding:7px 10px;border:1px solid #45634e;border-radius:6px;background:rgba(25,43,32,.8);color:#b9d8c1;font:9px var(--mono);letter-spacing:.7px;cursor:pointer}
+.guild-invite-actions button:hover:not(:disabled){border-color:#8fbd9b;background:rgba(52,83,60,.65);color:#e2f2e6}
+.guild-invite-actions button:disabled{opacity:.42;cursor:not-allowed}
+.guild-invite-actions button[data-guild-action="revoke-invite"]{border-color:#684b42;color:#d9a99a}
+@media(max-width:520px){.guild-invite-actions{justify-content:flex-start}.guild-invite-actions button{flex:1}}
