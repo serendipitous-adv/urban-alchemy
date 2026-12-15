@@ -33,7 +33,7 @@ test("Page Quest keyboard submissions are intercepted at the document capture bo
   const handler = main.slice(handlerStart, handlerEnd);
   for (const expected of [
     'document.addEventListener("submit"',
-    'target.id !== "quest-page-builder-form"',
+    'target.getAttribute("id") !== "quest-page-builder-form"',
     "event.preventDefault()",
     "event.stopPropagation()",
     "await handlePageQuestSave(target, event.submitter"
@@ -162,7 +162,7 @@ test("button restoration targets the actual non-submit Quest save controls", () 
 
 
 test("unexpected Quest form IDs fail with a diagnostic instead of returning a silent null", () => {
-  assert.ok(pageBuilder.includes('if (form.id !== "quest-page-builder-form") throw new Error('));
+  assert.ok(pageBuilder.includes('if (form.getAttribute("id") !== "quest-page-builder-form") throw new Error('));
   assert.ok(pageBuilder.includes('Expected "quest-page-builder-form". No database write was attempted.'));
 });
 
@@ -172,6 +172,15 @@ test("Quest save diagnostics identify the exact deployed build and form at runti
   const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
   const handler = main.slice(handlerStart, handlerEnd);
   assert.ok(handler.includes('import.meta.env.VITE_BUILD_SHA?.slice(0, 12)'));
-  assert.ok(handler.includes('form id="${form.id}"'));
+  assert.ok(handler.includes('form id="${form.getAttribute("id")}"'));
   assert.ok(handler.includes('Build ${buildId}'));
+});
+
+
+test("the hidden Quest record ID cannot shadow the form element ID", () => {
+  assert.match(pageBuilder, /<input type="hidden" name="id"/);
+  assert.ok(pageBuilder.includes('form.getAttribute("id")'), "form identity is read from the id attribute, not the named-property lookup");
+  assert.ok(!pageBuilder.includes("form.id"), "Quest persistence never reads the shadowable form.id property");
+  assert.ok(main.includes('target.getAttribute("id") !== "quest-page-builder-form"'), "keyboard submission checks the literal form attribute");
+  assert.ok(!main.includes("form.id}"), "save diagnostics never stringify the shadowing input element");
 });

@@ -1171,7 +1171,7 @@ async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement
   form.dataset.questSaveStage = "submit-received";
   const status = form.querySelector<HTMLElement>("[data-quest-save-status]");
   if (status) {
-    status.textContent = `Build ${buildId} · form id="${form.id}" · direct save handler received`;
+    status.textContent = `Build ${buildId} · form id="${form.getAttribute("id")}" · direct save handler received`;
     status.dataset.questSaveState = "saving";
     status.dataset.questSaveStage = "submit-received";
   }
@@ -1195,7 +1195,7 @@ async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement
     navigateToTab(savedQuest.status === "published" ? "Explore" : "My quests");
     notice = savedQuest.status === "published" ? "Quest published." : "Draft saved.";
   } catch (error) {
-    notice = `Build ${buildId} · form id="${form.id}" · ${error instanceof Error ? error.message : "Quest page could not be saved."}`;
+    notice = `Build ${buildId} · form id="${form.getAttribute("id")}" · ${error instanceof Error ? error.message : "Quest page could not be saved."}`;
   }
   render();
 }
@@ -1203,7 +1203,7 @@ async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement
 // Keyboard / assistive-technology submissions still use the submit fallback.
 document.addEventListener("submit", async (event: SubmitEvent) => {
   const target = event.target;
-  if (!(target instanceof HTMLFormElement) || target.id !== "quest-page-builder-form") return;
+  if (!(target instanceof HTMLFormElement) || target.getAttribute("id") !== "quest-page-builder-form") return;
   event.preventDefault();
   event.stopPropagation();
   await handlePageQuestSave(target, event.submitter as HTMLElement | null);
