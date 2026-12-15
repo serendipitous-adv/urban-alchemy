@@ -54,6 +54,9 @@ let selectedTab = parseAppRoute().tab;
 let composeOpen = parseAppRoute().compose;
 let hasLobbyHistoryEntry = activeModule === null;
 let notice = "";
+let deploymentUpdateAvailable = false;
+let deploymentUpdateNoticeShown = false;
+let deploymentUpdateCheckInFlight = false;
 
 let problemReportOpen = false;
 let problemReportSubmitting = false;
@@ -232,8 +235,9 @@ function returnToLobbyFromNavigation(): void {
   // Home is an explicit destination, not an instruction to go to an
   // arbitrary previous module. Browser Back remains free to traverse history.
   commitRoute(null, "Overview");
-  // Route changes update navigation state; the explicit Home control must
-  // also paint the destination immediately (unlike popstate, no event does it).
+  // A deployment waits until the player reaches the Lobby before reloading,
+  // so active module work is not interrupted by an opportunistic update.
+  if (deploymentUpdateAvailable) { window.location.reload(); return; }
   render();
 }
 function restoreRouteFromLocation(): void {
@@ -406,7 +410,7 @@ function shell(content: string): string {
     <main id="workspace">${content}</main>
     ${activeModule ? `<nav class="page-lobby-return page-lobby-return--bottom" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
     <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
-    ${notice ? `<div class="toast" role="status">${escapeHtml(notice)} <button type="button" data-ua-report-open>REPORT A PROBLEM</button></div>` : ""}
+    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></section></div>` : ""}
   `;
 }
 
@@ -1530,7 +1534,9 @@ app.addEventListener("focusout", event => {
   }
 });
 app.addEventListener("click", (event: MouseEvent) => {
-  if ((event.target as HTMLElement).matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
+  const clickTarget = event.target as HTMLElement;
+  if (clickTarget.matches("[data-ua-notice-backdrop]") || clickTarget.closest("[data-ua-notice-close]")) { notice = ""; render(); return; }
+  if (clickTarget.matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
   if ((event.target as HTMLElement).matches("[data-player-menu-dismiss]")) { playerActionMenu = null; playerActionConfirm = null; render(); return; }
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
@@ -1693,6 +1699,7 @@ document.addEventListener("ua:signup-for-guild", () => { navigateToModule("playe
 window.addEventListener("ua:guild-tab", (event: Event) => { navigateToTab((event as CustomEvent<string>).detail); render(); });
 
 window.addEventListener("keydown", (event: KeyboardEvent) => {
+  if (event.key === "Escape" && notice) { notice = ""; render(); return; }
   if (event.key === "Escape" && forumPostDialog) { forumPostDialog = null; render(); return; }
   if (event.key === "Escape" && activeModule) { returnToLobbyFromNavigation(); }
 });
@@ -1878,3 +1885,45 @@ void applyPlatformState().then(async () => {
 });
 
 window.setInterval(() => { void refreshWorldMetrics(); }, 30_000);
+
+// Check the deployed HTML entry point without disturbing the running app.
+// Hashed Vite entry assets change on deployment; an update is only activated
+// automatically while the player is already at the Lobby. In a module, the
+// notice remains available and the update waits until the player returns home.
+async function checkForDeploymentUpdate(): Promise<void> {
+  if (deploymentUpdateCheckInFlight || deploymentUpdateAvailable) return;
+  deploymentUpdateCheckInFlight = true;
+  try {
+    const indexUrl = new URL("index.html", new URL(import.meta.env.BASE_URL, window.location.origin));
+    indexUrl.searchParams.set("_ua_update_check", String(Date.now()));
+    const response = await fetch(indexUrl, { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
+    if (!response.ok) return;
+    const html = await response.text();
+    const moduleTag = html.match(/<script\\b[^>]*type=["']module["'][^>]*>/i)?.[0];
+    const moduleSrc = moduleTag?.match(/\\bsrc=["']([^"']+)["']/i)?.[1];
+    if (!moduleSrc) return;
+    const deployedEntryPath = new URL(moduleSrc, window.location.origin).pathname;
+    const runningEntryPath = new URL(import.meta.url).pathname;
+    if (deployedEntryPath === runningEntryPath) return;
+
+    deploymentUpdateAvailable = true;
+    if (activeModule === null && !document.hidden) {
+      window.location.reload();
+      return;
+    }
+    if (!deploymentUpdateNoticeShown) {
+      deploymentUpdateNoticeShown = true;
+      notice = "A new version is ready. Return to the Lobby to apply the update.";
+      render();
+    }
+  } catch (error) {
+    console.warn("Urban Alchemy deployment update check:", error);
+  } finally {
+    deploymentUpdateCheckInFlight = false;
+  }
+}
+
+window.setInterval(() => { void checkForDeploymentUpdate(); }, 60_000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void checkForDeploymentUpdate();
+});
