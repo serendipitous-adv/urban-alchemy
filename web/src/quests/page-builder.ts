@@ -186,7 +186,7 @@ function renderQuestPage(page: QuestPage): string {
   </section>`;
 }
 export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; errorMessage = ""; }
-export function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> | void {
+export async function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> {
   if (action === "new") { startNewQuest(); return; }
   if (action === "cancel-builder" || action === "back") { activeQuest = null; editing = false; suggestions = []; return; }
   if (action === "retry") return loadQuestPages();
