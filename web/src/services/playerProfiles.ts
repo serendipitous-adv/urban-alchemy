@@ -13,11 +13,12 @@ export type PlayerUpdate = {
 const BUCKET = "player-assets";
 const MAX_BYTES = 10 * 1024 * 1024;
 
-type ImagePreset = "avatar" | "cover" | "attachment";
+type ImagePreset = "avatar" | "cover" | "attachment" | "banner";
 const IMAGE_LIMITS: Record<ImagePreset, { maxDimension: number; quality: number }> = {
   avatar: { maxDimension: 512, quality: 0.84 },
   cover: { maxDimension: 1800, quality: 0.82 },
-  attachment: { maxDimension: 1920, quality: 0.82 }
+  attachment: { maxDimension: 1920, quality: 0.82 },
+  banner: { maxDimension: 2560, quality: 0.82 }
 };
 
 /** Resize and encode still images locally before uploading. Animated GIFs and
@@ -43,7 +44,7 @@ export async function preparePlayerImage(file: File, preset: ImagePreset): Promi
     context.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", limit.quality));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob || (blob.size >= file.size && preset !== "banner")) return file;
     const baseName = file.name.replace(/\\.[^.]+$/, "") || "image";
     return new File([blob], baseName + ".webp", { type: "image/webp", lastModified: Date.now() });
   } catch {

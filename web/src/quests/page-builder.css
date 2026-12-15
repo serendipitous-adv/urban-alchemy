@@ -75,3 +75,13 @@
 .quest-draft-alert{border:1px solid #648d73;background:linear-gradient(135deg,#203c2d,#14271d);color:#c5e7d0;padding:7px 10px;border-radius:2px;font:9px var(--mono);letter-spacing:.8px;white-space:nowrap}
 .quest-draft-alert:hover{border-color:#a1d7b4;background:#294b37;color:#f0fff4}
 @media(max-width:480px){.quest-builder-topline{align-items:flex-start}.quest-draft-alert{max-width:100%;white-space:normal}}
+
+.quest-banner-preview-frame{position:relative;width:min(100%,560px);aspect-ratio:16/7;overflow:hidden;border:1px solid #496954;background:#13251b}
+.quest-banner-preview-frame .quest-builder-banner-preview{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;border:0}
+.quest-banner-placeholder{display:grid;place-items:center;min-height:100%;padding:16px;text-align:center}
+.quest-banner-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quest-banner-position label{display:grid;gap:7px;color:#a9c4b2;font:9px var(--mono);letter-spacing:1px}
+.quest-banner-position input[type=range]{width:100%;accent-color:#8eb99a}
+@media(max-width:560px){.quest-banner-position{grid-template-columns:1fr}}
+
+.quest-banner-preview-frame [hidden]{display:none!important}

@@ -184,3 +184,22 @@ test("the hidden Quest record ID cannot shadow the form element ID", () => {
   assert.ok(main.includes('target.getAttribute("id") !== "quest-page-builder-form"'), "keyboard submission checks the literal form attribute");
   assert.ok(!main.includes("form.id}"), "save diagnostics never stringify the shadowing input element");
 });
+
+
+test("Quest banner uploads support larger optimized sources and shared rectangular crop positions", () => {
+  assert.match(pageBuilder, /up to 25 MB original/);
+  assert.match(pageBuilder, /preparePlayerImage\(bannerFile, "banner"\)/);
+  assert.match(pageBuilder, /name="banner_position_x"/);
+  assert.match(pageBuilder, /name="banner_position_y"/);
+  assert.match(pageBuilder, /data-quest-banner-preview/);
+  assert.match(pageBuilder, /object-position:\$\{bannerPosition\(page\)\}/);
+  assert.match(pageBuilder, /banner_position_x: bannerPositionX, banner_position_y: bannerPositionY/);
+});
+
+test("Quest banner focal position is applied consistently in Explorer and the Quest page", () => {
+  const cardMarkup = pageBuilder.slice(pageBuilder.indexOf("function renderQuestList"), pageBuilder.indexOf("function renderBuilder"));
+  const pageMarkup = pageBuilder.slice(pageBuilder.indexOf("function renderQuestPage"), pageBuilder.indexOf("export function startNewQuest"));
+  assert.match(cardMarkup, /quest-card-banner[^>]*object-position:/);
+  assert.match(pageMarkup, /quest-page-banner[^>]*object-position:/);
+  assert.match(main, /handleQuestBannerInput\(target\)/);
+});
