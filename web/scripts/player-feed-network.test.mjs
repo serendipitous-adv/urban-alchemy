@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
