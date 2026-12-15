@@ -85,7 +85,7 @@ test("Page Quest save acknowledges the form before awaiting persistence", () => 
   const handlerStart = main.indexOf("async function handlePageQuestSave");
   const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
   const handler = main.slice(handlerStart, handlerEnd);
-  const acknowledgement = handler.indexOf("Submission received · direct save handler");
+  const acknowledgement = handler.indexOf("direct save handler received");
   const persistence = handler.indexOf("await submitQuestPageForm(form, submitter)");
   assert.ok(acknowledgement !== -1, "active form gets an immediate save acknowledgement");
   assert.ok(persistence > acknowledgement, "acknowledgement happens before persistence is awaited");
