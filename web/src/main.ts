@@ -69,6 +69,21 @@ function safeProblemText(value: unknown, limit = 240): string {
     .trim().slice(0, limit);
 }
 
+function actionErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim()) return error.message;
+  if (error && typeof error === "object") {
+    const value = error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown };
+    const message = typeof value.message === "string" ? value.message.trim() : "";
+    const details = typeof value.details === "string" ? value.details.trim() : "";
+    const hint = typeof value.hint === "string" ? value.hint.trim() : "";
+    const code = typeof value.code === "string" ? value.code.trim() : "";
+    const diagnostic = [message, details, hint, code ? `[code ${code}]` : ""].filter(Boolean).join(" — ");
+    if (diagnostic) return diagnostic;
+  }
+  if (typeof error === "string" && error.trim()) return error.trim();
+  return fallback;
+}
+
 function rememberProblemError(kind: string, message: unknown): void {
   const safeMessage = safeProblemText(message || "An unexpected application error occurred.");
   const now = Date.now();
@@ -1629,8 +1644,8 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }
   if (target.dataset.commsBack) { void clearForumRealtime(); if (target.dataset.commsBack === "forum") { communicationsTopicId = ""; communicationsPosts = []; } else { communicationsForumId = ""; communicationsTopicId = ""; } render(); return; }
   if (target.hasAttribute("data-guild-preview-close") || target.hasAttribute("data-guild-preview-backdrop")) { closeGuildPreview(); render(); return; }
-  if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
-  if (target.dataset.guildHomeJoin) { void joinGuildFromPreview(target.dataset.guildHomeJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not join Guild."; render(); }); return; }
+  if (target.dataset.guildPreviewJoin) { void joinGuildFromPreview(target.dataset.guildPreviewJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = actionErrorMessage(error, "Could not join Guild."); render(); }); return; }
+  if (target.dataset.guildHomeJoin) { void joinGuildFromPreview(target.dataset.guildHomeJoin, identityKind).then(message => { notice = message; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = actionErrorMessage(error, "Could not join Guild."); render(); }); return; }
   if (target.dataset.guildPreviewOpen) { const id = target.dataset.guildPreviewOpen; closeGuildPreview(); navigateToModule("guilds", "Explore"); void openGuild(id).then(() => { render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
   if (target.dataset.guildContext) { void openGuild(target.dataset.guildContext).then(() => setGuildSection("Communications")).then(() => { navigateToModule("guilds", "Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not return to Guild."; render(); }); return; }
   if (target.dataset.guildId) { navigateToModule("guilds", "Explore"); void openGuild(target.dataset.guildId).then(() => { render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open Guild."; render(); }); return; }
