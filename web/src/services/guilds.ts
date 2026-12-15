@@ -127,7 +127,7 @@ export async function loadGuildDirectory(): Promise<void> {
     const { data: auth } = await client.auth.getUser(); currentUserId = auth.user?.id || "";
     const fields = "id,name,slug,tagline,purpose,first_project,visibility,join_policy,owner_id,profile_image_path,cover_image_path";
     const { data: publicRows } = await client.from("guilds").select(fields).eq("status","published").eq("visibility","public").order("created_at",{ascending:false}).limit(50);
-    guilds = (publicRows || []) as GuildRow[];
+    const publicGuilds = (publicRows || []) as GuildRow[];
     if (currentUserId) {
       const { data: mine } = await client.from("guild_memberships").select("guild:guilds("+fields+")").eq("user_id", currentUserId).eq("status","active");
       const uniqueGuilds = new Map<string, GuildRow>();
@@ -143,6 +143,9 @@ export async function loadGuildDirectory(): Promise<void> {
       const { data: memberships } = await client.from("guild_memberships").select("guild_id,status").eq("user_id",currentUserId);
       guildMembershipStatuses = Object.fromEntries((memberships || []).map((item:any)=>[item.guild_id,item.status]));
     } else guildMembershipStatuses = {};
+    // Explore is a discovery list, not a second copy of My Guilds. Filter here
+    // in the directory data layer so active memberships never reach the cards.
+    guilds = publicGuilds.filter(guild => guildMembershipStatuses[guild.id] !== "active");
   } catch (error) { console.warn("Guild directory:", error); }
 }
 export async function openGuild(id: string): Promise<void> {
