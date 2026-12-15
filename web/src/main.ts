@@ -1899,8 +1899,8 @@ async function checkForDeploymentUpdate(): Promise<void> {
     const response = await fetch(indexUrl, { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
     if (!response.ok) return;
     const html = await response.text();
-    const moduleTag = html.match(/<script\\b[^>]*type=["']module["'][^>]*>/i)?.[0];
-    const moduleSrc = moduleTag?.match(/\\bsrc=["']([^"']+)["']/i)?.[1];
+    const moduleTag = html.match(/<script\b[^>]*type=["']module["'][^>]*>/i)?.[0];
+    const moduleSrc = moduleTag?.match(/\bsrc=["']([^"']+)["']/i)?.[1];
     if (!moduleSrc) return;
     const deployedEntryPath = new URL(moduleSrc, window.location.origin).pathname;
     const runningEntryPath = new URL(import.meta.url).pathname;
