@@ -2,6 +2,7 @@ import "./styles.css";
 import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
+import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
@@ -53,6 +54,67 @@ let selectedTab = parseAppRoute().tab;
 let composeOpen = parseAppRoute().compose;
 let hasLobbyHistoryEntry = activeModule === null;
 let notice = "";
+
+let problemReportOpen = false;
+let problemReportSubmitting = false;
+let problemReportFailure = "";
+let problemReportContext: { kind: string; message: string; route: string; occurredAt: string } | null = null;
+
+function safeProblemText(value: unknown, limit = 240): string {
+  return String(value ?? "")
+    .replace(/https?:\/\/\S+/gi, "[link]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/(access_token|refresh_token|authorization|password|api[_-]?key)\s*[:=]\s*[^\s&]+/gi, "$1=[redacted]")
+    .replace(/[\r\n]+/g, " ")
+    .trim().slice(0, limit);
+}
+
+function rememberProblemError(kind: string, message: unknown): void {
+  const safeMessage = safeProblemText(message || "An unexpected application error occurred.");
+  const now = Date.now();
+  const fingerprint = kind + ":" + safeMessage;
+  const globalState = window as Window & { __uaLastProblemFingerprint?: string; __uaLastProblemAt?: number };
+  if (globalState.__uaLastProblemFingerprint === fingerprint && now - (globalState.__uaLastProblemAt || 0) < 30000) return;
+  globalState.__uaLastProblemFingerprint = fingerprint;
+  globalState.__uaLastProblemAt = now;
+  problemReportContext = {
+    kind: safeProblemText(kind, 60),
+    message: safeMessage,
+    route: safeProblemText(window.location.pathname + window.location.hash.split("?")[0], 180),
+    occurredAt: new Date().toISOString(),
+  };
+}
+
+function problemReportMarkup(): string {
+  const context = problemReportContext;
+  return '<button type="button" class="ua-problem-report-trigger" data-ua-report-open aria-label="Report a problem">REPORT A PROBLEM <span>↗</span></button>' +
+    (problemReportOpen ? '<div class="ua-problem-report-backdrop" data-ua-report-dismiss><section class="ua-problem-report-dialog" role="dialog" aria-modal="true" aria-labelledby="ua-problem-report-title">' +
+      '<button type="button" class="ua-problem-report-close" data-ua-report-close aria-label="Close">×</button><span class="section-index">URBAN ALCHEMY / PLAYER SUPPORT</span>' +
+      '<h2 id="ua-problem-report-title">Something went wrong?</h2><p>Send a problem report so the team can investigate. You can add what you were trying to do.</p>' +
+      (context ? '<div class="ua-problem-report-context"><strong>ISSUE DETECTED</strong><span>' + escapeHtml(context.kind) + ' · ' + escapeHtml(context.message) + '</span></div>' :
+        '<div class="ua-problem-report-context"><strong>NO AUTOMATIC ERROR ATTACHED</strong><span>Describe the problem below.</span></div>') +
+      '<form id="ua-problem-report-form"><label for="ua-problem-report-summary">WHAT HAPPENED?</label>' +
+      '<input id="ua-problem-report-summary" name="summary" maxlength="160" required placeholder="A short description" value="' + (context ? escapeHtml(context.message.slice(0, 120)) : "") + '">' +
+      '<label for="ua-problem-report-details">WHAT WERE YOU TRYING TO DO? <span>(OPTIONAL)</span></label>' +
+      '<textarea id="ua-problem-report-details" name="details" rows="4" maxlength="1000" placeholder="Steps, what you expected, or anything that might help…"></textarea>' +
+      '<p class="ua-problem-report-privacy">The report includes the current app area and limited technical diagnostics. It does not include private message contents, passwords, or sign-in tokens.</p>' +
+      (problemReportFailure ? '<p class="ua-problem-report-error" role="alert">' + escapeHtml(problemReportFailure) + '</p>' : "") +
+      '<button class="ua-problem-report-submit" type="submit" ' + (problemReportSubmitting ? "disabled" : "") + '>' + (problemReportSubmitting ? "SENDING…" : "SEND REPORT ↗") + '</button></form></section></div>' : "");
+}
+
+window.addEventListener("error", event => {
+  const target = event.target;
+  if (target && target !== window && target instanceof Element) {
+    rememberProblemError("RESOURCE LOAD", "A page resource failed to load (" + target.tagName.toLowerCase() + ").");
+    return;
+  }
+  const errorEvent = event as ErrorEvent;
+  rememberProblemError("JAVASCRIPT ERROR", errorEvent.message || errorEvent.error?.message || "An unexpected script error occurred.");
+});
+window.addEventListener("unhandledrejection", event => {
+  rememberProblemError("UNHANDLED PROMISE", event.reason instanceof Error ? event.reason.message : "An asynchronous operation failed.");
+});
+
 let platformStatus = "CONNECTING";
 let playerDisplayName = "PLAYER";
 let playerHandle = "";
@@ -1050,7 +1112,7 @@ function immersivePlayerPage(): string {
 
 function render(): void {
   const immersivePlayer = false;
-  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup();
+  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup();
 
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
@@ -1078,6 +1140,54 @@ function render(): void {
   initializeLobbySprite();
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
+
+
+app.addEventListener("click", event => {
+  const target = event.target as HTMLElement;
+  if (target.closest("[data-ua-report-open]")) {
+    event.preventDefault();
+    problemReportOpen = true;
+    problemReportFailure = "";
+    render();
+    return;
+  }
+  if (target.closest("[data-ua-report-close]") || target.matches("[data-ua-report-dismiss]")) {
+    problemReportOpen = false;
+    render();
+  }
+}, true);
+
+app.addEventListener("submit", async event => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.id !== "ua-problem-report-form") return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (problemReportSubmitting) return;
+  const values = new FormData(form);
+  const summary = safeProblemText(values.get("summary"), 160);
+  const details = safeProblemText(values.get("details"), 1000);
+  if (!summary) { problemReportFailure = "Add a short description before sending."; render(); return; }
+  problemReportSubmitting = true;
+  problemReportFailure = "";
+  render();
+  try {
+    await submitProblemReport({
+      summary, details,
+      errorKind: problemReportContext?.kind ?? "PLAYER SUBMITTED",
+      errorMessage: problemReportContext?.message ?? "",
+      route: problemReportContext?.route ?? safeProblemText(window.location.pathname + window.location.hash.split("?")[0], 180),
+      occurredAt: problemReportContext?.occurredAt ?? new Date().toISOString(),
+    });
+    problemReportOpen = false;
+    problemReportContext = null;
+    notice = "Thanks — your problem report was sent.";
+  } catch (error) {
+    problemReportFailure = error instanceof Error ? safeProblemText(error.message, 240) : "The report could not be sent. Please try again.";
+  } finally {
+    problemReportSubmitting = false;
+    render();
+  }
+}, true);
 
 app.addEventListener("pointerdown", (event: PointerEvent) => {
   const trigger = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions]");
