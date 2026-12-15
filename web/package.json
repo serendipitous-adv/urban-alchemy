@@ -9,11 +9,12 @@
     "preview": "vite preview --host 0.0.0.0",
     "test:asset-paths": "node --test scripts/asset-paths.test.mjs",
     "test:quest-boundary": "node --test scripts/quest-foundation-boundary.test.mjs",
-    "test": "npm run test:asset-paths && npm run test:quest-boundary && npm run test:quest-submit && npm run test:quest-integration && npm run test:guild-identity && npm run test:player-directory && npm run test:my-guilds && npm run test:problem-reporting && npm run test:stability",
+    "test": "npm run test:asset-paths && npm run test:quest-boundary && npm run test:quest-submit && npm run test:quest-integration && npm run test:guild-identity && npm run test:player-directory && npm run test:player-feed && npm run test:my-guilds && npm run test:problem-reporting && npm run test:stability",
     "test:quest-submit": "node --test scripts/quest-submit-regression.test.mjs",
     "test:quest-integration": "node --test scripts/quest-integration-boundary.test.mjs",
     "test:guild-identity": "node --test scripts/guild-identity.test.mjs",
     "test:player-directory": "node --test scripts/player-directory-registration.test.mjs",
+    "test:player-feed": "node --test scripts/player-feed-network.test.mjs",
     "test:problem-reporting": "node --test scripts/problem-reporting.test.mjs",
     "test:stability": "node --test scripts/stability.test.mjs",
     "test:my-guilds": "node --test scripts/my-guilds-deduplication.test.mjs"
