@@ -18,7 +18,7 @@ export async function submitProblemReport(report: ProblemReport): Promise<void> 
   if (authError) throw authError;
   if (!auth.user) throw new Error("Your player session is unavailable. Sign in again and retry.");
 
-  const { error } = await client.rpc("ua_submit_problem_report", {
+  const { error } = await (client as any).rpc("ua_submit_problem_report", {
     p_summary: summary,
     p_details: (report.details ?? "").trim().slice(0, 1000),
     p_error_kind: (report.errorKind ?? "PLAYER SUBMITTED").slice(0, 60),
