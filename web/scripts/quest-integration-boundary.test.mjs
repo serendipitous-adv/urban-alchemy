@@ -28,7 +28,7 @@ test("the Page Quests save handler acknowledges the form before handing off to p
   const end = main.indexOf("// Keyboard / assistive-technology submissions", start);
   assert.ok(start >= 0 && end > start, "shared Page Quest save handler is present");
   const handler = main.slice(start, end);
-  const acknowledgement = handler.indexOf("Submission received · direct save handler");
+  const acknowledgement = handler.indexOf("direct save handler received");
   const handoff = handler.indexOf("await submitQuestPageForm(form, submitter)");
   assert.ok(acknowledgement >= 0 && handoff > acknowledgement,
     "the active Page Quests form is acknowledged before persistence starts");

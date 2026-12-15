@@ -1166,11 +1166,12 @@ app.addEventListener("input", (event: Event) => {
 });
 
 async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
+  const buildId = import.meta.env.VITE_BUILD_SHA?.slice(0, 12) || "build-id-unavailable";
   form.dataset.questSubmitOwner = "direct-page-quest-button-handler";
   form.dataset.questSaveStage = "submit-received";
   const status = form.querySelector<HTMLElement>("[data-quest-save-status]");
   if (status) {
-    status.textContent = "Submission received · direct save handler";
+    status.textContent = `Build ${buildId} · form id="${form.id}" · direct save handler received`;
     status.dataset.questSaveState = "saving";
     status.dataset.questSaveStage = "submit-received";
   }
@@ -1194,7 +1195,7 @@ async function handlePageQuestSave(form: HTMLFormElement, submitter: HTMLElement
     navigateToTab(savedQuest.status === "published" ? "Explore" : "My quests");
     notice = savedQuest.status === "published" ? "Quest published." : "Draft saved.";
   } catch (error) {
-    notice = error instanceof Error ? error.message : "Quest page could not be saved.";
+    notice = `Build ${buildId} · form id="${form.id}" · ${error instanceof Error ? error.message : "Quest page could not be saved."}`;
   }
   render();
 }

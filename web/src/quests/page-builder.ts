@@ -254,7 +254,7 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
     await loadSideQuestSuggestions(questId);
     return null;
   }
-  if (form.id !== "quest-page-builder-form") return null;
+  if (form.id !== "quest-page-builder-form") throw new Error(`Quest save received an unexpected form: "${form.id || "(missing id)"}". Expected "quest-page-builder-form". No database write was attempted.`);
   const title = String(values.get("title") ?? "").trim();
   const description = String(values.get("description") ?? "").trim();
   if (title.length < 2 || description.length < 10) throw new Error("Add a Quest name and describe its shared purpose.");

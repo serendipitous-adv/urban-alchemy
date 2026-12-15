@@ -85,7 +85,7 @@ test("Page Quest save acknowledges the form before awaiting persistence", () => 
   const handlerStart = main.indexOf("async function handlePageQuestSave");
   const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
   const handler = main.slice(handlerStart, handlerEnd);
-  const acknowledgement = handler.indexOf("Submission received · direct save handler");
+  const acknowledgement = handler.indexOf("direct save handler received");
   const persistence = handler.indexOf("await submitQuestPageForm(form, submitter)");
   assert.ok(acknowledgement !== -1, "active form gets an immediate save acknowledgement");
   assert.ok(persistence > acknowledgement, "acknowledgement happens before persistence is awaited");
@@ -158,4 +158,20 @@ test("successful save trusts the returned database row and does not discard it w
 
 test("button restoration targets the actual non-submit Quest save controls", () => {
   assert.ok(pageBuilder.includes('button[data-quest-save][value="${submitValue}"]'));
+});
+
+
+test("unexpected Quest form IDs fail with a diagnostic instead of returning a silent null", () => {
+  assert.ok(pageBuilder.includes('if (form.id !== "quest-page-builder-form") throw new Error('));
+  assert.ok(pageBuilder.includes('Expected "quest-page-builder-form". No database write was attempted.'));
+});
+
+
+test("Quest save diagnostics identify the exact deployed build and form at runtime", () => {
+  const handlerStart = main.indexOf("async function handlePageQuestSave");
+  const handlerEnd = main.indexOf("// Keyboard / assistive-technology submissions", handlerStart);
+  const handler = main.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes('import.meta.env.VITE_BUILD_SHA?.slice(0, 12)'));
+  assert.ok(handler.includes('form id="${form.id}"'));
+  assert.ok(handler.includes('Build ${buildId}'));
 });
