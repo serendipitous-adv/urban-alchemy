@@ -77,3 +77,20 @@
 @media(max-width:480px){.quest-builder-topline{align-items:flex-start}.quest-draft-alert{max-width:100%;white-space:normal}}
 
 .quest-danger{border:1px solid #765047;background:#2a1d1a;color:#e5b9a9;padding:9px 13px;border-radius:2px;font:9px var(--mono);letter-spacing:.8px;cursor:pointer}.quest-danger:hover{border-color:#d28b79;background:#3a2520;color:#fff0e9}
+
+
+/* Immersive Quest Explorer: the banner itself is the entry point. */
+.quest-banner-list{grid-template-columns:1fr;gap:14px}
+.quest-card-entry{position:relative;display:block;width:100%;padding:0;min-height:190px;aspect-ratio:16/6;overflow:hidden;border:0;background:#0b1712;color:#eef7ef;text-align:left;cursor:pointer;isolation:isolate}
+.quest-card-entry::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(5,15,11,.88) 0%,rgba(5,15,11,.58) 48%,rgba(5,15,11,.08) 100%),linear-gradient(0deg,rgba(5,15,11,.65),transparent 62%);transition:background .22s ease}
+.quest-card-entry .quest-card-banner{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;border:0;transition:transform .45s ease,filter .3s ease}
+.quest-card-overlay{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:7px;padding:clamp(18px,4vw,34px);max-width:760px}
+.quest-card-entry .quest-card-kicker{color:#b4d8bf;font-size:9px;text-shadow:0 1px 5px #000}
+.quest-card-title{font:600 clamp(22px,4vw,34px)/1.08 var(--display);letter-spacing:-.5px;color:#f1f7f1;text-shadow:0 2px 12px rgba(0,0,0,.65)}
+.quest-card-description{display:-webkit-box;max-width:680px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:#d4e1d7;font:13px/1.5 var(--display);text-shadow:0 1px 7px rgba(0,0,0,.9);white-space:pre-wrap}
+.quest-card-enter{display:inline-flex;gap:9px;align-items:center;margin-top:5px;color:#c4e8d0;font:10px var(--mono);letter-spacing:1.1px}
+.quest-card-entry:hover .quest-card-banner,.quest-card-entry:focus-visible .quest-card-banner{transform:scale(1.035);filter:saturate(1.08)}
+.quest-card-entry:hover::after,.quest-card-entry:focus-visible::after{background:linear-gradient(90deg,rgba(5,15,11,.92),rgba(5,15,11,.62) 54%,rgba(5,15,11,.16)),linear-gradient(0deg,rgba(5,15,11,.7),transparent 62%)}
+.quest-card-entry:focus-visible{outline:2px solid #a9dabb;outline-offset:3px}
+.quest-card-owner-actions{display:flex;gap:8px;padding:10px 12px;background:#101c16;border-top:1px solid #31483b}
+@media(max-width:600px){.quest-card-entry{aspect-ratio:4/3;min-height:190px}.quest-card-overlay{padding:17px}.quest-card-description{font-size:12px;-webkit-line-clamp:3}.quest-card-title{font-size:24px}}
