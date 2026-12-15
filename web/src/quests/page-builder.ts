@@ -1,6 +1,6 @@
 import { requireSupabase } from "../lib/supabase";
 import type { Json } from "../lib/database.types";
-import { uploadPlayerAsset, getPlayerAssetUrl } from "../services/playerProfiles";
+import { uploadPlayerAsset, getPlayerAssetUrl, preparePlayerImage } from "../services/playerProfiles";
 
 type QuestStatus = "draft" | "published" | "archived";
 type SuggestionStatus = "pending" | "approved" | "rejected";
@@ -305,10 +305,18 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   const bannerFile = values.get("banner") instanceof File && (values.get("banner") as File).size > 0 ? values.get("banner") as File : null;
   let bannerPath = id ? (pages.find(page => page.id === id)?.banner_path ?? activeQuest?.banner_path ?? null) : null;
   if (bannerFile) {
-    updateQuestSaveStatus("Uploading banner…");
+    updateQuestSaveStatus("Preparing banner image…");
     if (!["image/jpeg", "image/png", "image/webp"].includes(bannerFile.type)) throw new Error("Quest banners must be JPEG, PNG, or WebP images.");
-    if (bannerFile.size > 10 * 1024 * 1024) throw new Error("Quest banner must be 10 MB or smaller.");
-    bannerPath = await withQuestTimeout(uploadPlayerAsset(bannerFile, "cover"), "The banner upload took too long. Try a smaller image or check your connection.");
+    // Match the profile-cover pipeline: resize large phone photos locally and
+    // encode as WebP before sending them over a potentially slow mobile link.
+    const preparedBanner = await preparePlayerImage(bannerFile, "cover");
+    if (preparedBanner.size > 10 * 1024 * 1024) throw new Error("Quest banner must be 10 MB or smaller after image preparation.");
+    updateQuestSaveStatus(`Uploading banner · ${(preparedBanner.size / 1024 / 1024).toFixed(2)} MB…`);
+    bannerPath = await withQuestTimeout(
+      uploadPlayerAsset(preparedBanner, "cover"),
+      "The banner upload took longer than 60 seconds. Try again on a steadier connection.",
+      60000
+    );
   }
   const payload = { creator_id: userData.user.id, title, description, banner_path: bannerPath, status, module_config: config as unknown as Json };
   updateQuestSaveStatus(`Database write starting · ${questSaveElapsed()}`);
