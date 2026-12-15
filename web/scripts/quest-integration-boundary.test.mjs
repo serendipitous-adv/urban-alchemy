@@ -52,3 +52,12 @@ test("Quest banners use the profile image preparation pipeline and a mobile-frie
   assert.match(pageBuilder, /60000/);
   assert.match(pageBuilder, /uploadPlayerAsset\(preparedBanner, "cover"\)/);
 });
+
+test("Quest Explorer entries overlay creator text on one full-width clickable banner", () => {
+  assert.match(pageBuilder, /class="quest-card-entry" data-quest-action="open"/);
+  assert.match(pageBuilder, /class="quest-card-overlay"/);
+  assert.match(pageBuilder, /class="quest-card-title"/);
+  assert.match(pageBuilder, /class="quest-card-description"/);
+  assert.match(pageBuilder, /quest-banner-list/);
+  assert.match(pageBuilder, /quest-card-owner-actions/);
+});
