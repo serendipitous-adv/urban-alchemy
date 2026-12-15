@@ -159,3 +159,9 @@ test("successful save trusts the returned database row and does not discard it w
 test("button restoration targets the actual non-submit Quest save controls", () => {
   assert.ok(pageBuilder.includes('button[data-quest-save][value="${submitValue}"]'));
 });
+
+
+test("unexpected Quest form IDs fail with a diagnostic instead of returning a silent null", () => {
+  assert.ok(pageBuilder.includes('if (form.id !== "quest-page-builder-form") throw new Error('));
+  assert.ok(pageBuilder.includes('Expected "quest-page-builder-form". No database write was attempted.'));
+});
