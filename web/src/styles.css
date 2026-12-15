@@ -2078,3 +2078,39 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .guided-intent-concept small{
   letter-spacing:.45px;
 }
+
+/* Site-wide player-facing problem reporting */
+.ua-problem-report-trigger{
+  position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:1200;
+  border:1px solid rgba(147,205,153,.55);border-radius:999px;padding:11px 15px;
+  color:#d8f2d5;background:rgba(5,18,12,.94);box-shadow:0 8px 28px rgba(0,0,0,.38);
+  font:700 10px var(--mono,monospace);letter-spacing:.8px;cursor:pointer;
+}
+.ua-problem-report-trigger span{margin-left:7px;color:#a5e6a4}
+.ua-problem-report-backdrop{
+  position:fixed;inset:0;z-index:1300;display:grid;place-items:center;padding:18px;
+  background:rgba(0,0,0,.78);backdrop-filter:blur(7px);
+}
+.ua-problem-report-dialog{
+  position:relative;width:min(100%,520px);max-height:min(88dvh,760px);overflow:auto;
+  padding:26px;border:1px solid rgba(126,178,132,.42);border-radius:18px;
+  color:#e5eee5;background:linear-gradient(150deg,#13231a,#07110c 72%);
+  box-shadow:0 24px 90px rgba(0,0,0,.65);
+}
+.ua-problem-report-dialog h2{margin:12px 34px 8px 0;font-size:clamp(22px,6vw,30px)}
+.ua-problem-report-dialog>p{color:#b6c5b8;font-size:13px;line-height:1.55}
+.ua-problem-report-close{position:absolute;top:13px;right:15px;border:0;background:none;color:#dce8dc;font-size:28px;cursor:pointer}
+.ua-problem-report-dialog label{display:block;margin:17px 0 7px;color:#a8c8a9;font:700 9px var(--mono,monospace);letter-spacing:1px}
+.ua-problem-report-dialog label span{color:#819184;font-weight:400}
+.ua-problem-report-dialog input,.ua-problem-report-dialog textarea{
+  box-sizing:border-box;width:100%;border:1px solid #405b47;border-radius:9px;padding:12px;
+  color:#edf5ed;background:#07120c;font:14px inherit;
+}
+.ua-problem-report-context{display:grid;gap:5px;padding:11px 13px;border:1px solid #344b39;border-radius:9px;background:#0a170f}
+.ua-problem-report-context strong{color:#a6c6a8;font:700 8px var(--mono,monospace);letter-spacing:1px}
+.ua-problem-report-context span{color:#d1dfd2;font-size:12px;overflow-wrap:anywhere}
+.ua-problem-report-privacy{color:#9eafa1;font-size:10px;line-height:1.5}
+.ua-problem-report-error{color:#ffb5a8;font-size:12px}
+.ua-problem-report-submit{width:100%;margin-top:8px;padding:13px;border:1px solid #7cae83;border-radius:9px;color:#ecf8eb;background:#244a2d;font:700 10px var(--mono,monospace);letter-spacing:1px}
+.ua-problem-report-submit:disabled{opacity:.6}
+@media(max-width:520px){.ua-problem-report-dialog{padding:22px 18px}.ua-problem-report-trigger{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:10px 12px}}
