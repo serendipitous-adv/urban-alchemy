@@ -569,14 +569,14 @@ function renderPlayerProfile(): string {
 function renderPlayerFeed(): string {
   if (playerFeedLoading) return '<section class="player-network-directory"><p class="player-association-empty">Loading your feed…</p></section>';
   if (playerFeedError) return '<section class="player-network-directory"><p class="player-association-empty" role="status">' + escapeHtml(playerFeedError) + '</p><button class="registration-open" data-action="refresh-player-feed">TRY AGAIN ↻</button></section>';
-  const authors = new Map((playerAssociations?.following ?? []).map(person => [person.id, person]));
+  const authors = new Map<string, PlayerAssociation>((playerAssociations?.following ?? []).map(person => [person.id, person] as const));
   const cards = playerFeed.map(post => {
     const author = authors.get(post.author_id);
     if (!author) return "";
     const avatar = author.avatar_path ? getPlayerAssetUrl(author.avatar_path) : "";
     const files = post.attachment_paths.map(path => {
       const url = getPlayerAssetUrl(path);
-      const isImage = /\\.(jpg|jpeg|png|webp|gif)$/i.test(path);
+      const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(path);
       return isImage ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Post attachment" loading="lazy"></a>' : '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">OPEN ATTACHMENT ↗</a>';
     }).join("");
     return '<article class="player-feed-card"><header class="player-feed-author"><button type="button" data-player-profile="' + escapeHtml(author.id) + '" class="player-feed-author-link"><span class="player-feed-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉') + '</span><span><strong>' + escapeHtml(author.display_name || "Player") + '</strong><small>' + (author.handle ? '@' + escapeHtml(author.handle) : 'URBAN ALCHEMY PLAYER') + '</small></span></button><time>' + new Date(post.created_at).toLocaleString() + '</time></header>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div><div class="player-update-reactions"><button type="button" class="player-reaction-button' + (post.my_reaction === "up" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':up" aria-pressed="' + (post.my_reaction === "up") + '"><span aria-hidden="true">👍</span><span>' + post.thumbs_up_count + '</span></button><button type="button" class="player-reaction-button' + (post.my_reaction === "down" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':down" aria-pressed="' + (post.my_reaction === "down") + '"><span aria-hidden="true">👎</span><span>' + post.thumbs_down_count + '</span></button></div></article>';
