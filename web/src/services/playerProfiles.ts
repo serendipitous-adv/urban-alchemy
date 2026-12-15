@@ -159,3 +159,26 @@ export async function uploadPlayerAssets(
   }
   return results.map(result => (result as PromiseFulfilledResult<string>).value);
 }
+
+export async function listPlayerFeed(authorIds: string[]): Promise<PlayerUpdate[]> {
+  const uniqueIds = [...new Set(authorIds)].filter(Boolean);
+  if (!uniqueIds.length) return [];
+  const client = requireSupabase();
+  const { data, error } = await client.from("player_posts")
+    .select("id,author_id,body,attachment_paths,created_at,updated_at")
+    .in("author_id", uniqueIds)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  const posts = (data ?? []) as PlayerUpdate[];
+  if (!posts.length) return posts;
+  const { data: reactions, error: reactionsError } = await client.rpc("ua_list_player_post_reactions", {
+    p_post_ids: posts.map(post => post.id)
+  });
+  if (reactionsError) throw reactionsError;
+  const byPost = new Map((reactions ?? []).map((row: { post_id: string; thumbs_up_count: number; thumbs_down_count: number; my_reaction: string | null }) => [row.post_id, row]));
+  return posts.map(post => {
+    const reaction = byPost.get(post.id);
+    return { ...post, thumbs_up_count: Number(reaction?.thumbs_up_count ?? 0), thumbs_down_count: Number(reaction?.thumbs_down_count ?? 0), my_reaction: (reaction?.my_reaction === "up" || reaction?.my_reaction === "down" ? reaction.my_reaction : null) };
+  });
+}
