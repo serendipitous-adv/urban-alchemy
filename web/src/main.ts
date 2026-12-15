@@ -6,7 +6,7 @@ import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
-import { getPublicPlayerProfile, listDiscoverablePlayers, listPlayerUpdates, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
+import { getPublicPlayerProfile, listDiscoverablePlayers, listPlayerUpdates, listPlayerFeed, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { findMessageRecipient, listDirectMessages, listMessagePlayers, searchMessagePlayers, markDirectMessagesRead, sendDirectMessage, type DirectMessage, type MessagePlayer } from "./services/messenger";
 import { createGroupConversation, listMyGroupConversations, listGroupMessages, listGroupMembers, sendGroupMessage, joinGroupTypingPresence, subscribeToGroupMessages, type GroupConversation, type GroupMessage } from "./services/groupMessenger";
@@ -151,6 +151,9 @@ let playerProfileLoading = false;
 let playerAssociations: { followers: PlayerAssociation[]; following: PlayerAssociation[] } | null = null;
 let playerAssociationsLoading = false;
 let playerAssociationsError = "";
+let playerFeed: PlayerUpdate[] = [];
+let playerFeedLoading = false;
+let playerFeedError = "";
 let discoverablePlayers: PublicPlayerProfile[] = [];
 let playerDirectoryLoading = false;
 let playerDirectoryError = "";
@@ -517,6 +520,17 @@ function renderPlayerAssociationList(title: string, people: PlayerAssociation[],
   return `<section class="player-association-panel"><div class="player-association-heading"><span class="section-index">${title.toUpperCase()}</span></div>${rows || '<p class="player-association-empty">' + emptyMessage + '</p>'}</section>`;
 }
 
+function renderFollowersHud(): string {
+  if (playerAssociationsLoading) return '<section class="player-followers-hud"><span class="section-index">FOLLOWERS</span><p>Loading your network…</p></section>';
+  if (playerAssociationsError) return '<section class="player-followers-hud"><span class="section-index">FOLLOWERS</span><p role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
+  const followers = playerAssociations?.followers ?? [];
+  const people = followers.map(person => {
+    const avatar = person.avatar_path ? getPlayerAssetUrl(person.avatar_path) : "";
+    return '<button type="button" class="player-followers-chip" data-player-profile="' + escapeHtml(person.id) + '" aria-label="Open ' + escapeHtml(person.display_name) + ' profile" title="' + escapeHtml(person.display_name) + '"><span>' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉') + '</span><strong>' + escapeHtml(person.display_name || "Player") + '</strong></button>';
+  }).join("");
+  return '<section class="player-followers-hud" aria-label="Players following you"><div class="player-followers-hud-heading"><span class="section-index">YOUR NETWORK / FOLLOWERS</span><small>PRIVATE TO YOU</small></div>' + (people ? '<div class="player-followers-strip">' + people + '</div>' : '<p>No one follows your profile yet. As players connect with you, they will appear here.</p>') + '</section>';
+}
+
 function renderPlayerAssociations(view: "Followers" | "Following"): string {
   if (playerAssociationsLoading) return '<section class="player-associations"><p class="player-association-empty">Loading your player network…</p></section>';
   if (playerAssociationsError) return '<section class="player-associations"><p class="player-association-empty" role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
@@ -546,10 +560,28 @@ function renderPlayerProfile(): string {
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
     '<div class="player-profile-heading"><div><h2>' + escapeHtml(profile.display_name) + '</h2><span>' + (profile.handle ? '@' + escapeHtml(profile.handle) : 'PLAYER') + '</span></div>' + (owner ? '<button class="registration-open" data-action="edit-profile">EDIT PROFILE ↗</button>' : '<button class="registration-open" data-action="my-profile">MY PROFILE ↗</button>') + '</div>' +
-    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') +
+    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') + (owner ? renderFollowersHud() : '') +
     '<div class="player-updates-heading"><span class="section-index">PLAYER / JOURNAL</span><h3>Updates</h3></div>' +
     (owner ? '<form id="player-post-form" class="player-post-form"><textarea name="body" rows="3" maxlength="5000" placeholder="Share an update with the world…"></textarea><div class="player-post-actions"><label>＋ ATTACH FILES<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain"></label><button class="registration-submit" type="submit">PUBLISH UPDATE ↗</button></div><small>Up to 8 attachments · 10 MB each</small></form>' : '') +
     '<div class="player-updates-list">' + (updates || '<div class="guild-empty">No updates yet.</div>') + '</div></div></section>';
+}
+
+function renderPlayerFeed(): string {
+  if (playerFeedLoading) return '<section class="player-network-directory"><p class="player-association-empty">Loading your feed…</p></section>';
+  if (playerFeedError) return '<section class="player-network-directory"><p class="player-association-empty" role="status">' + escapeHtml(playerFeedError) + '</p><button class="registration-open" data-action="refresh-player-feed">TRY AGAIN ↻</button></section>';
+  const authors = new Map<string, PlayerAssociation>((playerAssociations?.following ?? []).map(person => [person.id, person] as const));
+  const cards = playerFeed.map(post => {
+    const author = authors.get(post.author_id);
+    if (!author) return "";
+    const avatar = author.avatar_path ? getPlayerAssetUrl(author.avatar_path) : "";
+    const files = post.attachment_paths.map(path => {
+      const url = getPlayerAssetUrl(path);
+      const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(path);
+      return isImage ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Post attachment" loading="lazy"></a>' : '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">OPEN ATTACHMENT ↗</a>';
+    }).join("");
+    return '<article class="player-feed-card"><header class="player-feed-author"><button type="button" data-player-profile="' + escapeHtml(author.id) + '" class="player-feed-author-link"><span class="player-feed-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉') + '</span><span><strong>' + escapeHtml(author.display_name || "Player") + '</strong><small>' + (author.handle ? '@' + escapeHtml(author.handle) : 'URBAN ALCHEMY PLAYER') + '</small></span></button><time>' + new Date(post.created_at).toLocaleString() + '</time></header>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div><div class="player-update-reactions"><button type="button" class="player-reaction-button' + (post.my_reaction === "up" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':up" aria-pressed="' + (post.my_reaction === "up") + '"><span aria-hidden="true">👍</span><span>' + post.thumbs_up_count + '</span></button><button type="button" class="player-reaction-button' + (post.my_reaction === "down" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':down" aria-pressed="' + (post.my_reaction === "down") + '"><span aria-hidden="true">👎</span><span>' + post.thumbs_down_count + '</span></button></div></article>';
+  }).join("");
+  return '<section class="player-network-directory"><div class="player-network-intro"><span class="section-index">YOUR NETWORK / LIVE JOURNAL</span><h2>Player Feed</h2><p>Recent updates from players you follow.</p></div><div class="player-feed-list">' + (cards || '<p class="player-association-empty">Your feed is quiet. Follow players in Discover to see their updates here.</p>') + '</div></section>';
 }
 
 function renderDiscoverablePlayerCards(query = ""): string {
@@ -570,7 +602,7 @@ function renderPlayerDirectory(): string {
 function playerSectionContent(): string {
   if (selectedTab === "Profile") return renderPlayerProfile();
   if (selectedTab === "Discover") return renderPlayerDirectory();
-  if (selectedTab === "Following" || selectedTab === "Followers") return renderPlayerAssociations(selectedTab);
+  if (selectedTab === "Feed") return renderPlayerFeed();
   if (selectedTab === "Identity") return `<section class="identity-panel panel"><div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div><div class="identity-details"><div><small>PLAYER NAME</small><strong>${escapeHtml(currentPlayerProfile?.display_name || playerDisplayName || "PLAYER")}</strong></div><div><small>PLAYER HANDLE</small><strong>${escapeHtml(currentPlayerProfile?.handle ? "@" + currentPlayerProfile.handle : playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div><div><small>PLAYER ID · PERMANENT</small><strong class="player-id">${escapeHtml(playerId || "Unavailable")}</strong></div><div><small>ACCOUNT TYPE</small><strong>${escapeHtml(identityKind || "Unknown")}</strong></div></div><p class="identity-note">This is your persistent player identity. Changing your email, display name, or handle does not create a new player or reset your progress.</p><p class="identity-note">${identityKind === "GUEST PLAYER" ? "This guest identity is not recoverable if you lose access to this device. Link an email in Settings to secure it." : "Your player identity is linked to an email account."}</p></section>`;
   if (selectedTab === "Devices") return devicesContent();
   if (selectedTab === "Privacy") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / PRIVACY</div><h2>Know what the platform keeps.</h2><p class="workspace-lead">Urban Alchemy uses account identity and profile information to maintain your player account and connect your participation across the platform.</p><div class="feature-list"><div class="feature-row"><span>01</span><p><strong>Account identity</strong><br/>Your player ID and account type keep your player identity consistent.</p></div><div class="feature-row"><span>02</span><p><strong>Profile information</strong><br/>Your display name, handle, and linked email are used to operate your account.</p></div><div class="feature-row"><span>03</span><p><strong>Participation</strong><br/>Progress and activity data may be stored as platform features are connected.</p></div></div><p class="identity-note">Privacy controls, personal-data export, and account deletion are not available in this interface yet.</p></section>`;
@@ -664,8 +696,7 @@ function instrumentConsole(id: ModuleId): string {
     "Achievements": "Review milestones and things you have accomplished.",
     "Rewards": "See your SCAF balance and reward history.",
     "Profile": "View your player identity and activity.",
-    "Following": "See the players you follow.",
-    "Followers": "See the players following you.",
+    "Feed": "Read updates from players you follow.",
     "Identity": "Review your persistent player identity.",
     "Privacy": "Understand your information and privacy controls.",
     "Settings": "Manage your account and profile settings.",
@@ -675,7 +706,7 @@ function instrumentConsole(id: ModuleId): string {
     "Overview":"⌂","Patches":"◇","Places":"⌖","Layers":"▤","For you":"✧","Unexpected":"✳","Nearby":"◎",
     "Discover":"⌕","My quests":"✓","Hosted":"⚑","Create":"＋","Explore":"⌕","My guilds":"♧",
     "Inbox":"▣","Messages":"✉","Forums":"▤","Announcements":"◉","Channels":"▥",
-    "Balloons":"◌","Achievements":"✦","Rewards":"◇","Profile":"◉","Following":"↗","Followers":"↙",
+    "Balloons":"◌","Achievements":"✦","Rewards":"◇","Profile":"◉","Feed":"▤",
     "Identity":"⌑","Privacy":"◈","Settings":"⚙","Devices":"▣"
   };
   const tiles = sections.map((tab, index) => `
@@ -938,6 +969,22 @@ async function loadPlayerDirectory(): Promise<void> {
   }
 }
 
+async function loadPlayerFeed(): Promise<void> {
+  playerFeedLoading = true; playerFeedError = ""; render();
+  try {
+    if (!playerAssociations) {
+      const [followers, following] = await Promise.all([listMyPlayerFollowers(), listMyPlayerFollowing()]);
+      playerAssociations = { followers, following };
+    }
+    playerFeed = await listPlayerFeed(playerAssociations.following.map(person => person.id));
+  } catch (error) {
+    playerFeedError = error instanceof Error ? error.message : "The player feed could not be loaded.";
+  } finally {
+    playerFeedLoading = false;
+    if (activeModule === "player" && selectedTab === "Feed") render();
+  }
+}
+
 async function loadPlayerProfile(id: string): Promise<void> {
   playerProfileLoading = true;
   playerAssociationsLoading = id === playerId;
@@ -1134,12 +1181,12 @@ async function handleForumPostAction(action: string): Promise<void> {
 function immersivePlayerPage(): string {
   const profile = viewedPlayerProfile ?? currentPlayerProfile;
   const owner = !!profile && profile.id === playerId;
-  const primaryTabs = owner ? ["Profile", "Following", "Followers"] : [];
+  const primaryTabs = owner ? ["Profile", "Feed"] : [];
   const accountTabs = owner ? ["Identity", "Privacy", "Settings", "Devices"] : [];
   const tabs = owner
-    ? `<nav class="immersive-player-tabs" aria-label="Player network navigation">${primaryTabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "active" : ""}">${tab === "Profile" ? "MY PROFILE" : tab.toUpperCase()}</button>`).join("")}</nav><nav class="immersive-player-account-tabs" aria-label="Player account navigation">${accountTabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "active" : ""}">${tab}</button>`).join("")}</nav>`
+    ? `<nav class="immersive-player-tabs" aria-label="Player network navigation">${primaryTabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "active" : ""}">${tab === "Profile" ? "MY PROFILE" : "PLAYER FEED"}</button>`).join("")}</nav><nav class="immersive-player-account-tabs" aria-label="Player account navigation">${accountTabs.map(tab => `<button type="button" data-tab="${tab}" class="${tab === selectedTab ? "active" : ""}">${tab}</button>`).join("")}</nav>`
     : `<nav class="immersive-player-tabs" aria-label="Player navigation"><button type="button" data-action="my-profile">← MY PROFILE</button></nav>`;
-  const content = owner && (selectedTab === "Following" || selectedTab === "Followers") ? renderPlayerAssociations(selectedTab) : owner && selectedTab !== "Profile" ? playerSectionContent() : renderPlayerProfile();
+  const content = owner && selectedTab !== "Profile" ? playerSectionContent() : renderPlayerProfile();
   return `
     <main class="immersive-player">
       <header class="immersive-player-bar">
@@ -1730,7 +1777,8 @@ app.addEventListener("click", (event: MouseEvent) => {
     return;
   }
   if (target.dataset.action === "refresh-player-directory") { void loadPlayerDirectory(); return; }
-  if (target.dataset.tab) { if (activeModule === "quests" && target.dataset.tab !== "Create") void loadQuestPages().then(() => { if (activeModule === "quests") render(); }); if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); navigateToTab(target.dataset.tab); profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); if (activeModule === "player" && selectedTab === "Discover") void loadPlayerDirectory(); }
+  if (target.dataset.action === "refresh-player-feed") { void loadPlayerFeed(); return; }
+  if (target.dataset.tab) { if (activeModule === "quests" && target.dataset.tab !== "Create") void loadQuestPages().then(() => { if (activeModule === "quests") render(); }); if (activeModule === "communications" && target.dataset.tab !== "Forums") void clearForumRealtime(); navigateToTab(target.dataset.tab); profileEditOpen = false; signupOpen = false; loginOpen = false; render(); if (activeModule === "guilds" && selectedTab !== "Create") void loadGuildDirectory().then(() => { if (activeModule === "guilds" && selectedTab !== "Create") render(); }); if (activeModule === "communications" && selectedTab === "Forums") void loadCommunicationsForums().then(() => { if (activeModule === "communications" && selectedTab === "Forums") render(); }); if (activeModule === "communications" && selectedTab === "Messages") void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); }); if (activeModule === "communications" && selectedTab === "Inbox") void loadCommunicationsInbox().then(() => { if (activeModule === "communications" && selectedTab === "Inbox") render(); }); if (selectedTab === "Devices" && identityKind === "EMAIL-LINKED PLAYER") void refreshPlayerSessions(); if (activeModule === "player" && selectedTab === "Discover") void loadPlayerDirectory(); if (activeModule === "player" && selectedTab === "Feed") void loadPlayerFeed(); }
 });
 
 document.addEventListener("ua:signup-for-guild", () => { navigateToModule("player", "Settings"); signupOpen = true; loginOpen = false; render(); });
