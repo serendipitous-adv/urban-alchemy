@@ -128,8 +128,17 @@ export async function loadGuildDirectory(): Promise<void> {
     const fields = "id,name,slug,tagline,purpose,first_project,visibility,join_policy,owner_id,profile_image_path,cover_image_path";
     const { data: publicRows } = await client.from("guilds").select(fields).eq("status","published").eq("visibility","public").order("created_at",{ascending:false}).limit(50);
     guilds = (publicRows || []) as GuildRow[];
-    const { data: mine } = await client.from("guild_memberships").select("guild:guilds("+fields+")").eq("status","active");
-    myGuilds = (mine || []).map((row:any)=>row.guild).filter(Boolean) as GuildRow[];
+    if (currentUserId) {
+      const { data: mine } = await client.from("guild_memberships").select("guild:guilds("+fields+")").eq("user_id", currentUserId).eq("status","active");
+      const uniqueGuilds = new Map<string, GuildRow>();
+      for (const row of (mine || []) as any[]) {
+        const guild = row.guild as GuildRow | null;
+        if (guild?.id && !uniqueGuilds.has(guild.id)) uniqueGuilds.set(guild.id, guild);
+      }
+      myGuilds = [...uniqueGuilds.values()];
+    } else {
+      myGuilds = [];
+    }
     if (currentUserId) {
       const { data: memberships } = await client.from("guild_memberships").select("guild_id,status").eq("user_id",currentUserId);
       guildMembershipStatuses = Object.fromEntries((memberships || []).map((item:any)=>[item.guild_id,item.status]));
