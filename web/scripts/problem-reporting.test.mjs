@@ -10,6 +10,7 @@ test("problem reporting is available from every rendered app view", () => {
   assert.match(main, /ua-problem-report-trigger/);
   assert.match(main, /problemReportMarkup\(\)/);
   assert.match(main, /data-ua-report-open/);
+  assert.match(main, /rememberProblemError\("APP ACTION", error\)/);
 });
 
 test("unexpected script, resource, and rejected-promise errors are captured without auto-sending", () => {
