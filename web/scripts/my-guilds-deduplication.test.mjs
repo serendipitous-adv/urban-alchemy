@@ -28,3 +28,10 @@ test("Explore excludes Guilds where the authenticated player is already an activ
 test("Explore keeps pending requests discoverable instead of treating them as memberships", () => {
   assert.match(source, /guildMembershipStatuses\[guild\.id\] !== "active"/);
 });
+
+
+test("Explore empty state tells players there is nothing new and to check back later", () => {
+  const explore = source.slice(source.indexOf('GUILDS / EXPLORE'));
+  assert.match(explore, /Nothing new to see here\./);
+  assert.match(explore, /Check back later as new Guilds appear\./);
+});
