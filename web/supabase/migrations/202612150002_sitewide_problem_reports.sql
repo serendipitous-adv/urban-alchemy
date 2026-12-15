@@ -29,10 +29,13 @@ begin
     raise exception 'Problem report summary must contain 1–160 characters.';
   end if;
 
-  select count(*), min(id)
-    into v_recipient_count, v_recipient
+  select count(*) into v_recipient_count
   from public.profiles
   where lower(handle) = 'serendipity';
+
+  if v_recipient_count = 1 then
+    select id into v_recipient from public.profiles where lower(handle) = 'serendipity' limit 1;
+  end if;
 
   if v_recipient_count <> 1 or v_recipient is null then
     raise exception 'The problem report inbox is not configured.';
