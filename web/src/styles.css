@@ -349,17 +349,23 @@ html,body{overscroll-behavior-y:contain}
 
 
 /* Keep every app-level notice and confirmation inside the actual mobile viewport. */
-#app>.toast{
-  position:fixed;
-  z-index:1100;
-  right:max(12px,env(safe-area-inset-right));
-  bottom:max(12px,env(safe-area-inset-bottom));
-  width:max-content;
-  max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
-  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  overflow:auto;
-  overflow-wrap:anywhere;
+#app>.ua-notice-backdrop{
+  position:fixed;inset:0;z-index:1100;display:grid;place-items:center;
+  padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  background:rgba(2,8,6,.72);backdrop-filter:blur(7px);
 }
+.ua-notice-dialog{
+  position:relative;width:min(100%,460px);max-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;padding:28px 25px 23px;border:1px solid #638e71;border-radius:14px;
+  color:#e5eee9;background:linear-gradient(145deg,#1a2c22,#0d1716);
+  box-shadow:0 24px 80px #000c;text-align:center;
+}
+.ua-notice-kicker{display:block;margin:0 30px 14px;color:#91b99b;font:9px var(--mono);letter-spacing:1.2px}
+.ua-notice-dialog p{margin:0 auto 22px;color:#e2eee5;font:500 15px/1.65 var(--display);overflow-wrap:anywhere}
+.ua-notice-close{position:absolute;top:8px;right:11px;width:36px;height:36px;border:0;background:transparent;color:#dce8dc;font-size:29px;line-height:1}
+.ua-notice-report{border:1px solid #527b60;border-radius:7px;padding:10px 14px;background:#14251c;color:#b9dfc3;font:9px var(--mono);letter-spacing:.8px}
+@media(prefers-reduced-motion:no-preference){.ua-notice-dialog{animation:player-menu-enter .18s ease both}}
+@media(max-width:520px){.ua-notice-dialog{padding:27px 19px 20px}}
 .player-action-backdrop,.player-confirm-backdrop{
   min-height:100vh;
   min-height:100dvh;
