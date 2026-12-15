@@ -520,6 +520,17 @@ function renderPlayerAssociationList(title: string, people: PlayerAssociation[],
   return `<section class="player-association-panel"><div class="player-association-heading"><span class="section-index">${title.toUpperCase()}</span></div>${rows || '<p class="player-association-empty">' + emptyMessage + '</p>'}</section>`;
 }
 
+function renderFollowersHud(): string {
+  if (playerAssociationsLoading) return '<section class="player-followers-hud"><span class="section-index">FOLLOWERS</span><p>Loading your network…</p></section>';
+  if (playerAssociationsError) return '<section class="player-followers-hud"><span class="section-index">FOLLOWERS</span><p role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
+  const followers = playerAssociations?.followers ?? [];
+  const people = followers.map(person => {
+    const avatar = person.avatar_path ? getPlayerAssetUrl(person.avatar_path) : "";
+    return '<button type="button" class="player-followers-chip" data-player-profile="' + escapeHtml(person.id) + '" aria-label="Open ' + escapeHtml(person.display_name) + ' profile" title="' + escapeHtml(person.display_name) + '"><span>' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉') + '</span><strong>' + escapeHtml(person.display_name || "Player") + '</strong></button>';
+  }).join("");
+  return '<section class="player-followers-hud" aria-label="Players following you"><div class="player-followers-hud-heading"><span class="section-index">YOUR NETWORK / FOLLOWERS</span><small>PRIVATE TO YOU</small></div>' + (people ? '<div class="player-followers-strip">' + people + '</div>' : '<p>No one follows your profile yet. As players connect with you, they will appear here.</p>') + '</section>';
+}
+
 function renderPlayerAssociations(view: "Followers" | "Following"): string {
   if (playerAssociationsLoading) return '<section class="player-associations"><p class="player-association-empty">Loading your player network…</p></section>';
   if (playerAssociationsError) return '<section class="player-associations"><p class="player-association-empty" role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
@@ -549,10 +560,28 @@ function renderPlayerProfile(): string {
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
     '<div class="player-profile-heading"><div><h2>' + escapeHtml(profile.display_name) + '</h2><span>' + (profile.handle ? '@' + escapeHtml(profile.handle) : 'PLAYER') + '</span></div>' + (owner ? '<button class="registration-open" data-action="edit-profile">EDIT PROFILE ↗</button>' : '<button class="registration-open" data-action="my-profile">MY PROFILE ↗</button>') + '</div>' +
-    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') +
+    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') + (owner ? renderFollowersHud() : '') +
     '<div class="player-updates-heading"><span class="section-index">PLAYER / JOURNAL</span><h3>Updates</h3></div>' +
     (owner ? '<form id="player-post-form" class="player-post-form"><textarea name="body" rows="3" maxlength="5000" placeholder="Share an update with the world…"></textarea><div class="player-post-actions"><label>＋ ATTACH FILES<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain"></label><button class="registration-submit" type="submit">PUBLISH UPDATE ↗</button></div><small>Up to 8 attachments · 10 MB each</small></form>' : '') +
     '<div class="player-updates-list">' + (updates || '<div class="guild-empty">No updates yet.</div>') + '</div></div></section>';
+}
+
+function renderPlayerFeed(): string {
+  if (playerFeedLoading) return '<section class="player-network-directory"><p class="player-association-empty">Loading your feed…</p></section>';
+  if (playerFeedError) return '<section class="player-network-directory"><p class="player-association-empty" role="status">' + escapeHtml(playerFeedError) + '</p><button class="registration-open" data-action="refresh-player-feed">TRY AGAIN ↻</button></section>';
+  const authors = new Map((playerAssociations?.following ?? []).map(person => [person.id, person]));
+  const cards = playerFeed.map(post => {
+    const author = authors.get(post.author_id);
+    if (!author) return "";
+    const avatar = author.avatar_path ? getPlayerAssetUrl(author.avatar_path) : "";
+    const files = post.attachment_paths.map(path => {
+      const url = getPlayerAssetUrl(path);
+      const isImage = /\\.(jpg|jpeg|png|webp|gif)$/i.test(path);
+      return isImage ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Post attachment" loading="lazy"></a>' : '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">OPEN ATTACHMENT ↗</a>';
+    }).join("");
+    return '<article class="player-feed-card"><header class="player-feed-author"><button type="button" data-player-profile="' + escapeHtml(author.id) + '" class="player-feed-author-link"><span class="player-feed-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉') + '</span><span><strong>' + escapeHtml(author.display_name || "Player") + '</strong><small>' + (author.handle ? '@' + escapeHtml(author.handle) : 'URBAN ALCHEMY PLAYER') + '</small></span></button><time>' + new Date(post.created_at).toLocaleString() + '</time></header>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div><div class="player-update-reactions"><button type="button" class="player-reaction-button' + (post.my_reaction === "up" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':up" aria-pressed="' + (post.my_reaction === "up") + '"><span aria-hidden="true">👍</span><span>' + post.thumbs_up_count + '</span></button><button type="button" class="player-reaction-button' + (post.my_reaction === "down" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':down" aria-pressed="' + (post.my_reaction === "down") + '"><span aria-hidden="true">👎</span><span>' + post.thumbs_down_count + '</span></button></div></article>';
+  }).join("");
+  return '<section class="player-network-directory"><div class="player-network-intro"><span class="section-index">YOUR NETWORK / LIVE JOURNAL</span><h2>Player Feed</h2><p>Recent updates from players you follow.</p></div><div class="player-feed-list">' + (cards || '<p class="player-association-empty">Your feed is quiet. Follow players in Discover to see their updates here.</p>') + '</div></section>';
 }
 
 function renderDiscoverablePlayerCards(query = ""): string {
@@ -937,6 +966,22 @@ async function loadPlayerDirectory(): Promise<void> {
   } finally {
     playerDirectoryLoading = false;
     if (activeModule === "player" && selectedTab === "Discover") render();
+  }
+}
+
+async function loadPlayerFeed(): Promise<void> {
+  playerFeedLoading = true; playerFeedError = ""; render();
+  try {
+    if (!playerAssociations) {
+      const [followers, following] = await Promise.all([listMyPlayerFollowers(), listMyPlayerFollowing()]);
+      playerAssociations = { followers, following };
+    }
+    playerFeed = await listPlayerFeed(playerAssociations.following.map(person => person.id));
+  } catch (error) {
+    playerFeedError = error instanceof Error ? error.message : "The player feed could not be loaded.";
+  } finally {
+    playerFeedLoading = false;
+    if (activeModule === "player" && selectedTab === "Feed") render();
   }
 }
 
