@@ -2,13 +2,13 @@
 -- Existing records remain unset. Auto Start Rooms are explicitly location independent.
 alter table public.profiles add column if not exists location_city text, add column if not exists location_state text;
 alter table public.profiles drop constraint if exists profiles_location_pair_check;
-alter table public.profiles add constraint profiles_location_pair_check check ((location_city is null and location_state is null) or (char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80));
+alter table public.profiles add constraint profiles_location_pair_check check ((location_city is null and location_state is null) or (location_city is not null and location_state is not null and char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80));
 alter table public.guilds add column if not exists location_city text, add column if not exists location_state text;
 alter table public.guilds drop constraint if exists guilds_location_pair_check;
-alter table public.guilds add constraint guilds_location_pair_check check ((location_city is null and location_state is null) or (char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80));
+alter table public.guilds add constraint guilds_location_pair_check check ((location_city is null and location_state is null) or (location_city is not null and location_state is not null and char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80));
 alter table public.ua_quest_party_rooms add column if not exists location_city text, add column if not exists location_state text;
 alter table public.ua_quest_party_rooms drop constraint if exists ua_quest_party_rooms_location_pair_check;
-alter table public.ua_quest_party_rooms add constraint ua_quest_party_rooms_location_pair_check check (((location_city is null and location_state is null) or (char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80)) and (room_type <> 'auto' or (location_city is null and location_state is null)));
+alter table public.ua_quest_party_rooms add constraint ua_quest_party_rooms_location_pair_check check (((location_city is null and location_state is null) or (location_city is not null and location_state is not null and char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80)) and (room_type <> 'auto' or (location_city is null and location_state is null)));
 
 create or replace function public.ua_quest_party_create(p_quest_id uuid,p_name text,p_visibility text,p_admission text,p_location_city text,p_location_state text)
 returns uuid language plpgsql security definer set search_path=public,auth as $$
