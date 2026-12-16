@@ -11,13 +11,16 @@ const consensusMigration = readFileSync(new URL("supabase/migrations/20261216000
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
-  assert.match(lobby, /QUEST LOBBIES/);
+  assert.match(lobby, /FIND A PARTY/);
   assert.match(main, /handleQuestPartyAction/);
   assert.match(main, /submitQuestPartyForm/);
   assert.match(lobby, /quest-party-console-content/);
-  assert.match(lobby, /QUEST LOBBIES/);
+  assert.match(lobby, /FIND A PARTY/);
   const renderedLobby = lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"), lobby.indexOf("export async function handleQuestPartyAction"));
-  assert.doesNotMatch(renderedLobby, /AUTO MATCH|OPEN ROOMS|CREATE ROOM|INVITE CODE/);
+  assert.match(renderedLobby, /quest-party-create-form/);
+  assert.match(renderedLobby, /FIND A PARTY/);
+  assert.match(renderedLobby, /PLAYER-CREATED PARTY/);
+  assert.doesNotMatch(renderedLobby, /AUTO MATCH|OPEN ROOMS|INVITE CODE/);
 });
 
 test("Quest creator controls minimum and maximum party size", () => {
@@ -52,6 +55,7 @@ test("custom rooms enforce the configured capacity and minimum start size", () =
   assert.match(migration, /Only the room host can review requests/);
   assert.match(migration, /ua_quest_party_join/);
   assert.match(lobby, /REQUEST TO JOIN/);
+  assert.match(lobby, /ua_quest_party_create/);
   assert.match(lobby, /ACCEPT/);
   assert.match(lobby, /DECLINE/);
   assert.match(lobby, /START QUEST/);
