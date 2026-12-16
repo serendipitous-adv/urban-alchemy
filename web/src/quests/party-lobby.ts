@@ -81,8 +81,9 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
   };
   const myRooms=rooms.filter(r=>s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status)));
   const hostedRoom=rooms.find(r=>r.host_id===s!.userId&&(r.status==="waiting"||r.status==="started"));
+  const autoRooms=rooms.filter(r=>r.room_type==="auto");
   const customRooms=rooms.filter(r=>r.room_type==="custom");
-  const openRooms=rooms.filter(r=>(r.room_type==="auto"||r.visibility==="public")&&!myRooms.some(m=>m.id===r.id));
+  const openCustomRooms=customRooms.filter(r=>r.visibility==="public"&&!myRooms.some(m=>m.id===r.id));
   return `<section class="quest-party-lobby" data-quest-party-quest="${questId}">
     <div class="instrument-console quest-party-console">
       <div class="instrument-console-topline"><span>URBAN ALCHEMY / QUEST NETWORK</span><span class="console-power">● ONLINE</span></div>
@@ -96,6 +97,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
           ${s.error?`<p class="quest-error">${esc(s.error)}</p><button data-quest-party-action="refresh" data-quest-id="${questId}">TRY AGAIN</button>`:""}
           ${s.loading?'<p class="quest-muted">Finding players…</p>':""}
           ${myRooms.length?`<section class="quest-party-section"><div class="quest-party-section-head"><strong>YOUR ROOMS</strong><span>${myRooms.length} ACTIVE</span></div>${myRooms.map(renderRoom).join("")}</section>`:""}
+          <section class="quest-party-section quest-party-auto-section"><div class="quest-party-section-head"><strong>AUTO PARTY</strong><span>QUICK MATCH</span></div><p class="quest-party-section-intro">Join the next available group. Auto parties are location-independent; players coordinate where and when to meet.</p>${autoRooms.map(renderRoom).join("")||'<p class="quest-muted">No Auto Party is waiting right now. Check back shortly.</p>'}</section>
           ${!hostedRoom?`<section class="quest-party-create-panel">
             <div><span class="quest-party-room-kicker">MAKE THE FIRST MOVE</span><h3>Start your own party</h3><p>Name your lobby and let other players join. You’ll be the host.</p></div>
             <form id="quest-party-create-form" data-quest-id="${questId}" class="quest-party-create-form">
@@ -107,7 +109,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
               <button type="submit" ${!s.userId||hostedRoom?"disabled":""}>＋ CREATE PARTY</button>
             </form>
           </section>`:""}
-          <section class="quest-party-section"><div class="quest-party-section-head"><strong>FIND A PARTY</strong><span>${openRooms.length} LOBBIES</span></div>${openRooms.map(renderRoom).join("")||'<p class="quest-muted">No open parties yet. Start one and invite others to join.</p>'}</section>
+          <section class="quest-party-section quest-party-custom-section"><div class="quest-party-section-head"><strong>CUSTOM PARTIES</strong><span>${openCustomRooms.length} OPEN</span></div>${openCustomRooms.map(renderRoom).join("")||'<p class="quest-muted">No public custom parties yet. Create one to get things started.</p>'}</section>
           ${customRooms.length?'<p class="quest-party-community-note">Player-created parties appear here as soon as they are opened.</p>':""}
         </div>
       </div>
