@@ -27,6 +27,7 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
       if(error) throw error;
       state.members=(members??[]) as PartyMember[];
       const ids=[...new Set([...state.rooms.map(r=>r.host_id),...state.members.map(m=>m.player_id)].filter(Boolean))] as string[];
+      state.names={}; state.avatars={};
       if(ids.length){
         const {data:profiles}=await db().from("profiles").select("id,display_name,avatar_path").in("id",ids);
         state.names=Object.fromEntries((profiles??[]).map((p:any)=>[p.id,p.display_name]));
@@ -43,7 +44,7 @@ function renderPartyAvatar(s:PartyState,playerId:string,name:string):string{
 }
 export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:string,minimumPlayers:number,maximumPlayers:number):string{
   let s=states.get(questId);
-  if(!s){s={rooms:[],members:[],names:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
+  if(!s){s={rooms:[],members:[],names:{},avatars:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
   const rooms=s.rooms.filter(r=>r.status==="waiting"||r.status==="started");
   const renderRoom=(r:PartyRoom)=>{
     const count=memberCount(s!,r.id,"accepted");
