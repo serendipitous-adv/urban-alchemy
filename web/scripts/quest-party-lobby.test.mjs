@@ -101,7 +101,7 @@ test("a player may host one custom party and also join an Auto Start Room", () =
   assert.match(lobby, /myRooms\.map\(renderRoom\)/);
   assert.match(lobby, /const hostedRoom=rooms\.find/);
   assert.match(lobby, /YOUR ROOMS/);
-  assert.match(lobby, /const openCustomRooms=customRooms\\.filter/);
+  assert.match(lobby, /const openCustomRooms=customRooms\.filter/);
   assert.match(multiRoomMigration, /r\.host_id=auth\.uid\(\) and r\.room_type='custom'/);
   assert.match(multiRoomMigration, /ua_quest_party_capacity\(p_quest_id\)/);
   assert.doesNotMatch(multiRoomMigration, /You already have an active room for this Quest/);
