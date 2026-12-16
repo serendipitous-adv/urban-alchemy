@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const root = new URL("../", import.meta.url);
 const main = readFileSync(new URL("src/main.ts", root), "utf8");
 const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "utf8");
+const pageBuilderCss = readFileSync(new URL("src/quests/page-builder.css", root), "utf8");
 
 test("the page-based Quest builder is the only active Quest creation integration", () => {
   assert.ok(main.includes('from "./quests/page-builder"'));
@@ -81,4 +82,17 @@ test("every Quest page presents its banner, title, description, purpose, and par
   assert.match(pageBuilder, /quest-supporting-modules/);
   assert.match(pageBuilder, /quest-sidequest-form/);
   assert.match(pageBuilder, /data-quest-review="approved"/);
+});
+
+
+test("Quest banner bio and module descriptions expand through understated See more text links", () => {
+  assert.match(pageBuilder, /function renderExpandableCopy\(value: string, className: string\)/);
+  assert.match(pageBuilder, /value\.trim\(\)\.length <= 110/);
+  assert.match(pageBuilder, /renderExpandableCopy\(page\.description, "quest-identity-description"\)/);
+  assert.match(pageBuilder, /renderExpandableCopy\(moduleConfig\.intro, "quest-module-description"\)/);
+  assert.doesNotMatch(pageBuilder, /<p class="quest-identity-description">\$\{esc\(page\.description\)\}<\/p>/);
+  assert.match(pageBuilderCss, /content:"See more\.\.\."/);
+  assert.match(pageBuilderCss, /content:"See less"/);
+  assert.match(pageBuilderCss, /text-decoration:underline/);
+  assert.match(pageBuilderCss, /background:none/);
 });
