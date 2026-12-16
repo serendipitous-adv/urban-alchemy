@@ -45,6 +45,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
     const myMembership=members.find(m=>m.player_id===s!.userId);
     const canVote=count>=minimumPlayers&&r.status==="waiting"&&!!myMembership;
     const voted=!!myMembership?.start_requested_at;
+    const waitingText=minimumPlayers-count+" more player"+(minimumPlayers-count===1?"":"s")+" needed to unlock start.";
     const slots=Array.from({length:Math.min(r.capacity,12)},(_,i)=>members[i]
       ? '<div class="quest-party-player is-filled"><span class="quest-party-avatar">'+esc((s!.names[members[i].player_id]||"P").slice(0,1).toUpperCase())+'</span><strong>'+esc(s!.names[members[i].player_id]||"Player")+'</strong><small>'+(members[i].player_id===r.host_id?"HOST":members[i].start_requested_at?"READY":"IN LOBBY")+'</small></div>'
       : '<div class="quest-party-player is-open"><span class="quest-party-avatar">＋</span><strong>Open slot</strong><small>AWAITING PLAYER</small></div>').join("");
