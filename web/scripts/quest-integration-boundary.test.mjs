@@ -65,7 +65,10 @@ test("Quest Explorer entries overlay creator text on one full-width clickable ba
 test("every Quest page presents its banner, title, description, purpose, and participation as one identity card", () => {
   assert.match(pageBuilder, /class="quest-identity-card"/);
   assert.match(pageBuilder, /class="quest-identity-banner/);
-  assert.match(pageBuilder, /class="quest-identity-heading"/);
+  assert.match(pageBuilder, /class="quest-identity-art"/);
+  assert.match(pageBuilder, /class="quest-identity-art-copy"/);
+  assert.match(pageBuilder, /<h2>\\$\\{esc\\(page\\.title\\)\\}<\\/h2>/);
+  assert.doesNotMatch(pageBuilder, /A SHARED PURPOSE/);
   assert.match(pageBuilder, /class="quest-identity-sections"/);
   assert.match(pageBuilder, /identityModules = MODULES\.filter\(module => module\.key === "purpose" \|\| module\.key === "participation"\)/);
   assert.match(pageBuilder, /supportingModules = MODULES\.filter\(module => module\.key !== "purpose" && module\.key !== "participation"\)/);
