@@ -14,7 +14,7 @@ drop policy if exists "Players can read public party lobby chat" on public.ua_qu
 create policy "Players can read public party lobby chat" on public.ua_quest_party_messages
   for select to authenticated using (
     exists (select 1 from public.ua_quest_party_rooms r
-      where r.id=room_id and r.quest_id=quest_id and r.visibility='public' and r.status in ('waiting','started'))
+      where r.id=ua_quest_party_messages.room_id and r.quest_id=ua_quest_party_messages.quest_id and r.visibility='public' and r.status in ('waiting','started'))
   );
 drop policy if exists "Players can post in public party lobby chat" on public.ua_quest_party_messages;
 create policy "Players can post in public party lobby chat" on public.ua_quest_party_messages
