@@ -681,3 +681,55 @@
 .quest-card-creator small{color:#b4d8bf;font:8px var(--mono);letter-spacing:1px}
 .quest-card-creator strong{overflow:hidden;color:#f1f7f1;font:500 12px var(--display);text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.quest-card-creator{gap:8px;margin-top:3px}.quest-card-creator>img,.quest-card-creator>span:first-child{flex-basis:27px;width:27px;height:27px}}
+
+
+/* Expandable Quest section copy: keep the page scannable without hiding detail. */
+.quest-page .quest-module-description{
+  min-width:0;
+  margin:0;
+}
+.quest-page .quest-module-description summary{
+  display:block;
+  position:relative;
+  padding:0 0 27px;
+  color:#f1f5f1;
+  cursor:pointer;
+  list-style:none;
+  outline-offset:4px;
+}
+.quest-page .quest-module-description summary::-webkit-details-marker{display:none}
+.quest-page .quest-module-description summary::marker{content:""}
+.quest-page .quest-module-description summary>span{
+  display:-webkit-box;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  line-clamp:3;
+  white-space:pre-wrap;
+}
+.quest-page .quest-module-description[open] summary>span{
+  display:block;
+  overflow:visible;
+  -webkit-line-clamp:unset;
+  line-clamp:unset;
+}
+.quest-page .quest-module-description summary::after{
+  content:"SEE MORE…";
+  position:absolute;
+  left:0;
+  bottom:0;
+  display:inline-flex;
+  align-items:center;
+  min-height:21px;
+  padding:3px 9px;
+  border:1px solid var(--quest-theme-border);
+  border-radius:2px;
+  background:var(--quest-theme-accent);
+  color:#08120d;
+  font:700 8px/1 var(--mono);
+  letter-spacing:1px;
+  text-shadow:none;
+  box-shadow:0 2px 8px var(--quest-theme-glow);
+}
+.quest-page .quest-module-description[open] summary::after{content:"SEE LESS"}
+.quest-page .quest-module-description summary:focus-visible{outline:1px solid var(--quest-theme-accent)}
