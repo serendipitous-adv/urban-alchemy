@@ -1429,7 +1429,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (!form) return;
   event.preventDefault();
   if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form") {
-    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : "Joined the private room."; }
+    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : "Joined the private room."; noticeHomeAction = form.id !== "quest-party-create-form"; }
     catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; }
     render(); return;
   }
