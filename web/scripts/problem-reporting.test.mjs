@@ -41,5 +41,5 @@ test("deployment update notice offers a prominent Lobby action and a compact pro
   assert.match(main, /data-ua-notice-home/);
   assert.match(main, /activeModule = null/);
   assert.match(main, /ua-notice-actions/);
-  assert.match(main, /ua-notice-report\{border:0/);
+  assert.match(main, /class="ua-notice-report" data-ua-report-open/);
 });
