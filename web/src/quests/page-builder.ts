@@ -1,6 +1,7 @@
 import { requireSupabase } from "../lib/supabase";
 import type { Json } from "../lib/database.types";
 import { uploadPlayerAsset, getPlayerAssetUrl, preparePlayerImage } from "../services/playerProfiles";
+import { renderQuestPartyLobby } from "./party-lobby";
 
 type QuestStatus = "draft" | "published" | "archived";
 type SuggestionStatus = "pending" | "approved" | "rejected";
@@ -181,7 +182,7 @@ function renderQuestPage(page: QuestPage): string {
         if (allowSuggestions) body += `<form id="quest-sidequest-form" class="quest-suggestion-form"><input type="hidden" name="quest_id" value="${page.id}"><label>HAVE AN IDEA? POST A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="Write your suggestion in your own words…"></textarea></label><button class="quest-primary" type="submit">POST SUGGESTION</button></form>`;
         if (own) body += `<div class="quest-pending"><h4>Suggestions awaiting your decision (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">👍 ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">👎 REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>`;
       } else if (module.key === "parties") {
-        body += `<div class="quest-party-readout"><strong>${esc(moduleConfig.settings.minimumPlayers)}–${esc(moduleConfig.settings.maximumPlayers)} players</strong><span>Party reservations will be enabled in the next interaction layer.</span></div>`;
+        body += renderQuestPartyLobby(page.id);
       } else if (module.key === "experiences") {
         body += '<p class="quest-muted">Each party will have its own experience record. Parties and attempts are kept separate from this reusable page.</p>';
       } else if (module.key === "contributions") {
