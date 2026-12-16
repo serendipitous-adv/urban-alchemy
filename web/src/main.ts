@@ -16,7 +16,7 @@ import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirec
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
-import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage } from "./quests/page-builder";
+import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace } from "./quests/page-builder";
 import { handleQuestPartyAction, submitQuestPartyForm } from "./quests/party-lobby";
 import { renderPlayerGuide } from "./services/playerGuide";
 import "./quests/page-builder.css";
@@ -218,6 +218,7 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false, comp
   if (module === null) hasLobbyHistoryEntry = true;
 }
 function navigateToModule(module: ModuleId, tab?: string): void {
+  if (module !== "quests") resetQuestWorkspace();
   const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview" };
   const nextTab = tab || defaults[module];
   if (module === "guilds" && nextTab !== "Explore") clearSelectedGuild();
@@ -241,6 +242,7 @@ function returnToInstrumentConsole(): void {
 }
 function returnToLobbyFromNavigation(): void {
   if (!activeModule) return;
+  resetQuestWorkspace();
   // Home is an explicit destination, not an instruction to go to an
   // arbitrary previous module. Browser Back remains free to traverse history.
   commitRoute(null, "Overview");
@@ -252,6 +254,7 @@ function returnToLobbyFromNavigation(): void {
 function restoreRouteFromLocation(): void {
   const route = parseAppRoute();
   activeModule = route.module;
+  if (route.module !== "quests") resetQuestWorkspace();
   selectedTab = route.tab;
   composeOpen = route.compose;
   if (activeModule === null) hasLobbyHistoryEntry = true;

@@ -297,6 +297,7 @@ function renderQuestPage(page: QuestPage): string {
   </section>`;
 }
 export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; errorMessage = ""; }
+export function resetQuestWorkspace(): void { activeQuest = null; editing = false; preview = false; suggestions = []; }
 export async function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> {
   if (action === "new") { startNewQuest(); return; }
   if (action === "cancel-builder" || action === "back") { activeQuest = null; editing = false; suggestions = []; return; }
