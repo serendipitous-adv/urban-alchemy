@@ -18,7 +18,7 @@ type SideQuestSuggestion = {
 };
 const MODULES: { key: QuestModuleKey; number: string; title: string; description: string }[] = [
   { key: "purpose", number: "01", title: "The purpose", description: "The shared idea and foundational goal." },
-  { key: "participation", number: "02", title: "Ways to participate", description: "Optional side quests and ways to contribute." },
+  { key: "participation", number: "02", title: "Ways to participate", description: "Ways to contribute to the shared purpose." },
   { key: "parties", number: "03", title: "Find a party", description: "Independent groups forming around this Quest." },
   { key: "experiences", number: "04", title: "Parties and experiences", description: "Stories and records from each group's attempt." },
   { key: "contributions", number: "05", title: "Community contributions", description: "Suggestions and proposed improvements." }
@@ -26,7 +26,7 @@ const MODULES: { key: QuestModuleKey; number: string; title: string; description
 function defaultConfig(): QuestModuleConfig {
   return {
     purpose: { intro: "Why this shared purpose matters.", settings: {} },
-    participation: { intro: "Suggest an optional way to take part. The creator decides what becomes an available side quest.", settings: {} },
+    participation: { intro: "Describe the different ways players can contribute to this shared purpose.", settings: {} },
     parties: { intro: "Reserve a place in a group. Each party makes its own plans after forming.", settings: { minimumPlayers: 3, maximumPlayers: 3 } },
     experiences: { intro: "Each party can share what happened, what it made, and what it learned.", settings: { allowStories: true, allowPhotos: true } },
     contributions: { intro: "Help this Quest grow by suggesting improvements.", settings: { allowSuggestions: true } }
@@ -72,7 +72,7 @@ function normalizeConfig(value: unknown): QuestModuleConfig {
     const candidate = source[module.key];
     if (candidate && typeof candidate === "object") {
       defaults[module.key] = {
-        intro: typeof candidate.intro === "string" ? candidate.intro : defaults[module.key].intro,
+        intro: typeof candidate.intro === "string" && !(module.key === "participation" && candidate.intro === "Suggest an optional way to take part. The creator decides what becomes an available side quest.") ? candidate.intro : defaults[module.key].intro,
         settings: { ...defaults[module.key].settings, ...(candidate.settings ?? {}) }
       };
     }
