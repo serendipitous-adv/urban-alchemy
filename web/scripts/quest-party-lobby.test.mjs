@@ -71,6 +71,6 @@ test("party start requires unanimous current-lobby consent after minimum, or aut
   assert.match(lobby, /start_requested_at/);
   assert.match(consensusMigration, /ua_quest_party_request_start/);
   assert.match(consensusMigration, /v_votes=v_count/);
-  assert.match(migration, /v_count >= v_room\.capacity/);
+  assert.match(consensusMigration, /v_count >= v_room\.capacity/);
   assert.match(consensusMigration, /set start_requested_at=null/);
 });
