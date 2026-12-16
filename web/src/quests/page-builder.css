@@ -447,3 +447,157 @@
 .quest-page .quest-party-console-controls a:focus-visible{outline-color:var(--quest-theme-accent)}
 .quest-page .quest-party-room.is-auto{border-color:var(--quest-theme-border);box-shadow:inset 0 0 20px var(--quest-theme-glow)}
 .quest-page .quest-page-module{border-bottom-color:var(--quest-theme-border)}
+
+
+/* Quest page visual redesign: one crafted frame, one clear identity,
+   and open editorial sections instead of a stack of nested cards. */
+.quest-page > .quest-identity-card{
+  box-sizing:border-box;
+  padding:9px;
+  overflow:hidden;
+  border:1px solid #160b06;
+  border-radius:2px;
+  background:
+    linear-gradient(118deg,#ffffff20 0%,transparent 18%,transparent 84%,#08040255 100%),
+    linear-gradient(112deg,#251309 0%,#754326 13%,#3c1e10 27%,#925d37 43%,#4a2815 58%,#281309 73%,#80502d 88%,#32180c 100%);
+  box-shadow:0 0 0 1px #080503,0 0 22px 3px #65df8b30,0 18px 34px #0009,
+    inset 0 1px 0 #f5d9b47a,inset 0 -2px 4px #100602cc;
+}
+.quest-page > .quest-identity-card::before{display:none!important}
+.quest-page .quest-identity-banner{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:16/8;
+  max-height:390px;
+  margin:0;
+  object-fit:cover;
+  border:0;
+  border-bottom:1px solid #160b06;
+  box-shadow:none;
+}
+.quest-page .quest-identity-content{
+  padding:clamp(22px,4vw,38px);
+  border:0;
+  background:
+    radial-gradient(ellipse at 50% 0%,var(--quest-theme-glow),transparent 58%),
+    linear-gradient(180deg,#0e1916,#0a1311 78%);
+  box-shadow:inset 0 1px 0 #dcefe012;
+}
+.quest-page .quest-identity-heading{
+  max-width:860px;
+  padding:0 0 25px;
+  border:0;
+}
+.quest-page .quest-identity-heading .content-kicker{
+  display:inline-block;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--quest-theme-accent);
+  font:9px var(--mono);
+  letter-spacing:1.8px;
+}
+.quest-page .quest-identity-heading h2{
+  margin:13px 0 12px;
+  color:#f0f5f0;
+  font:600 clamp(30px,5vw,46px)/1.08 var(--display);
+  letter-spacing:-1.1px;
+  text-shadow:none;
+}
+.quest-page .quest-identity-description{
+  max-width:720px;
+  margin:0;
+  color:#b8c8be;
+  font:clamp(14px,1.8vw,17px)/1.7 var(--display);
+}
+.quest-page .quest-identity-sections{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0 28px;
+  padding:0;
+  border-top:1px solid #355044;
+}
+.quest-page .quest-identity-sections .quest-page-module{
+  min-width:0;
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr);
+  align-content:start;
+  gap:5px 12px;
+  padding:22px 0 24px;
+  border:0;
+  border-bottom:1px solid #355044;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.quest-page .quest-identity-sections .quest-module-number{
+  grid-row:1 / span 2;
+  display:block;
+  margin:3px 0 0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--quest-theme-accent);
+  font:10px var(--mono);
+}
+.quest-page .quest-identity-sections .quest-page-module h3{
+  margin:0 0 5px;
+  color:#e8f0ea;
+  font:500 19px/1.25 var(--display);
+  letter-spacing:-.2px;
+}
+.quest-page .quest-identity-sections .quest-page-module p{
+  margin:0;
+  color:#9fb2a6;
+  font:14px/1.65 var(--display);
+}
+.quest-page .quest-identity-card .quest-page-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:0;
+  padding:20px 0 0;
+  border:0;
+}
+.quest-page .quest-supporting-modules{
+  margin-top:34px;
+}
+.quest-page .quest-supporting-modules .quest-page-module{
+  grid-template-columns:34px minmax(0,1fr);
+  gap:8px 14px;
+  padding:23px 0;
+  border-bottom:1px solid #355044;
+}
+.quest-page .quest-supporting-modules .quest-module-number{
+  color:var(--quest-theme-accent);
+  font:10px var(--mono);
+}
+.quest-page .quest-supporting-modules .quest-page-module h3{
+  color:#e8f0ea;
+  font:500 20px/1.25 var(--display);
+}
+.quest-page .quest-supporting-modules .quest-page-module p{
+  max-width:760px;
+  color:#9fb2a6;
+  font:14px/1.65 var(--display);
+}
+.quest-page .quest-sidequest-console{
+  margin-top:30px;
+}
+.quest-page .quest-sidequest-console-bezel{
+  box-shadow:0 8px 24px #0005;
+}
+@media(max-width:680px){
+  .quest-page > .quest-identity-card{padding:6px}
+  .quest-page .quest-identity-banner{aspect-ratio:4/3;max-height:270px}
+  .quest-page .quest-identity-content{padding:22px 17px 20px}
+  .quest-page .quest-identity-heading{padding-bottom:21px}
+  .quest-page .quest-identity-heading h2{font-size:clamp(29px,8vw,36px);letter-spacing:-.8px}
+  .quest-page .quest-identity-description{font-size:14px;line-height:1.65}
+  .quest-page .quest-identity-sections{grid-template-columns:minmax(0,1fr)}
+  .quest-page .quest-identity-sections .quest-page-module{padding:19px 0 20px}
+  .quest-page .quest-supporting-modules{margin-top:24px}
+  .quest-page .quest-supporting-modules .quest-page-module{padding:20px 0}
+}
