@@ -50,7 +50,8 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
     const waitingText=(minimumPlayers-count)+" more player"+(minimumPlayers-count===1?"":"s")+" needed to unlock start.";
     const capacityText=r.status==="started"?"This Quest is underway.":full?"Full party — starting automatically.":canVote?"Minimum reached. Ready up when you're set.":waitingText;
     const statusText=r.status==="started"?"IN GAME":full?"FULL":"GATHERING";
-    const slots=Array.from({length:Math.min(r.capacity,12)},(_,i)=>{
+    const visibleSlotCount=Math.min(count+(count<r.capacity?1:0),r.capacity,12);
+    const slots=Array.from({length:visibleSlotCount},(_,i)=>{
       const member=members[i];
       if(!member)return '<div class="quest-party-player is-open"><span class="quest-party-avatar">＋</span><strong>Open slot</strong><small>AWAITING PLAYER</small></div>';
       const playerName=s!.names[member.player_id]||"Player";
