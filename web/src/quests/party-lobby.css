@@ -3,3 +3,23 @@
 .quest-party-avatar-open{border-style:dashed;background:#14211d;color:#9bd6b8;}
 .quest-party-request-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .quest-party-request-row .quest-party-avatar{width:30px;height:30px;flex-basis:30px;font-size:12px;}
+
+/* Party lobby hierarchy and lightweight public chat. */
+.quest-party-auto-section{padding:14px;border:1px solid #668c74;border-radius:8px;background:linear-gradient(145deg,#14271c,#0a1510)}
+.quest-party-auto-section>.quest-party-section-head strong{color:#d4eed9}
+.quest-party-section-intro{margin:0;color:var(--telemetry-muted);font-size:11px;line-height:1.55}
+.quest-party-custom-section{padding-top:4px;border-top:1px solid var(--telemetry-divider)}
+.quest-party-chat{display:grid;gap:9px;margin-top:16px;padding-top:13px;border-top:1px solid var(--telemetry-divider)}
+.quest-party-chat-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.quest-party-chat-head strong{color:var(--telemetry-label);font:9px var(--mono);letter-spacing:1px}
+.quest-party-chat-head span{color:#83ad91;font:8px var(--mono);letter-spacing:.5px}
+.quest-party-chat-messages{display:grid;gap:9px;max-height:220px;overflow-y:auto;padding:10px;border:1px solid #293e32;border-radius:5px;background:#07100c}
+.quest-party-chat-message{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.quest-party-chat-message .quest-party-avatar{width:28px;height:28px;flex-basis:28px;font-size:11px}
+.quest-party-chat-message>div{min-width:0;display:grid;gap:3px}
+.quest-party-chat-message strong{color:#c5ddcb;font-size:10px}
+.quest-party-chat-message p{margin:0;color:#d6e2d8;font-size:11px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.quest-party-chat-form{display:flex;gap:7px}
+.quest-party-chat-form input{flex:1;min-width:0;padding:11px;border:1px solid var(--telemetry-divider);border-radius:4px;color:var(--telemetry-value);background:#07100d;font:12px var(--display)}
+.quest-party-chat-form button{padding:0 14px;border:1px solid #668675;border-radius:4px;color:#e4f0e7;background:#173324;font:9px var(--mono);letter-spacing:.6px}
+@media(max-width:600px){.quest-party-chat-form button{padding-inline:11px}.quest-party-chat-messages{max-height:190px}}
