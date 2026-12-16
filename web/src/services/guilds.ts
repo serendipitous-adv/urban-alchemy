@@ -183,8 +183,10 @@ export function saveGuildDraftFromForm(form: HTMLFormElement): void { if (form.i
 function collectForm(form: HTMLFormElement): void {
   const values = new FormData(form);
   for (const key of ["name","tagline","purpose","firstProject"] as const) { const value=values.get(key); if(value!==null) draft[key]=String(value).trim(); }
-  draft.locationCity=String(values.get("locationCity")||"").trim(); draft.locationState=String(values.get("locationState")||"").trim();
-  normalizeLocation(draft.locationCity,draft.locationState);
+  if(values.has("locationCity")||values.has("locationState")){
+    draft.locationCity=String(values.get("locationCity")||"").trim(); draft.locationState=String(values.get("locationState")||"").trim();
+    normalizeLocation(draft.locationCity,draft.locationState);
+  }
   const visibility=values.get("visibility"), joinPolicy=values.get("joinPolicy");
   if(visibility==="public"||visibility==="private") draft.visibility=visibility;
   if(joinPolicy==="open"||joinPolicy==="request") draft.joinPolicy=joinPolicy;
