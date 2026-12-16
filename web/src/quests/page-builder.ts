@@ -12,6 +12,7 @@ type QuestPage = {
   status: QuestStatus; module_config: QuestModuleConfig; version: number;
   created_at: string; updated_at: string; published_at: string | null;
 };
+type QuestCreator = { id: string; display_name: string | null; handle: string | null; avatar_path: string | null };
 type SideQuestSuggestion = {
   id: string; quest_id: string; submitted_by: string; body: string;
   status: SuggestionStatus; created_at: string;
@@ -33,6 +34,7 @@ function defaultConfig(): QuestModuleConfig {
   };
 }
 let pages: QuestPage[] = [];
+let questCreators = new Map<string, QuestCreator>();
 let activeQuest: QuestPage | null = null;
 let suggestions: SideQuestSuggestion[] = [];
 let currentUserId = "";
@@ -153,6 +155,17 @@ export async function loadQuestPages(): Promise<void> {
     if (error) throw error;
     currentUserId = userData.user?.id ?? "";
     pages = (data ?? []).map(row => ({ ...row, module_config: normalizeConfig(row.module_config) })) as QuestPage[];
+    const creatorIds = [...new Set(pages.map(page => page.creator_id).filter(Boolean))];
+    questCreators = new Map();
+    if (creatorIds.length) {
+      const { data: profiles, error: profilesError } = await supabase.from("profiles")
+        .select("id,display_name,handle,avatar_path").in("id", creatorIds);
+      if (profilesError) {
+        console.warn("Quest creator profiles could not be loaded:", profilesError);
+      } else {
+        questCreators = new Map((profiles ?? []).map(profile => [profile.id, profile as QuestCreator]));
+      }
+    }
     if (activeQuest) activeQuest = pages.find(page => page.id === activeQuest!.id) ?? null;
     loaded = true;
     if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
@@ -181,11 +194,17 @@ function renderQuestList(own: boolean): string {
   return `<section class="workspace-content panel quest-workspace">
     <div class="quest-workspace-head"><div><div class="content-kicker">QUESTS / ${own ? "YOUR PAGES" : "EXPLORE"}</div><h2>${own ? "Your Quests" : "Find a shared purpose."}</h2><p class="workspace-lead">${own ? "Return to pages you've created and continue developing them." : "Reusable Quests are living pages. Different groups can take them on independently."}</p></div><button class="quest-primary" data-quest-action="new">CREATE A QUEST +</button></div>
     <div class="quest-search-row"><input id="quest-search" type="search" placeholder="Search Quest pages" aria-label="Search Quest pages"><span>${visible.length} ${visible.length === 1 ? "QUEST" : "QUESTS"}</span></div>
-    <div class="quest-card-grid quest-banner-list" id="quest-card-grid">${visible.length ? visible.map(page => `<article class="quest-card">
+    <div class="quest-card-grid quest-banner-list" id="quest-card-grid">${visible.length ? visible.map(page => {
+      const creator = questCreators.get(page.creator_id);
+      const creatorName = creator?.display_name?.trim() || (creator?.handle ? `@${creator.handle}` : "Community member");
+      const creatorAvatar = creator?.avatar_path
+        ? `<img src="${esc(getPlayerAssetUrl(creator.avatar_path))}" alt="" loading="lazy">`
+        : `<span aria-hidden="true">◎</span>`;
+      return `<article class="quest-card">
       <button type="button" class="quest-card-entry" data-quest-action="open" data-quest-id="${page.id}" aria-label="Enter quest: ${esc(page.title)}">
         ${page.banner_path ? `<img class="quest-card-banner" crossorigin="anonymous" data-quest-theme-image src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<span class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></span>`}
-        <span class="quest-card-overlay"><span class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</span><span class="quest-card-title">${esc(page.title)}</span><span class="quest-card-description">${esc(page.description)}</span><span class="quest-card-enter">ENTER QUEST <span aria-hidden="true">↗</span></span></span>
-      </button>
+        <span class="quest-card-overlay"><span class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</span><span class="quest-card-title">${esc(page.title)}</span><span class="quest-card-description">${esc(page.description)}</span><span class="quest-card-creator">${creatorAvatar}<span><small>CREATED BY</small><strong>${esc(creatorName)}</strong></span></span><span class="quest-card-enter">ENTER QUEST <span aria-hidden="true">↗</span></span></span>
+      </button>`;
       ${own ? `<div class="quest-card-owner-actions"><button class="quest-secondary" data-quest-action="edit-from-list" data-quest-id="${page.id}">EDIT</button><button class="quest-danger" data-quest-action="delete" data-quest-id="${page.id}">DELETE</button></div>` : ""}
     </article>`).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
   </section>`;
