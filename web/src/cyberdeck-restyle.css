@@ -2025,6 +2025,10 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   position: relative;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* Keep the browser from claiming the pointer for native scrolling after
+     the long-press activates; the document pointer handlers own the drag. */
+  touch-action: none;
 }
 .instrument-control.is-dragging {
   position: relative;
