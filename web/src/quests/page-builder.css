@@ -176,3 +176,23 @@
 .quest-party-size-settings label{display:grid;gap:6px;color:#a9c4b2;font:9px var(--mono);letter-spacing:.7px}
 .quest-party-size-settings input{width:100%;min-width:0;border:1px solid #385347;background:#091411;color:#e5eee9;padding:11px;font:12px var(--display)}
 @media(max-width:560px){.quest-party-console-display{min-height:185px;padding:15px}.quest-party-console-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.quest-party-console-controls a{min-height:62px}.quest-party-console-readout{font-size:8px}.quest-party-invite,.quest-party-size-settings{grid-template-columns:1fr}.quest-party-invite strong,.quest-party-invite button{grid-column:auto}.quest-party-room-head{align-items:flex-start}.quest-party-capacity{align-items:flex-start;flex-direction:column;gap:4px}}
+
+/* The Quest identity card unifies the banner, purpose and participation modules. */
+.quest-identity-card{overflow:hidden;border:1px solid #496653;background:linear-gradient(145deg,#172820,#0d1712);box-shadow:inset 0 1px 0 #dcefe012,0 8px 24px #0005}
+.quest-identity-banner{display:block;width:100%;height:clamp(190px,32vw,340px);object-fit:cover;background:#13251b;border-bottom:1px solid #496653}
+.quest-identity-banner-empty{background:radial-gradient(ellipse at 50% 115%,#3b6447 0%,#17291e 48%,#0b1510 100%)}
+.quest-identity-content{padding:clamp(16px,3vw,30px)}
+.quest-identity-heading{padding:0 0 20px;border-bottom:1px solid #385347}
+.quest-identity-heading h2{margin:9px 0 10px;color:#edf6ef;font:600 clamp(28px,5vw,46px)/1.06 var(--display);letter-spacing:-1.2px}
+.quest-identity-description{max-width:760px;margin:0;color:#c1d2c6;font:14px/1.65 var(--display);white-space:pre-wrap}
+.quest-identity-sections{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.quest-identity-sections .quest-page-module{display:block;min-width:0;padding:22px 0;border-bottom:1px solid #2b4035}
+.quest-identity-sections .quest-module-number{margin-bottom:9px}
+.quest-identity-sections .quest-page-module h3{color:#e2efe5}
+.quest-identity-sections .quest-page-module p{margin:0 0 10px}
+.quest-identity-sections .quest-suggestion-form{margin:14px 0 0;padding:13px;background:#0c1711;border-color:#385347}
+.quest-identity-sections .quest-pending{margin-top:16px}
+.quest-identity-card .quest-page-actions{justify-content:flex-start;margin-top:18px;padding-top:16px;border-top:1px solid #385347}
+.quest-supporting-modules{margin-top:22px}
+.quest-supporting-modules .quest-page-module:first-child{border-top:1px solid #2b4035}
+@media(max-width:680px){.quest-identity-banner{height:clamp(155px,48vw,240px)}.quest-identity-content{padding:16px}.quest-identity-sections{grid-template-columns:1fr}.quest-identity-sections .quest-page-module{padding:18px 0}.quest-identity-heading{padding-bottom:16px}.quest-identity-description{font-size:13px}}
