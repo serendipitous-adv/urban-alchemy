@@ -1866,7 +1866,8 @@ async function refreshCurrentPage(): Promise<void> {
 }
 
 window.addEventListener("popstate", restoreRouteFromLocation);
-window.addEventListener("ua:quests-loaded", () => { if (activeModule === "quests") render(); });\nwindow.addEventListener("ua:quest-parties-updated", () => { if (activeModule === "quests") render(); });
+window.addEventListener("ua:quests-loaded", () => { if (activeModule === "quests") render(); });
+window.addEventListener("ua:quest-parties-updated", () => { if (activeModule === "quests") render(); });
 render();
 void loadWorldMapConfig();
 
