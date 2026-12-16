@@ -67,7 +67,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
           <div class="quest-party-display-copy"><span>QUEST PARTY / LOBBY SYSTEM</span><strong>${esc(questTitle)}</strong><p>Gather ${minimumPlayers}–${maximumPlayers} players. Once the minimum is reached, everyone may vote to begin. A full lobby starts automatically.</p></div>
         </div>
         <div class="instrument-console-bottomline"><span>PARTY CAPACITY</span><strong>${minimumPlayers===maximumPlayers?maximumPlayers:minimumPlayers+"–"+maximumPlayers} PLAYERS</strong><span>CONSENSUS START / AUTO-FULL</span></div>
-        <div class="instrument-console-controls quest-party-console-readout">
+        <div class="quest-party-console-readout">
           <div><strong>MINIMUM</strong><b>${minimumPlayers}</b><small>TO UNLOCK START</small></div>
           <div><strong>CAPACITY</strong><b>${maximumPlayers}</b><small>AUTO-START AT FULL</small></div>
           <div><strong>LOBBIES</strong><b>${visibleRooms.length}</b><small>AVAILABLE / ACTIVE</small></div>
