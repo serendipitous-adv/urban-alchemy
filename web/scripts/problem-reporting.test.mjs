@@ -34,3 +34,12 @@ test("server route requires a player session, rate-limits, and refuses client-se
   assert.match(migration, /v_recent_count >= 5/);
   assert.doesNotMatch(migration, /p_recipient/i);
 });
+
+
+test("deployment update notice offers a prominent Lobby action and a compact problem-report link", () => {
+  assert.match(main, /ua-notice-home/);
+  assert.match(main, /data-ua-notice-home/);
+  assert.match(main, /activeModule = null/);
+  assert.match(main, /ua-notice-actions/);
+  assert.match(main, /ua-notice-report\{border:0/);
+});
