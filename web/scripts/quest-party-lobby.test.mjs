@@ -20,6 +20,8 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(renderedLobby, /quest-party-create-form/);
   assert.match(renderedLobby, /FIND A PARTY/);
   assert.match(renderedLobby, /PLAYER-CREATED PARTY/);
+  assert.match(renderedLobby, /visibleSlotCount=Math\.min\(count\+\(count<r\.capacity\?1:0\),r\.capacity,12\)/);
+  assert.match(renderedLobby, /length:visibleSlotCount/);
   assert.doesNotMatch(renderedLobby, /AUTO MATCH|OPEN ROOMS|INVITE CODE/);
 });
 
