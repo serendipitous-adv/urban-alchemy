@@ -1335,7 +1335,7 @@ function finishTileDrag(): void {
   tileDrag = null;
   drag.source.classList.remove("is-dragging");
   document.body.classList.remove("ua-tile-reordering");
-  app.querySelector(".ua-tile-reorder-hint")?.remove();
+  app?.querySelector(".ua-tile-reorder-hint")?.remove();
   const ids = [...drag.container.querySelectorAll<HTMLElement>(".instrument-control[data-tile-id]")]
     .map(tile => tile.dataset.tileId ?? "").filter(Boolean);
   instrumentTileOrders = { ...instrumentTileOrders, [drag.key]: ids };
