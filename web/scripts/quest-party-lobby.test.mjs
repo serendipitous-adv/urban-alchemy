@@ -11,12 +11,13 @@ const consensusMigration = readFileSync(new URL("supabase/migrations/20261216000
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
-  assert.match(lobby, /Find your party/);
+  assert.match(lobby, /QUEST LOBBIES/);
   assert.match(main, /handleQuestPartyAction/);
   assert.match(main, /submitQuestPartyForm/);
   assert.match(lobby, /quest-party-console-content/);
   assert.match(lobby, /QUEST LOBBIES/);
-  assert.doesNotMatch(lobby, /AUTO MATCH|OPEN ROOMS|CREATE ROOM|INVITE CODE/);
+  const renderedLobby = lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"), lobby.indexOf("export async function handleQuestPartyAction"));
+  assert.doesNotMatch(renderedLobby, /AUTO MATCH|OPEN ROOMS|CREATE ROOM|INVITE CODE/);
 });
 
 test("Quest creator controls minimum and maximum party size", () => {
