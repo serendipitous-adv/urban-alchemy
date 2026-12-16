@@ -1998,3 +1998,23 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
       0 16px 30px #000b !important;
   }
 }
+
+
+/* Lobby placeholder instrument: visible in the deck, intentionally unavailable. */
+.instrument-console-controls .instrument-control-placeholder,
+.instrument-console-controls .instrument-control-placeholder:hover,
+.instrument-console-controls .instrument-control-placeholder:focus-visible,
+.instrument-console-controls .instrument-control-placeholder:active {
+  cursor: not-allowed !important;
+  opacity: .58;
+}
+.instrument-console-controls .instrument-control-placeholder .tile-icon {
+  color: var(--telemetry-muted) !important;
+}
+.instrument-console-controls .instrument-control-placeholder .instrument-placeholder-status {
+  display: block;
+  margin-top: 3px;
+  color: var(--telemetry-muted);
+  font: 7px/1.4 var(--mono, monospace);
+  letter-spacing: .8px;
+}
