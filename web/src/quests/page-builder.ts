@@ -284,8 +284,9 @@ function renderQuestPage(page: QuestPage): string {
     <article class="quest-identity-card">
       <div class="quest-identity-art">
         ${page.banner_path ? `<img class="quest-identity-banner" crossorigin="anonymous" data-quest-theme-image src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : '<div class="quest-identity-banner quest-identity-banner-empty" aria-hidden="true"></div>'}
-        <div class="quest-identity-art-copy"><h2>${esc(page.title)}</h2>${renderExpandableCopy(page.description, "quest-identity-description")}</div>
+        <div class="quest-identity-art-copy"><h2>${esc(page.title)}</h2></div>
       </div>
+      <div class="quest-identity-caption">${renderExpandableCopy(page.description, "quest-identity-description")}</div>
       <div class="quest-identity-content">
         <div class="quest-identity-sections">${identityModules.map(renderModule).join("")}</div>
         ${own ? '<div class="quest-page-actions"><button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button><button class="quest-danger" data-quest-action="delete" data-quest-id="' + page.id + '">DELETE QUEST</button></div>' : ""}
