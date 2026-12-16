@@ -1626,8 +1626,8 @@ app.addEventListener("focusout", event => {
 });
 app.addEventListener("click", (event: MouseEvent) => {
   const clickTarget = event.target as HTMLElement;
-  if (clickTarget.matches("[data-ua-notice-backdrop]") || clickTarget.closest("[data-ua-notice-close]")) { notice = ""; render(); return; }
-  if (clickTarget.closest("[data-ua-notice-home]")) { notice = ""; activeModule = null; render(); return; }
+  if (clickTarget.matches("[data-ua-notice-backdrop]") || clickTarget.closest("[data-ua-notice-close]")) { notice = ""; noticeHomeAction = true; render(); return; }
+  if (clickTarget.closest("[data-ua-notice-home]")) { notice = ""; noticeHomeAction = true; activeModule = null; render(); return; }
   if (clickTarget.matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
   if ((event.target as HTMLElement).matches("[data-player-menu-dismiss]")) { playerActionMenu = null; playerActionConfirm = null; render(); return; }
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
