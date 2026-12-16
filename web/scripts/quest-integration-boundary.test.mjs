@@ -67,7 +67,7 @@ test("every Quest page presents its banner, title, description, purpose, and par
   assert.match(pageBuilder, /class="quest-identity-banner/);
   assert.match(pageBuilder, /class="quest-identity-art"/);
   assert.match(pageBuilder, /class="quest-identity-art-copy"/);
-  assert.match(pageBuilder, /<h2>\\$\\{esc\\(page\\.title\\)\\}<\\/h2>/);
+  assert.ok(pageBuilder.includes('<h2>${esc(page.title)}</h2>'));
   assert.doesNotMatch(pageBuilder, /A SHARED PURPOSE/);
   assert.match(pageBuilder, /class="quest-identity-sections"/);
   assert.match(pageBuilder, /identityModules = MODULES\.filter\(module => module\.key === "purpose" \|\| module\.key === "participation"\)/);
