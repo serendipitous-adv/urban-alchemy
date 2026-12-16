@@ -196,3 +196,103 @@
 .quest-supporting-modules{margin-top:22px}
 .quest-supporting-modules .quest-page-module:first-child{border-top:1px solid #2b4035}
 @media(max-width:680px){.quest-identity-banner{height:clamp(155px,48vw,240px)}.quest-identity-content{padding:16px}.quest-identity-sections{grid-template-columns:1fr}.quest-identity-sections .quest-page-module{padding:18px 0}.quest-identity-heading{padding-bottom:16px}.quest-identity-description{font-size:13px}}
+
+
+/* Quest identity card: give the page a clear, tactile card silhouette. */
+.quest-page>.quest-identity-card{
+  position:relative;
+  margin:18px 0 0;
+  border:2px solid #795637;
+  border-radius:9px;
+  background:
+    linear-gradient(135deg,#ffffff12 0%,transparent 18%,transparent 82%,#0005 100%),
+    linear-gradient(155deg,#1d3024 0%,#101b15 54%,#17271d 100%);
+  box-shadow:
+    inset 0 1px 0 #f0d2a044,
+    inset 0 0 0 3px #0a120e,
+    0 0 0 1px #080503,
+    0 0 0 4px #4d3524,
+    0 14px 32px #0009;
+}
+.quest-page>.quest-identity-card::before{
+  content:"";
+  position:absolute;
+  inset:7px;
+  z-index:2;
+  pointer-events:none;
+  border:1px solid #b18a5b55;
+  border-radius:4px;
+}
+.quest-identity-banner{
+  height:clamp(220px,38vw,390px);
+  border:0;
+  border-bottom:3px solid #795637;
+  box-shadow:inset 0 -18px 30px #0006;
+}
+.quest-identity-content{padding:clamp(20px,3.6vw,36px)}
+.quest-identity-heading{
+  padding:0 0 24px;
+  border-bottom:1px solid #a27a4b88;
+}
+.quest-identity-heading .content-kicker{
+  display:inline-block;
+  padding:6px 9px;
+  border:1px solid #668c74;
+  background:#0b1711;
+  color:#a9d2b5;
+  letter-spacing:1.4px;
+}
+.quest-identity-heading h2{
+  margin:14px 0 11px;
+  font-size:clamp(32px,5.5vw,52px);
+  text-shadow:0 2px 14px #0008;
+}
+.quest-identity-description{max-width:780px;font-size:15px}
+.quest-identity-sections{
+  gap:16px;
+  padding-top:18px;
+}
+.quest-identity-sections .quest-page-module{
+  padding:18px;
+  border:1px solid #496653;
+  border-radius:5px;
+  background:linear-gradient(145deg,#1a2c20,#101a15);
+  box-shadow:inset 0 1px 0 #ffffff0b,0 4px 12px #0004;
+}
+.quest-identity-sections .quest-module-number{
+  display:inline-block;
+  margin:0 0 12px;
+  padding:5px 8px;
+  border:1px solid #668c74;
+  border-radius:2px;
+  background:#0b1711;
+  color:#a9d2b5;
+}
+.quest-identity-sections .quest-page-module h3{
+  margin:0 0 12px;
+  font-size:clamp(20px,2.4vw,24px);
+}
+.quest-identity-sections .quest-page-module p{line-height:1.7}
+.quest-identity-sections .quest-sidequest{
+  border-radius:3px;
+  background:#0d1912;
+}
+.quest-identity-sections .quest-suggestion-form{
+  border-radius:4px;
+  background:#0a140f;
+}
+.quest-identity-sections .quest-pending{
+  border-color:#795637;
+}
+.quest-identity-card .quest-page-actions{
+  margin-top:20px;
+  padding-top:18px;
+}
+@media(max-width:680px){
+  .quest-page>.quest-identity-card{margin-top:12px;border-radius:7px}
+  .quest-identity-banner{height:clamp(175px,55vw,260px)}
+  .quest-identity-content{padding:20px 16px}
+  .quest-identity-sections{gap:12px;padding-top:14px}
+  .quest-identity-sections .quest-page-module{padding:16px}
+  .quest-identity-heading h2{font-size:32px}
+}
