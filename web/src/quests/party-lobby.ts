@@ -5,13 +5,14 @@ import "./party-lobby.css";
 
 type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; location_city?:string|null; location_state?:string|null; created_at:string };
 type PartyMember = { id:string; room_id:string; player_id:string; status:"pending"|"accepted"|"declined"|"left"; requested_at:string; start_requested_at?:string|null };
-type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; names:Record<string,string>; avatars:Record<string,string>; userId:string; loading:boolean; error:string };
+type PartyMessage = { id:string; room_id:string; sender_id:string; body:string; created_at:string };
+type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; messages:Record<string,PartyMessage[]>; names:Record<string,string>; avatars:Record<string,string>; userId:string; loading:boolean; error:string };
 const states = new Map<string,PartyState>();
 const esc = (value:unknown) => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const db = () => requireSupabase() as any;
 
 export async function loadQuestPartyLobby(questId:string):Promise<void>{
-  const state=states.get(questId) ?? {rooms:[],members:[],names:{},avatars:{},userId:"",loading:false,error:""};
+  const state=states.get(questId) ?? {rooms:[],members:[],messages:{},names:{},avatars:{},userId:"",loading:false,error:""};
   states.set(questId,state); state.loading=true; state.error="";
   try{
     const [{data:userData},{data:rooms,error:roomError}]=await Promise.all([
@@ -26,14 +27,17 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
       const {data:members,error}=await db().from("ua_quest_party_members").select("*").in("room_id",roomIds);
       if(error) throw error;
       state.members=(members??[]) as PartyMember[];
-      const ids=[...new Set([...state.rooms.map(r=>r.host_id),...state.members.map(m=>m.player_id)].filter(Boolean))] as string[];
+      const {data:messages,error:messageError}=await db().from("ua_quest_party_messages").select("id,room_id,sender_id,body,created_at").in("room_id",roomIds).order("created_at",{ascending:true}).limit(300);
+      if(messageError) throw messageError;
+      state.messages={}; for(const message of (messages??[]) as PartyMessage[]){(state.messages[message.room_id]??=[]).push(message);}
+      const ids=[...new Set([...state.rooms.map(r=>r.host_id),...state.members.map(m=>m.player_id),...(messages??[]).map((m:any)=>m.sender_id)].filter(Boolean))] as string[];
       state.names={}; state.avatars={};
       if(ids.length){
         const {data:profiles}=await db().from("profiles").select("id,display_name,avatar_path").in("id",ids);
         state.names=Object.fromEntries((profiles??[]).map((p:any)=>[p.id,p.display_name]));
         state.avatars=Object.fromEntries((profiles??[]).filter((p:any)=>p.avatar_path).map((p:any)=>[p.id,getPlayerAssetUrl(p.avatar_path)]));
       }
-    }else{state.members=[];state.names={};state.avatars={};}
+    }else{state.members=[];state.messages={};state.names={};state.avatars={};}
   }catch(e){state.error=e instanceof Error?e.message:"Party rooms could not be loaded.";}
   finally{state.loading=false;window.dispatchEvent(new Event("ua:quest-parties-updated"));}
 }
@@ -44,7 +48,7 @@ function renderPartyAvatar(s:PartyState,playerId:string,name:string):string{
 }
 export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:string,minimumPlayers:number,maximumPlayers:number):string{
   let s=states.get(questId);
-  if(!s){s={rooms:[],members:[],names:{},avatars:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
+  if(!s){s={rooms:[],members:[],messages:{},names:{},avatars:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
   const rooms=s.rooms.filter(r=>r.status==="waiting"||r.status==="started");
   const renderRoom=(r:PartyRoom)=>{
     const count=memberCount(s!,r.id,"accepted");
@@ -69,6 +73,8 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
     const locationMarkup=r.room_type==="custom"&&r.location_city&&r.location_state?'<div class="quest-party-location"><span>⌖ PARTY LOCATION</span><strong>'+esc(r.location_city)+', '+esc(r.location_state)+'</strong></div>':"";
     const autoLocationNote=r.room_type==="auto"?'<div class="quest-party-location-independent"><strong>LOCATION INDEPENDENT</strong><span>This party is not tied to a physical place. Players can coordinate together to decide where, when, or how they might meet.</span></div>':"";
     const locationEditor=host&&r.room_type==="custom"&&r.status==="waiting"?'<details class="quest-party-location-editor"><summary>'+(r.location_city&&r.location_state?"CHANGE PARTY LOCATION":"ADD PARTY LOCATION")+'</summary><form id="quest-party-location-form-'+r.id+'" data-room-id="'+r.id+'" data-quest-id="'+questId+'" class="quest-party-location-form">'+renderLocationFields("party-"+r.id,r.location_city||"",r.location_state||"")+'<button type="submit">SAVE LOCATION</button></form></details>':"";
+    const chatMessages=(s!.messages[r.id]??[]).slice(-30);
+    const chatHtml=r.visibility==="public"?'<section class="quest-party-chat"><div class="quest-party-chat-head"><strong>LOBBY CHAT</strong><span>OPEN TO ALL PLAYERS</span></div><div class="quest-party-chat-messages" aria-live="polite">'+(chatMessages.map(message=>'<div class="quest-party-chat-message">'+renderPartyAvatar(s!,message.sender_id,s!.names[message.sender_id]||"Player")+'<div><strong>'+esc(s!.names[message.sender_id]||"Player")+'</strong><p>'+esc(message.body)+'</p></div></div>').join("")||'<p class="quest-muted">Say hello or help coordinate the party.</p>')+'</div><form class="quest-party-chat-form" data-room-id="'+r.id+'" data-quest-id="'+questId+'"><input name="body" maxlength="500" required placeholder="Write a message…" aria-label="Party lobby message"><button type="submit">SEND</button></form></section>':"";
     const requestsHtml=host&&pending.length?'<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>'+pending.map(m=>'<div class="quest-party-request-row">'+renderPartyAvatar(s!,m.player_id,s!.names[m.player_id]||"Player")+'<span>'+esc(s!.names[m.player_id]||"Player")+'</span><button data-quest-party-action="accept" data-membership-id="'+m.id+'">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="'+m.id+'">DECLINE</button></div>').join("")+'</div>':"";
     const readyHtml=canVote?'<div class="quest-party-start-panel"><span>'+members.filter(m=>m.start_requested_at).length+' OF '+count+' READY</span><button data-quest-party-action="start" data-room-id="'+r.id+'" '+(voted?"disabled":"")+'>'+(voted?"READY — WAITING":"READY / START QUEST")+'</button></div>':"";
     const joinHtml=!host&&!mine&&r.status==="waiting"&&!full&&r.visibility==="public"?'<button class="quest-party-join" data-quest-party-action="join" data-room-id="'+r.id+'">'+(r.admission==="approval"?"REQUEST TO JOIN":"JOIN PARTY")+'</button>':"";
@@ -77,7 +83,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
       '<div class="quest-party-room-head"><div><span class="quest-party-room-kicker">'+(r.room_type==="auto"?"QUICK PLAY":"PLAYER-CREATED PARTY")+'</span><strong>'+esc(r.name)+'</strong><small>'+(r.admission==="approval"?"HOST APPROVAL REQUIRED":"OPEN TO JOIN")+'</small></div><span class="quest-party-status '+r.status+'">'+statusText+'</span></div>'+
       locationMarkup+autoLocationNote+
       '<div class="quest-party-capacity"><strong>'+count+' / '+r.capacity+' PLAYERS</strong><span>'+capacityText+'</span></div>'+
-      '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
+      '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+joinHtml+leaveHtml+chatHtml+'</article>';
   };
   const myRooms=rooms.filter(r=>s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status)));
   const hostedRoom=rooms.find(r=>r.host_id===s!.userId&&(r.status==="waiting"||r.status==="started"));
