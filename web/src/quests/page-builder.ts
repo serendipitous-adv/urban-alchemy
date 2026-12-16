@@ -287,9 +287,8 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   const title = String(values.get("title") ?? "").trim();
   const description = String(values.get("description") ?? "").trim();
   if (title.length < 2 || description.length < 10) throw new Error("Add a Quest name and describe its shared purpose.");
-  const minimumPlayers = Number(values.get("minimumPlayers") ?? 3);
-  const maximumPlayers = Number(values.get("maximumPlayers") ?? 8);
-  if (!Number.isInteger(minimumPlayers) || !Number.isInteger(maximumPlayers) || minimumPlayers < 2 || maximumPlayers < minimumPlayers || maximumPlayers > 50) throw new Error("Check the party size. The maximum must be at least the minimum.");
+  const minimumPlayers = 3;
+  const maximumPlayers = 3;
   const config = defaultConfig();
   for (const module of MODULES) {
     config[module.key].intro = String(values.get("intro_" + module.key) ?? config[module.key].intro).trim();
