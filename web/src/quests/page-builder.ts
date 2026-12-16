@@ -155,7 +155,7 @@ function renderBuilder(): string {
       </label>
       <div class="quest-config-heading"><span>PAGE MODULES</span><small>All five modules are included on every Quest page.</small></div>
       ${MODULES.map(module => `<details class="quest-config-module" ${module.key === "purpose" || module.key === "participation" ? "open" : ""}><summary><span>${module.number}</span><strong>${module.title}</strong><small>${module.description}</small></summary><div class="quest-config-body"><label>INTRODUCTION<textarea name="intro_${module.key}" rows="2" maxlength="800">${esc(config[module.key].intro)}</textarea></label>
-        ${module.key === "parties" ? `<p class="quest-form-note">A standard Quest party is always exactly three players. The Find a party lobby handles room formation and matchmaking.</p>` : ""}
+        ${module.key === "parties" ? `<div class="quest-party-size-settings"><p class="quest-form-note">Set the size of each party. These settings control matchmaking capacity and when a host can start a room.</p><label>MINIMUM PLAYERS TO START<input type="number" name="minimumPlayers" min="1" max="100" step="1" required value="${Number(config.parties.settings.minimumPlayers ?? 3)}"></label><label>MAXIMUM PLAYERS PER PARTY<input type="number" name="maximumPlayers" min="1" max="100" step="1" required value="${Number(config.parties.settings.maximumPlayers ?? 3)}"></label></div>` : ""}
         ${module.key === "experiences" ? `<label class="quest-check"><input type="checkbox" name="allowStories" ${config.experiences.settings.allowStories ? "checked" : ""}> Allow written stories and reflections</label><label class="quest-check"><input type="checkbox" name="allowPhotos" ${config.experiences.settings.allowPhotos ? "checked" : ""}> Allow photo contributions</label>` : ""}
         ${module.key === "contributions" ? `<label class="quest-check"><input type="checkbox" name="allowSuggestions" ${config.contributions.settings.allowSuggestions !== false ? "checked" : ""}> Allow players to suggest changes and ideas</label>` : ""}
       </div></details>`).join("")}
@@ -182,7 +182,9 @@ function renderQuestPage(page: QuestPage): string {
         if (allowSuggestions) body += `<form id="quest-sidequest-form" class="quest-suggestion-form"><input type="hidden" name="quest_id" value="${page.id}"><label>HAVE AN IDEA? POST A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="Write your suggestion in your own words…"></textarea></label><button class="quest-primary" type="submit">POST SUGGESTION</button></form>`;
         if (own) body += `<div class="quest-pending"><h4>Suggestions awaiting your decision (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">👍 ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">👎 REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>`;
       } else if (module.key === "parties") {
-        body += renderQuestPartyLobby(page.id);
+        const minimumPlayers = Math.max(1, Math.min(100, Number(moduleConfig.settings.minimumPlayers ?? 3) || 3));
+        const maximumPlayers = Math.max(minimumPlayers, Math.min(100, Number(moduleConfig.settings.maximumPlayers ?? 3) || 3));
+        body += renderQuestPartyLobby(page.id, page.banner_path ? getPlayerAssetUrl(page.banner_path) : "", page.title, minimumPlayers, maximumPlayers);
       } else if (module.key === "experiences") {
         body += '<p class="quest-muted">Each party will have its own experience record. Parties and attempts are kept separate from this reusable page.</p>';
       } else if (module.key === "contributions") {
@@ -287,8 +289,9 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   const title = String(values.get("title") ?? "").trim();
   const description = String(values.get("description") ?? "").trim();
   if (title.length < 2 || description.length < 10) throw new Error("Add a Quest name and describe its shared purpose.");
-  const minimumPlayers = 3;
-  const maximumPlayers = 3;
+  const minimumPlayers = Number(values.get("minimumPlayers") ?? 3);
+  const maximumPlayers = Number(values.get("maximumPlayers") ?? 3);
+  if (!Number.isInteger(minimumPlayers) || !Number.isInteger(maximumPlayers) || minimumPlayers < 1 || maximumPlayers < minimumPlayers || maximumPlayers > 100) throw new Error("Party size must be between 1 and 100 players, with the minimum no greater than the maximum.");
   const config = defaultConfig();
   for (const module of MODULES) {
     config[module.key].intro = String(values.get("intro_" + module.key) ?? config[module.key].intro).trim();
