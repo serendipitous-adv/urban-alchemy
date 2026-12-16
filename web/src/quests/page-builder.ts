@@ -173,11 +173,7 @@ function renderQuestPage(page: QuestPage): string {
   const renderModule = (module: typeof MODULES[number]): string => {
     const moduleConfig = config[module.key];
     let body = `<p>${esc(moduleConfig.intro)}</p>`;
-    if (module.key === "participation") {
-      body += `<div class="quest-sidequest-list">${approved.map(item => `<article class="quest-sidequest"><p>${esc(item.body)}</p><small>COMMUNITY SIDE QUEST</small></article>`).join("") || '<p class="quest-muted">No side quests have been approved yet. Players can suggest the first one.</p>'}</div>`;
-      if (allowSuggestions) body += `<form id="quest-sidequest-form" class="quest-suggestion-form"><input type="hidden" name="quest_id" value="${page.id}"><label>HAVE AN IDEA? POST A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="Write your suggestion in your own words…"></textarea></label><button class="quest-primary" type="submit">POST SUGGESTION</button></form>`;
-      if (own) body += `<div class="quest-pending"><h4>Suggestions awaiting your decision (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">👍 ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">👎 REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>`;
-    } else if (module.key === "parties") {
+    if (module.key === "parties") {
       const minimumPlayers = Math.max(1, Math.min(100, Number(moduleConfig.settings.minimumPlayers ?? 3) || 3));
       const maximumPlayers = Math.max(minimumPlayers, Math.min(100, Number(moduleConfig.settings.maximumPlayers ?? 3) || 3));
       body += renderQuestPartyLobby(page.id, page.banner_path ? getPlayerAssetUrl(page.banner_path) : "", page.title, minimumPlayers, maximumPlayers);
@@ -187,6 +183,17 @@ function renderQuestPage(page: QuestPage): string {
       body += '<p class="quest-muted">Players can suggest improvements without directly changing the published Quest. The creator remains in control of accepted revisions.</p>';
     }
     return `<article class="quest-page-module ${module.key === "parties" ? "quest-page-module-parties" : ""}"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
+  };
+  const renderSideQuestConsole = (): string => {
+    const cards = approved.map(item => `<article class="quest-sidequest"><p>${esc(item.body)}</p><small>COMMUNITY SIDE QUEST</small></article>`).join("");
+    const suggestionForm = allowSuggestions ? `<form id="quest-sidequest-form" class="quest-suggestion-form"><label>PROPOSE A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="What is a smaller, optional quest someone could take on?"></textarea></label><input type="hidden" name="quest_id" value="${page.id}"><button class="quest-primary" type="submit">SUBMIT SUGGESTION</button></form>` : "";
+    const review = own ? `<div class="quest-pending"><h4>Awaiting your review (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>` : "";
+    return `<section class="quest-sidequest-console" aria-labelledby="quest-sidequest-console-title">
+      <div class="quest-sidequest-console-topline"><span>URBAN ALCHEMY / QUEST INSTRUMENT</span><span>SIDE QUESTS · ${approved.length} ACTIVE</span></div>
+      <div class="quest-sidequest-console-bezel"><div class="quest-sidequest-console-display"><div class="quest-sidequest-console-heading"><span>OPTIONAL PATHWAYS / COMMUNITY-LED</span><h3 id="quest-sidequest-console-title">Side Quests</h3><p>Smaller, self-contained ways to explore this shared purpose. Choose one, suggest one, or simply take part in the main Quest.</p></div></div>
+        <div class="quest-sidequest-console-content"><div class="quest-sidequest-console-section"><div class="quest-sidequest-console-section-head"><strong>AVAILABLE SIDE QUESTS</strong><span>${approved.length} APPROVED</span></div><div class="quest-sidequest-list">${cards || '<p class="quest-muted">No side quests are available yet. The main Quest can be taken on without one.</p>'}</div></div>${suggestionForm}${review}</div>
+      </div><div class="quest-sidequest-console-bottomline"><span>OPTIONAL PARTICIPATION</span><span>QUEST NETWORK / ONLINE</span></div>
+    </section>`;
   };
   const identityModules = MODULES.filter(module => module.key === "purpose" || module.key === "participation");
   const supportingModules = MODULES.filter(module => module.key !== "purpose" && module.key !== "participation");
@@ -201,6 +208,7 @@ function renderQuestPage(page: QuestPage): string {
         ${own ? '<div class="quest-page-actions"><button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button><button class="quest-danger" data-quest-action="delete" data-quest-id="' + page.id + '">DELETE QUEST</button></div>' : ""}
       </div>
     </article>
+    ${renderSideQuestConsole()}
     <div class="quest-page-modules quest-supporting-modules">${supportingModules.map(renderModule).join("")}</div>
   </section>`;
 }
