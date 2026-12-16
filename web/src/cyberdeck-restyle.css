@@ -2018,3 +2018,18 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
   font: 7px/1.4 var(--mono, monospace);
   letter-spacing: .8px;
 }
+
+
+/* Player-controlled instrument tile ordering */
+.instrument-control { position: relative; }
+.instrument-control .tile-drag-handle {
+  display:grid; place-items:center; flex:0 0 16px; width:16px; min-height:28px;
+  margin:-4px 0 -4px -5px; color:#71917d; cursor:grab; touch-action:none;
+  user-select:none; font:16px/1 var(--mono,monospace); opacity:.62;
+}
+.instrument-control .tile-drag-handle:hover,
+.instrument-control .tile-drag-handle:focus-visible {
+  color:#d2e8d7; opacity:1; outline:1px solid #71917d; outline-offset:2px;
+}
+.instrument-control .tile-drag-handle.is-dragging { cursor:grabbing; color:#d2e8d7; opacity:1; }
+.instrument-control:has(.tile-drag-handle.is-dragging) { border-color:#8ab49a; box-shadow:0 0 0 1px #8ab49a55; }
