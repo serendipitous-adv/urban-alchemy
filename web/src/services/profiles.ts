@@ -41,7 +41,7 @@ export async function getMyProfile(): Promise<PlayerProfile> {
 export async function updateMyProfile(
   changes: Partial<Pick<PlayerProfile, "handle" | "display_name" | "avatar_path" | "cover_path" | "bio" | "location_city" | "location_state">>,
 ): Promise<PlayerProfile> {
-  const client = requireSupabase();
+  const client = requireSupabase() as any;
   const { data: { user }, error: userError } = await client.auth.getUser();
   if (userError) throw userError;
   if (!user) throw new Error("No signed-in player.");
