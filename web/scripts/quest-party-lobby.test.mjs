@@ -11,11 +11,11 @@ const consensusMigration = readFileSync(new URL("supabase/migrations/20261216000
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
-  assert.match(lobby, /QUEST LOBBIES/);
+  assert.match(lobby, /FIND A PARTY/);
   assert.match(main, /handleQuestPartyAction/);
   assert.match(main, /submitQuestPartyForm/);
   assert.match(lobby, /quest-party-console-content/);
-  assert.match(lobby, /QUEST LOBBIES/);
+  assert.match(lobby, /FIND A PARTY/);
   const renderedLobby = lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"), lobby.indexOf("export async function handleQuestPartyAction"));
   assert.match(renderedLobby, /quest-party-create-form/);
   assert.match(renderedLobby, /FIND A PARTY/);
