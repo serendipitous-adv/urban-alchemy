@@ -14,13 +14,13 @@ export type PlayerProfile = {
 };
 
 export async function getMyProfile(): Promise<PlayerProfile> {
-  const client = requireSupabase();
+  const client = requireSupabase() as any;
   const { data: { user }, error: userError } = await client.auth.getUser();
   if (userError) throw userError;
   if (!user) throw new Error("No signed-in player.");
 
   const { data, error } = await client
-    .from("profiles") as any
+    .from("profiles")
     .select("id, handle, display_name, avatar_path, cover_path, bio, location_city, location_state, created_at, updated_at")
     .eq("id", user.id)
     .maybeSingle();
@@ -29,7 +29,7 @@ export async function getMyProfile(): Promise<PlayerProfile> {
   if (data) return data as PlayerProfile;
 
   const { data: created, error: createError } = await client
-    .from("profiles") as any
+    .from("profiles")
     .insert({ id: user.id, display_name: "Player" })
     .select("id, handle, display_name, avatar_path, cover_path, bio, location_city, location_state, created_at, updated_at")
     .single();
@@ -47,7 +47,7 @@ export async function updateMyProfile(
   if (!user) throw new Error("No signed-in player.");
 
   const { data, error } = await client
-    .from("profiles") as any
+    .from("profiles")
     .update(changes)
     .eq("id", user.id)
     .select("id, handle, display_name, avatar_path, cover_path, bio, location_city, location_state, created_at, updated_at")
