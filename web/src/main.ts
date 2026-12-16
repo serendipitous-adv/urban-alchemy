@@ -1320,7 +1320,8 @@ function render(): void {
 
 let tileDrag: { key: string; id: string; pointerId: number; container: HTMLElement; source: HTMLElement } | null = null;
 let tilePressTimer: number | null = null;
-let pendingTilePress: { key: string; id: string; pointerId: number; source: HTMLElement; container: HTMLElement } | null = null;
+let pendingTilePress: { key: string; id: string; pointerId: number; source: HTMLElement; container: HTMLElement; startX: number; startY: number; lastY: number; pointerType: string } | null = null;
+let tileScrollGesture: { pointerId: number; lastY: number } | null = null;
 let suppressTileClick = false;
 
 function refreshTilePositions(container: HTMLElement): void {
@@ -1355,7 +1356,11 @@ app.addEventListener("pointerdown", (event: PointerEvent) => {
     id: source.dataset.tileId ?? "",
     pointerId: event.pointerId,
     source,
-    container
+    container,
+    startX: event.clientX,
+    startY: event.clientY,
+    lastY: event.clientY,
+    pointerType: event.pointerType
   };
   tilePressTimer = window.setTimeout(() => {
     const pending = pendingTilePress;
@@ -1372,6 +1377,28 @@ app.addEventListener("pointerdown", (event: PointerEvent) => {
 });
 
 document.addEventListener("pointermove", (event: PointerEvent) => {
+  if (tileScrollGesture?.pointerId === event.pointerId) {
+    window.scrollBy(0, tileScrollGesture.lastY - event.clientY);
+    tileScrollGesture.lastY = event.clientY;
+    return;
+  }
+  if (!tileDrag && pendingTilePress?.pointerId === event.pointerId) {
+    const pending = pendingTilePress;
+    const moved = Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY);
+    if (moved > 10) {
+      if (tilePressTimer !== null) window.clearTimeout(tilePressTimer);
+      tilePressTimer = null;
+      pendingTilePress = null;
+      if (pending.pointerType === "touch") {
+        tileScrollGesture = { pointerId: event.pointerId, lastY: pending.lastY };
+        window.scrollBy(0, pending.lastY - event.clientY);
+        tileScrollGesture.lastY = event.clientY;
+      }
+    } else {
+      pending.lastY = event.clientY;
+    }
+    return;
+  }
   if (!tileDrag || event.pointerId !== tileDrag.pointerId) return;
   event.preventDefault();
   const destination = document.elementFromPoint(event.clientX, event.clientY)
@@ -1394,6 +1421,7 @@ document.addEventListener("pointerup", event => {
     tilePressTimer = null;
     pendingTilePress = null;
   }
+  if (tileScrollGesture?.pointerId === event.pointerId) tileScrollGesture = null;
   if (tileDrag && event.pointerId === tileDrag.pointerId) finishTileDrag();
 });
 document.addEventListener("pointercancel", event => {
@@ -1402,6 +1430,7 @@ document.addEventListener("pointercancel", event => {
     tilePressTimer = null;
     pendingTilePress = null;
   }
+  if (tileScrollGesture?.pointerId === event.pointerId) tileScrollGesture = null;
   if (tileDrag && event.pointerId === tileDrag.pointerId) finishTileDrag();
 });
 
