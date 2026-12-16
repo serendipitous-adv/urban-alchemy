@@ -64,6 +64,61 @@ function questSaveElapsed(): string {
 function esc(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 }
+
+// Derive a restrained visual palette from the creator-selected Quest banner.
+// The image is sampled client-side; no palette settings or database fields are added.
+function applyQuestBannerPalette(image: HTMLImageElement): void {
+  if (image.dataset.questThemeApplied === "true" || !image.complete || !image.naturalWidth) return;
+  const target = image.closest<HTMLElement>(".quest-page, .quest-card");
+  if (!target) return;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 24; canvas.height = 24;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let red = 0, green = 0, blue = 0, weight = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], alpha = pixels[i + 3] / 255;
+      const high = Math.max(r, g, b), low = Math.min(r, g, b);
+      const saturation = high === 0 ? 0 : (high - low) / high;
+      const luminance = (r * 0.2126 + g * 0.7152 + b * 0.0722);
+      if (alpha < 0.5 || luminance < 20 || luminance > 246) continue;
+      const sampleWeight = alpha * (0.35 + saturation);
+      red += r * sampleWeight; green += g * sampleWeight; blue += b * sampleWeight; weight += sampleWeight;
+    }
+    if (!weight) return;
+    const r = red / weight / 255, g = green / weight / 255, b = blue / weight / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
+    let hue = 0;
+    if (delta) {
+      if (max === r) hue = 60 * (((g - b) / delta) % 6);
+      else if (max === g) hue = 60 * ((b - r) / delta + 2);
+      else hue = 60 * ((r - g) / delta + 4);
+    }
+    if (hue < 0) hue += 360;
+    const saturation = Math.max(34, Math.min(66, (max === 0 ? 0 : delta / max) * 100));
+    const accent = `hsl(${Math.round(hue)} ${Math.round(saturation)}% 54%)`;
+    const companion = `hsl(${Math.round((hue + 22) % 360)} ${Math.round(saturation * 0.82)}% 48%)`;
+    const glow = `hsla(${Math.round(hue)} ${Math.round(saturation)}% 48% / .19)`;
+    const glass = `hsla(${Math.round(hue)} ${Math.round(saturation * 0.62)}% 25% / .22)`;
+    target.style.setProperty("--quest-theme-accent", accent);
+    target.style.setProperty("--quest-theme-companion", companion);
+    target.style.setProperty("--quest-theme-glow", glow);
+    target.style.setProperty("--quest-theme-glass", glass);
+    target.style.setProperty("--quest-theme-border", `hsla(${Math.round(hue)} ${Math.round(saturation)}% 64% / .52)`);
+    image.dataset.questThemeApplied = "true";
+  } catch {
+    // If the image host does not permit canvas sampling, retain the standard Lobby palette.
+  }
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("load", event => {
+    const image = event.target;
+    if (image instanceof HTMLImageElement && image.matches("[data-quest-theme-image]")) applyQuestBannerPalette(image);
+  }, true);
+}
 function normalizeConfig(value: unknown): QuestModuleConfig {
   const defaults = defaultConfig();
   if (!value || typeof value !== "object") return defaults;
@@ -128,7 +183,7 @@ function renderQuestList(own: boolean): string {
     <div class="quest-search-row"><input id="quest-search" type="search" placeholder="Search Quest pages" aria-label="Search Quest pages"><span>${visible.length} ${visible.length === 1 ? "QUEST" : "QUESTS"}</span></div>
     <div class="quest-card-grid quest-banner-list" id="quest-card-grid">${visible.length ? visible.map(page => `<article class="quest-card">
       <button type="button" class="quest-card-entry" data-quest-action="open" data-quest-id="${page.id}" aria-label="Enter quest: ${esc(page.title)}">
-        ${page.banner_path ? `<img class="quest-card-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<span class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></span>`}
+        ${page.banner_path ? `<img class="quest-card-banner" crossorigin="anonymous" data-quest-theme-image src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<span class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></span>`}
         <span class="quest-card-overlay"><span class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</span><span class="quest-card-title">${esc(page.title)}</span><span class="quest-card-description">${esc(page.description)}</span><span class="quest-card-enter">ENTER QUEST <span aria-hidden="true">↗</span></span></span>
       </button>
       ${own ? `<div class="quest-card-owner-actions"><button class="quest-secondary" data-quest-action="edit-from-list" data-quest-id="${page.id}">EDIT</button><button class="quest-danger" data-quest-action="delete" data-quest-id="${page.id}">DELETE</button></div>` : ""}
@@ -201,7 +256,7 @@ function renderQuestPage(page: QuestPage): string {
   return `<section class="workspace-content panel quest-workspace quest-page">
     <div class="quest-page-top"><button class="quest-text-button" data-quest-action="back">← ALL QUESTS</button><span class="quest-card-kicker">${page.status.toUpperCase()} · VERSION ${page.version}</span></div>
     <article class="quest-identity-card">
-      ${page.banner_path ? `<img class="quest-identity-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : '<div class="quest-identity-banner quest-identity-banner-empty" aria-hidden="true"></div>'}
+      ${page.banner_path ? `<img class="quest-identity-banner" crossorigin="anonymous" data-quest-theme-image src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : '<div class="quest-identity-banner quest-identity-banner-empty" aria-hidden="true"></div>'}
       <div class="quest-identity-content">
         <div class="quest-identity-heading"><div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p class="quest-identity-description">${esc(page.description)}</p></div>
         <div class="quest-identity-sections">${identityModules.map(renderModule).join("")}</div>
