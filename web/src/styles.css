@@ -2180,3 +2180,46 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .player-feed-card>p{margin:12px 0;color:#d1dfd3;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 .player-feed-card .player-update-attachments{margin-top:10px}
 @media(max-width:600px){.player-followers-hud{padding:10px}.player-feed-card{padding:11px}.player-feed-author time{font-size:8px}}
+
+/* Quest Party is the Lobby Field Console, not a visually separate widget. */
+.quest-party-console.instrument-console{width:100%;max-width:100%;margin:0 auto}
+.quest-party-console .instrument-console-bezel{gap:10px}
+.quest-party-console .instrument-console-display.quest-party-console-display{position:relative;min-height:clamp(210px,34vw,330px);overflow:hidden;border:1px solid var(--telemetry-line);background:#0b1514}
+.quest-party-console-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78;animation:quest-party-cover-pan 42s ease-in-out infinite alternate}
+@keyframes quest-party-cover-pan{from{transform:scale(1.04) translate3d(-1%,0,0)}to{transform:scale(1.14) translate3d(1%,-1%,0)}}
+.quest-party-display-shade{position:absolute;inset:0;background:linear-gradient(90deg,#06100de8 0%,#06100d9c 55%,#06100d30 100%),linear-gradient(0deg,#06100dbb,transparent 65%)}
+.quest-party-display-copy{position:absolute;z-index:1;left:clamp(16px,4vw,34px);bottom:clamp(18px,4vw,34px);max-width:min(620px,82%)}
+.quest-party-display-copy>span{display:block;color:var(--telemetry-label);font:9px var(--mono);letter-spacing:1.3px}
+.quest-party-display-copy>strong{display:block;margin:9px 0;color:var(--telemetry-value);font:600 clamp(25px,5vw,42px)/1.05 var(--display)}
+.quest-party-display-copy>p{max-width:520px;margin:0;color:#c0d1c6;font-size:12px;line-height:1.6}
+.quest-party-console-readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border:1px solid var(--telemetry-line);background:var(--telemetry-surface)}
+.quest-party-console-readout>div{display:grid;gap:5px;min-width:0;padding:5px 10px;border-left:1px solid var(--telemetry-divider)}
+.quest-party-console-readout>div:first-child{border-left:0}
+.quest-party-console-readout strong{color:var(--telemetry-label);font:8px var(--mono);letter-spacing:1px}
+.quest-party-console-readout b{color:var(--telemetry-value);font:600 22px var(--display)}
+.quest-party-console-readout small{color:var(--telemetry-muted);font:7px var(--mono);letter-spacing:.5px}
+.quest-party-console-content{padding:14px;border:1px solid var(--telemetry-line);background:var(--telemetry-surface)}
+.quest-party-section{display:grid;gap:10px}
+.quest-party-section-head{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--telemetry-label);font:9px var(--mono);letter-spacing:1px}
+.quest-party-room{padding:14px;border:1px solid var(--telemetry-line);background:#08120f}
+.quest-party-room-head,.quest-party-capacity{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.quest-party-room-head>div{display:grid;gap:4px}
+.quest-party-room-head strong{color:var(--telemetry-value);font:500 15px var(--display)}
+.quest-party-room-head small,.quest-party-capacity span{color:var(--telemetry-muted);font:8px var(--mono);letter-spacing:.5px}
+.quest-party-status{color:var(--telemetry-label);font:8px var(--mono);letter-spacing:.7px}
+.quest-party-capacity{margin:12px 0;color:var(--telemetry-value)}
+.quest-party-capacity strong{font:600 12px var(--mono)}
+.quest-party-capacity span{text-align:right;max-width:55%;line-height:1.5}
+.quest-party-roster{display:flex;flex-wrap:wrap;gap:6px}
+.quest-party-roster span{padding:6px 8px;border:1px solid var(--telemetry-divider);color:#c6d9cc;background:#0d1a14;font-size:10px}
+.quest-party-start-panel{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding-top:11px;border-top:1px solid var(--telemetry-divider)}
+.quest-party-start-panel p{margin:0;color:var(--telemetry-label);font:8px var(--mono);letter-spacing:.8px}
+.quest-party-start-panel button,.quest-party-join,.quest-party-muted,.quest-party-requests button{padding:9px 12px;border:1px solid var(--telemetry-line);color:var(--telemetry-value);background:#0b1514;font:9px var(--mono);letter-spacing:.7px}
+.quest-party-start-panel button:disabled{opacity:.55;cursor:default}
+.quest-party-join,.quest-party-muted{margin-top:10px}
+.quest-party-requests{display:grid;gap:8px;margin-top:12px}
+.quest-party-requests>strong{color:var(--telemetry-label);font:8px var(--mono);letter-spacing:1px}
+.quest-party-requests>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--telemetry-value);font-size:11px}
+.quest-party-requests>div span{flex:1}
+@media(max-width:600px){.quest-party-console-readout{gap:2px;padding:8px 4px}.quest-party-console-readout>div{padding:4px}.quest-party-console-readout b{font-size:18px}.quest-party-console-readout small{font-size:6px}.quest-party-console-content{padding:8px}.quest-party-room{padding:10px}.quest-party-capacity{align-items:flex-start;flex-direction:column}.quest-party-capacity span{text-align:left;max-width:100%}.quest-party-start-panel{align-items:flex-start;flex-direction:column}.quest-party-start-panel button{width:100%}}
+@media(prefers-reduced-motion:reduce){.quest-party-console-cover{animation:none}}
