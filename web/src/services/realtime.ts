@@ -3,8 +3,10 @@ import { requireSupabase } from "../lib/supabase";
 import type { PlatformNotification } from "./notifications";
 
 export function subscribeToMyNotifications(
+  userId: string,
   onNotification: (notification: PlatformNotification) => void,
 ): RealtimeChannel {
+  if (!userId) throw new Error("A signed-in player is required for notification updates.");
   const client = requireSupabase();
   return client
     .channel("my-platform-notifications")
@@ -14,6 +16,7 @@ export function subscribeToMyNotifications(
         event: "INSERT",
         schema: "public",
         table: "platform_notifications",
+        filter: `user_id=eq.${userId}`,
       },
       (payload) => {
         const notification = payload.new as PlatformNotification;
@@ -47,9 +50,10 @@ export function subscribeToForumTopicPosts(
     .subscribe();
 }
 
-export function subscribeToDirectMessages(onMessage: (message: { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null }) => void): RealtimeChannel {
-  return requireSupabase().channel("my-direct-messages")
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" },
+export function subscribeToDirectMessages(userId: string, onMessage: (message: { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null }) => void): RealtimeChannel {
+  if (!userId) throw new Error("A signed-in player is required for direct-message updates.");
+  return requireSupabase().channel(`direct-messages-${userId}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${userId}` },
       payload => onMessage(payload.new as { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null }))
     .subscribe();
 }
