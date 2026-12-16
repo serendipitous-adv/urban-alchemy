@@ -601,3 +601,26 @@
   .quest-page .quest-supporting-modules{margin-top:24px}
   .quest-page .quest-supporting-modules .quest-page-module{padding:20px 0}
 }
+
+
+/* Quest identity uses the same walnut stock, bevel, and quiet white-grey spill
+   as the Lobby Field Console; the banner supplies the page's color. */
+.quest-page > .quest-identity-card {
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #160b06;
+  border-radius: 2px;
+  background: var(--console-wood-surface);
+  box-shadow:
+    var(--console-backlight-shadow),
+    0 22px 46px #000b,
+    inset 0 1px 0 #f0d7a866,
+    inset 0 0 0 1px #1b0e07,
+    inset 0 0 0 3px #c49a5b30,
+    inset 0 -4px 8px #100702aa;
+}
+.quest-page > .quest-identity-card::before {
+  inset: 5px;
+  border: 1px solid #e5b77a36;
+  border-radius: 1px;
+}
