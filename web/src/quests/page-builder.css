@@ -733,3 +733,72 @@
 }
 .quest-page .quest-module-description[open] summary::after{content:"SEE LESS"}
 .quest-page .quest-module-description summary:focus-visible{outline:1px solid var(--quest-theme-accent)}
+
+
+/* Facebook-style expandable Quest copy: understated inline text links, never buttons. */
+.quest-page .quest-expandable-copy{
+  min-width:0;
+  margin:0;
+}
+.quest-page .quest-expandable-copy>summary{
+  display:block;
+  position:relative;
+  min-height:0;
+  padding:0 0 1.2em;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:inherit;
+  cursor:pointer;
+  list-style:none;
+  outline-offset:3px;
+  box-shadow:none;
+}
+.quest-page .quest-expandable-copy>summary::-webkit-details-marker{display:none}
+.quest-page .quest-expandable-copy>summary::marker{content:""}
+.quest-page .quest-expandable-copy>summary>span{
+  display:-webkit-box;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  line-clamp:3;
+  white-space:pre-wrap;
+}
+.quest-page .quest-expandable-copy[open]>summary>span{
+  display:block;
+  overflow:visible;
+  -webkit-line-clamp:unset;
+  line-clamp:unset;
+}
+.quest-page .quest-expandable-copy>summary::after{
+  content:"See more...";
+  position:absolute;
+  left:0;
+  bottom:0;
+  display:inline;
+  min-height:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:var(--quest-theme-accent,#b9d8c3);
+  font:inherit;
+  font-weight:600;
+  letter-spacing:0;
+  text-decoration:underline;
+  text-underline-offset:2px;
+  text-shadow:inherit;
+  box-shadow:none;
+}
+.quest-page .quest-expandable-copy[open]>summary::after{content:"See less"}
+.quest-page .quest-expandable-copy>summary:focus-visible{outline:1px solid var(--quest-theme-accent)}
+.quest-page .quest-identity-art-copy .quest-identity-description>summary{
+  color:#e0e9e1;
+  font:13px/1.4 var(--display);
+}
+.quest-page .quest-identity-art-copy .quest-identity-description>summary::after{
+  color:var(--quest-theme-accent,#d4e8d8);
+}
+@media(max-width:680px){
+  .quest-page .quest-identity-art-copy .quest-identity-description>summary{font-size:12px;line-height:1.35}
+}
