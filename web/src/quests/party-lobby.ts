@@ -1,15 +1,17 @@
 import { requireSupabase } from "../lib/supabase";
 import { renderLocationFields, normalizeLocation } from "../services/locations";
+import { getPlayerAssetUrl } from "../services/playerProfiles";
+import "./party-lobby.css";
 
 type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; location_city?:string|null; location_state?:string|null; created_at:string };
 type PartyMember = { id:string; room_id:string; player_id:string; status:"pending"|"accepted"|"declined"|"left"; requested_at:string; start_requested_at?:string|null };
-type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; names:Record<string,string>; userId:string; loading:boolean; error:string };
+type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; names:Record<string,string>; avatars:Record<string,string>; userId:string; loading:boolean; error:string };
 const states = new Map<string,PartyState>();
 const esc = (value:unknown) => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const db = () => requireSupabase() as any;
 
 export async function loadQuestPartyLobby(questId:string):Promise<void>{
-  const state=states.get(questId) ?? {rooms:[],members:[],names:{},userId:"",loading:false,error:""};
+  const state=states.get(questId) ?? {rooms:[],members:[],names:{},avatars:{},userId:"",loading:false,error:""};
   states.set(questId,state); state.loading=true; state.error="";
   try{
     const [{data:userData},{data:rooms,error:roomError}]=await Promise.all([
@@ -26,14 +28,19 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
       state.members=(members??[]) as PartyMember[];
       const ids=[...new Set([...state.rooms.map(r=>r.host_id),...state.members.map(m=>m.player_id)].filter(Boolean))] as string[];
       if(ids.length){
-        const {data:profiles}=await db().from("profiles").select("id,display_name").in("id",ids);
+        const {data:profiles}=await db().from("profiles").select("id,display_name,avatar_path").in("id",ids);
         state.names=Object.fromEntries((profiles??[]).map((p:any)=>[p.id,p.display_name]));
+        state.avatars=Object.fromEntries((profiles??[]).filter((p:any)=>p.avatar_path).map((p:any)=>[p.id,getPlayerAssetUrl(p.avatar_path)]));
       }
-    }else{state.members=[];state.names={};}
+    }else{state.members=[];state.names={};state.avatars={};}
   }catch(e){state.error=e instanceof Error?e.message:"Party rooms could not be loaded.";}
   finally{state.loading=false;window.dispatchEvent(new Event("ua:quest-parties-updated"));}
 }
 function memberCount(s:PartyState,roomId:string,status:"accepted"|"pending"):number{return s.members.filter(m=>m.room_id===roomId&&m.status===status).length;}
+function renderPartyAvatar(s:PartyState,playerId:string,name:string):string{
+  const src=s.avatars[playerId];
+  return `<span class="quest-party-avatar">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:esc(name.trim().slice(0,1).toUpperCase()||"P")}</span>`;
+}
 export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:string,minimumPlayers:number,maximumPlayers:number):string{
   let s=states.get(questId);
   if(!s){s={rooms:[],members:[],names:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
@@ -53,15 +60,15 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
     const statusText=r.status==="started"?"IN GAME":full?"FULL":"GATHERING";
     const slots=Array.from({length:Math.min(r.capacity,count+1,12)},(_,i)=>{
       const member=members[i];
-      if(!member)return '<div class="quest-party-player is-open"><span class="quest-party-avatar">＋</span><strong>Open slot</strong><small>AWAITING PLAYER</small></div>';
+      if(!member)return '<div class="quest-party-player is-open"><span class="quest-party-avatar quest-party-avatar-open">＋</span><strong>Open slot</strong><small>AWAITING PLAYER</small></div>';
       const playerName=s!.names[member.player_id]||"Player";
       const label=member.player_id===r.host_id?"HOST":member.start_requested_at?"READY":"IN LOBBY";
-      return '<div class="quest-party-player is-filled"><span class="quest-party-avatar">'+esc(playerName.slice(0,1).toUpperCase())+'</span><strong>'+esc(playerName)+'</strong><small>'+label+'</small></div>';
+      return '<div class="quest-party-player is-filled">'+renderPartyAvatar(s!,member.player_id,playerName)+'<strong>'+esc(playerName)+'</strong><small>'+label+'</small></div>';
     }).join("");
     const locationMarkup=r.room_type==="custom"&&r.location_city&&r.location_state?'<div class="quest-party-location"><span>⌖ PARTY LOCATION</span><strong>'+esc(r.location_city)+', '+esc(r.location_state)+'</strong></div>':"";
     const autoLocationNote=r.room_type==="auto"?'<div class="quest-party-location-independent"><strong>LOCATION INDEPENDENT</strong><span>This party is not tied to a physical place. Players can coordinate together to decide where, when, or how they might meet.</span></div>':"";
     const locationEditor=host&&r.room_type==="custom"&&r.status==="waiting"?'<details class="quest-party-location-editor"><summary>'+(r.location_city&&r.location_state?"CHANGE PARTY LOCATION":"ADD PARTY LOCATION")+'</summary><form id="quest-party-location-form-'+r.id+'" data-room-id="'+r.id+'" data-quest-id="'+questId+'" class="quest-party-location-form">'+renderLocationFields("party-"+r.id,r.location_city||"",r.location_state||"")+'<button type="submit">SAVE LOCATION</button></form></details>':"";
-    const requestsHtml=host&&pending.length?'<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>'+pending.map(m=>'<div><span>'+esc(s!.names[m.player_id]||"Player")+'</span><button data-quest-party-action="accept" data-membership-id="'+m.id+'">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="'+m.id+'">DECLINE</button></div>').join("")+'</div>':"";
+    const requestsHtml=host&&pending.length?'<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>'+pending.map(m=>'<div class="quest-party-request-row">'+renderPartyAvatar(s!,m.player_id,s!.names[m.player_id]||"Player")+'<span>'+esc(s!.names[m.player_id]||"Player")+'</span><button data-quest-party-action="accept" data-membership-id="'+m.id+'">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="'+m.id+'">DECLINE</button></div>').join("")+'</div>':"";
     const readyHtml=canVote?'<div class="quest-party-start-panel"><span>'+members.filter(m=>m.start_requested_at).length+' OF '+count+' READY</span><button data-quest-party-action="start" data-room-id="'+r.id+'" '+(voted?"disabled":"")+'>'+(voted?"READY — WAITING":"READY / START QUEST")+'</button></div>':"";
     const joinHtml=!host&&!mine&&r.status==="waiting"&&!full&&r.visibility==="public"?'<button class="quest-party-join" data-quest-party-action="join" data-room-id="'+r.id+'">'+(r.admission==="approval"?"REQUEST TO JOIN":"JOIN PARTY")+'</button>':"";
     const leaveHtml=mine&&r.status==="waiting"?'<button class="quest-party-muted" data-quest-party-action="leave" data-room-id="'+r.id+'">LEAVE PARTY</button>':"";
