@@ -4,6 +4,7 @@ import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
+import { getMyPreferences, saveMyPreferences } from "./services/preferences";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { getPublicPlayerProfile, listDiscoverablePlayers, listPlayerUpdates, listPlayerFeed, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
@@ -202,6 +203,9 @@ let playerActionConfirm: "follow" | "unfollow" | null = null;
 let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
+let instrumentTileOrders: Record<string, string[]> = {};
+let instrumentTileOrderSaveInFlight = false;
+
 type NavigationState = { uaNavigation: "route"; module: ModuleId | null; tab: string; compose?: boolean };
 function routeUrl(module: ModuleId | null, tab = "Overview", compose = false): string {
   const base = module ? `#/${module}/${encodeURIComponent(tab)}` : "#/";
@@ -390,7 +394,53 @@ function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string
 }
 
 
+
 const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
+
+function orderedItems<T extends { id: string }>(key: string, items: T[]): T[] {
+  const saved = instrumentTileOrders[key] ?? [];
+  const byId = new Map(items.map(item => [item.id, item]));
+  return [...saved.filter(id => byId.has(id)).map(id => byId.get(id)!), ...items.filter(item => !saved.includes(item.id))];
+}
+async function loadInstrumentTileOrders(): Promise<void> {
+  if (!playerId) { instrumentTileOrders = {}; return; }
+  try {
+    const preferences = await getMyPreferences();
+    const saved = preferences.instrumentTileOrders;
+    instrumentTileOrders = saved && typeof saved === "object" && !Array.isArray(saved)
+      ? Object.fromEntries(Object.entries(saved).filter(([key, value]) =>
+          ["lobby", ...modules.map(item => item.id)].includes(key) &&
+          Array.isArray(value) && value.every(id => typeof id === "string")
+        )) as Record<string, string[]>
+      : {};
+  } catch (error) { console.warn("Urban Alchemy instrument layout:", error); }
+}
+async function persistInstrumentTileOrders(): Promise<void> {
+  if (!playerId || instrumentTileOrderSaveInFlight) return;
+  instrumentTileOrderSaveInFlight = true;
+  try {
+    const preferences = await getMyPreferences();
+    await saveMyPreferences({ ...preferences, instrumentTileOrders });
+  } catch (error) {
+    console.warn("Urban Alchemy instrument layout save:", error);
+    notice = "Your tile order could not be saved. Please try again when connected.";
+    render();
+  } finally { instrumentTileOrderSaveInFlight = false; }
+}
+function moveInstrumentTile(key: string, sourceId: string, targetId: string): void {
+  if (!sourceId || !targetId || sourceId === targetId) return;
+  const items = key === "lobby" ? modules : moduleScreens[key as ModuleId]
+    ? [...new Set([...moduleScreens[key as ModuleId].readout, ...moduleScreens[key as ModuleId].inputs])].map(id => ({ id }))
+    : [];
+  const ids = orderedItems(key, items).map(item => item.id);
+  const from = ids.indexOf(sourceId), to = ids.indexOf(targetId);
+  if (from < 0 || to < 0) return;
+  ids.splice(to, 0, ids.splice(from, 1)[0]);
+  instrumentTileOrders = { ...instrumentTileOrders, [key]: ids };
+  render();
+  void persistInstrumentTileOrders();
+}
+
 
 function shell(content: string): string {
   const avatarUrl = currentPlayerProfile?.avatar_path
@@ -436,9 +486,11 @@ function shell(content: string): string {
 }
 
 function lobby(): string {
-  const tiles = modules.map((item, index) => `
+  const orderedModules = orderedItems("lobby", modules);
+  const tiles = orderedModules.map((item, index) => `
     <button class="instrument-control" data-module="${item.id}" style="--tile-index:${index}">
       <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
+      <span class="tile-drag-handle" data-tile-drag-handle="lobby" data-tile-id="${item.id}" role="button" tabindex="0" aria-label="Reorder ${item.name}" title="Drag to reorder">⠿</span>
       <span class="tile-icon">${item.icon}</span>
       <span class="tile-copy"><strong>${item.name}</strong></span>
       <span class="tile-arrow">↗</span>
@@ -728,9 +780,11 @@ function instrumentConsole(id: ModuleId): string {
     "Balloons":"◌","Achievements":"✦","Rewards":"◇","Profile":"◉","Feed":"▤",
     "Identity":"⌑","Privacy":"◈","Settings":"⚙","Devices":"▣"
   };
-  const tiles = sections.map((tab, index) => `
+  const orderedSections = orderedItems(id, sections.map(tab => ({ id: tab, tab })));
+  const tiles = orderedSections.map(({ tab }, index) => `
     <button type="button" class="instrument-control" data-tab="${escapeHtml(tab)}" style="--tile-index:${index}" aria-label="${escapeHtml(tab)}: ${escapeHtml(descriptions[tab] ?? item.description)}">
       <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
+      <span class="tile-drag-handle" data-tile-drag-handle="${id}" data-tile-id="${escapeHtml(tab)}" role="button" tabindex="0" aria-label="Reorder ${escapeHtml(tab)}" title="Drag to reorder">⠿</span>
       <span class="tile-icon" aria-hidden="true">${symbols[tab] ?? "◇"}</span>
       <span class="tile-copy"><strong>${escapeHtml(tab)}</strong></span>
       <span class="tile-arrow">↗</span>
@@ -1046,6 +1100,7 @@ async function applyPlatformState(): Promise<void> {
   if (platform.playerId) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
   playerId = platform.playerId ?? "";
   if (previousPlayerId !== playerId) await clearPlayerRealtime();
+  if (previousPlayerId !== playerId) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
   await refreshNotificationFeed();
@@ -1263,6 +1318,36 @@ function render(): void {
   document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
+
+
+let tileDrag: { key: string; id: string; pointerId: number } | null = null;
+app.addEventListener("pointerdown", event => {
+  const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-tile-drag-handle]");
+  if (!handle || event.button !== 0) return;
+  event.preventDefault(); event.stopPropagation();
+  tileDrag = { key: handle.dataset.tileDragHandle ?? "", id: handle.dataset.tileId ?? "", pointerId: event.pointerId };
+  handle.classList.add("is-dragging");
+});
+document.addEventListener("pointerup", event => {
+  if (!tileDrag || event.pointerId !== tileDrag.pointerId) return;
+  const drag = tileDrag; tileDrag = null;
+  const destination = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".instrument-control");
+  app.querySelectorAll(".tile-drag-handle.is-dragging").forEach(element => element.classList.remove("is-dragging"));
+  const targetId = destination?.querySelector<HTMLElement>("[data-tile-drag-handle]")?.dataset.tileId;
+  if (targetId) moveInstrumentTile(drag.key, drag.id, targetId);
+});
+app.addEventListener("keydown", event => {
+  const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-tile-drag-handle]");
+  if (!handle || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const key = handle.dataset.tileDragHandle ?? "", id = handle.dataset.tileId ?? "";
+  const container = handle.closest(".instrument-console-controls");
+  const handles = [...(container?.querySelectorAll<HTMLElement>("[data-tile-drag-handle]") ?? [])];
+  const index = handles.findIndex(item => item.dataset.tileId === id);
+  const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+  const targetId = handles[index + delta]?.dataset.tileId;
+  if (targetId) moveInstrumentTile(key, id, targetId);
+});
 
 app.addEventListener("click", event => {
   const target = event.target as HTMLElement;
