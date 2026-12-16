@@ -646,3 +646,28 @@
   .quest-identity-sections .quest-page-module{padding:10px 0}
   .quest-identity-sections .quest-page-module p{font-size:16px}
 }
+
+
+/* Quest plaque: title and creator's framing copy sit directly on the banner. */
+.quest-identity-art{position:relative;isolation:isolate;min-height:clamp(190px,32vw,330px);display:flex;align-items:flex-end;overflow:hidden;background:#101b15}
+.quest-identity-art::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(4,11,7,.9) 0%,rgba(4,11,7,.55) 34%,rgba(4,11,7,.06) 78%),linear-gradient(90deg,rgba(4,11,7,.24),transparent 75%)}
+.quest-identity-art .quest-identity-banner{position:absolute;inset:0;width:100%;height:100%;min-height:0;object-fit:cover;border:0;margin:0;z-index:0}
+.quest-identity-art-copy{position:relative;z-index:2;width:100%;padding:clamp(18px,3vw,30px) clamp(18px,3vw,30px) 14px;color:#f2f6f1;text-shadow:0 2px 12px #000c}
+.quest-identity-art-copy h2{margin:0 0 5px;color:#fff;font:600 clamp(27px,5vw,44px)/1.02 var(--display);letter-spacing:-1.2px}
+.quest-identity-art-copy .quest-identity-description{max-width:780px;margin:0;color:#e0e9e1;font:13px/1.4 var(--display);white-space:pre-wrap}
+.quest-identity-content{padding:5px clamp(14px,2.5vw,24px) 14px}
+.quest-identity-sections{gap:0 18px}
+.quest-identity-sections .quest-page-module{padding:7px 0 4px;border:0}
+.quest-identity-sections .quest-page-module h3{margin:0 0 2px;color:#91a397;font:8px/1.2 var(--mono);letter-spacing:.8px;text-transform:uppercase}
+.quest-identity-sections .quest-page-module p{margin:0;color:#f1f5f1;font:500 clamp(15px,2vw,18px)/1.32 var(--display);white-space:pre-wrap}
+.quest-identity-card .quest-page-actions{margin-top:8px;padding-top:8px}
+@media(max-width:680px){
+ .quest-identity-art{min-height:clamp(190px,58vw,255px)}
+ .quest-identity-art-copy{padding:16px 15px 11px}
+ .quest-identity-art-copy h2{font-size:clamp(25px,7vw,34px)}
+ .quest-identity-art-copy .quest-identity-description{font-size:12px;line-height:1.35}
+ .quest-identity-content{padding:4px 14px 12px}
+ .quest-identity-sections{grid-template-columns:1fr;gap:0}
+ .quest-identity-sections .quest-page-module{padding:6px 0 3px}
+ .quest-identity-sections .quest-page-module p{font-size:16px}
+}
