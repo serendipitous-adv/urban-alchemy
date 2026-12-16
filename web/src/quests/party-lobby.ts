@@ -67,6 +67,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
       '<div class="quest-party-roster">'+slots+'</div>'+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
   };
   const ownRoom=rooms.find(r=>s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status))&&r.status==="waiting");
+  const hostedRoom=rooms.find(r=>r.host_id===s!.userId&&(r.status==="waiting"||r.status==="started"));
   const customRooms=rooms.filter(r=>r.room_type==="custom");
   const openRooms=rooms.filter(r=>r.room_type==="auto"||r.visibility==="public");
   return `<section class="quest-party-lobby" data-quest-party-quest="${questId}">
@@ -82,16 +83,16 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
           ${s.error?`<p class="quest-error">${esc(s.error)}</p><button data-quest-party-action="refresh" data-quest-id="${questId}">TRY AGAIN</button>`:""}
           ${s.loading?'<p class="quest-muted">Finding players…</p>':""}
           ${ownRoom?`<section class="quest-party-section"><div class="quest-party-section-head"><strong>YOUR PARTY</strong><span>ACTIVE LOBBY</span></div>${renderRoom(ownRoom)}</section>`:""}
-          <section class="quest-party-create-panel">
+          ${!hostedRoom?`<section class="quest-party-create-panel">
             <div><span class="quest-party-room-kicker">MAKE THE FIRST MOVE</span><h3>Start your own party</h3><p>Name your lobby and let other players join. You’ll be the host.</p></div>
             <form id="quest-party-create-form" data-quest-id="${questId}" class="quest-party-create-form">
               <label for="quest-party-name-${questId}">PARTY NAME</label>
               <input id="quest-party-name-${questId}" name="name" minlength="2" maxlength="80" required placeholder="e.g. Friday night crew">
               <label for="quest-party-admission-${questId}">JOINING</label>
-              <select id="quest-party-admission-${questId}" name="admission"><option value="open">Anyone can join</option><option value="approval">I'll approve players</option></select>
+              <select id="quest-party-admission-${questId}" name="admission"><option value="open">Anyone can join</option><option value="approval">I will approve players</option></select>
               <button type="submit" ${!s.userId||ownRoom?"disabled":""}>${ownRoom?"ALREADY IN A PARTY":"＋ CREATE PARTY"}</button>
             </form>
-          </section>
+          </section>`:""}
           <section class="quest-party-section"><div class="quest-party-section-head"><strong>FIND A PARTY</strong><span>${openRooms.length} LOBBIES</span></div>${openRooms.map(renderRoom).join("")||'<p class="quest-muted">No open parties yet. Start one and invite others to join.</p>'}</section>
           ${customRooms.length?'<p class="quest-party-community-note">Player-created parties appear here as soon as they are opened.</p>':""}
         </div>
