@@ -624,3 +624,25 @@
   border: 1px solid #e5b77a36;
   border-radius: 1px;
 }
+
+
+/* Compact Quest identity: a purpose plaque, not a second Quest dashboard. */
+.quest-page>.quest-identity-card{border-radius:5px}
+.quest-identity-content{padding:clamp(12px,2vw,20px)}
+.quest-identity-heading{padding-bottom:12px}
+.quest-identity-heading h2{margin:5px 0 7px}
+.quest-identity-description{font-size:13px;line-height:1.45}
+.quest-identity-sections{gap:0 20px}
+.quest-identity-sections .quest-page-module{padding:12px 0 14px;border-bottom:0}
+.quest-identity-sections .quest-module-number{display:none}
+.quest-identity-sections .quest-page-module h3{margin:0 0 5px;color:#aebeb2;font:9px var(--mono);letter-spacing:1.1px;text-transform:uppercase}
+.quest-identity-sections .quest-page-module p{margin:0;color:#f0f5f0;font:500 17px/1.4 var(--display);white-space:pre-wrap}
+.quest-identity-sections .quest-suggestion-form,
+.quest-identity-sections .quest-pending{display:none}
+.quest-identity-card .quest-page-actions{margin-top:10px;padding-top:10px}
+@media(max-width:680px){
+  .quest-identity-content{padding:12px 14px}
+  .quest-identity-sections{grid-template-columns:1fr}
+  .quest-identity-sections .quest-page-module{padding:10px 0}
+  .quest-identity-sections .quest-page-module p{font-size:16px}
+}
