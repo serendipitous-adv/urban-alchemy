@@ -488,9 +488,8 @@ function shell(content: string): string {
 function lobby(): string {
   const orderedModules = orderedItems("lobby", modules);
   const tiles = orderedModules.map((item, index) => `
-    <button class="instrument-control" data-module="${item.id}" style="--tile-index:${index}">
+    <button class="instrument-control" data-module="${item.id}" data-tile-key="lobby" data-tile-id="${item.id}" style="--tile-index:${index}">
       <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
-      <span class="tile-drag-handle" data-tile-drag-handle="lobby" data-tile-id="${item.id}" role="button" tabindex="0" aria-label="Reorder ${item.name}" title="Drag to reorder">⠿</span>
       <span class="tile-icon">${item.icon}</span>
       <span class="tile-copy"><strong>${item.name}</strong></span>
       <span class="tile-arrow">↗</span>
@@ -782,9 +781,8 @@ function instrumentConsole(id: ModuleId): string {
   };
   const orderedSections = orderedItems(id, sections.map(tab => ({ id: tab, tab })));
   const tiles = orderedSections.map(({ tab }, index) => `
-    <button type="button" class="instrument-control" data-tab="${escapeHtml(tab)}" style="--tile-index:${index}" aria-label="${escapeHtml(tab)}: ${escapeHtml(descriptions[tab] ?? item.description)}">
+    <button type="button" class="instrument-control" data-tab="${escapeHtml(tab)}" data-tile-key="${id}" data-tile-id="${escapeHtml(tab)}" style="--tile-index:${index}" aria-label="${escapeHtml(tab)}: ${escapeHtml(descriptions[tab] ?? item.description)}">
       <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
-      <span class="tile-drag-handle" data-tile-drag-handle="${id}" data-tile-id="${escapeHtml(tab)}" role="button" tabindex="0" aria-label="Reorder ${escapeHtml(tab)}" title="Drag to reorder">⠿</span>
       <span class="tile-icon" aria-hidden="true">${symbols[tab] ?? "◇"}</span>
       <span class="tile-copy"><strong>${escapeHtml(tab)}</strong></span>
       <span class="tile-arrow">↗</span>
@@ -1320,34 +1318,113 @@ function render(): void {
 
 
 
-let tileDrag: { key: string; id: string; pointerId: number } | null = null;
-app.addEventListener("pointerdown", event => {
-  const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-tile-drag-handle]");
-  if (!handle || event.button !== 0) return;
-  event.preventDefault(); event.stopPropagation();
-  tileDrag = { key: handle.dataset.tileDragHandle ?? "", id: handle.dataset.tileId ?? "", pointerId: event.pointerId };
-  handle.classList.add("is-dragging");
+let tileDrag: { key: string; id: string; pointerId: number; container: HTMLElement; source: HTMLElement } | null = null;
+let tilePressTimer: number | null = null;
+let pendingTilePress: { key: string; id: string; pointerId: number; source: HTMLElement; container: HTMLElement } | null = null;
+let suppressTileClick = false;
+
+function refreshTilePositions(container: HTMLElement): void {
+  [...container.querySelectorAll<HTMLElement>(".instrument-control[data-tile-id]")].forEach((tile, index) => {
+    tile.style.setProperty("--tile-index", String(index));
+  });
+}
+
+function finishTileDrag(): void {
+  if (!tileDrag) return;
+  const drag = tileDrag;
+  tileDrag = null;
+  drag.source.classList.remove("is-dragging");
+  document.body.classList.remove("ua-tile-reordering");
+  app.querySelector(".ua-tile-reorder-hint")?.remove();
+  const ids = [...drag.container.querySelectorAll<HTMLElement>(".instrument-control[data-tile-id]")]
+    .map(tile => tile.dataset.tileId ?? "").filter(Boolean);
+  instrumentTileOrders = { ...instrumentTileOrders, [drag.key]: ids };
+  refreshTilePositions(drag.container);
+  suppressTileClick = true;
+  void persistInstrumentTileOrders();
+}
+
+app.addEventListener("pointerdown", (event: PointerEvent) => {
+  const source = (event.target as HTMLElement).closest<HTMLElement>(".instrument-control[data-tile-key][data-tile-id]");
+  if (!source || event.button !== 0 || (event.target as HTMLElement).closest("a, input, textarea, select")) return;
+  const container = source.parentElement;
+  if (!container) return;
+  if (tilePressTimer !== null) window.clearTimeout(tilePressTimer);
+  pendingTilePress = {
+    key: source.dataset.tileKey ?? "",
+    id: source.dataset.tileId ?? "",
+    pointerId: event.pointerId,
+    source,
+    container
+  };
+  tilePressTimer = window.setTimeout(() => {
+    const pending = pendingTilePress;
+    if (!pending || pending.pointerId !== event.pointerId) return;
+    tileDrag = { ...pending };
+    pending.source.classList.add("is-dragging");
+    document.body.classList.add("ua-tile-reordering");
+    const hint = document.createElement("div");
+    hint.className = "ua-tile-reorder-hint";
+    hint.textContent = "DRAG TO REORDER";
+    app.append(hint);
+    try { pending.source.setPointerCapture(pending.pointerId); } catch { /* The document listeners remain available. */ }
+  }, 480);
 });
-document.addEventListener("pointerup", event => {
+
+document.addEventListener("pointermove", (event: PointerEvent) => {
   if (!tileDrag || event.pointerId !== tileDrag.pointerId) return;
-  const drag = tileDrag; tileDrag = null;
-  const destination = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".instrument-control");
-  app.querySelectorAll(".tile-drag-handle.is-dragging").forEach(element => element.classList.remove("is-dragging"));
-  const targetId = destination?.querySelector<HTMLElement>("[data-tile-drag-handle]")?.dataset.tileId;
-  if (targetId) moveInstrumentTile(drag.key, drag.id, targetId);
-});
-app.addEventListener("keydown", event => {
-  const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-tile-drag-handle]");
-  if (!handle || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
   event.preventDefault();
-  const key = handle.dataset.tileDragHandle ?? "", id = handle.dataset.tileId ?? "";
-  const container = handle.closest(".instrument-console-controls");
-  const handles = [...(container?.querySelectorAll<HTMLElement>("[data-tile-drag-handle]") ?? [])];
+  const destination = document.elementFromPoint(event.clientX, event.clientY)
+    ?.closest<HTMLElement>(".instrument-control[data-tile-id]");
+  if (!destination || destination === tileDrag.source || destination.parentElement !== tileDrag.container) return;
+  const rect = destination.getBoundingClientRect();
+  const after = event.clientY > rect.top + rect.height / 2 ||
+    (Math.abs(event.clientY - (rect.top + rect.height / 2)) < rect.height * .22 &&
+      event.clientX > rect.left + rect.width / 2);
+  const reference = after ? destination.nextElementSibling : destination;
+  if (reference !== tileDrag.source && reference !== tileDrag.source.nextElementSibling) {
+    tileDrag.container.insertBefore(tileDrag.source, reference);
+    refreshTilePositions(tileDrag.container);
+  }
+});
+
+document.addEventListener("pointerup", event => {
+  if (pendingTilePress && event.pointerId === pendingTilePress.pointerId) {
+    if (tilePressTimer !== null) window.clearTimeout(tilePressTimer);
+    tilePressTimer = null;
+    pendingTilePress = null;
+  }
+  if (tileDrag && event.pointerId === tileDrag.pointerId) finishTileDrag();
+});
+document.addEventListener("pointercancel", event => {
+  if (pendingTilePress && event.pointerId === pendingTilePress.pointerId) {
+    if (tilePressTimer !== null) window.clearTimeout(tilePressTimer);
+    tilePressTimer = null;
+    pendingTilePress = null;
+  }
+  if (tileDrag && event.pointerId === tileDrag.pointerId) finishTileDrag();
+});
+
+app.addEventListener("keydown", event => {
+  const tile = (event.target as HTMLElement).closest<HTMLElement>(".instrument-control[data-tile-key][data-tile-id]");
+  if (!tile || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const key = tile.dataset.tileKey ?? "", id = tile.dataset.tileId ?? "";
+  const handles = [...(tile.parentElement?.querySelectorAll<HTMLElement>(".instrument-control[data-tile-id]") ?? [])];
   const index = handles.findIndex(item => item.dataset.tileId === id);
   const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
   const targetId = handles[index + delta]?.dataset.tileId;
   if (targetId) moveInstrumentTile(key, id, targetId);
-});
+}, true);
+
+app.addEventListener("click", event => {
+  if (!suppressTileClick) return;
+  const tile = (event.target as HTMLElement).closest(".instrument-control[data-tile-key][data-tile-id]");
+  if (!tile) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  suppressTileClick = false;
+}, true);
 
 app.addEventListener("click", event => {
   const target = event.target as HTMLElement;
