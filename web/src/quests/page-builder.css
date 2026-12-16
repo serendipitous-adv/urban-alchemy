@@ -132,3 +132,29 @@
 .quest-party-controls small{width:100%;overflow-wrap:anywhere}
 .quest-party-muted{border:1px solid #496954!important;background:#14231d!important;color:#b8d7c2!important;padding:9px 12px!important;font:9px var(--mono)!important}
 @media(max-width:520px){.quest-party-invite{grid-template-columns:1fr}.quest-party-invite strong,.quest-party-invite button{grid-column:auto}.quest-party-room-head{align-items:flex-start}.quest-party-capacity{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* Party matchmaking uses the same walnut Field Console frame and recessed display. */
+.quest-party-lobby{gap:13px;margin-top:18px}
+.quest-party-console{padding:9px;border:1px solid #160b06;border-radius:2px;background:linear-gradient(118deg,#ffffff24 0%,transparent 13%,transparent 82%,#08040255 100%),radial-gradient(ellipse at 18% 8%,#d6a16a30 0%,transparent 34%),linear-gradient(112deg,#251309 0%,#754326 13%,#3c1e10 27%,#925d37 43%,#4a2815 58%,#281309 73%,#80502d 88%,#32180c 100%);box-shadow:inset 0 1px 0 #f5d9b47a,inset 0 -2px 4px #100602cc,0 0 0 1px #080503,0 3px 8px #0009}
+.quest-party-console-bezel{display:flex;flex-direction:column;gap:9px}
+.quest-party-console-display{position:relative;min-height:205px;overflow:hidden;display:flex;align-items:flex-end;padding:20px;background:#0b1712;isolation:isolate}
+.quest-party-console-landscape{position:absolute;inset:0;z-index:-2;background-image:linear-gradient(90deg,#07130de8 0%,#07130d8c 56%,#07130d20 100%),url("/urban-alchemy/assets/quest-valley.webp");background-size:cover;background-position:center;animation:quest-party-pan 48s ease-in-out infinite alternate}
+.quest-party-console-display:after{content:"";position:absolute;inset:0;z-index:-1;box-shadow:inset 0 0 36px #000b,inset 0 0 0 1px #0b1713}
+.quest-party-display-copy{max-width:620px;color:#edf8ef;text-shadow:0 2px 8px #000}
+.quest-party-display-copy>span{font:9px var(--mono);letter-spacing:1px;color:#b4d8bf}
+.quest-party-display-copy>strong{display:block;margin:8px 0;font:600 clamp(25px,5vw,38px)/1.05 var(--display)}
+.quest-party-display-copy p{max-width:500px;margin:0;color:#d4e1d7;font:13px/1.5 var(--display)}
+.quest-party-console-signal{position:absolute;top:14px;right:15px;color:#d2e8d8;font:8px var(--mono);letter-spacing:1px}
+.quest-party-console-readout{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 3px 1px;color:#d0b18e;font:9px var(--mono);letter-spacing:1px}
+.quest-party-console-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:7px;border:1px solid #496954;background:#101d17}
+.quest-party-console-controls a{display:flex;min-width:0;min-height:70px;flex-direction:column;justify-content:center;gap:6px;padding:8px 10px;color:#dcefe1;text-decoration:none;background:#16271e;border:1px solid transparent}
+.quest-party-console-controls a+a{border-left:1px solid #385347}
+.quest-party-console-controls a:hover,.quest-party-console-controls a:focus-visible{outline:1px solid #9bd6b8;background:#203a2a}
+.quest-party-console-controls strong{font:9px var(--mono);letter-spacing:.6px}
+.quest-party-console-controls small{font:8px var(--mono);color:#81998b;letter-spacing:.3px}
+.quest-party-lobby #quest-party-auto{scroll-margin-top:16px}
+.quest-party-custom-head{scroll-margin-top:16px}
+.quest-party-create,.quest-party-invite{margin-top:0}
+@keyframes quest-party-pan{from{background-position:42% center}to{background-position:58% center}}
+@media(max-width:560px){.quest-party-console-display{min-height:185px;padding:15px}.quest-party-console-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.quest-party-console-controls a{min-height:62px}.quest-party-console-readout{font-size:8px}}
