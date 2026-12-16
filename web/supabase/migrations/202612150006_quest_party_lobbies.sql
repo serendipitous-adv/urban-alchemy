@@ -68,9 +68,9 @@ begin
   insert into public.ua_quest_party_rooms(quest_id, room_type, name, visibility, admission, capacity)
   select q.id, 'auto', 'Auto Start Room', 'public', 'open', 3
   from public.ua_quest_pages q where q.id = p_quest_id and q.status = 'published'
-  on conflict (quest_id) where room_type = 'auto' do nothing;
+  on conflict (quest_id) where room_type = 'auto' and status = 'waiting' do nothing;
   select id into v_room_id from public.ua_quest_party_rooms
-    where quest_id = p_quest_id and room_type = 'auto';
+    where quest_id = p_quest_id and room_type = 'auto' and status = 'waiting';
   return v_room_id;
 end; $$;
 
@@ -87,9 +87,24 @@ for each row execute function public.ua_quest_party_page_trigger();
 insert into public.ua_quest_party_rooms(quest_id, room_type, name, visibility, admission, capacity)
 select id, 'auto', 'Auto Start Room', 'public', 'open', 3
 from public.ua_quest_pages where status = 'published'
-on conflict (quest_id) where room_type = 'auto' do nothing;
+on conflict (quest_id) where room_type = 'auto' and status = 'waiting' do nothing;
 
-create or replace function public.ua_quest_party_create(p_quest_id uuid, p_name text, p_visibility text, p_admission text)
+
+-- As soon as an automatic room fills and becomes a session, replenish the queue.
+create or replace function public.ua_quest_party_replenish_auto_room()
+returns trigger language plpgsql security definer set search_path = public as $
+begin
+  if old.room_type = 'auto' and old.status = 'waiting' and new.status = 'started' then
+    insert into public.ua_quest_party_rooms(quest_id, room_type, name, visibility, admission, capacity)
+    values(new.quest_id, 'auto', 'Auto Start Room', 'public', 'open', 3)
+    on conflict (quest_id) where room_type = 'auto' and status = 'waiting' do nothing;
+  end if;
+  return new;
+end; $;
+drop trigger if exists ua_quest_party_replenish on public.ua_quest_party_rooms;
+create trigger ua_quest_party_replenish after update of status on public.ua_quest_party_rooms
+for each row execute function public.ua_quest_party_replenish_auto_room();
+\ncreate or replace function public.ua_quest_party_create(p_quest_id uuid, p_name text, p_visibility text, p_admission text)
 returns uuid language plpgsql security definer set search_path = public, auth as $$
 declare v_room_id uuid; v_code text;
 begin
