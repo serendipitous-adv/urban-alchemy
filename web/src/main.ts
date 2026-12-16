@@ -328,7 +328,7 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   guilds: { readout: ["Explore", "My guilds"], inputs: ["Create"] },
   communications: { readout: ["Inbox", "Channels", "Announcements"], inputs: ["Messages", "Forums"] },
   inventory: { readout: ["Overview", "Balloons", "Achievements", "Player Guide"], inputs: ["Rewards"] },
-  player: { readout: ["Profile", "Discover", "Following", "Followers", "Identity", "Privacy"], inputs: ["Settings", "Devices"] },
+  player: { readout: ["Profile", "Discover", "Feed", "Identity", "Privacy"], inputs: ["Settings", "Devices"] },
   telemetry: { readout: ["Overview"], inputs: [] },
 };
 
