@@ -56,11 +56,11 @@ export function renderQuestPartyLobby(questId:string):string{
     </article>`;
   };
   return `<section class="quest-party-lobby" data-quest-party-quest="${questId}">
-    <div class="quest-party-intro"><strong>Find your party.</strong><p>Each Quest room brings together exactly three players. Join the automatic queue or create a room with your own admission rules.</p></div>
+    <div class="quest-party-console"><div class="quest-party-console-bezel"><div class="quest-party-console-display"><div class="quest-party-console-landscape"></div><div class="quest-party-display-copy"><span>QUEST NETWORK / PARTY MATCHMAKER</span><strong>Find your party.</strong><p>Three players. One shared attempt. Find a room or bring your own party together.</p></div><span class="quest-party-console-signal">PARTY NETWORK / ONLINE</span></div><div class="quest-party-console-readout"><span>PARTY FORMATION SYSTEM</span><span>3 PLAYER CAPACITY</span></div><nav class="quest-party-console-controls" aria-label="Party matchmaker controls"><a href="#quest-party-auto"><strong>◎ AUTO MATCH</strong><small>JOIN THE QUEUE</small></a><a href="#quest-party-open-rooms"><strong>⌘ OPEN ROOMS</strong><small>FIND A GROUP</small></a><a href="#quest-party-create-form"><strong>＋ CREATE ROOM</strong><small>HOST A PARTY</small></a><a href="#quest-party-invite-form"><strong>↗ INVITE CODE</strong><small>JOIN BY INVITE</small></a></nav></div></div>
     ${s.error?`<p class="quest-error">${esc(s.error)}</p><button data-quest-party-action="refresh" data-quest-id="${questId}">TRY AGAIN</button>`:""}
     ${s.loading?'<p class="quest-muted">Loading available rooms…</p>':""}
-    ${auto?renderRoom(auto):'<p class="quest-muted">The Auto Start Room is being prepared…</p>'}
-    <div class="quest-party-custom-head"><strong>PLAYER-CREATED ROOMS</strong><span>${customs.length} available</span></div>
+    <div id="quest-party-auto">${auto?renderRoom(auto):'<p class="quest-muted">The Auto Start Room is being prepared…</p>'}</div>
+    <div class="quest-party-custom-head" id="quest-party-open-rooms"><strong>PLAYER-CREATED ROOMS</strong><span>${customs.length} available</span></div>
     ${customs.map(renderRoom).join("")||'<p class="quest-muted">No player-created rooms yet. Start one and invite others, or make it discoverable.</p>'}
     <form class="quest-party-create" id="quest-party-create-form" data-quest-id="${questId}">
       <strong>CREATE A ROOM</strong>
