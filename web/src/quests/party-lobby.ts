@@ -8,6 +8,7 @@ type PartyMember = { id:string; room_id:string; player_id:string; status:"pendin
 type PartyMessage = { id:string; room_id:string; sender_id:string; body:string; created_at:string };
 type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; messages:Record<string,PartyMessage[]>; names:Record<string,string>; avatars:Record<string,string>; userId:string; loading:boolean; error:string };
 const states = new Map<string,PartyState>();
+const chatChannels = new Map<string,any>();
 const esc = (value:unknown) => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const db = () => requireSupabase() as any;
 
@@ -23,6 +24,10 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
     state.userId=userData.user?.id??"";
     state.rooms=(rooms??[]) as PartyRoom[];
     const roomIds=state.rooms.map(r=>r.id);
+    if(!chatChannels.has(questId)){
+      const channel=db().channel("quest-party-chat:"+questId).on("postgres_changes",{event:"INSERT",schema:"public",table:"ua_quest_party_messages",filter:"quest_id=eq."+questId},()=>{void loadQuestPartyLobby(questId);}).subscribe();
+      chatChannels.set(questId,channel);
+    }
     if(roomIds.length){
       const {data:members,error}=await db().from("ua_quest_party_members").select("*").in("room_id",roomIds);
       if(error) throw error;
@@ -150,5 +155,17 @@ export async function submitQuestPartyForm(form:HTMLFormElement):Promise<void>{
     const location=normalizeLocation(values.get("locationCity"),values.get("locationState"));
     const {error}=await db().rpc("ua_quest_party_set_location",{p_room_id:roomId,p_city:location.city,p_state:location.state}); if(error)throw error;
   }
+  await loadQuestPartyLobby(questId);
+}
+
+export async function submitQuestPartyChatForm(form:HTMLFormElement):Promise<void>{
+  const roomId=form.dataset.roomId||"",questId=form.dataset.questId||"";
+  const body=String(new FormData(form).get("body")||"").trim();
+  if(!roomId||!questId) throw new Error("Party lobby not found.");
+  if(!body||body.length>500) throw new Error("Messages must contain 1–500 characters.");
+  const {data,error}=await db().auth.getUser(); if(error) throw error;
+  if(!data.user) throw new Error("Sign in to join the conversation.");
+  const {error:insertError}=await db().from("ua_quest_party_messages").insert({room_id:roomId,quest_id:questId,sender_id:data.user.id,body});
+  if(insertError) throw insertError;
   await loadQuestPartyLobby(questId);
 }
