@@ -67,6 +67,12 @@ function esc(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 }
 
+function renderExpandableCopy(value: string, className: string): string {
+  const safe = esc(value);
+  if (value.trim().length <= 110) return `<p class="${className}">${safe}</p>`;
+  return `<details class="quest-expandable-copy ${className}"><summary><span>${safe}</span></summary></details>`;
+}
+
 // Derive a restrained visual palette from the creator-selected Quest banner.
 // The image is sampled client-side; no palette settings or database fields are added.
 function applyQuestBannerPalette(image: HTMLImageElement): void {
@@ -247,7 +253,7 @@ function renderQuestPage(page: QuestPage): string {
 
   const renderModule = (module: typeof MODULES[number]): string => {
     const moduleConfig = config[module.key];
-    let body = `<details class="quest-module-description"><summary><span>${esc(moduleConfig.intro)}</span></summary></details>`;
+    let body = renderExpandableCopy(moduleConfig.intro, "quest-module-description");
     if (module.key === "parties") {
       const minimumPlayers = Math.max(1, Math.min(100, Number(moduleConfig.settings.minimumPlayers ?? 3) || 3));
       const maximumPlayers = Math.max(minimumPlayers, Math.min(100, Number(moduleConfig.settings.maximumPlayers ?? 3) || 3));
@@ -278,7 +284,7 @@ function renderQuestPage(page: QuestPage): string {
     <article class="quest-identity-card">
       <div class="quest-identity-art">
         ${page.banner_path ? `<img class="quest-identity-banner" crossorigin="anonymous" data-quest-theme-image src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : '<div class="quest-identity-banner quest-identity-banner-empty" aria-hidden="true"></div>'}
-        <div class="quest-identity-art-copy"><h2>${esc(page.title)}</h2><p class="quest-identity-description">${esc(page.description)}</p></div>
+        <div class="quest-identity-art-copy"><h2>${esc(page.title)}</h2>${renderExpandableCopy(page.description, "quest-identity-description")}</div>
       </div>
       <div class="quest-identity-content">
         <div class="quest-identity-sections">${identityModules.map(renderModule).join("")}</div>
