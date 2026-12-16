@@ -7,6 +7,7 @@ import { requireSupabase } from "./lib/supabase";
 import { getMyPreferences, saveMyPreferences } from "./services/preferences";
 import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
+import { renderLocationFields, normalizeLocation } from "./services/locations";
 import { getPublicPlayerProfile, listDiscoverablePlayers, listPlayerUpdates, listPlayerFeed, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
 import { getForumAuthorProfiles, type ForumAuthorProfile } from "./services/communications";
 import { findMessageRecipient, listDirectMessages, listMessagePlayers, searchMessagePlayers, markDirectMessagesRead, sendDirectMessage, type DirectMessage, type MessagePlayer } from "./services/messenger";
@@ -568,6 +569,7 @@ function profileEditor(): string {
         <input id="profile-handle" name="handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" value="${escapeHtml(playerHandle)}" placeholder="Choose a unique handle" />
         <label for="profile-bio">BIO <span>(UP TO 500 CHARACTERS)</span></label>
         <textarea id="profile-bio" name="bio" rows="4" maxlength="500" placeholder="A little about you, what you are making, or what brings you here…">${escapeHtml(currentPlayerProfile?.bio ?? "")}</textarea>
+        <div class="profile-location-field"><span class="section-index">LOCATION / OPTIONAL</span>${renderLocationFields("profile",currentPlayerProfile?.location_city||"",currentPlayerProfile?.location_state||"")}</div>
         <label for="profile-avatar-file">PROFILE IMAGE</label><input id="profile-avatar-file" name="avatarImage" type="file" data-player-image="avatar" accept="image/jpeg,image/png,image/webp,image/gif" />
         <div class="player-image-preview" data-player-image-preview="avatar">${currentPlayerProfile?.avatar_path ? '<img src="' + escapeHtml(getPlayerAssetUrl(currentPlayerProfile.avatar_path)) + '" alt="Current profile image preview">' : '<span>No profile image selected</span>'}</div>
         <label for="profile-cover-file">COVER IMAGE</label><input id="profile-cover-file" name="coverImage" type="file" data-player-image="cover" accept="image/jpeg,image/png,image/webp,image/gif" />
@@ -630,7 +632,7 @@ function renderPlayerProfile(): string {
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
     '<div class="player-profile-heading"><div><h2>' + escapeHtml(profile.display_name) + '</h2><span>' + (profile.handle ? '@' + escapeHtml(profile.handle) : 'PLAYER') + '</span></div>' + (owner ? '<button class="registration-open" data-action="edit-profile">EDIT PROFILE ↗</button>' : '<button class="registration-open" data-action="my-profile">MY PROFILE ↗</button>') + '</div>' +
-    (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') + (owner ? renderFollowersHud() : '') +
+    (profile.location_city&&profile.location_state ? '<p class="player-profile-location"><span aria-hidden="true">⌖</span> '+escapeHtml(profile.location_city)+', '+escapeHtml(profile.location_state)+'</p>' : '') + (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') + (owner ? renderFollowersHud() : '') +
     '<div class="player-updates-heading"><span class="section-index">PLAYER / JOURNAL</span><h3>Updates</h3></div>' +
     (owner ? '<form id="player-post-form" class="player-post-form"><textarea name="body" rows="3" maxlength="5000" placeholder="Share an update with the world…"></textarea><div class="player-post-actions"><label>＋ ATTACH FILES<input type="file" name="attachments" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain"></label><button class="registration-submit" type="submit">PUBLISH UPDATE ↗</button></div><small>Up to 8 attachments · 10 MB each</small></form>' : '') +
     '<div class="player-updates-list">' + (updates || '<div class="guild-empty">No updates yet.</div>') + '</div></div></section>';
@@ -1635,11 +1637,11 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
-  if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form") {
-    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : "Joined the private room."; noticeHomeAction = false; }
+  if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form" || form.id.startsWith("quest-party-location-form-")) {
+    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : form.id.startsWith("quest-party-location-form-") ? "Party location updated." : "Joined the private room."; noticeHomeAction = false; }
     catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; noticeHomeAction = false; }
     render(); return;
   }
@@ -1777,6 +1779,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       const handle = String(values.get("handle") ?? "").trim();
       if (!displayName) throw new Error("Enter a player name.");
       const bio = String(values.get("bio") ?? "").trim();
+      const location = normalizeLocation(values.get("locationCity"),values.get("locationState"));
       const avatarFile = form.querySelector<HTMLInputElement>("#profile-avatar-file")?.files?.[0];
       const coverFile = form.querySelector<HTMLInputElement>("#profile-cover-file")?.files?.[0];
       if (submitButton) submitButton.textContent = "OPTIMIZING & UPLOADING…";
@@ -1793,6 +1796,7 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
       try {
         updated = await updateMyProfile({
           display_name: displayName, handle: handle || null, bio,
+          location_city: location.city, location_state: location.state,
           ...(avatarPath ? { avatar_path: avatarPath } : {}),
           ...(coverPath ? { cover_path: coverPath } : {})
         });
