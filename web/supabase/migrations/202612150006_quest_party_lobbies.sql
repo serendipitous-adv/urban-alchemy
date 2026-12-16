@@ -23,8 +23,9 @@ create table if not exists public.ua_quest_party_rooms (
     or room_type = 'auto'
   )
 );
-create unique index if not exists ua_quest_party_one_auto_room
-  on public.ua_quest_party_rooms(quest_id) where room_type = 'auto';
+drop index if exists public.ua_quest_party_one_auto_room;
+create unique index if not exists ua_quest_party_one_waiting_auto_room
+  on public.ua_quest_party_rooms(quest_id) where room_type = 'auto' and status = 'waiting';
 create index if not exists ua_quest_party_rooms_public
   on public.ua_quest_party_rooms(quest_id, status, created_at)
   where visibility = 'public';
@@ -92,7 +93,7 @@ on conflict (quest_id) where room_type = 'auto' and status = 'waiting' do nothin
 
 -- As soon as an automatic room fills and becomes a session, replenish the queue.
 create or replace function public.ua_quest_party_replenish_auto_room()
-returns trigger language plpgsql security definer set search_path = public as $
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if old.room_type = 'auto' and old.status = 'waiting' and new.status = 'started' then
     insert into public.ua_quest_party_rooms(quest_id, room_type, name, visibility, admission, capacity)
@@ -100,11 +101,12 @@ begin
     on conflict (quest_id) where room_type = 'auto' and status = 'waiting' do nothing;
   end if;
   return new;
-end; $;
+end; $$;
 drop trigger if exists ua_quest_party_replenish on public.ua_quest_party_rooms;
 create trigger ua_quest_party_replenish after update of status on public.ua_quest_party_rooms
 for each row execute function public.ua_quest_party_replenish_auto_room();
-\ncreate or replace function public.ua_quest_party_create(p_quest_id uuid, p_name text, p_visibility text, p_admission text)
+
+create or replace function public.ua_quest_party_create(p_quest_id uuid, p_name text, p_visibility text, p_admission text)
 returns uuid language plpgsql security definer set search_path = public, auth as $$
 declare v_room_id uuid; v_code text;
 begin
