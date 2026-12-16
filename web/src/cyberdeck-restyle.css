@@ -4,6 +4,11 @@
    Keep this layer centralized; do not append module-specific restyle patches. */
 
 :root {
+
+  --console-wood-surface: linear-gradient(118deg, #ffffff24 0%, transparent 13%, transparent 82%, #08040255 100%), radial-gradient(ellipse at 18% 8%, #d6a16a30 0%, transparent 34%), radial-gradient(ellipse at 82% 94%, #16090470 0%, transparent 38%), repeating-linear-gradient(7deg, transparent 0 5px, #e5b77a0c 6px, #160a0612 7px, transparent 9px), linear-gradient(112deg, #251309 0%, #754326 13%, #3c1e10 27%, #925d37 43%, #4a2815 58%, #281309 73%, #80502d 88%, #32180c 100%);
+  --console-backlight-shadow: 0 0 0 1px #dfe4e21c, 0 0 18px 3px #dfe4e214, 0 0 38px 8px #dfe4e20a;
+  --console-backlight-wash: radial-gradient(ellipse at 50% 50%, #e7ebea2a 0%, #cbd1d118 42%, transparent 74%);
+
   --telemetry-surface: #0b1514;
   --telemetry-surface-glass: #0b1514d9;
   --telemetry-line: #50715e66;
@@ -1945,4 +1950,51 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active {
  .quest-nl-heading{align-items:flex-start;flex-direction:column}
  .quest-nl-status{align-self:flex-start}
  .quest-natural-builder #quest-intent-input{min-height:92px}
+}
+
+
+/* SHARED CONSOLE FINISH — soft neutral illumination and one canonical walnut frame.
+   Green remains reserved for telemetry, status, and intentional active states. */
+:is(.instrument-console, .lobby-utility-deck, .world-state-deck, .module-deck-shell, .player-space-deck) {
+  box-shadow:
+    var(--console-backlight-shadow),
+    0 22px 46px #000b,
+    inset 0 1px 0 #f0d7a866,
+    inset 0 0 0 1px #1b0e07,
+    inset 0 0 0 3px #c49a5b30,
+    inset 0 -4px 8px #100702aa !important;
+}
+:is(.instrument-console, .lobby-utility-deck, .world-state-deck, .module-deck-shell, .player-space-deck)::before {
+  background: var(--console-backlight-wash) !important;
+  filter: blur(17px) !important;
+  opacity: .72 !important;
+}
+:is(.instrument-console-bezel, .module-deck-bezel, .world-state-deck .deck-bezel) {
+  box-sizing: border-box !important;
+  border: 1px solid #160b06 !important;
+  border-radius: 2px !important;
+  background: var(--console-wood-surface) !important;
+  box-shadow:
+    inset 0 1px 0 #f5d9b47a,
+    inset 0 -2px 4px #100602cc,
+    0 0 0 1px #080503,
+    0 3px 8px #0009 !important;
+}
+.module-workspace .module-deck-shell {
+  box-shadow:
+    var(--console-backlight-shadow),
+    0 22px 46px #000b !important;
+}
+.module-workspace .module-deck-shell::before {
+  background: var(--console-backlight-wash) !important;
+  opacity: .72 !important;
+}
+@media (max-width: 700px) {
+  .module-workspace .module-deck-shell {
+    box-shadow:
+      0 0 0 1px #dfe4e21c,
+      0 0 16px 3px #dfe4e214,
+      0 0 32px 7px #dfe4e20a,
+      0 16px 30px #000b !important;
+  }
 }
