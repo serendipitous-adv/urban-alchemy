@@ -94,6 +94,31 @@
 
 
 /* Quest party matchmaking */
+
+/* Quest Party: full-width instrument bay with the Lobby's crafted walnut bezel. */
+.quest-page-module-parties{grid-template-columns:minmax(0,1fr)!important}
+.quest-page-module-parties>.quest-module-number{display:none}
+.quest-page-module-parties>div{min-width:0}
+.quest-party-lobby{width:100%;min-width:0;margin:18px 0 0;box-sizing:border-box}
+.quest-party-console{width:100%;max-width:none;min-width:0;box-sizing:border-box;padding:12px;border:1px solid #120904;border-radius:3px;background:
+  linear-gradient(118deg,#ffffff2b 0%,transparent 12%,transparent 84%,#08040266 100%),
+  radial-gradient(ellipse at 16% 5%,#e2b77b38 0%,transparent 32%),
+  repeating-linear-gradient(91deg,transparent 0 34px,#160a0522 35px,#e4b77a0d 36px,transparent 38px),
+  linear-gradient(112deg,#211006 0%,#704126 12%,#3b1d10 27%,#95603a 43%,#4a2815 58%,#281309 73%,#80502d 88%,#32180c 100%);
+  box-shadow:inset 0 1px 0 #ffe2b68a,inset 0 -3px 7px #100602dd,0 0 0 1px #080503,0 0 0 3px #6d482b66,0 0 0 4px #160b06,0 8px 22px #0009}
+.quest-party-console>.instrument-console-topline,
+.quest-party-console>.instrument-console-bottomline{padding:1px 5px;color:#e1c39b!important}
+.quest-party-console .instrument-console-bezel{gap:11px;padding:10px;border:1px solid #170b05;border-radius:2px;background:
+  linear-gradient(145deg,#c18a5140,#4c291633 24%,transparent 48%,#10070355),
+  linear-gradient(110deg,#6f4328,#29150c 18%,#8b5934 50%,#2b160c 82%,#704328);
+  box-shadow:inset 0 1px 0 #f3d3a477,inset 0 0 0 1px #100703,inset 0 -2px 5px #080402aa,0 1px 2px #000a}
+.quest-party-console .instrument-console-display{border:1px solid #080f0b!important;box-shadow:inset 0 0 0 2px #b68a5430,inset 0 0 0 4px #07100b,inset 0 0 34px #000c!important}
+.quest-party-console-content{border:1px solid #66816d;background:linear-gradient(145deg,#13221a,#0b1511);box-shadow:inset 0 1px 0 #dcefe012,inset 0 0 22px #0008}
+@media(max-width:640px){
+  .quest-party-console{padding:8px}
+  .quest-party-console .instrument-console-bezel{padding:7px;gap:8px}
+}
+
 .quest-party-lobby{display:grid;gap:13px;margin-top:18px}
 .quest-party-console{padding:9px;border:1px solid #160b06;border-radius:2px;background:linear-gradient(118deg,#ffffff24 0%,transparent 13%,transparent 82%,#08040255 100%),radial-gradient(ellipse at 18% 8%,#d6a16a30 0%,transparent 34%),linear-gradient(112deg,#251309 0%,#754326 13%,#3c1e10 27%,#925d37 43%,#4a2815 58%,#281309 73%,#80502d 88%,#32180c 100%);box-shadow:inset 0 1px 0 #f5d9b47a,inset 0 -2px 4px #100602cc,0 0 0 1px #080503,0 3px 8px #0009}
 .quest-party-console-bezel{display:flex;flex-direction:column;gap:9px}
