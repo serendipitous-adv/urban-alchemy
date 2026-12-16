@@ -89,7 +89,7 @@ test("party notices never offer Return to Lobby, including failed actions", () =
   assert.match(partySubmit, /catch \(error\)[\s\S]*noticeHomeAction = false/);
   const partyAction = main.slice(main.indexOf('if (target.dataset.questPartyAction)'), main.indexOf('if (target.dataset.contextTab)'));
   assert.match(partyAction, /noticeHomeAction = false/);
-  assert.match(partyAction, /catch \(error\)[\s\S]*noticeHomeAction = false/);
+  assert.match(partyAction, /\.catch\(error =>[\s\S]*noticeHomeAction = false/);
 });
 
 test("a player may host one custom party and also join an Auto Start Room", () => {
