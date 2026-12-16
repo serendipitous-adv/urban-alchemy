@@ -317,3 +317,75 @@
 .quest-identity-sections .quest-suggestion-form{background:#0a1412}
 .quest-identity-sections .quest-pending{border-color:#53645e}
 .quest-identity-card .quest-page-actions{border-top-color:#465752}
+
+
+/* Quest identity card: match the Lobby Field Console enclosure and display. */
+.quest-page > .quest-identity-card{
+  box-sizing:border-box;
+  padding:11px;
+  border:1px solid #160b06;
+  border-radius:2px;
+  background:
+    linear-gradient(118deg,#ffffff24 0%,transparent 13%,transparent 82%,#08040255 100%),
+    radial-gradient(ellipse at 18% 8%,#d6a16a30 0%,transparent 34%),
+    radial-gradient(ellipse at 82% 94%,#16090470 0%,transparent 38%),
+    repeating-linear-gradient(7deg,transparent 0 5px,#e5b77a0c 6px,#160a0612 7px,transparent 9px),
+    linear-gradient(112deg,#251309 0%,#754326 13%,#3c1e10 27%,#925d37 43%,#4a2815 58%,#281309 73%,#80502d 88%,#32180c 100%);
+  box-shadow:
+    0 0 0 1px #83d99b55,
+    0 0 24px 5px #65df8b55,
+    0 0 58px 12px #45bd7540,
+    0 22px 46px #000b,
+    inset 0 1px 0 #f0d7a866,
+    inset 0 0 0 1px #1b0e07,
+    inset 0 0 0 3px #c49a5b30,
+    inset 0 -4px 8px #100702aa;
+}
+.quest-page > .quest-identity-card::before{
+  inset:5px;
+  border:1px solid #e5b77a36;
+  border-radius:1px;
+}
+.quest-identity-banner{
+  border:1px solid #080503;
+  border-bottom:2px solid #160b06;
+  box-shadow:inset 0 0 0 1px #c49a5b30;
+}
+.quest-identity-content{
+  border:1px solid #50715e66;
+  border-top:0;
+  background:
+    linear-gradient(180deg,#dcefe008 0%,transparent 34%),
+    radial-gradient(ellipse at 50% 0%,#91b9a00d,transparent 72%),
+    #0b1514;
+  box-shadow:inset 0 1px 0 #dcefe012,inset 0 0 24px #0009;
+}
+.quest-identity-heading{border-bottom-color:#355044}
+.quest-identity-heading .content-kicker{
+  border-color:#50715e66;
+  background:#0b1514;
+  color:#91b9a0;
+}
+.quest-identity-sections .quest-page-module{
+  border-color:#355044;
+  border-radius:2px;
+  background:linear-gradient(180deg,#dcefe006 0%,transparent 42%),#0b1514;
+  box-shadow:inset 0 1px 0 #dcefe009;
+}
+.quest-identity-sections .quest-module-number{
+  border-color:#50715e66;
+  border-radius:2px;
+  background:#0b1514;
+  color:#91b9a0;
+}
+.quest-identity-sections .quest-sidequest,
+.quest-identity-sections .quest-suggestion-form{
+  border-color:#355044;
+  border-radius:2px;
+  background:#08110f;
+}
+.quest-identity-sections .quest-pending{border-color:#355044}
+.quest-identity-card .quest-page-actions{border-top-color:#355044}
+@media(max-width:680px){
+  .quest-page > .quest-identity-card{padding:7px}
+}
