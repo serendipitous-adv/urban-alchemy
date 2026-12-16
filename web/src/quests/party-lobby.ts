@@ -38,26 +38,33 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
   if(!s){s={rooms:[],members:[],names:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
   const rooms=s.rooms.filter(r=>r.status==="waiting"||r.status==="started");
   const renderRoom=(r:PartyRoom)=>{
-    const count=memberCount(s!,r.id,"accepted"), pending=s!.members.filter(m=>m.room_id===r.id&&m.status==="pending");
+    const count=memberCount(s!,r.id,"accepted");
+    const pending=s!.members.filter(m=>m.room_id===r.id&&m.status==="pending");
     const mine=s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status));
-    const host=r.host_id===s!.userId, full=count>=r.capacity;
+    const host=r.host_id===s!.userId;
+    const full=count>=r.capacity;
     const members=s!.members.filter(m=>m.room_id===r.id&&m.status==="accepted");
     const myMembership=members.find(m=>m.player_id===s!.userId);
     const canVote=count>=minimumPlayers&&r.status==="waiting"&&!!myMembership;
     const voted=!!myMembership?.start_requested_at;
-    const waitingText=minimumPlayers-count+" more player"+(minimumPlayers-count===1?"":"s")+" needed to unlock start.";
-    const slots=Array.from({length:Math.min(r.capacity,12)},(_,i)=>members[i]
-      ? '<div class="quest-party-player is-filled"><span class="quest-party-avatar">'+esc((s!.names[members[i].player_id]||"P").slice(0,1).toUpperCase())+'</span><strong>'+esc(s!.names[members[i].player_id]||"Player")+'</strong><small>'+(members[i].player_id===r.host_id?"HOST":members[i].start_requested_at?"READY":"IN LOBBY")+'</small></div>'
-      : '<div class="quest-party-player is-open"><span class="quest-party-avatar">＋</span><strong>Open slot</strong><small>AWAITING PLAYER</small></div>').join("");
-    return `<article class="quest-party-room ${r.room_type==="auto"?"is-auto":"is-custom"}">
-      <div class="quest-party-room-head"><div><span class="quest-party-room-kicker">${r.room_type==="auto"?"QUICK PLAY":"PLAYER-CREATED PARTY"}</span><strong>${esc(r.name)}</strong><small>${r.admission==="approval"?"HOST APPROVAL REQUIRED":"OPEN TO JOIN"}</small></div><span class="quest-party-status ${r.status}">${r.status==="started"?"IN GAME":full?"FULL":"GATHERING"}</span></div>
-      <div class="quest-party-capacity"><strong>${count} / ${r.capacity} PLAYERS</strong><span>${r.status==="started"?"This Quest is underway.":full?"Full party — starting automatically.":canVote?"Minimum reached. Ready up when you're set.":minimumPlayers-count+" more player"+(minimumPlayers-count===1?"":"s")+" needed to unlock start."</span></div>
-      <div class="quest-party-roster">${slots}</div>
-      ${host&&pending.length?`<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>${pending.map(m=>`<div><span>${esc(s!.names[m.player_id]||"Player")}</span><button data-quest-party-action="accept" data-membership-id="${m.id}">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="${m.id}">DECLINE</button></div>`).join("")}</div>`:""}
-      ${canVote?`<div class="quest-party-start-panel"><span>${members.filter(m=>m.start_requested_at).length} OF ${count} READY</span><button data-quest-party-action="start" data-room-id="${r.id}" ${voted?"disabled":""}>${voted?"READY — WAITING":"READY / START QUEST"}</button></div>`:""}
-      ${!host&&!mine&&r.status==="waiting"&&!full&&r.visibility==="public"?`<button class="quest-party-join" data-quest-party-action="join" data-room-id="${r.id}">${r.admission==="approval"?"REQUEST TO JOIN":"JOIN PARTY"}</button>`:""}
-      ${mine&&r.status==="waiting"?`<button class="quest-party-muted" data-quest-party-action="leave" data-room-id="${r.id}">LEAVE PARTY</button>`:""}
-    </article>`;
+    const waitingText=(minimumPlayers-count)+" more player"+(minimumPlayers-count===1?"":"s")+" needed to unlock start.";
+    const capacityText=r.status==="started"?"This Quest is underway.":full?"Full party — starting automatically.":canVote?"Minimum reached. Ready up when you're set.":waitingText;
+    const statusText=r.status==="started"?"IN GAME":full?"FULL":"GATHERING";
+    const slots=Array.from({length:Math.min(r.capacity,12)},(_,i)=>{
+      const member=members[i];
+      if(!member)return '<div class="quest-party-player is-open"><span class="quest-party-avatar">＋</span><strong>Open slot</strong><small>AWAITING PLAYER</small></div>';
+      const playerName=s!.names[member.player_id]||"Player";
+      const label=member.player_id===r.host_id?"HOST":member.start_requested_at?"READY":"IN LOBBY";
+      return '<div class="quest-party-player is-filled"><span class="quest-party-avatar">'+esc(playerName.slice(0,1).toUpperCase())+'</span><strong>'+esc(playerName)+'</strong><small>'+label+'</small></div>';
+    }).join("");
+    const requestsHtml=host&&pending.length?'<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>'+pending.map(m=>'<div><span>'+esc(s!.names[m.player_id]||"Player")+'</span><button data-quest-party-action="accept" data-membership-id="'+m.id+'">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="'+m.id+'">DECLINE</button></div>').join("")+'</div>':"";
+    const readyHtml=canVote?'<div class="quest-party-start-panel"><span>'+members.filter(m=>m.start_requested_at).length+' OF '+count+' READY</span><button data-quest-party-action="start" data-room-id="'+r.id+'" '+(voted?"disabled":"")+'>'+(voted?"READY — WAITING":"READY / START QUEST")+'</button></div>':"";
+    const joinHtml=!host&&!mine&&r.status==="waiting"&&!full&&r.visibility==="public"?'<button class="quest-party-join" data-quest-party-action="join" data-room-id="'+r.id+'">'+(r.admission==="approval"?"REQUEST TO JOIN":"JOIN PARTY")+'</button>':"";
+    const leaveHtml=mine&&r.status==="waiting"?'<button class="quest-party-muted" data-quest-party-action="leave" data-room-id="'+r.id+'">LEAVE PARTY</button>':"";
+    return '<article class="quest-party-room '+(r.room_type==="auto"?"is-auto":"is-custom")+'">'+
+      '<div class="quest-party-room-head"><div><span class="quest-party-room-kicker">'+(r.room_type==="auto"?"QUICK PLAY":"PLAYER-CREATED PARTY")+'</span><strong>'+esc(r.name)+'</strong><small>'+(r.admission==="approval"?"HOST APPROVAL REQUIRED":"OPEN TO JOIN")+'</small></div><span class="quest-party-status '+r.status+'">'+statusText+'</span></div>'+
+      '<div class="quest-party-capacity"><strong>'+count+' / '+r.capacity+' PLAYERS</strong><span>'+capacityText+'</span></div>'+
+      '<div class="quest-party-roster">'+slots+'</div>'+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
   };
   const ownRoom=rooms.find(r=>s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status))&&r.status==="waiting");
   const customRooms=rooms.filter(r=>r.room_type==="custom");
