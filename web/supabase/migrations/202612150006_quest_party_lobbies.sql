@@ -44,6 +44,14 @@ create index if not exists ua_quest_party_members_room
 create index if not exists ua_quest_party_members_player
   on public.ua_quest_party_members(player_id, status);
 
+create or replace function public.ua_is_quest_party_member(p_room_id uuid, p_player_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.ua_quest_party_members
+    where room_id=p_room_id and player_id=p_player_id and status in ('accepted','pending'));
+$$;
+revoke all on function public.ua_is_quest_party_member(uuid,uuid) from public, anon;
+grant execute on function public.ua_is_quest_party_member(uuid,uuid) to authenticated;
+
 alter table public.ua_quest_party_rooms enable row level security;
 alter table public.ua_quest_party_members enable row level security;
 drop policy if exists "Players can discover public Quest rooms" on public.ua_quest_party_rooms;
@@ -51,7 +59,7 @@ create policy "Players can discover public Quest rooms" on public.ua_quest_party
   for select to authenticated using (
     visibility = 'public'
     or host_id = auth.uid()
-    or exists (select 1 from public.ua_quest_party_members m where m.room_id = id and m.player_id = auth.uid() and m.status in ('accepted','pending'))
+    or public.ua_is_quest_party_member(id, auth.uid())
   );
 drop policy if exists "Players can see relevant Quest room membership" on public.ua_quest_party_members;
 create policy "Players can see relevant Quest room membership" on public.ua_quest_party_members
@@ -152,6 +160,7 @@ begin
   if not found then raise exception 'This request is no longer pending.'; end if;
   select * into r from public.ua_quest_party_rooms where id=m.room_id for update;
   if r.host_id<>auth.uid() then raise exception 'Only the room host can review requests.'; end if;
+  if r.status<>'waiting' then raise exception 'This room is no longer accepting requests.'; end if;
   select count(*) into v_count from public.ua_quest_party_members where room_id=r.id and status='accepted';
   if p_decision='accepted' and v_count>=r.capacity then raise exception 'This room is full.'; end if;
   update public.ua_quest_party_members set status=p_decision,decided_at=now() where id=m.id;
