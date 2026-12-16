@@ -201,12 +201,13 @@ function renderQuestList(own: boolean): string {
         ? `<img src="${esc(getPlayerAssetUrl(creator.avatar_path))}" alt="" loading="lazy">`
         : `<span aria-hidden="true">◎</span>`;
       return `<article class="quest-card">
-      <button type="button" class="quest-card-entry" data-quest-action="open" data-quest-id="${page.id}" aria-label="Enter quest: ${esc(page.title)}">
-        ${page.banner_path ? `<img class="quest-card-banner" crossorigin="anonymous" data-quest-theme-image src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<span class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></span>`}
-        <span class="quest-card-overlay"><span class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</span><span class="quest-card-title">${esc(page.title)}</span><span class="quest-card-description">${esc(page.description)}</span><span class="quest-card-creator">${creatorAvatar}<span><small>CREATED BY</small><strong>${esc(creatorName)}</strong></span></span><span class="quest-card-enter">ENTER QUEST <span aria-hidden="true">↗</span></span></span>
-      </button>`;
-      ${own ? `<div class="quest-card-owner-actions"><button class="quest-secondary" data-quest-action="edit-from-list" data-quest-id="${page.id}">EDIT</button><button class="quest-danger" data-quest-action="delete" data-quest-id="${page.id}">DELETE</button></div>` : ""}
-    </article>`).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
+        <button type="button" class="quest-card-entry" data-quest-action="open" data-quest-id="${page.id}" aria-label="Enter quest: ${esc(page.title)}">
+          ${page.banner_path ? `<img class="quest-card-banner" crossorigin="anonymous" data-quest-theme-image src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : `<span class="quest-card-banner quest-card-banner-empty" aria-hidden="true"></span>`}
+          <span class="quest-card-overlay"><span class="quest-card-kicker">${page.status === "published" ? "PUBLISHED QUEST" : "DRAFT"} · VERSION ${page.version}</span><span class="quest-card-title">${esc(page.title)}</span><span class="quest-card-description">${esc(page.description)}</span><span class="quest-card-creator">${creatorAvatar}<span><small>CREATED BY</small><strong>${esc(creatorName)}</strong></span></span><span class="quest-card-enter">ENTER QUEST <span aria-hidden="true">↗</span></span></span>
+        </button>
+        ${own ? `<div class="quest-card-owner-actions"><button class="quest-secondary" data-quest-action="edit-from-list" data-quest-id="${page.id}">EDIT</button><button class="quest-danger" data-quest-action="delete" data-quest-id="${page.id}">DELETE</button></div>` : ""}
+      </article>`;
+    }).join("") : `<div class="quest-empty"><strong>${own ? "You haven't created a Quest yet." : "No published Quests yet."}</strong><p>${own ? "Start with an idea. The page comes with its five modules already in place." : "Be the first to create a shared purpose for players to explore."}</p></div>`}</div>
   </section>`;
 }
 function renderBuilder(): string {
