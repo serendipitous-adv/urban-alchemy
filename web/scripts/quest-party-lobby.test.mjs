@@ -102,3 +102,14 @@ test("a player may host one custom party and also join an Auto Start Room", () =
   assert.match(multiRoomMigration, /ua_quest_party_capacity\(p_quest_id\)/);
   assert.doesNotMatch(multiRoomMigration, /You already have an active room for this Quest/);
 });
+
+test("optional locations are exposed only on custom parties and Auto Start Rooms explain their neutral status",()=>{
+  assert.match(lobby,/PARTY LOCATION/);
+  assert.match(lobby,/quest-party-location-form-/);
+  assert.match(lobby,/ua_quest_party_set_location/);
+  assert.match(lobby,/LOCATION INDEPENDENT/);
+  assert.match(lobby,/Players can coordinate together/);
+  assert.match(lobby,/p_location_city/);
+  assert.match(main,/renderLocationFields/);
+  assert.match(main,/profile-location-field/);
+});

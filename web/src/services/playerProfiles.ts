@@ -2,7 +2,7 @@ import { requireSupabase } from "../lib/supabase";
 
 export type PublicPlayerProfile = {
   id: string; handle: string | null; display_name: string; avatar_path: string | null;
-  cover_path: string | null; bio: string; created_at: string; updated_at: string;
+  cover_path: string | null; bio: string; location_city: string | null; location_state: string | null; created_at: string; updated_at: string;
 };
 export type PlayerUpdate = {
   id: string; author_id: string; body: string; attachment_paths: string[];
@@ -61,8 +61,8 @@ export async function listDiscoverablePlayers(excludeId = ""): Promise<PublicPla
   if (verificationError) throw verificationError;
   if (!isVerifiedPlayer) return [];
 
-  const { data, error } = await client.from("profiles")
-    .select("id,handle,display_name,avatar_path,cover_path,bio,created_at,updated_at")
+  const { data, error } = await client.from("profiles") as any
+    .select("id,handle,display_name,avatar_path,cover_path,bio,location_city,location_state,created_at,updated_at")
     .neq("id", excludeId || "00000000-0000-0000-0000-000000000000")
     .order("display_name", { ascending: true }).limit(100);
   if (error) throw error;
@@ -70,8 +70,8 @@ export async function listDiscoverablePlayers(excludeId = ""): Promise<PublicPla
 }
 
 export async function getPublicPlayerProfile(id: string): Promise<PublicPlayerProfile> {
-  const { data, error } = await requireSupabase().from("profiles")
-    .select("id,handle,display_name,avatar_path,cover_path,bio,created_at,updated_at").eq("id",id).maybeSingle();
+  const { data, error } = await requireSupabase().from("profiles") as any
+    .select("id,handle,display_name,avatar_path,cover_path,bio,location_city,location_state,created_at,updated_at").eq("id",id).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("This player profile is unavailable.");
   return data as PublicPlayerProfile;

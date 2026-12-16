@@ -1,6 +1,7 @@
 import { requireSupabase } from "../lib/supabase";
+import { renderLocationFields, normalizeLocation } from "../services/locations";
 
-type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; created_at:string };
+type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; location_city?:string|null; location_state?:string|null; created_at:string };
 type PartyMember = { id:string; room_id:string; player_id:string; status:"pending"|"accepted"|"declined"|"left"; requested_at:string; start_requested_at?:string|null };
 type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; names:Record<string,string>; userId:string; loading:boolean; error:string };
 const states = new Map<string,PartyState>();
@@ -57,14 +58,18 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
       const label=member.player_id===r.host_id?"HOST":member.start_requested_at?"READY":"IN LOBBY";
       return '<div class="quest-party-player is-filled"><span class="quest-party-avatar">'+esc(playerName.slice(0,1).toUpperCase())+'</span><strong>'+esc(playerName)+'</strong><small>'+label+'</small></div>';
     }).join("");
+    const locationMarkup=r.room_type==="custom"&&r.location_city&&r.location_state?'<div class="quest-party-location"><span>⌖ PARTY LOCATION</span><strong>'+esc(r.location_city)+', '+esc(r.location_state)+'</strong></div>':"";
+    const autoLocationNote=r.room_type==="auto"?'<div class="quest-party-location-independent"><strong>LOCATION INDEPENDENT</strong><span>This party is not tied to a physical place. Players can coordinate together to decide where, when, or how they might meet.</span></div>':"";
+    const locationEditor=host&&r.room_type==="custom"&&r.status==="waiting"?'<details class="quest-party-location-editor"><summary>'+(r.location_city&&r.location_state?"CHANGE PARTY LOCATION":"ADD PARTY LOCATION")+'</summary><form id="quest-party-location-form-'+r.id+'" data-room-id="'+r.id+'" class="quest-party-location-form">'+renderLocationFields("party-"+r.id,r.location_city||"",r.location_state||"")+'<button type="submit">SAVE LOCATION</button></form></details>':"";
     const requestsHtml=host&&pending.length?'<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>'+pending.map(m=>'<div><span>'+esc(s!.names[m.player_id]||"Player")+'</span><button data-quest-party-action="accept" data-membership-id="'+m.id+'">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="'+m.id+'">DECLINE</button></div>').join("")+'</div>':"";
     const readyHtml=canVote?'<div class="quest-party-start-panel"><span>'+members.filter(m=>m.start_requested_at).length+' OF '+count+' READY</span><button data-quest-party-action="start" data-room-id="'+r.id+'" '+(voted?"disabled":"")+'>'+(voted?"READY — WAITING":"READY / START QUEST")+'</button></div>':"";
     const joinHtml=!host&&!mine&&r.status==="waiting"&&!full&&r.visibility==="public"?'<button class="quest-party-join" data-quest-party-action="join" data-room-id="'+r.id+'">'+(r.admission==="approval"?"REQUEST TO JOIN":"JOIN PARTY")+'</button>':"";
     const leaveHtml=mine&&r.status==="waiting"?'<button class="quest-party-muted" data-quest-party-action="leave" data-room-id="'+r.id+'">LEAVE PARTY</button>':"";
     return '<article class="quest-party-room '+(r.room_type==="auto"?"is-auto":"is-custom")+'">'+
       '<div class="quest-party-room-head"><div><span class="quest-party-room-kicker">'+(r.room_type==="auto"?"QUICK PLAY":"PLAYER-CREATED PARTY")+'</span><strong>'+esc(r.name)+'</strong><small>'+(r.admission==="approval"?"HOST APPROVAL REQUIRED":"OPEN TO JOIN")+'</small></div><span class="quest-party-status '+r.status+'">'+statusText+'</span></div>'+
+      locationMarkup+autoLocationNote+
       '<div class="quest-party-capacity"><strong>'+count+' / '+r.capacity+' PLAYERS</strong><span>'+capacityText+'</span></div>'+
-      '<div class="quest-party-roster">'+slots+'</div>'+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
+      '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
   };
   const myRooms=rooms.filter(r=>s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status)));
   const hostedRoom=rooms.find(r=>r.host_id===s!.userId&&(r.status==="waiting"||r.status==="started"));
@@ -90,6 +95,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
               <input id="quest-party-name-${questId}" name="name" minlength="2" maxlength="80" required placeholder="e.g. Friday night crew">
               <label for="quest-party-admission-${questId}">JOINING</label>
               <select id="quest-party-admission-${questId}" name="admission"><option value="open">Anyone can join</option><option value="approval">I will approve players</option></select>
+              <div class="quest-party-location-create"><span class="quest-party-room-kicker">PARTY LOCATION / OPTIONAL</span>${renderLocationFields("party-create-${questId}")}</div>
               <button type="submit" ${!s.userId||hostedRoom?"disabled":""}>＋ CREATE PARTY</button>
             </form>
           </section>`:""}
@@ -120,8 +126,13 @@ export async function handleQuestPartyAction(action:string,target:HTMLElement):P
 export async function submitQuestPartyForm(form:HTMLFormElement):Promise<void>{
   const values=new FormData(form),questId=form.dataset.questId||"";
   if(form.id==="quest-party-create-form"){
-    const {error}=await db().rpc("ua_quest_party_create",{p_quest_id:questId,p_name:String(values.get("name")||"").trim(),p_visibility:"public",p_admission:String(values.get("admission")||"open")});
+    const location=normalizeLocation(values.get("locationCity"),values.get("locationState"));
+    const {error}=await db().rpc("ua_quest_party_create",{p_quest_id:questId,p_name:String(values.get("name")||"").trim(),p_visibility:"public",p_admission:String(values.get("admission")||"open"),p_location_city:location.city,p_location_state:location.state});
     if(error)throw error;
+  }else if(form.id.startsWith("quest-party-location-form-")){
+    const roomId=form.dataset.roomId||""; if(!roomId)throw new Error("Party room not found.");
+    const location=normalizeLocation(values.get("locationCity"),values.get("locationState"));
+    const {error}=await db().rpc("ua_quest_party_set_location",{p_room_id:roomId,p_city:location.city,p_state:location.state}); if(error)throw error;
   }
   await loadQuestPartyLobby(questId);
 }

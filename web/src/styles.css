@@ -2272,3 +2272,28 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .quest-party-requests>div span{flex:1}
 .quest-party-community-note{margin:0;color:var(--telemetry-muted);font-size:10px}
 @media(max-width:600px){.quest-party-capacity{align-items:flex-start;flex-direction:column}.quest-party-capacity span{max-width:100%;text-align:left}.quest-party-create-form{grid-template-columns:1fr}.quest-party-create-form label,.quest-party-create-form input,.quest-party-create-form select,.quest-party-create-form button{grid-column:1}.quest-party-start-panel{align-items:stretch;flex-direction:column}.quest-party-start-panel button,.quest-party-join{width:100%}}
+
+.ua-location-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ua-location-fields label{display:grid;gap:5px;color:#a9c4b2;font:9px var(--mono);letter-spacing:.7px}
+.ua-location-fields label span{color:#81998b;font-size:8px}
+.ua-location-fields input{box-sizing:border-box;width:100%;min-width:0;min-height:40px;border:1px solid #385347;background:#091411;color:#e5eee9;padding:9px 10px;font:12px var(--display)}
+.ua-location-fields input:focus{outline:1px solid #86bd9b;border-color:#86bd9b}
+.ua-location-hint{margin:0;color:#81998b;font:9px/1.5 var(--mono)}
+.profile-location-field,.guild-location-field{margin:10px 0;padding-top:10px;border-top:1px solid #273a36}
+.player-profile-location{display:flex;align-items:center;gap:7px;margin:12px 0 0;color:#b5d9c1;font:10px var(--mono);letter-spacing:.5px}
+.player-profile-location span{color:#9bd6b8;font-size:15px}
+.guild-card-location{display:block!important;margin-top:4px;color:#9bbca7!important;font:8px var(--mono)!important;letter-spacing:.5px}
+.guild-home-location{display:inline-block;margin-top:7px;color:#b6ddc2;font:9px var(--mono);letter-spacing:.7px}
+.quest-party-location{display:grid;gap:5px;padding:12px 14px;border:1px solid #668c74;background:linear-gradient(100deg,#1b3023,#101d17)}
+.quest-party-location>span{color:#9bc9a8;font:9px var(--mono);letter-spacing:1.2px}
+.quest-party-location>strong{color:#edf7ef;font:500 18px var(--display)}
+.quest-party-location-independent{display:grid;gap:5px;padding:10px 12px;border:1px solid #496954;background:#0d1914}
+.quest-party-location-independent strong{color:#b4d8bf;font:9px var(--mono);letter-spacing:1px}
+.quest-party-location-independent span{color:#91a99a;font:11px/1.55 var(--display)}
+.quest-party-location-editor{border-top:1px solid #31483b;padding-top:10px}
+.quest-party-location-editor summary{color:#a9c4b2;font:9px var(--mono);letter-spacing:.8px;cursor:pointer}
+.quest-party-location-form{display:grid;gap:9px;margin-top:10px}
+.quest-party-location-form button{justify-self:start;border:1px solid #668c74;background:#244333;color:#e2f3e8;padding:9px 12px;font:9px var(--mono);letter-spacing:.7px}
+.quest-party-location-create{display:grid;gap:5px}
+.quest-party-location-create>.quest-party-room-kicker{color:#a9c4b2;font:9px var(--mono);letter-spacing:.7px}
+@media(max-width:560px){.ua-location-fields{grid-template-columns:1fr}}
