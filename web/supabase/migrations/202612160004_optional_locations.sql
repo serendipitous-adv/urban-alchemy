@@ -2,13 +2,13 @@
 -- Existing records remain unset. Auto Start Rooms are explicitly location independent.
 alter table public.profiles add column if not exists location_city text, add column if not exists location_state text;
 alter table public.profiles drop constraint if exists profiles_location_pair_check;
-alter table public.profiles add constraint profiles_location_pair_check check ((location_city is null and location_state is null) or (length(trim(location_city))>0 and length(trim(location_state))>0));
+alter table public.profiles add constraint profiles_location_pair_check check ((location_city is null and location_state is null) or (char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80));
 alter table public.guilds add column if not exists location_city text, add column if not exists location_state text;
 alter table public.guilds drop constraint if exists guilds_location_pair_check;
-alter table public.guilds add constraint guilds_location_pair_check check ((location_city is null and location_state is null) or (length(trim(location_city))>0 and length(trim(location_state))>0));
+alter table public.guilds add constraint guilds_location_pair_check check ((location_city is null and location_state is null) or (char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80));
 alter table public.ua_quest_party_rooms add column if not exists location_city text, add column if not exists location_state text;
 alter table public.ua_quest_party_rooms drop constraint if exists ua_quest_party_rooms_location_pair_check;
-alter table public.ua_quest_party_rooms add constraint ua_quest_party_rooms_location_pair_check check (((location_city is null and location_state is null) or (length(trim(location_city))>0 and length(trim(location_state))>0)) and (room_type <> 'auto' or (location_city is null and location_state is null)));
+alter table public.ua_quest_party_rooms add constraint ua_quest_party_rooms_location_pair_check check (((location_city is null and location_state is null) or (char_length(trim(location_city)) between 1 and 80 and char_length(trim(location_state)) between 1 and 80)) and (room_type <> 'auto' or (location_city is null and location_state is null)));
 
 create or replace function public.ua_quest_party_create(p_quest_id uuid,p_name text,p_visibility text,p_admission text,p_location_city text,p_location_state text)
 returns uuid language plpgsql security definer set search_path=public,auth as $$
@@ -20,6 +20,7 @@ begin
   if p_visibility not in ('public','private') then raise exception 'Choose public or private visibility.'; end if;
   if (p_visibility='private' and p_admission<>'invite') or (p_visibility='public' and p_admission not in ('open','approval')) then raise exception 'Choose a valid admission setting.'; end if;
   if (v_city is null) <> (v_state is null) then raise exception 'Choose both a city and a state, or leave both blank.'; end if;
+  if length(coalesce(v_city,''))>80 or length(coalesce(v_state,''))>80 then raise exception 'Location values must be 80 characters or fewer.'; end if;
   if exists(select 1 from public.ua_quest_party_rooms r where r.quest_id=p_quest_id and r.host_id=auth.uid() and r.room_type='custom' and r.status in ('waiting','started')) then raise exception 'You are already hosting a party for this Quest. Close it before hosting another.'; end if;
   v_capacity:=coalesce(public.ua_quest_party_capacity(p_quest_id),3);
   if p_visibility='private' then v_code:=upper(substr(encode(gen_random_bytes(8),'hex'),1,10)); end if;
