@@ -13,7 +13,7 @@ test("notification realtime is filtered to the signed-in recipient", () => {
 
 test("direct-message realtime only streams messages addressed to the signed-in player", () => {
   assert.match(realtime, /table:\s*"direct_messages",\s*filter:\s*`recipient_id=eq\.\$\{userId\}`/);
-  assert.match(realtime, /channel\(`direct-messages-\$\{userId\}`)/);
+  assert.ok(realtime.includes("channel(`direct-messages-${userId}`)"));
   assert.match(main, /subscribeToDirectMessages\(playerId,/);
 });
 
