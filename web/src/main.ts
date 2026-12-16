@@ -19,7 +19,7 @@ import { listAccessibleForums, listForumTopics, listForumPosts, createStandalone
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
 import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace } from "./quests/page-builder";
-import { handleQuestPartyAction, submitQuestPartyForm } from "./quests/party-lobby";
+import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm } from "./quests/party-lobby";
 import { renderPlayerGuide } from "./services/playerGuide";
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -1637,9 +1637,14 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], .quest-party-chat-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
+  if (form.matches(".quest-party-chat-form")) {
+    try { await submitQuestPartyChatForm(form); }
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Message could not be sent."; noticeHomeAction = false; render(); return; }
+    render(); return;
+  }
   if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form" || form.id.startsWith("quest-party-location-form-")) {
     try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : form.id.startsWith("quest-party-location-form-") ? "Party location updated." : "Joined the private room."; noticeHomeAction = false; }
     catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; noticeHomeAction = false; }

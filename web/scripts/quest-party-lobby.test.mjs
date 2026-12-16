@@ -9,19 +9,23 @@ const migration = readFileSync(new URL("supabase/migrations/202612150006_quest_p
 const capacityMigration = readFileSync(new URL("supabase/migrations/202612160001_quest_party_capacity_and_console.sql", root), "utf8");
 const consensusMigration = readFileSync(new URL("supabase/migrations/202612160002_quest_party_consensus_start.sql", root), "utf8");
 const multiRoomMigration = readFileSync(new URL("supabase/migrations/202612160003_quest_party_multi_room_participation.sql", root), "utf8");
+const chatMigration = readFileSync(new URL("supabase/migrations/202612160005_quest_party_lobby_chat.sql", root), "utf8");
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
-  assert.match(lobby, /FIND A PARTY/);
+  assert.match(lobby, /AUTO PARTY/);
   assert.match(main, /handleQuestPartyAction/);
   assert.match(main, /submitQuestPartyForm/);
   assert.match(lobby, /quest-party-console-content/);
-  assert.match(lobby, /FIND A PARTY/);
+  assert.match(lobby, /AUTO PARTY/);
   const renderedLobby = lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"), lobby.indexOf("export async function handleQuestPartyAction"));
   assert.match(renderedLobby, /quest-party-create-form/);
   assert.match(renderedLobby, /hostedRoom=rooms\.find\(r=>r\.host_id===s!\.userId&&\(r\.status==="waiting"\|\|r\.status==="started"\)\)/);
   assert.match(renderedLobby, /\$\{!hostedRoom\?`<section class="quest-party-create-panel">/);
-  assert.match(renderedLobby, /FIND A PARTY/);
+  assert.match(renderedLobby, /AUTO PARTY/);
+  assert.match(renderedLobby, /CUSTOM PARTIES/);
+  assert.ok(renderedLobby.indexOf("quest-party-auto-section") < renderedLobby.indexOf("quest-party-create-panel"));
+  assert.ok(renderedLobby.indexOf("quest-party-create-panel") < renderedLobby.indexOf("quest-party-custom-section"));
   assert.match(renderedLobby, /PLAYER-CREATED PARTY/);
   assert.match(renderedLobby, /length:Math.min\(r.capacity,count\+1,12\)/);
   assert.match(renderedLobby, /Open slot/);
@@ -97,7 +101,7 @@ test("a player may host one custom party and also join an Auto Start Room", () =
   assert.match(lobby, /myRooms\.map\(renderRoom\)/);
   assert.match(lobby, /const hostedRoom=rooms\.find/);
   assert.match(lobby, /YOUR ROOMS/);
-  assert.match(lobby, /const openRooms=rooms\.filter/);
+  assert.match(lobby, /const openCustomRooms=customRooms\.filter/);
   assert.match(multiRoomMigration, /r\.host_id=auth\.uid\(\) and r\.room_type='custom'/);
   assert.match(multiRoomMigration, /ua_quest_party_capacity\(p_quest_id\)/);
   assert.doesNotMatch(multiRoomMigration, /You already have an active room for this Quest/);
@@ -121,4 +125,14 @@ test("party rosters and join requests use each player profile image with an init
   assert.match(lobby,/renderPartyAvatar\(s!,member\.player_id,playerName\)/);
   assert.match(lobby,/renderPartyAvatar\(s!,m\.player_id/);
   assert.match(lobby,/quest-party-avatar-open/);
+});
+
+test("public party lobbies expose simple chat to all signed-in players with realtime updates",()=>{
+  assert.match(lobby,/ua_quest_party_messages/);
+  assert.match(lobby,/quest-party-chat-form/);
+  assert.match(lobby,/OPEN TO ALL PLAYERS/);
+  assert.match(lobby,/submitQuestPartyChatForm/);
+  assert.match(main,/submitQuestPartyChatForm/);
+  assert.match(chatMigration,/Players can post in public party lobby chat/);
+  assert.match(chatMigration,/supabase_realtime/);
 });
