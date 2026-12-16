@@ -58,6 +58,12 @@ test("Quest Explorer entries overlay creator text on one full-width clickable ba
   assert.match(pageBuilder, /class="quest-card-overlay"/);
   assert.match(pageBuilder, /class="quest-card-title"/);
   assert.match(pageBuilder, /class="quest-card-description"/);
+  assert.match(pageBuilder, /from\("profiles"\)/);
+  assert.match(pageBuilder, /\.select\("id,display_name,handle,avatar_path"\)/);
+  assert.match(pageBuilder, /class="quest-card-creator"/);
+  assert.match(pageBuilder, /CREATED BY/);
+  assert.match(pageBuilder, /creatorName/);
+
   assert.match(pageBuilder, /quest-banner-list/);
   assert.match(pageBuilder, /quest-card-owner-actions/);
 });
