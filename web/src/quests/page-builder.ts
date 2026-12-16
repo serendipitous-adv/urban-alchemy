@@ -190,7 +190,7 @@ function renderQuestPage(page: QuestPage): string {
       } else if (module.key === "contributions") {
         body += '<p class="quest-muted">Players can suggest improvements without directly changing the published Quest. The creator remains in control of accepted revisions.</p>';
       }
-      return `<article class="quest-page-module"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
+      return `<article class="quest-page-module ${module.key === "parties" ? "quest-page-module-parties" : ""}"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
     }).join("")}</div>
   </section>`;
 }
