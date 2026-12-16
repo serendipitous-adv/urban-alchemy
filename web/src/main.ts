@@ -315,12 +315,20 @@ async function refreshNotificationFeed(): Promise<void> {
 }
 function startNotificationRealtime(): void {
   if (!playerId || notificationRealtimeChannel) return;
-  notificationRealtimeChannel = subscribeToMyNotifications(notification => {
+  notificationRealtimeChannel = subscribeToMyNotifications(playerId, notification => {
     if (notification.user_id !== playerId) return;
     notificationFeed = [notification, ...notificationFeed.filter(item => item.id !== notification.id)].slice(0, 100);
     if (activeModule === "communications" && selectedTab === "Inbox") communicationsNotifications = notificationFeed;
     render();
   });
+}
+async function clearPlayerRealtime(): Promise<void> {
+  const channels = [notificationRealtimeChannel, messageRealtimeChannel].filter((channel): channel is RealtimeChannel => Boolean(channel));
+  notificationRealtimeChannel = null;
+  messageRealtimeChannel = null;
+  await Promise.all(channels.map(channel => unsubscribeFromChannel(channel).catch(error => {
+    console.warn("Urban Alchemy realtime cleanup:", error);
+  })));
 }
 
 const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> = {
@@ -870,7 +878,7 @@ async function loadMessenger(): Promise<void> {
     const otherIds = [...new Set(directMessages.map(message => message.sender_id === playerId ? message.recipient_id : message.sender_id))];
     messagePlayers = await listMessagePlayers(otherIds);
     if (activeMessagePlayerId && !messagePlayers[activeMessagePlayerId]) activeMessagePlayerId = "";
-    if (!messageRealtimeChannel && playerId) messageRealtimeChannel = subscribeToDirectMessages(message => {
+    if (!messageRealtimeChannel && playerId) messageRealtimeChannel = subscribeToDirectMessages(playerId, message => {
       if (message.sender_id !== playerId && message.recipient_id !== playerId) return;
       void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); });
       void refreshNotificationFeed();
@@ -1020,6 +1028,7 @@ async function loadPlayerProfile(id: string): Promise<void> {
 }
 
 async function applyPlatformState(): Promise<void> {
+  const previousPlayerId = playerId;
   const platform = await initializePlatform();
   platformStatus = platform.status;
   playerDisplayName = platform.profile?.display_name || "PLAYER";
@@ -1027,6 +1036,7 @@ async function applyPlatformState(): Promise<void> {
   currentPlayerProfile = platform.profile as (PlayerProfile & { cover_path?: string | null }) | null;
   if (platform.playerId) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
   playerId = platform.playerId ?? "";
+  if (previousPlayerId !== playerId) await clearPlayerRealtime();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
   await refreshNotificationFeed();
