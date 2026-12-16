@@ -14,8 +14,8 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(main, /handleQuestPartyAction/);
   assert.match(main, /submitQuestPartyForm/);
   assert.match(lobby, /quest-party-console-content/);
-  assert.match(lobby, /quest-party-create-form/);
-  assert.match(lobby, /quest-party-invite-form/);
+  assert.match(lobby, /QUEST LOBBIES/);
+  assert.doesNotMatch(lobby, /AUTO MATCH|OPEN ROOMS|CREATE ROOM|INVITE CODE/);
 });
 
 test("Quest creator controls minimum and maximum party size", () => {
@@ -52,7 +52,8 @@ test("custom rooms enforce the configured capacity and minimum start size", () =
   assert.match(lobby, /REQUEST TO JOIN/);
   assert.match(lobby, /ACCEPT/);
   assert.match(lobby, /DECLINE/);
-  assert.match(lobby, /INVITE CODE/);
+  assert.match(lobby, /START QUEST/);
+  assert.match(lobby, /ua_quest_party_request_start/);
 });
 
 test("room membership and host operations remain transactional server functions", () => {
@@ -62,4 +63,12 @@ test("room membership and host operations remain transactional server functions"
   assert.match(capacityMigration, /grant execute on function public\.ua_quest_party_create/);
   assert.match(capacityMigration, /grant execute on function public\.ua_quest_party_start/);
   assert.match(migration, /ua_is_quest_party_member/);
+});
+
+test("party start requires unanimous current-lobby consent after minimum, or auto-starts at capacity", () => {
+  assert.match(lobby, /start_requested_at/);
+  assert.match(migration, /ua_quest_party_request_start/);
+  assert.match(migration, /v_votes=v_count/);
+  assert.match(migration, /v_count >= v_room\.capacity/);
+  assert.match(migration, /set start_requested_at=null/);
 });
