@@ -671,3 +671,13 @@
  .quest-identity-sections .quest-page-module{padding:6px 0 3px}
  .quest-identity-sections .quest-page-module p{font-size:16px}
 }
+
+
+/* Quest authorship: a quiet identity signature within the banner artwork. */
+.quest-card-creator{display:inline-flex;align-items:center;gap:9px;margin-top:5px;color:#e6eee8;text-shadow:0 1px 7px #000}
+.quest-card-creator>img,.quest-card-creator>span:first-child{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;overflow:hidden;border:1px solid #dcefe077;border-radius:50%;background:#0b1712;color:#c4e8d0;font:15px var(--display)}
+.quest-card-creator>img{object-fit:cover}
+.quest-card-creator>span:last-child{display:grid;gap:2px;min-width:0}
+.quest-card-creator small{color:#b4d8bf;font:8px var(--mono);letter-spacing:1px}
+.quest-card-creator strong{overflow:hidden;color:#f1f7f1;font:500 12px var(--display);text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.quest-card-creator{gap:8px;margin-top:3px}.quest-card-creator>img,.quest-card-creator>span:first-child{flex-basis:27px;width:27px;height:27px}}
