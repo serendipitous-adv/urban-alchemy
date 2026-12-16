@@ -794,13 +794,13 @@
 }
 .quest-page .quest-expandable-copy[open]>summary::after{content:"See less"}
 .quest-page .quest-expandable-copy>summary:focus-visible{outline:1px solid var(--quest-theme-accent)}
-.quest-page .quest-identity-art-copy .quest-identity-description>summary{
-  color:#e0e9e1;
-  font:13px/1.4 var(--display);
+.quest-page .quest-identity-caption .quest-identity-description>summary{
+  color:#cbd9ce;
+  font:13px/1.5 var(--display);
 }
-.quest-page .quest-identity-art-copy .quest-identity-description>summary::after{
+.quest-page .quest-identity-caption .quest-identity-description>summary::after{
   color:var(--quest-theme-accent,#d4e8d8);
 }
 @media(max-width:680px){
-  .quest-page .quest-identity-art-copy .quest-identity-description>summary{font-size:12px;line-height:1.35}
+  .quest-page .quest-identity-caption .quest-identity-description>summary{font-size:12px;line-height:1.4}
 }
