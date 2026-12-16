@@ -1429,8 +1429,8 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (!form) return;
   event.preventDefault();
   if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form") {
-    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : "Joined the private room."; noticeHomeAction = form.id !== "quest-party-create-form"; }
-    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; }
+    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : "Joined the private room."; noticeHomeAction = false; }
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; noticeHomeAction = false; }
     render(); return;
   }
   if (form.id === "quest-sidequest-form") {
@@ -1626,8 +1626,8 @@ app.addEventListener("focusout", event => {
 });
 app.addEventListener("click", (event: MouseEvent) => {
   const clickTarget = event.target as HTMLElement;
-  if (clickTarget.matches("[data-ua-notice-backdrop]") || clickTarget.closest("[data-ua-notice-close]")) { notice = ""; render(); return; }
-  if (clickTarget.closest("[data-ua-notice-home]")) { notice = ""; activeModule = null; render(); return; }
+  if (clickTarget.matches("[data-ua-notice-backdrop]") || clickTarget.closest("[data-ua-notice-close]")) { notice = ""; noticeHomeAction = true; render(); return; }
+  if (clickTarget.closest("[data-ua-notice-home]")) { notice = ""; noticeHomeAction = true; activeModule = null; render(); return; }
   if (clickTarget.matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
   if ((event.target as HTMLElement).matches("[data-player-menu-dismiss]")) { playerActionMenu = null; playerActionConfirm = null; render(); return; }
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
@@ -1648,10 +1648,10 @@ app.addEventListener("click", (event: MouseEvent) => {
         : target.dataset.questPartyAction === "start" ? "Quest session started."
         : target.dataset.questPartyAction === "leave" ? "You left or closed the room."
         : target.dataset.questPartyAction === "join" ? "Room request submitted." : "";
-      // Leaving a party is a routine in-quest action, not a reason to offer Lobby navigation.
-      noticeHomeAction = target.dataset.questPartyAction !== "leave";
+      // Party actions stay in the Quest workspace; notices never promote Lobby navigation.
+      noticeHomeAction = false;
       render();
-    }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; render(); });
+    }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; noticeHomeAction = false; render(); });
     return;
   }
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
