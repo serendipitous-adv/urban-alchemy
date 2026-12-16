@@ -6,25 +6,46 @@ const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "u
 const lobby = readFileSync(new URL("src/quests/party-lobby.ts", root), "utf8");
 const main = readFileSync(new URL("src/main.ts", root), "utf8");
 const migration = readFileSync(new URL("supabase/migrations/202612150006_quest_party_lobbies.sql", root), "utf8");
+const capacityMigration = readFileSync(new URL("supabase/migrations/202612160001_quest_party_capacity_and_console.sql", root), "utf8");
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
-  assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id\)/);
+  assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
   assert.match(lobby, /Find your party/);
   assert.match(main, /handleQuestPartyAction/);
   assert.match(main, /submitQuestPartyForm/);
+  assert.match(lobby, /quest-party-console-content/);
+  assert.match(lobby, /quest-party-create-form/);
+  assert.match(lobby, /quest-party-invite-form/);
 });
 
-test("every published Quest gets a replenished three-player Auto Start Room", () => {
+test("Quest creator controls minimum and maximum party size", () => {
+  assert.match(pageBuilder, /name="minimumPlayers" min="1" max="100"/);
+  assert.match(pageBuilder, /name="maximumPlayers" min="1" max="100"/);
+  assert.match(pageBuilder, /const minimumPlayers = Number\(values\.get\("minimumPlayers"\)/);
+  assert.match(pageBuilder, /maximumPlayers < minimumPlayers/);
+  assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id, page\.banner_path/);
+});
+
+test("each party console uses its own Quest cover rather than a shared landscape", () => {
+  assert.match(lobby, /class="quest-party-console-cover" src="\$\{esc\(coverUrl\)\}"/);
+  assert.doesNotMatch(lobby, /quest-valley\.webp/);
+  assert.match(pageBuilder, /page\.banner_path \? getPlayerAssetUrl\(page\.banner_path\)/);
+});
+
+test("published Quests receive configured Auto Start Rooms and waiting rooms follow configuration", () => {
   assert.match(migration, /room_type = 'auto' and status = 'waiting'/);
-  assert.match(migration, /ua_quest_party_page_trigger/);
-  assert.match(migration, /ua_quest_party_replenish_auto_room/);
-  assert.match(migration, /v_count>=r\.capacity/);
-  assert.match(migration, /capacity integer not null default 3 check \(capacity = 3\)/);
+  assert.match(capacityMigration, /ua_quest_party_capacity/);
+  assert.match(capacityMigration, /capacity between 1 and 100/);
+  assert.match(capacityMigration, /after insert or update of status, module_config/);
+  assert.match(capacityMigration, /coalesce\(public\.ua_quest_party_capacity\(new\.quest_id\), 3\)/);
+  assert.match(capacityMigration, /set capacity = coalesce\(public\.ua_quest_party_capacity\(r\.quest_id\), 3\)/);
 });
 
-test("custom rooms support open, approval, and private invite-code admission", () => {
+test("custom rooms enforce the configured capacity and minimum start size", () => {
   assert.match(migration, /admission in \('open','approval','invite'\)/);
-  assert.match(migration, /ua_quest_party_create/);
+  assert.match(capacityMigration, /v_capacity := coalesce\(public\.ua_quest_party_capacity\(p_quest_id\), 3\)/);
+  assert.match(capacityMigration, /ua_quest_party_minimum/);
+  assert.match(capacityMigration, /v_count < v_minimum/);
   assert.match(migration, /ua_quest_party_decide/);
   assert.match(migration, /Only the room host can review requests/);
   assert.match(migration, /ua_quest_party_join/);
@@ -34,10 +55,11 @@ test("custom rooms support open, approval, and private invite-code admission", (
   assert.match(lobby, /INVITE CODE/);
 });
 
-test("room membership and host operations are transactional server functions", () => {
+test("room membership and host operations remain transactional server functions", () => {
   for (const fn of ["ua_quest_party_create", "ua_quest_party_join", "ua_quest_party_decide", "ua_quest_party_start", "ua_quest_party_leave"]) {
     assert.match(migration, new RegExp("function public\\." + fn));
-    assert.match(migration, new RegExp("grant execute on function public\\." + fn));
   }
+  assert.match(capacityMigration, /grant execute on function public\.ua_quest_party_create/);
+  assert.match(capacityMigration, /grant execute on function public\.ua_quest_party_start/);
   assert.match(migration, /ua_is_quest_party_member/);
 });
