@@ -7,6 +7,7 @@ const lobby = readFileSync(new URL("src/quests/party-lobby.ts", root), "utf8");
 const main = readFileSync(new URL("src/main.ts", root), "utf8");
 const migration = readFileSync(new URL("supabase/migrations/202612150006_quest_party_lobbies.sql", root), "utf8");
 const capacityMigration = readFileSync(new URL("supabase/migrations/202612160001_quest_party_capacity_and_console.sql", root), "utf8");
+const consensusMigration = readFileSync(new URL("supabase/migrations/202612160002_quest_party_consensus_start.sql", root), "utf8");
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
@@ -67,8 +68,8 @@ test("room membership and host operations remain transactional server functions"
 
 test("party start requires unanimous current-lobby consent after minimum, or auto-starts at capacity", () => {
   assert.match(lobby, /start_requested_at/);
-  assert.match(migration, /ua_quest_party_request_start/);
-  assert.match(migration, /v_votes=v_count/);
+  assert.match(consensusMigration, /ua_quest_party_request_start/);
+  assert.match(consensusMigration, /v_votes=v_count/);
   assert.match(migration, /v_count >= v_room\.capacity/);
-  assert.match(migration, /set start_requested_at=null/);
+  assert.match(consensusMigration, /set start_requested_at=null/);
 });
