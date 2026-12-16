@@ -247,7 +247,7 @@ function renderQuestPage(page: QuestPage): string {
 
   const renderModule = (module: typeof MODULES[number]): string => {
     const moduleConfig = config[module.key];
-    let body = `<p>${esc(moduleConfig.intro)}</p>`;
+    let body = `<details class="quest-module-description"><summary><span>${esc(moduleConfig.intro)}</span></summary></details>`;
     if (module.key === "parties") {
       const minimumPlayers = Math.max(1, Math.min(100, Number(moduleConfig.settings.minimumPlayers ?? 3) || 3));
       const maximumPlayers = Math.max(minimumPlayers, Math.min(100, Number(moduleConfig.settings.maximumPlayers ?? 3) || 3));
