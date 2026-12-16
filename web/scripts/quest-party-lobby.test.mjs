@@ -12,7 +12,7 @@ const multiRoomMigration = readFileSync(new URL("supabase/migrations/20261216000
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
-  assert.match(lobby, /FIND A PARTY/);
+  assert.match(lobby, /AUTO PARTY/);
   assert.match(main, /handleQuestPartyAction/);
   assert.match(main, /submitQuestPartyForm/);
   assert.match(lobby, /quest-party-console-content/);
@@ -21,7 +21,10 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(renderedLobby, /quest-party-create-form/);
   assert.match(renderedLobby, /hostedRoom=rooms\.find\(r=>r\.host_id===s!\.userId&&\(r\.status==="waiting"\|\|r\.status==="started"\)\)/);
   assert.match(renderedLobby, /\$\{!hostedRoom\?`<section class="quest-party-create-panel">/);
-  assert.match(renderedLobby, /FIND A PARTY/);
+  assert.match(renderedLobby, /AUTO PARTY/);
+  assert.match(renderedLobby, /CUSTOM PARTIES/);
+  assert.ok(renderedLobby.indexOf("quest-party-auto-section") < renderedLobby.indexOf("quest-party-create-panel"));
+  assert.ok(renderedLobby.indexOf("quest-party-create-panel") < renderedLobby.indexOf("quest-party-custom-section"));
   assert.match(renderedLobby, /PLAYER-CREATED PARTY/);
   assert.match(renderedLobby, /length:Math.min\(r.capacity,count\+1,12\)/);
   assert.match(renderedLobby, /Open slot/);
@@ -121,4 +124,14 @@ test("party rosters and join requests use each player profile image with an init
   assert.match(lobby,/renderPartyAvatar\(s!,member\.player_id,playerName\)/);
   assert.match(lobby,/renderPartyAvatar\(s!,m\.player_id/);
   assert.match(lobby,/quest-party-avatar-open/);
+});
+
+test("public party lobbies expose simple chat to all signed-in players with realtime updates",()=>{
+  assert.match(lobby,/ua_quest_party_messages/);
+  assert.match(lobby,/quest-party-chat-form/);
+  assert.match(lobby,/OPEN TO ALL PLAYERS/);
+  assert.match(lobby,/submitQuestPartyChatForm/);
+  assert.match(main,/submitQuestPartyChatForm/);
+  assert.match(migration,/Players can post in public party lobby chat/);
+  assert.match(migration,/supabase_realtime/);
 });
