@@ -23,17 +23,18 @@ end; $$;
 
 create or replace function public.ua_quest_party_create(p_quest_id uuid, p_name text, p_visibility text, p_admission text)
 returns uuid language plpgsql security definer set search_path = public, auth as $$
-declare v_room_id uuid; v_code text;
+declare v_room_id uuid; v_code text; v_capacity integer;
 begin
   if auth.uid() is null then raise exception 'Sign in to create a room.'; end if;
   if not exists(select 1 from public.ua_quest_pages where id=p_quest_id and status='published') then raise exception 'This Quest is not available.'; end if;
   if char_length(trim(coalesce(p_name,''))) not between 2 and 80 then raise exception 'Room name must be 2–80 characters.'; end if;
   if p_visibility not in ('public','private') then raise exception 'Choose public or private visibility.'; end if;
   if (p_visibility='private' and p_admission<>'invite') or (p_visibility='public' and p_admission not in ('open','approval')) then raise exception 'Choose a valid admission setting.'; end if;
-  if exists(select 1 from public.ua_quest_party_rooms r where r.host_id=auth.uid() and r.room_type='custom' and r.status in ('waiting','started')) then raise exception 'You are already hosting a party. Close it before hosting another.'; end if;
+  if exists(select 1 from public.ua_quest_party_rooms r where r.quest_id=p_quest_id and r.host_id=auth.uid() and r.room_type='custom' and r.status in ('waiting','started')) then raise exception 'You are already hosting a party for this Quest. Close it before hosting another.'; end if;
+  v_capacity := coalesce(public.ua_quest_party_capacity(p_quest_id), 3);
   if p_visibility='private' then v_code := upper(substr(encode(gen_random_bytes(8),'hex'),1,10)); end if;
   insert into public.ua_quest_party_rooms(quest_id,host_id,room_type,name,visibility,admission,invite_code,capacity)
-  values(p_quest_id,auth.uid(),'custom',trim(p_name),p_visibility,p_admission,v_code,3) returning id into v_room_id;
+  values(p_quest_id,auth.uid(),'custom',trim(p_name),p_visibility,p_admission,v_code,v_capacity) returning id into v_room_id;
   insert into public.ua_quest_party_members(room_id,player_id,status) values(v_room_id,auth.uid(),'accepted');
   return v_room_id;
 end; $$;
