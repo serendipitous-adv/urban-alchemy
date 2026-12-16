@@ -419,7 +419,7 @@ function shell(content: string): string {
     <main id="workspace">${content}</main>
     ${activeModule ? `<nav class="page-lobby-return page-lobby-return--bottom" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
     <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
-    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></section></div>` : ""}
+    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><div class="ua-notice-actions"><button type="button" class="ua-notice-home" data-ua-notice-home>RETURN TO LOBBY <span aria-hidden="true">↗</span></button><button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></div></section></div>` : ""}
   `;
 }
 
@@ -1626,6 +1626,7 @@ app.addEventListener("focusout", event => {
 app.addEventListener("click", (event: MouseEvent) => {
   const clickTarget = event.target as HTMLElement;
   if (clickTarget.matches("[data-ua-notice-backdrop]") || clickTarget.closest("[data-ua-notice-close]")) { notice = ""; render(); return; }
+  if (clickTarget.closest("[data-ua-notice-home]")) { notice = ""; activeModule = null; render(); return; }
   if (clickTarget.matches("[data-post-dismiss]")) { forumPostDialog = null; render(); return; }
   if ((event.target as HTMLElement).matches("[data-player-menu-dismiss]")) { playerActionMenu = null; playerActionConfirm = null; render(); return; }
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
