@@ -46,8 +46,6 @@ let questSaveStatus = "Quest save diagnostics v1 · Ready";
 let questSaveStartedAt = 0;
 function updateQuestSaveStatus(message: string, form?: HTMLFormElement): void {
   questSaveStatus = message;
-  // Update the active form first, then every rendered status node. A global
-  // first-match lookup can otherwise update a stale/hidden copy after a render.
   const statuses = new Set<HTMLElement>();
   form?.querySelectorAll<HTMLElement>("[data-quest-save-status]").forEach(node => statuses.add(node));
   document.querySelectorAll<HTMLElement>("[data-quest-save-status]").forEach(node => statuses.add(node));
@@ -171,27 +169,39 @@ function renderQuestPage(page: QuestPage): string {
   const approved = suggestions.filter(item => item.status === "approved");
   const pending = suggestions.filter(item => item.status === "pending");
   const allowSuggestions = config.contributions.settings.allowSuggestions !== false;
+
+  const renderModule = (module: typeof MODULES[number]): string => {
+    const moduleConfig = config[module.key];
+    let body = `<p>${esc(moduleConfig.intro)}</p>`;
+    if (module.key === "participation") {
+      body += `<div class="quest-sidequest-list">${approved.map(item => `<article class="quest-sidequest"><p>${esc(item.body)}</p><small>COMMUNITY SIDE QUEST</small></article>`).join("") || '<p class="quest-muted">No side quests have been approved yet. Players can suggest the first one.</p>'}</div>`;
+      if (allowSuggestions) body += `<form id="quest-sidequest-form" class="quest-suggestion-form"><input type="hidden" name="quest_id" value="${page.id}"><label>HAVE AN IDEA? POST A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="Write your suggestion in your own words…"></textarea></label><button class="quest-primary" type="submit">POST SUGGESTION</button></form>`;
+      if (own) body += `<div class="quest-pending"><h4>Suggestions awaiting your decision (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">👍 ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">👎 REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>`;
+    } else if (module.key === "parties") {
+      const minimumPlayers = Math.max(1, Math.min(100, Number(moduleConfig.settings.minimumPlayers ?? 3) || 3));
+      const maximumPlayers = Math.max(minimumPlayers, Math.min(100, Number(moduleConfig.settings.maximumPlayers ?? 3) || 3));
+      body += renderQuestPartyLobby(page.id, page.banner_path ? getPlayerAssetUrl(page.banner_path) : "", page.title, minimumPlayers, maximumPlayers);
+    } else if (module.key === "experiences") {
+      body += '<p class="quest-muted">Each party will have its own experience record. Parties and attempts are kept separate from this reusable page.</p>';
+    } else if (module.key === "contributions") {
+      body += '<p class="quest-muted">Players can suggest improvements without directly changing the published Quest. The creator remains in control of accepted revisions.</p>';
+    }
+    return `<article class="quest-page-module ${module.key === "parties" ? "quest-page-module-parties" : ""}"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
+  };
+  const identityModules = MODULES.filter(module => module.key === "purpose" || module.key === "participation");
+  const supportingModules = MODULES.filter(module => module.key !== "purpose" && module.key !== "participation");
+
   return `<section class="workspace-content panel quest-workspace quest-page">
     <div class="quest-page-top"><button class="quest-text-button" data-quest-action="back">← ALL QUESTS</button><span class="quest-card-kicker">${page.status.toUpperCase()} · VERSION ${page.version}</span></div>
-    <div class="quest-page-hero">${page.banner_path ? `<img class="quest-page-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : ""}<div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p>${esc(page.description)}</p><div class="quest-page-actions">${own ? '<button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button><button class="quest-danger" data-quest-action="delete" data-quest-id="' + page.id + '">DELETE QUEST</button>' : ""}</div></div>
-    <div class="quest-page-modules">${MODULES.map(module => {
-      const moduleConfig = config[module.key];
-      let body = `<p>${esc(moduleConfig.intro)}</p>`;
-      if (module.key === "participation") {
-        body += `<div class="quest-sidequest-list">${approved.map(item => `<article class="quest-sidequest"><p>${esc(item.body)}</p><small>COMMUNITY SIDE QUEST</small></article>`).join("") || '<p class="quest-muted">No side quests have been approved yet. Players can suggest the first one.</p>'}</div>`;
-        if (allowSuggestions) body += `<form id="quest-sidequest-form" class="quest-suggestion-form"><input type="hidden" name="quest_id" value="${page.id}"><label>HAVE AN IDEA? POST A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="Write your suggestion in your own words…"></textarea></label><button class="quest-primary" type="submit">POST SUGGESTION</button></form>`;
-        if (own) body += `<div class="quest-pending"><h4>Suggestions awaiting your decision (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">👍 ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">👎 REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>`;
-      } else if (module.key === "parties") {
-        const minimumPlayers = Math.max(1, Math.min(100, Number(moduleConfig.settings.minimumPlayers ?? 3) || 3));
-        const maximumPlayers = Math.max(minimumPlayers, Math.min(100, Number(moduleConfig.settings.maximumPlayers ?? 3) || 3));
-        body += renderQuestPartyLobby(page.id, page.banner_path ? getPlayerAssetUrl(page.banner_path) : "", page.title, minimumPlayers, maximumPlayers);
-      } else if (module.key === "experiences") {
-        body += '<p class="quest-muted">Each party will have its own experience record. Parties and attempts are kept separate from this reusable page.</p>';
-      } else if (module.key === "contributions") {
-        body += '<p class="quest-muted">Players can suggest improvements without directly changing the published Quest. The creator remains in control of accepted revisions.</p>';
-      }
-      return `<article class="quest-page-module ${module.key === "parties" ? "quest-page-module-parties" : ""}"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
-    }).join("")}</div>
+    <article class="quest-identity-card">
+      ${page.banner_path ? `<img class="quest-identity-banner" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="">` : '<div class="quest-identity-banner quest-identity-banner-empty" aria-hidden="true"></div>'}
+      <div class="quest-identity-content">
+        <div class="quest-identity-heading"><div class="content-kicker">A SHARED PURPOSE</div><h2>${esc(page.title)}</h2><p class="quest-identity-description">${esc(page.description)}</p></div>
+        <div class="quest-identity-sections">${identityModules.map(renderModule).join("")}</div>
+        ${own ? '<div class="quest-page-actions"><button class="quest-secondary" data-quest-action="edit">EDIT QUEST PAGE</button><button class="quest-danger" data-quest-action="delete" data-quest-id="' + page.id + '">DELETE QUEST</button></div>' : ""}
+      </div>
+    </article>
+    <div class="quest-page-modules quest-supporting-modules">${supportingModules.map(renderModule).join("")}</div>
   </section>`;
 }
 export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; errorMessage = ""; }
@@ -259,8 +269,6 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
     throw error;
   } finally {
     savingQuestPage = false;
-    // A module refresh can replace the original form while the request is
-    // pending. Restore the live button too, not only a detached old element.
     const liveForm = document.getElementById("quest-page-builder-form") as HTMLFormElement | null;
     const liveButton = liveForm?.querySelector<HTMLButtonElement>(
       submitValue ? `button[data-quest-save][value="${submitValue}"]` : "button[data-quest-save]"
@@ -307,8 +315,6 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
   updateQuestSaveStatus(`Sign-in check returned in ${Date.now() - authStartedAt} ms`);
   if (!userData.user) throw new Error("Sign in before creating a Quest page.");
-  // The save path is authoritative for the active account. Keep the list
-  // ownership filter in sync even if the initial workspace load was stale.
   currentUserId = userData.user.id;
   const id = String(values.get("id") ?? "").trim();
   const bannerFile = values.get("banner") instanceof File && (values.get("banner") as File).size > 0 ? values.get("banner") as File : null;
@@ -316,8 +322,6 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   if (bannerFile) {
     updateQuestSaveStatus("Preparing banner image…");
     if (!["image/jpeg", "image/png", "image/webp"].includes(bannerFile.type)) throw new Error("Quest banners must be JPEG, PNG, or WebP images.");
-    // Match the profile-cover pipeline: resize large phone photos locally and
-    // encode as WebP before sending them over a potentially slow mobile link.
     const preparedBanner = await preparePlayerImage(bannerFile, "cover");
     if (preparedBanner.size > 10 * 1024 * 1024) throw new Error("Quest banner must be 10 MB or smaller after image preparation.");
     updateQuestSaveStatus(`Uploading banner · ${(preparedBanner.size / 1024 / 1024).toFixed(2)} MB…`);
@@ -337,7 +341,6 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   if (error) throw error;
   updateQuestSaveStatus(`Database confirmed save in ${Date.now() - databaseStartedAt} ms · total ${questSaveElapsed()}`);
   const savedPage = { ...data, module_config: normalizeConfig(data.module_config) } as QuestPage;
-  // Drafts belong in My Quests; published saves open their public-facing page.
   activeQuest = status === "published" ? savedPage : null;
   editing = false;
   suggestions = [];
