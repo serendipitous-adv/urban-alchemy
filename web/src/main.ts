@@ -1427,7 +1427,12 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
-  if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form") {\n    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : "Joined the private room."; }\n    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; }\n    render(); return;\n  }\n  if (form.id === "quest-sidequest-form") {
+  if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form") {
+    try { await submitQuestPartyForm(form); notice = form.id === "quest-party-create-form" ? "Party room created." : "Joined the private room."; }
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; }
+    render(); return;
+  }
+  if (form.id === "quest-sidequest-form") {
     try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = "Side quest suggestion posted for creator review."; }
     catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Side quest suggestion could not be saved."; }
     render(); return;
@@ -1634,7 +1639,18 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
-  if (target.dataset.questPartyAction) { void handleQuestPartyAction(target.dataset.questPartyAction, target).then(() => { notice = target.dataset.questPartyAction === "accept" ? "Player accepted into the room." : target.dataset.questPartyAction === "decline" ? "Join request declined." : target.dataset.questPartyAction === "start" ? "Quest session started." : target.dataset.questPartyAction === "leave" ? "You left or closed the room." : target.dataset.questPartyAction === "join" ? "Room request submitted." : ""; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; render(); }); return; }\n  if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
+  if (target.dataset.questPartyAction) {
+    void handleQuestPartyAction(target.dataset.questPartyAction, target).then(() => {
+      notice = target.dataset.questPartyAction === "accept" ? "Player accepted into the room."
+        : target.dataset.questPartyAction === "decline" ? "Join request declined."
+        : target.dataset.questPartyAction === "start" ? "Quest session started."
+        : target.dataset.questPartyAction === "leave" ? "You left or closed the room."
+        : target.dataset.questPartyAction === "join" ? "Room request submitted." : "";
+      render();
+    }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; render(); });
+    return;
+  }
+  if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
   if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
   if (target.dataset.questReview) { void Promise.resolve(handleQuestPageAction("review", target)).then(() => { notice = target.dataset.questReview === "approved" ? "Side quest approved and added to the page." : "Suggestion rejected."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Suggestion could not be reviewed."; render(); }); return; }
   if (target.dataset.playerActions) {
