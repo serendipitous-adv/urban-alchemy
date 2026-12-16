@@ -113,3 +113,12 @@ test("optional locations are exposed only on custom parties and Auto Start Rooms
   assert.match(main,/renderLocationFields/);
   assert.match(main,/profile-location-field/);
 });
+
+test("party rosters and join requests use each player profile image with an initials fallback",()=>{
+  assert.match(lobby,/getPlayerAssetUrl/);
+  assert.match(lobby,/select\("id,display_name,avatar_path"\)/);
+  assert.match(lobby,/state\.avatars=Object\.fromEntries/);
+  assert.match(lobby,/renderPartyAvatar\(s!,member\.player_id,playerName\)/);
+  assert.match(lobby,/renderPartyAvatar\(s!,m\.player_id/);
+  assert.match(lobby,/quest-party-avatar-open/);
+});
