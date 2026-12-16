@@ -56,6 +56,7 @@ let selectedTab = parseAppRoute().tab;
 let composeOpen = parseAppRoute().compose;
 let hasLobbyHistoryEntry = activeModule === null;
 let notice = "";
+let noticeHomeAction = true;
 let deploymentUpdateAvailable = false;
 let deploymentUpdateNoticeShown = false;
 let deploymentUpdateCheckInFlight = false;
@@ -419,7 +420,7 @@ function shell(content: string): string {
     <main id="workspace">${content}</main>
     ${activeModule ? `<nav class="page-lobby-return page-lobby-return--bottom" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
     <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
-    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><div class="ua-notice-actions"><button type="button" class="ua-notice-home" data-ua-notice-home>RETURN TO LOBBY <span aria-hidden="true">↗</span></button><button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></div></section></div>` : ""}
+    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><div class="ua-notice-actions">${noticeHomeAction ? '<button type="button" class="ua-notice-home" data-ua-notice-home>RETURN TO LOBBY <span aria-hidden="true">↗</span></button>' : ""}<button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></div></section></div>` : ""}
   `;
 }
 
@@ -1647,6 +1648,8 @@ app.addEventListener("click", (event: MouseEvent) => {
         : target.dataset.questPartyAction === "start" ? "Quest session started."
         : target.dataset.questPartyAction === "leave" ? "You left or closed the room."
         : target.dataset.questPartyAction === "join" ? "Room request submitted." : "";
+      // Leaving a party is a routine in-quest action, not a reason to offer Lobby navigation.
+      noticeHomeAction = target.dataset.questPartyAction !== "leave";
       render();
     }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; render(); });
     return;
