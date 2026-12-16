@@ -1,0 +1,5 @@
+.quest-party-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#294238;color:#c0ecd2;border:1px solid #557b68;font:600 15px var(--display);}
+.quest-party-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.quest-party-avatar-open{border-style:dashed;background:#14211d;color:#9bd6b8;}
+.quest-party-request-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.quest-party-request-row .quest-party-avatar{width:30px;height:30px;flex-basis:30px;font-size:12px;}
