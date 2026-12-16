@@ -27,7 +27,7 @@ function defaultConfig(): QuestModuleConfig {
   return {
     purpose: { intro: "Why this shared purpose matters.", settings: {} },
     participation: { intro: "Suggest an optional way to take part. The creator decides what becomes an available side quest.", settings: {} },
-    parties: { intro: "Reserve a place in a group. Each party makes its own plans after forming.", settings: { minimumPlayers: 3, maximumPlayers: 8 } },
+    parties: { intro: "Reserve a place in a group. Each party makes its own plans after forming.", settings: { minimumPlayers: 3, maximumPlayers: 3 } },
     experiences: { intro: "Each party can share what happened, what it made, and what it learned.", settings: { allowStories: true, allowPhotos: true } },
     contributions: { intro: "Help this Quest grow by suggesting improvements.", settings: { allowSuggestions: true } }
   };
@@ -155,7 +155,7 @@ function renderBuilder(): string {
       </label>
       <div class="quest-config-heading"><span>PAGE MODULES</span><small>All five modules are included on every Quest page.</small></div>
       ${MODULES.map(module => `<details class="quest-config-module" ${module.key === "purpose" || module.key === "participation" ? "open" : ""}><summary><span>${module.number}</span><strong>${module.title}</strong><small>${module.description}</small></summary><div class="quest-config-body"><label>INTRODUCTION<textarea name="intro_${module.key}" rows="2" maxlength="800">${esc(config[module.key].intro)}</textarea></label>
-        ${module.key === "parties" ? `<div class="quest-config-numbers"><label>MINIMUM PLAYERS<input type="number" name="minimumPlayers" min="2" max="50" value="${esc(config.parties.settings.minimumPlayers)}"></label><label>MAXIMUM PLAYERS<input type="number" name="maximumPlayers" min="2" max="50" value="${esc(config.parties.settings.maximumPlayers)}"></label></div>` : ""}
+        ${module.key === "parties" ? `<p class="quest-form-note">A standard Quest party is always exactly three players. The Find a party lobby handles room formation and matchmaking.</p>` : ""}
         ${module.key === "experiences" ? `<label class="quest-check"><input type="checkbox" name="allowStories" ${config.experiences.settings.allowStories ? "checked" : ""}> Allow written stories and reflections</label><label class="quest-check"><input type="checkbox" name="allowPhotos" ${config.experiences.settings.allowPhotos ? "checked" : ""}> Allow photo contributions</label>` : ""}
         ${module.key === "contributions" ? `<label class="quest-check"><input type="checkbox" name="allowSuggestions" ${config.contributions.settings.allowSuggestions !== false ? "checked" : ""}> Allow players to suggest changes and ideas</label>` : ""}
       </div></details>`).join("")}
