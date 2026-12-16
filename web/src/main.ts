@@ -1637,7 +1637,7 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, form[id^="quest-party-location-form-"], #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
   if (form.id === "quest-party-create-form" || form.id === "quest-party-invite-form" || form.id.startsWith("quest-party-location-form-")) {
