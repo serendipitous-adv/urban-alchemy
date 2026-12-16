@@ -19,7 +19,7 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   const renderedLobby = lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"), lobby.indexOf("export async function handleQuestPartyAction"));
   assert.match(renderedLobby, /quest-party-create-form/);
   assert.match(renderedLobby, /FIND A PARTY/);
-  assert.match(renderedLobby, /PLAYER-CREATED PARTY/);
+  assert.match(renderedLobby, /PLAYER-CREATED PARTY/);\n  assert.match(renderedLobby, /length:Math.min\(r.capacity,count\+1,12\)/);\n  assert.match(renderedLobby, /Open slot/);
   assert.doesNotMatch(renderedLobby, /AUTO MATCH|OPEN ROOMS|INVITE CODE/);
 });
 
