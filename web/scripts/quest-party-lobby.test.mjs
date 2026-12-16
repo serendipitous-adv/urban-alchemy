@@ -8,6 +8,7 @@ const main = readFileSync(new URL("src/main.ts", root), "utf8");
 const migration = readFileSync(new URL("supabase/migrations/202612150006_quest_party_lobbies.sql", root), "utf8");
 const capacityMigration = readFileSync(new URL("supabase/migrations/202612160001_quest_party_capacity_and_console.sql", root), "utf8");
 const consensusMigration = readFileSync(new URL("supabase/migrations/202612160002_quest_party_consensus_start.sql", root), "utf8");
+const multiRoomMigration = readFileSync(new URL("supabase/migrations/202612160003_quest_party_multi_room_participation.sql", root), "utf8");
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
@@ -84,7 +85,6 @@ test("party start requires unanimous current-lobby consent after minimum, or aut
 });
 
 test("party notices never offer Return to Lobby, including failed actions", () => {
-  assert.match(main, /noticeHomeAction = false;/);
   const partySubmit = main.slice(main.indexOf('if (form.id === "quest-party-create-form"'), main.indexOf('if (form.id === "quest-sidequest-form")'));
   assert.match(partySubmit, /catch \\(error\\)[\\s\\S]*noticeHomeAction = false/);
   const partyAction = main.slice(main.indexOf('if (target.dataset.questPartyAction)'), main.indexOf('if (target.dataset.contextTab)'));
@@ -93,11 +93,12 @@ test("party notices never offer Return to Lobby, including failed actions", () =
 });
 
 test("a player may host one custom party and also join an Auto Start Room", () => {
-  assert.match(lobby, /const myRooms=rooms\\.filter/);
-  assert.match(lobby, /myRooms\\.map\\(renderRoom\\)/);
-  assert.match(lobby, /const hostedRoom=rooms\\.find/);
+  assert.match(lobby, /const myRooms=rooms\.filter/);
+  assert.match(lobby, /myRooms\.map\(renderRoom\)/);
+  assert.match(lobby, /const hostedRoom=rooms\.find/);
   assert.match(lobby, /YOUR ROOMS/);
-  assert.match(lobby, /const openRooms=rooms\\.filter/);
-  assert.match(migration, /r\\.host_id=auth\\.uid\\(\\) and r\\.room_type='custom'/);
-  assert.doesNotMatch(migration, /You already have an active room for this Quest/);
+  assert.match(lobby, /const openRooms=rooms\.filter/);
+  assert.match(multiRoomMigration, /r\.host_id=auth\.uid\(\) and r\.room_type='custom'/);
+  assert.match(multiRoomMigration, /ua_quest_party_capacity\(p_quest_id\)/);
+  assert.doesNotMatch(multiRoomMigration, /You already have an active room for this Quest/);
 });
