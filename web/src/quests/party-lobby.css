@@ -161,3 +161,12 @@
 .quest-party-custom-list[open]>.quest-party-section-head::after{content:"−"}
 .quest-party-custom-list-content{display:grid;gap:9px;padding:10px}
 @media(max-width:600px){.quest-party-room{padding:11px}.quest-party-room-head{gap:8px}.quest-party-capacity{align-items:flex-start;flex-direction:column;gap:5px}.quest-party-chat-head{align-items:flex-start;flex-wrap:wrap}.quest-party-chat-compose{align-items:stretch}.quest-party-chat-compose button{padding-inline:10px}}
+
+
+/* Keep party creation compact until a player explicitly opens it. */
+.quest-party-create-collapsible{border:1px solid var(--telemetry-divider);border-radius:6px;overflow:hidden}
+.quest-party-create-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;padding:13px 14px;color:#d9eee0;background:linear-gradient(180deg,#203d2b,#14291d);font:600 10px var(--mono);letter-spacing:1px}
+.quest-party-create-trigger::-webkit-details-marker{display:none}
+.quest-party-create-trigger::after{content:"＋";color:#a9dabb;font-size:15px}
+.quest-party-create-collapsible[open]>.quest-party-create-trigger::after{content:"−"}
+.quest-party-create-content{display:grid;gap:12px;padding:14px;border-top:1px solid var(--telemetry-divider)}
