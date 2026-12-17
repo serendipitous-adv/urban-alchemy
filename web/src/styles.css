@@ -2335,3 +2335,26 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .achievements-note strong{color:#aac8b1;font:9px var(--mono);letter-spacing:1px}
 .achievements-note p{margin:6px 0 0;color:#8da394;font-size:11px;line-height:1.55}
 @media(max-width:680px){.achievements-hero{grid-template-columns:minmax(0,1fr)}.achievement-xp-total{grid-template-columns:auto 1fr;align-items:center;text-align:left}.achievement-xp-total strong{grid-row:span 2}.achievement-grid{grid-template-columns:minmax(0,1fr)}.achievement-progress-strip span{font-size:7px}.achievement-catalog-heading>span{max-width:120px;text-align:right}}
+
+
+/* Centered, dismissible player award prompt */
+.ua-award-backdrop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:#050b09d9;backdrop-filter:blur(9px)}
+.ua-award-dialog{width:min(100%,480px);padding:clamp(23px,5vw,38px);border:1px solid #638b70;background:radial-gradient(ellipse at 50% 0%,#254333 0%,#14251c 43%,#0b1510 100%);box-shadow:0 24px 90px #000b;text-align:center}
+.ua-award-dialog>.section-index{display:block;color:#a3c9ad}
+.ua-award-icon{display:grid;place-items:center;width:66px;height:66px;margin:23px auto 13px;border:1px solid #6e9d79;border-radius:50%;color:#d4f1d9;background:#1d3928;font:32px var(--display);box-shadow:0 0 36px #8bc99b25}
+.ua-award-kicker{margin:0 0 8px;color:#a6c9af;font:9px var(--mono);letter-spacing:1.5px}
+.ua-award-dialog h2{margin:0;color:#edf8ef;font:500 clamp(25px,5vw,34px) var(--display)}
+.ua-award-description{max-width:360px;margin:12px auto 18px;color:#a9bfae;font-size:13px;line-height:1.6}
+.ua-award-xp{display:inline-block;margin:0 auto 22px;padding:10px 17px;border:1px solid #638b70;background:#1b3424;color:#d8f3dd;font:600 17px var(--mono);letter-spacing:.5px}
+.ua-award-no-xp{font-size:10px}
+.ua-award-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
+.ua-award-actions button{min-height:42px;padding:0 15px;border:1px solid #648b70;background:#203b29;color:#d7eddb;font:9px var(--mono);letter-spacing:.8px}
+.ua-award-actions button+button{background:transparent;border-color:#3b5543;color:#a8bcae}
+.achievement-xp-history{margin-top:24px}
+.achievement-xp-entry{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 12px;border-top:1px solid #263a2e;background:#0b1711}
+.achievement-xp-entry>div{display:grid;gap:4px;min-width:0}
+.achievement-xp-entry strong{color:#c9dfcf;font:500 12px var(--display);overflow-wrap:anywhere}
+.achievement-xp-entry small{color:#789182;font:8px var(--mono)}
+.achievement-xp-entry>b{flex:none;color:#a9d2b0;font:10px var(--mono)}
+.achievements-empty-xp{padding:12px;color:#83988a;font-size:11px}
+@media(max-width:520px){.ua-award-dialog{padding:24px 18px}.ua-award-actions{display:grid;grid-template-columns:1fr}.ua-award-actions button{width:100%}}
