@@ -51,6 +51,13 @@ function renderPartyAvatar(s:PartyState,playerId:string,name:string):string{
   const src=s.avatars[playerId];
   return `<span class="quest-party-avatar">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:esc(name.trim().slice(0,1).toUpperCase()||"P")}</span>`;
 }
+function renderCentralPartyChat(s:PartyState,rooms:PartyRoom[],questId:string):string{
+  const publicRooms=rooms.filter(room=>room.visibility==="public");
+  if(!publicRooms.length)return "";
+  const messages=publicRooms.flatMap(room=>(s.messages[room.id]??[]).map(message=>({...message,roomName:room.name}))).sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-50);
+  const options=publicRooms.map(room=>'<option value="'+esc(room.id)+'">'+esc(room.name)+'</option>').join("");
+  return '<section class="quest-party-chat"><div class="quest-party-chat-head"><strong>PARTY CHAT</strong><span>PUBLIC LOBBY CONVERSATIONS</span></div><div class="quest-party-chat-messages" aria-live="polite">'+(messages.map(message=>'<div class="quest-party-chat-message">'+renderPartyAvatar(s,message.sender_id,s.names[message.sender_id]||"Player")+'<div><strong>'+esc(s.names[message.sender_id]||"Player")+' <span class="quest-party-chat-room-name">· '+esc(message.roomName)+'</span></strong><p>'+esc(message.body)+'</p></div></div>').join("")||'<p class="quest-muted">No messages yet.</p>')+'</div><form class="quest-party-chat-form" data-quest-id="'+questId+'"><label for="quest-party-chat-room-'+questId+'">SEND TO</label><select id="quest-party-chat-room-'+questId+'" name="room_id">'+options+'</select><div class="quest-party-chat-compose"><input name="body" maxlength="500" required placeholder="Write a message…" aria-label="Party message"><button type="submit">SEND</button></div></form></section>';
+}
 export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:string,minimumPlayers:number,maximumPlayers:number):string{
   let s=states.get(questId);
   if(!s){s={rooms:[],members:[],messages:{},names:{},avatars:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
@@ -78,8 +85,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
     const locationMarkup=r.room_type==="custom"&&r.location_city&&r.location_state?'<div class="quest-party-location"><span>⌖ PARTY LOCATION</span><strong>'+esc(r.location_city)+', '+esc(r.location_state)+'</strong></div>':"";
     const autoLocationNote=r.room_type==="auto"?'<div class="quest-party-location-independent"><strong>LOCATION INDEPENDENT</strong><span>This party is not tied to a physical place. Players can coordinate together to decide where, when, or how they might meet.</span></div>':"";
     const locationEditor=host&&r.room_type==="custom"&&r.status==="waiting"?'<details class="quest-party-location-editor"><summary>'+(r.location_city&&r.location_state?"CHANGE PARTY LOCATION":"ADD PARTY LOCATION")+'</summary><form id="quest-party-location-form-'+r.id+'" data-room-id="'+r.id+'" data-quest-id="'+questId+'" class="quest-party-location-form">'+renderLocationFields("party-"+r.id,r.location_city||"",r.location_state||"")+'<button type="submit">SAVE LOCATION</button></form></details>':"";
-    const chatMessages=(s!.messages[r.id]??[]).slice(-30);
-    const chatHtml=r.visibility==="public"?'<section class="quest-party-chat"><div class="quest-party-chat-head"><strong>LOBBY CHAT</strong><span>OPEN TO ALL PLAYERS</span></div><div class="quest-party-chat-messages" aria-live="polite">'+(chatMessages.map(message=>'<div class="quest-party-chat-message">'+renderPartyAvatar(s!,message.sender_id,s!.names[message.sender_id]||"Player")+'<div><strong>'+esc(s!.names[message.sender_id]||"Player")+'</strong><p>'+esc(message.body)+'</p></div></div>').join("")||'<p class="quest-muted">Say hello or help coordinate the party.</p>')+'</div><form class="quest-party-chat-form" data-room-id="'+r.id+'" data-quest-id="'+questId+'"><input name="body" maxlength="500" required placeholder="Write a message…" aria-label="Party lobby message"><button type="submit">SEND</button></form></section>':"";
+
     const requestsHtml=host&&pending.length?'<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>'+pending.map(m=>'<div class="quest-party-request-row">'+renderPartyAvatar(s!,m.player_id,s!.names[m.player_id]||"Player")+'<span>'+esc(s!.names[m.player_id]||"Player")+'</span><button data-quest-party-action="accept" data-membership-id="'+m.id+'">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="'+m.id+'">DECLINE</button></div>').join("")+'</div>':"";
     const readyHtml=canVote?'<div class="quest-party-start-panel"><span>'+members.filter(m=>m.start_requested_at).length+' OF '+count+' READY</span><button data-quest-party-action="start" data-room-id="'+r.id+'" '+(voted?"disabled":"")+'>'+(voted?"READY — WAITING":"READY / START QUEST")+'</button></div>':"";
     const joinHtml=!host&&!mine&&r.status==="waiting"&&!full&&r.visibility==="public"?'<button class="quest-party-join" data-quest-party-action="join" data-room-id="'+r.id+'">'+(r.admission==="approval"?"REQUEST TO JOIN":"JOIN PARTY")+'</button>':"";
@@ -88,7 +94,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
       '<div class="quest-party-room-head"><div><span class="quest-party-room-kicker">'+(r.room_type==="auto"?"QUICK PLAY":"PLAYER-CREATED PARTY")+'</span><strong>'+esc(r.name)+'</strong><small>'+(r.admission==="approval"?"HOST APPROVAL REQUIRED":"OPEN TO JOIN")+'</small></div><span class="quest-party-status '+r.status+'">'+statusText+'</span></div>'+
       locationMarkup+autoLocationNote+
       '<div class="quest-party-capacity"><strong>'+count+' / '+r.capacity+' PLAYERS</strong><span>'+capacityText+'</span></div>'+
-      '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+joinHtml+leaveHtml+chatHtml+'</article>';
+      '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
   };
   const myRooms=rooms.filter(r=>s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status)));
   const hostedRoom=rooms.find(r=>r.host_id===s!.userId&&(r.status==="waiting"||r.status==="started"));
@@ -120,8 +126,11 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
               <button type="submit" ${!s.userId||hostedRoom?"disabled":""}>＋ CREATE PARTY</button>
             </form>
           </section>`:""}
-          <section class="quest-party-section quest-party-custom-section"><div class="quest-party-section-head"><strong>CUSTOM PARTIES</strong><span>${openCustomRooms.length} OPEN</span></div>${openCustomRooms.map(renderRoom).join("")||'<p class="quest-muted">No public custom parties yet. Create one to get things started.</p>'}</section>
-          ${customRooms.length?'<p class="quest-party-community-note">Player-created parties appear here as soon as they are opened.</p>':""}
+          <details class="quest-party-section quest-party-custom-section quest-party-custom-list">
+            <summary class="quest-party-section-head"><strong>CUSTOM PARTIES</strong><span>${openCustomRooms.length} OPEN</span></summary>
+            <div class="quest-party-custom-list-content">${openCustomRooms.map(renderRoom).join("")||'<p class="quest-muted">No public custom parties yet.</p>'}</div>
+          </details>
+          ${renderCentralPartyChat(s,rooms,questId)}
         </div>
       </div>
       <div class="instrument-console-bottomline"><span>QUEST PARTY / ${minimumPlayers} MINIMUM</span><span>${maximumPlayers} PLAYER CAPACITY</span></div>
@@ -159,7 +168,7 @@ export async function submitQuestPartyForm(form:HTMLFormElement):Promise<void>{
 }
 
 export async function submitQuestPartyChatForm(form:HTMLFormElement):Promise<void>{
-  const roomId=form.dataset.roomId||"",questId=form.dataset.questId||"";
+  const roomId=String(new FormData(form).get("room_id")||""),questId=form.dataset.questId||"";
   const body=String(new FormData(form).get("body")||"").trim();
   if(!roomId||!questId) throw new Error("Party lobby not found.");
   if(!body||body.length>500) throw new Error("Messages must contain 1–500 characters.");
