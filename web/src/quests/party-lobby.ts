@@ -5,7 +5,7 @@ import "./party-lobby.css";
 
 type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; outcome?:"success"|"failure"|null; location_city?:string|null; location_state?:string|null; created_at:string };
 type PartyMember = { id:string; room_id:string; player_id:string; status:"pending"|"accepted"|"declined"|"left"; requested_at:string; start_requested_at?:string|null };
-type PartyMessage = { id:string; room_id:string; sender_id:string; body:string; created_at:string };
+type PartyMessage = { id:string; room_id:string|null; sender_id:string; body:string; created_at:string };
 type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; messages:Record<string,PartyMessage[]>; names:Record<string,string>; avatars:Record<string,string>; userId:string; loading:boolean; error:string };
 const states = new Map<string,PartyState>();
 const chatChannels = new Map<string,any>();
@@ -32,17 +32,19 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
       const {data:members,error}=await db().from("ua_quest_party_members").select("*").in("room_id",roomIds);
       if(error) throw error;
       state.members=(members??[]) as PartyMember[];
-      const {data:messages,error:messageError}=await db().from("ua_quest_party_messages").select("id,room_id,sender_id,body,created_at").in("room_id",roomIds).order("created_at",{ascending:true}).limit(300);
-      if(messageError) throw messageError;
-      state.messages={}; for(const message of (messages??[]) as PartyMessage[]){(state.messages[message.room_id]??=[]).push(message);}
-      const ids=[...new Set([...state.rooms.map(r=>r.host_id),...state.members.map(m=>m.player_id),...(messages??[]).map((m:any)=>m.sender_id)].filter(Boolean))] as string[];
-      state.names={}; state.avatars={};
-      if(ids.length){
-        const {data:profiles}=await db().from("profiles").select("id,display_name,avatar_path").in("id",ids);
-        state.names=Object.fromEntries((profiles??[]).map((p:any)=>[p.id,p.display_name]));
-        state.avatars=Object.fromEntries((profiles??[]).filter((p:any)=>p.avatar_path).map((p:any)=>[p.id,getPlayerAssetUrl(p.avatar_path)]));
-      }
-    }else{state.members=[];state.messages={};state.names={};state.avatars={};}
+    }else{
+      state.members=[];
+    }
+    const {data:messages,error:messageError}=await db().from("ua_quest_party_messages").select("id,room_id,sender_id,body,created_at").eq("quest_id",questId).is("room_id",null).order("created_at",{ascending:true}).limit(100);
+    if(messageError) throw messageError;
+    state.messages={lobby:(messages??[]) as PartyMessage[]};
+    const ids=[...new Set([...state.rooms.map(r=>r.host_id),...state.members.map(m=>m.player_id),...(messages??[]).map((m:any)=>m.sender_id)].filter(Boolean))] as string[];
+    state.names={}; state.avatars={};
+    if(ids.length){
+      const {data:profiles}=await db().from("profiles").select("id,display_name,avatar_path").in("id",ids);
+      state.names=Object.fromEntries((profiles??[]).map((p:any)=>[p.id,p.display_name]));
+      state.avatars=Object.fromEntries((profiles??[]).filter((p:any)=>p.avatar_path).map((p:any)=>[p.id,getPlayerAssetUrl(p.avatar_path)]));
+    }
   }catch(e){state.error=e instanceof Error?e.message:"Party rooms could not be loaded.";}
   finally{state.loading=false;window.dispatchEvent(new Event("ua:quest-parties-updated"));}
 }
@@ -51,13 +53,11 @@ function renderPartyAvatar(s:PartyState,playerId:string,name:string):string{
   const src=s.avatars[playerId];
   return `<span class="quest-party-avatar">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:esc(name.trim().slice(0,1).toUpperCase()||"P")}</span>`;
 }
-function renderCentralPartyChat(s:PartyState,rooms:PartyRoom[],questId:string):string{
-  const publicRooms=rooms.filter(room=>room.visibility==="public");
-  if(!publicRooms.length)return "";
-  const messages=publicRooms.flatMap(room=>(s.messages[room.id]??[]).map(message=>({...message,roomName:room.name}))).sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-50);
-  const options=publicRooms.map(room=>'<option value="'+esc(room.id)+'">'+esc(room.name)+'</option>').join("");
-  return '<section class="quest-party-chat"><div class="quest-party-chat-head"><strong>PARTY CHAT</strong><span>PUBLIC LOBBY CONVERSATIONS</span></div><div class="quest-party-chat-messages" aria-live="polite">'+(messages.map(message=>'<div class="quest-party-chat-message">'+renderPartyAvatar(s,message.sender_id,s.names[message.sender_id]||"Player")+'<div><strong>'+esc(s.names[message.sender_id]||"Player")+' <span class="quest-party-chat-room-name">· '+esc(message.roomName)+'</span></strong><p>'+esc(message.body)+'</p></div></div>').join("")||'<p class="quest-muted">No messages yet.</p>')+'</div><form class="quest-party-chat-form" data-quest-id="'+questId+'"><label for="quest-party-chat-room-'+questId+'">SEND TO</label><select id="quest-party-chat-room-'+questId+'" name="room_id">'+options+'</select><div class="quest-party-chat-compose"><input name="body" maxlength="500" required placeholder="Write a message…" aria-label="Party message"><button type="submit">SEND</button></div></form></section>';
+function renderCentralPartyChat(s:PartyState,questId:string):string{
+  const messages=(s.messages.lobby??[]).slice(-50);
+  return '<section class="quest-party-chat"><div class="quest-party-chat-head"><strong>PARTY LOBBY CHAT</strong><span>ONE SHARED GATHERING SPACE</span></div><div class="quest-party-chat-messages" aria-live="polite">'+(messages.map(message=>'<div class="quest-party-chat-message">'+renderPartyAvatar(s,message.sender_id,s.names[message.sender_id]||"Player")+'<div><strong>'+esc(s.names[message.sender_id]||"Player")+'</strong><p>'+esc(message.body)+'</p></div></div>').join("")||'<p class="quest-muted">No messages yet. Say hello while a party forms.</p>')+'</div><form class="quest-party-chat-form" data-quest-id="'+questId+'"><div class="quest-party-chat-compose"><input name="body" maxlength="500" required placeholder="Message the party lobby…" aria-label="Lobby message"><button type="submit">SEND</button></div></form></section>';
 }
+
 export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:string,minimumPlayers:number,maximumPlayers:number):string{
   let s=states.get(questId);
   if(!s){s={rooms:[],members:[],messages:{},names:{},avatars:{},userId:"",loading:true,error:""};states.set(questId,s);void loadQuestPartyLobby(questId);}
@@ -131,7 +131,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
             <summary class="quest-party-section-head"><strong>CUSTOM PARTIES</strong><span>${customRooms.length} PARTIES</span></summary>
             <div class="quest-party-custom-list-content">${customRooms.map(renderRoom).join("")||'<p class="quest-muted">No custom parties yet.</p>'}</div>
           </details>
-          ${renderCentralPartyChat(s,rooms,questId)}
+          ${renderCentralPartyChat(s,questId)}
         </div>
       </div>
       <div class="instrument-console-bottomline"><span>QUEST PARTY / ${minimumPlayers} MINIMUM</span><span>${maximumPlayers} PLAYER CAPACITY</span></div>
@@ -171,13 +171,13 @@ export async function submitQuestPartyForm(form:HTMLFormElement):Promise<void>{
 }
 
 export async function submitQuestPartyChatForm(form:HTMLFormElement):Promise<void>{
-  const roomId=String(new FormData(form).get("room_id")||""),questId=form.dataset.questId||"";
+  const questId=form.dataset.questId||"";
   const body=String(new FormData(form).get("body")||"").trim();
-  if(!roomId||!questId) throw new Error("Party lobby not found.");
+  if(!questId) throw new Error("Party lobby not found.");
   if(!body||body.length>500) throw new Error("Messages must contain 1–500 characters.");
   const {data,error}=await db().auth.getUser(); if(error) throw error;
   if(!data.user) throw new Error("Sign in to join the conversation.");
-  const {error:insertError}=await db().from("ua_quest_party_messages").insert({room_id:roomId,quest_id:questId,sender_id:data.user.id,body});
+  const {error:insertError}=await db().from("ua_quest_party_messages").insert({room_id:null,quest_id:questId,sender_id:data.user.id,body});
   if(insertError) throw insertError;
   await loadQuestPartyLobby(questId);
 }
