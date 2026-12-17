@@ -19,6 +19,10 @@ test("player side-quest proposals are plain text and creator-reviewed", () => {
   assert.match(pageBuilder, /quest-sidequest-console/);
   assert.match(pageBuilder, /ADD SIDE QUEST/);
   assert.match(pageBuilder, /REJECT/);
+  assert.match(pageBuilder, /PLAYER SUBMITTED · PENDING REVIEW/);
+  assert.match(pageBuilder, /quest-sidequest-status is-pending/);
+  assert.match(pageBuilder, /<ul class="quest-sidequest-list">/);
+
   assert.match(migration, /ua_review_quest_sidequest/);
   assert.match(migration, /Only the Quest creator can review this suggestion/);
 });
