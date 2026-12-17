@@ -284,7 +284,7 @@ begin
     perform public.ua_record_player_progress_event(new.user_id,'guild.first_joined','guild-joined:' || new.id::text,'{}'::jsonb);
     perform public.ua_record_player_progress_event(new.user_id,'guild.joined','guild-joined:' || new.id::text,'{}'::jsonb);
   end if;
-  if new.status = 'active' and new.role in ('steward','founder')
+  if new.status = 'active' and new.role = 'steward'
      and (tg_op = 'INSERT' or old.role is distinct from new.role) then
     perform public.ua_record_player_progress_event(new.user_id,'guild.first_steward','guild-steward:' || new.id::text,'{}'::jsonb);
   end if;
@@ -451,7 +451,7 @@ begin
   for r in select id,user_id,role from public.guild_memberships where status='active' loop
     perform public.ua_record_player_progress_event(r.user_id,'guild.first_joined','guild-joined:' || r.id::text,'{}'::jsonb);
     perform public.ua_record_player_progress_event(r.user_id,'guild.joined','guild-joined:' || r.id::text,'{}'::jsonb);
-    if r.role in ('steward','founder') then
+    if r.role = 'steward' then
       perform public.ua_record_player_progress_event(r.user_id,'guild.first_steward','guild-steward:' || r.id::text,'{}'::jsonb);
     end if;
   end loop;
