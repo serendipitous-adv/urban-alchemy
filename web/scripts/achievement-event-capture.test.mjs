@@ -109,11 +109,11 @@ test("guild invite hashing can resolve pgcrypto under the security-definer searc
 
 
 test("every newly created Quest automatically receives one approved optional mini-game side quest", () => {
-  assert.match(defaultMiniGame, /after insert on public\\.ua_quest_pages/i);
+  assert.ok(defaultMiniGame.includes("after insert on public.ua_quest_pages"));
   assert.match(defaultMiniGame, /'Create a mini-game for this quest'/i);
   assert.match(defaultMiniGame, /'approved'/i);
-  assert.match(defaultMiniGame, /new\\.creator_id/i);
+  assert.ok(defaultMiniGame.includes("new.creator_id"));
   assert.match(defaultMiniGame, /for each row/i);
   assert.match(smoke, /Each newly created Quest must receive one immediately available default mini-game side quest/i);
-  assert.match(smoke, /name='Create a mini-game for this quest'[\\s\\S]*?status='approved'/i);
+  assert.ok(smoke.includes("name='Create a mini-game for this quest'") && smoke.includes("status='approved'"));
 });
