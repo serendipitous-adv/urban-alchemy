@@ -286,7 +286,7 @@ create trigger ua_progress_guild_created after insert on public.guilds
 for each row execute function public.ua_progress_guild_created();
 
 create or replace function public.ua_progress_guild_membership()
-returns trigger language plpgsql security definer set search_path = public, pg_temp as $
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $ua_guild_membership$
 declare v_inviter uuid;
 begin
   if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from new.status) then
@@ -311,7 +311,7 @@ begin
   end if;
   return new;
 end;
-$;
+$ua_guild_membership$;
 revoke all on function public.ua_progress_guild_membership() from public, anon, authenticated;
 drop trigger if exists ua_achievement_guild_membership on public.guild_memberships;
 drop trigger if exists ua_progress_guild_membership on public.guild_memberships;
@@ -392,7 +392,7 @@ for each row execute function public.ua_progress_player_follow();
 -- that become active after an approval. The original validation and use-limit rules remain.
 create or replace function public.ua_join_guild_by_invite(p_token text)
 returns uuid
-language plpgsql security definer set search_path = public, pg_temp as $
+language plpgsql security definer set search_path = public, pg_temp as $ua_join_guild_invite$
 declare
   v_invite public.guild_invites%rowtype;
   v_membership_status text;
@@ -418,7 +418,7 @@ begin
   update public.guild_invites set use_count = use_count + 1 where id = v_invite.id;
   return v_invite.guild_id;
 end;
-$;
+$ua_join_guild_invite$;
 revoke all on function public.ua_join_guild_by_invite(text) from public;
 grant execute on function public.ua_join_guild_by_invite(text) to authenticated;
 
