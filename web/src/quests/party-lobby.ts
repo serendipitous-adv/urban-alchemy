@@ -96,11 +96,10 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
       '<div class="quest-party-capacity"><strong>'+count+' / '+r.capacity+' PLAYERS</strong><span>'+capacityText+'</span></div>'+
       '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
   };
-  const myRooms=rooms.filter(r=>s!.members.some(m=>m.room_id===r.id&&m.player_id===s!.userId&&["accepted","pending"].includes(m.status)));
   const hostedRoom=rooms.find(r=>r.host_id===s!.userId&&(r.status==="waiting"||r.status==="started"));
   const autoRooms=rooms.filter(r=>r.room_type==="auto");
-  const customRooms=rooms.filter(r=>r.room_type==="custom");
-  const openCustomRooms=customRooms.filter(r=>r.visibility==="public"&&!myRooms.some(m=>m.id===r.id));
+  // Party category is determined only by room_type, never by who is viewing it.
+  const customRooms=rooms.filter(r=>r.room_type!=="auto");
   return `<section class="quest-party-lobby" data-quest-party-quest="${questId}">
     <div class="instrument-console quest-party-console">
       <div class="instrument-console-topline"><span>URBAN ALCHEMY / QUEST NETWORK</span><span class="console-power">● ONLINE</span></div>
@@ -113,7 +112,6 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
         <div class="quest-party-console-content">
           ${s.error?`<p class="quest-error">${esc(s.error)}</p><button data-quest-party-action="refresh" data-quest-id="${questId}">TRY AGAIN</button>`:""}
           ${s.loading?'<p class="quest-muted">Finding players…</p>':""}
-          ${myRooms.length?`<section class="quest-party-section"><div class="quest-party-section-head"><strong>YOUR ROOMS</strong><span>${myRooms.length} ACTIVE</span></div>${myRooms.map(renderRoom).join("")}</section>`:""}
           <section class="quest-party-section quest-party-auto-section"><div class="quest-party-section-head"><strong>AUTO PARTY</strong><span>QUICK MATCH</span></div><p class="quest-party-section-intro">Join the next available group. Auto parties are location-independent; players coordinate where and when to meet.</p>${autoRooms.map(renderRoom).join("")||'<p class="quest-muted">No Auto Party is waiting right now. Check back shortly.</p>'}</section>
           ${!hostedRoom?`<section class="quest-party-create-panel">
             <div><span class="quest-party-room-kicker">MAKE THE FIRST MOVE</span><h3>Start your own party</h3><p>Name your lobby and let other players join. You’ll be the host.</p></div>
@@ -127,8 +125,8 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
             </form>
           </section>`:""}
           <details class="quest-party-section quest-party-custom-section quest-party-custom-list">
-            <summary class="quest-party-section-head"><strong>CUSTOM PARTIES</strong><span>${openCustomRooms.length} OPEN</span></summary>
-            <div class="quest-party-custom-list-content">${openCustomRooms.map(renderRoom).join("")||'<p class="quest-muted">No public custom parties yet.</p>'}</div>
+            <summary class="quest-party-section-head"><strong>CUSTOM PARTIES</strong><span>${customRooms.length} PARTIES</span></summary>
+            <div class="quest-party-custom-list-content">${customRooms.map(renderRoom).join("")||'<p class="quest-muted">No custom parties yet.</p>'}</div>
           </details>
           ${renderCentralPartyChat(s,rooms,questId)}
         </div>
