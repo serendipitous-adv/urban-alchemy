@@ -54,3 +54,17 @@ test("Hall of Fame reads the canonical XP ledger through a bounded public leader
   assert.match(migration, /limit least\(greatest\(coalesce\(p_limit, 100\), 1\), 100\)/i);
   assert.doesNotMatch(migration, /email\s*,/i);
 });
+
+
+test("guest players receive one dismissible sign-in reminder after two minutes", () => {
+  assert.match(main, /GUEST_REMINDER_SESSION_KEY/);
+  assert.match(main, /window\.setTimeout\([\s\S]*120_000\)/);
+  assert.match(main, /identityKind !== "GUEST PLAYER" \|\| guestReminderShown/);
+  assert.match(main, /guestSignInReminderMarkup/);
+  assert.match(main, /Hey, we noticed you aren't signed in\. You might lose data\./);
+  assert.match(main, /data-ua-guest-reminder-signup/);
+  assert.match(main, /navigateToModule\("player", "Settings"\);\s*signupOpen = true/);
+  assert.match(main, /data-ua-guest-reminder-dismiss/);
+  assert.match(styles, /\.ua-guest-reminder-backdrop[\s\S]*place-items:center/);
+  assert.match(styles, /\.ua-guest-reminder-dialog/);
+});
