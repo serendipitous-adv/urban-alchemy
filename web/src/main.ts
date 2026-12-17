@@ -21,6 +21,7 @@ import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDire
 import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace } from "./quests/page-builder";
 import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm } from "./quests/party-lobby";
 import { renderPlayerGuide } from "./services/playerGuide";
+import { loadPlayerAchievementSnapshot, type PlayerAchievementSnapshot } from "./services/achievements";
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -204,6 +205,8 @@ let playerActionConfirm: "follow" | "unfollow" | null = null;
 let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
+let playerAchievementSnapshot: PlayerAchievementSnapshot | null = null;
+let achievementLoadError = "";
 let instrumentTileOrders: Record<string, string[]> = {};
 let instrumentTileOrderSaveInFlight = false;
 
@@ -350,6 +353,27 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   telemetry: { readout: ["Overview"], inputs: [] },
 };
 
+function renderAchievementsWorkspace(): string {
+  if (!playerId) return '<section class="workspace-content panel achievements-panel"><span class="section-index">INVENTORY / ACHIEVEMENTS</span><h2>Your journey starts here.</h2><p>Enter the world to begin recording achievements and experience.</p></section>';
+  if (achievementLoadError) return `<section class="workspace-content panel achievements-panel"><span class="section-index">INVENTORY / ACHIEVEMENTS</span><h2>Achievements are preparing.</h2><p>${escapeHtml(achievementLoadError)}</p><p class="achievements-note">The achievement catalog will appear after the database migration is applied.</p></section>`;
+  if (!playerAchievementSnapshot) return '<section class="workspace-content panel achievements-panel"><span class="section-index">INVENTORY / ACHIEVEMENTS</span><h2>Loading your journey…</h2></section>';
+  const snapshot = playerAchievementSnapshot;
+  const earnedKeys = new Set(snapshot.earned.map(item => item.achievement_key));
+  const visible = snapshot.definitions.filter(item => !item.is_secret || earnedKeys.has(item.achievement_key));
+  const earnedCount = new Set(snapshot.earned.map(item => item.achievement_key)).size;
+  const groups = [...new Set(visible.map(item => item.category))];
+  const cards = groups.map(category => {
+    const items = visible.filter(item => item.category === category);
+    return `<section class="achievement-category"><div class="achievement-category-heading"><h3>${escapeHtml(category)}</h3><span>${items.filter(item => earnedKeys.has(item.achievement_key)).length} / ${items.length} UNLOCKED</span></div><div class="achievement-grid">${items.map(item => {
+      const unlocked = earnedKeys.has(item.achievement_key);
+      const earned = snapshot.earned.filter(entry => entry.achievement_key === item.achievement_key);
+      const date = earned[0]?.earned_at ? new Date(earned[0].earned_at).toLocaleDateString() : "";
+      return `<article class="achievement-card ${unlocked ? "is-earned" : "is-locked"}"><div class="achievement-icon" aria-hidden="true">${escapeHtml(item.icon)}</div><div class="achievement-copy"><div class="achievement-title-row"><h4>${escapeHtml(item.title)}</h4><span class="achievement-tier tier-${item.tier}">${item.tier}</span></div><p>${escapeHtml(item.description)}</p><div class="achievement-meta"><span>${unlocked ? (date ? "UNLOCKED " + escapeHtml(date) : "UNLOCKED") : "NOT YET UNLOCKED"}</span><strong>${item.xp_reward > 0 ? "+" + item.xp_reward + " XP" : "MILESTONE"}</strong></div></div></article>`;
+    }).join("")}</div></section>`;
+  }).join("");
+  return `<section class="workspace-content panel achievements-panel"><div class="achievements-hero"><div><span class="section-index">INVENTORY / PLAYER PROGRESSION</span><h2>Your journey leaves a mark.</h2><p>Achievements recognize the things you discover, make, share, and build across Urban Alchemy.</p></div><div class="achievement-xp-total"><span>EXPERIENCE</span><strong>${snapshot.xpTotal.toLocaleString()}</strong><small>XP ACCUMULATED</small></div></div><div class="achievement-progress-strip"><div><strong>${earnedCount}</strong><span>ACHIEVEMENTS EARNED</span></div><div><strong>${snapshot.definitions.length}</strong><span>IN THE CATALOG</span></div><div><strong>${snapshot.xpEntries.length}</strong><span>XP RECORDS</span></div></div><div class="achievement-catalog-heading"><h3>THE ACHIEVEMENT CATALOG</h3><span>YOUR PROGRESS IS SAVED AUTOMATICALLY</span></div>${cards}<section class="achievements-note"><strong>ABOUT EXPERIENCE POINTS</strong><p>XP records your participation and milestones. It is not a token or a promise of future monetary value. The history is being built separately so future Scaffold distribution rules can be designed transparently.</p></section></section>`;
+}
+
 function renderInstrumentSection(id: ModuleId, tab: string): string {
   const previousTab = selectedTab;
   selectedTab = tab;
@@ -361,6 +385,7 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   else if (id === "guilds") markup = renderGuildsTab(tab, identityKind);
   else if (id === "communications") markup = communicationsWorkspace(tab);
   else if (id === "inventory" && tab === "Player Guide") markup = renderPlayerGuide();
+  else if (id === "inventory" && tab === "Achievements") markup = renderAchievementsWorkspace();
   else markup = `<section class="workspace-content panel"><div class="content-kicker">THE ${moduleById(id).name.toUpperCase()} MODULE <span>/ ${tab.toUpperCase()}</span></div><h2>${workspaceHeading(id, tab)}</h2><p class="workspace-lead">${workspaceDescription(id, tab)}</p><div class="feature-list">${moduleById(id).detail.map((line, i) => `<div class="feature-row"><span>0${i + 1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div><div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div></section>`;
   selectedTab = previousTab;
   return `<div class="module-surface-section" data-surface-section="${tab}">${markup}</div>`;
