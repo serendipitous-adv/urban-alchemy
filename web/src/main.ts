@@ -18,7 +18,7 @@ import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirec
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
-import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace } from "./quests/page-builder";
+import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace, toggleQuestSideQuest } from "./quests/page-builder";
 import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm } from "./quests/party-lobby";
 import { renderPlayerGuide } from "./services/playerGuide";
 import { loadPlayerAchievementSnapshot, loadHallOfFameLeaderboard, type PlayerAchievementSnapshot, type HallOfFameEntry } from "./services/achievements";
@@ -1963,7 +1963,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-sidequest-toggle], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -1971,13 +1971,20 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.closest(".header-dropdown") && !target.hasAttribute("data-clear-notifications")) headerMenuOpen = null;
   // Context selectors live on the control surface but choose the exact view
   // rendered by the output surface. Existing tab loading handlers remain shared.
+  if (target.hasAttribute("data-quest-sidequest-toggle")) {
+    void toggleQuestSideQuest(target).then(() => { notice = target.dataset.selected === "true" ? "Side quest removed from your Quest." : "Side quest added to your Quest."; noticeHomeAction = false; render(); })
+      .catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Side quest selection could not be saved."; noticeHomeAction = false; render(); });
+    return;
+  }
   if (target.dataset.questPartyAction) {
     void handleQuestPartyAction(target.dataset.questPartyAction, target).then(() => {
       notice = target.dataset.questPartyAction === "accept" ? "Player accepted into the room."
         : target.dataset.questPartyAction === "decline" ? "Join request declined."
         : target.dataset.questPartyAction === "start" ? "Quest session started."
         : target.dataset.questPartyAction === "leave" ? "You left or closed the room."
-        : target.dataset.questPartyAction === "join" ? "Room request submitted." : "";
+        : target.dataset.questPartyAction === "join" ? "Room request submitted."
+        : target.dataset.questPartyAction === "complete-success" ? "Quest attempt recorded as successful."
+        : target.dataset.questPartyAction === "complete-failure" ? "Quest attempt recorded as failed." : "";
       // Party actions stay in the Quest workspace; notices never promote Lobby navigation.
       noticeHomeAction = false;
       render();

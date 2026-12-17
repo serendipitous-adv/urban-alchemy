@@ -37,6 +37,7 @@ let pages: QuestPage[] = [];
 let questCreators = new Map<string, QuestCreator>();
 let activeQuest: QuestPage | null = null;
 let suggestions: SideQuestSuggestion[] = [];
+let selectedSideQuestIds = new Set<string>();
 let editingSideQuestId = "";
 let currentUserId = "";
 let loading = false;
@@ -182,10 +183,20 @@ export async function loadQuestPages(): Promise<void> {
   } finally { loading = false; window.dispatchEvent(new Event("ua:quests-loaded")); }
 }
 async function loadSideQuestSuggestions(questId: string): Promise<void> {
-  const { data, error } = await client().from("ua_quest_sidequest_suggestions")
-    .select("*").eq("quest_id", questId).order("created_at", { ascending: false });
+  const [{ data, error }, { data: userData }] = await Promise.all([
+    client().from("ua_quest_sidequest_suggestions").select("*").eq("quest_id", questId).order("created_at", { ascending: false }),
+    client().auth.getUser()
+  ]);
   if (error) throw error;
+  currentUserId = userData.user?.id ?? currentUserId;
   suggestions = (data ?? []) as SideQuestSuggestion[];
+  selectedSideQuestIds = new Set<string>();
+  if (userData.user) {
+    const { data: selected, error: selectionError } = await (client() as any).from("ua_player_sidequest_selections")
+      .select("sidequest_id").eq("quest_id", questId).eq("player_id", userData.user.id);
+    if (selectionError) throw selectionError;
+    selectedSideQuestIds = new Set((selected ?? []).map((row: { sidequest_id: string }) => row.sidequest_id));
+  }
 }
 export function renderQuestWorkspace(tab: string): string {
   if (!loaded && !loading) void loadQuestPages();
@@ -271,7 +282,9 @@ function renderQuestPage(page: QuestPage): string {
       const editForm = own && editingSideQuestId === item.id
         ? `<form id="quest-sidequest-edit-form" class="quest-sidequest-edit-form"><input type="hidden" name="suggestion_id" value="${item.id}"><label>NAME<input name="name" required minlength="2" maxlength="100" value="${esc(item.name)}"></label><label>DESCRIPTION<textarea name="description" rows="3" required minlength="5" maxlength="1200">${esc(item.description)}</textarea></label><div><button class="quest-primary" type="submit">SAVE CHANGES</button><button class="quest-secondary" type="button" data-quest-action="cancel-sidequest-edit">CANCEL</button></div></form>`
         : "";
-      return `<li class="quest-sidequest"><div class="quest-sidequest-row"><div class="quest-sidequest-copy"><h4>${esc(item.name)}</h4><p>${esc(item.description)}</p></div><span class="quest-sidequest-status">AVAILABLE</span></div>${own ? `<div class="quest-sidequest-owner-actions"><button class="quest-text-button" data-quest-action="edit-sidequest" data-suggestion-id="${item.id}">EDIT</button></div>` : ""}${editForm}</li>`;
+      const selected = selectedSideQuestIds.has(item.id);
+      const selectionControl = currentUserId ? `<button type="button" class="quest-sidequest-toggle ${selected ? "is-selected" : ""}" data-quest-sidequest-toggle data-quest-id="${page.id}" data-sidequest-id="${item.id}" data-selected="${selected}" aria-pressed="${selected}">${selected ? "ADDED TO YOUR QUEST" : "ADD THIS TO YOUR QUEST"}</button>` : "";
+      return `<li class="quest-sidequest"><div class="quest-sidequest-row"><div class="quest-sidequest-copy"><h4>${esc(item.name)}</h4><p>${esc(item.description)}</p></div><span class="quest-sidequest-status">AVAILABLE</span></div>${selectionControl}${own ? `<div class="quest-sidequest-owner-actions"><button class="quest-text-button" data-quest-action="edit-sidequest" data-suggestion-id="${item.id}">EDIT</button></div>` : ""}${editForm}</li>`;
     }).join("");
     const suggestionForm = allowSuggestions ? `<section class="quest-sidequest-submit"><div class="quest-sidequest-console-section-head"><strong>SUBMIT A SIDE QUEST</strong></div><form id="quest-sidequest-form" class="quest-suggestion-form"><label>NAME<input name="name" required minlength="2" maxlength="100" placeholder="Side quest name"></label><label>DESCRIPTION<textarea name="description" rows="3" minlength="5" maxlength="1200" required placeholder="What will the player do?"></textarea></label><input type="hidden" name="quest_id" value="${page.id}"><button class="quest-primary" type="submit">SUBMIT SIDE QUEST</button></form></section>` : "";
     const review = own ? `<div class="quest-pending"><div class="quest-sidequest-console-section-head"><strong>PLAYER SUBMITTED · PENDING REVIEW</strong><span>${pending.length} PENDING</span></div>${pending.length ? `<ul class="quest-sidequest-list quest-sidequest-pending-list">${pending.map(item => `<li class="quest-sidequest quest-pending-item"><div class="quest-sidequest-row"><div class="quest-sidequest-copy"><h4>${esc(item.name)}</h4><p>${esc(item.description)}</p></div><span class="quest-sidequest-status is-pending">PENDING</span></div><div class="quest-sidequest-review-actions"><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">REJECT</button></div></li>`).join("")}</ul>` : '<p class="quest-muted">No player-submitted side quests are awaiting review.</p>'}</div>` : "";
@@ -347,6 +360,16 @@ export async function handleQuestPageAction(action: string, target: HTMLElement)
       if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
     })();
   }
+}
+
+export async function toggleQuestSideQuest(target: HTMLElement): Promise<void> {
+  const questId = target.dataset.questId || activeQuest?.id || "";
+  const sidequestId = target.dataset.sidequestId || "";
+  if (!questId || !sidequestId) throw new Error("Side quest selection is missing its Quest or side quest.");
+  const selected = target.dataset.selected !== "true";
+  const { error } = await (client() as any).rpc("ua_toggle_quest_sidequest", { p_quest_id: questId, p_sidequest_id: sidequestId, p_selected: selected });
+  if (error) throw error;
+  await loadSideQuestSuggestions(questId);
 }
 export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<QuestPage | null> {
   if (savingQuestPage) throw new Error("A Quest save is already in progress. Please wait a moment.");

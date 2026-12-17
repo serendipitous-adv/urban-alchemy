@@ -320,6 +320,8 @@ export type Database = {
         };
         Returns: string;
       };
+      ua_toggle_quest_sidequest: { Args: { p_quest_id: string; p_sidequest_id: string; p_selected: boolean }; Returns: boolean };
+      ua_complete_quest_attempt: { Args: { p_room_id: string; p_outcome: "success" | "failure" }; Returns: undefined };
       ua_review_quest_sidequest: { Args: { p_suggestion_id: string; p_decision: "approved" | "rejected" }; Returns: undefined };
       ua_update_quest_sidequest: { Args: { p_suggestion_id: string; p_name: string; p_description: string }; Returns: undefined };
       ua_list_public_guild_members: {
