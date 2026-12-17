@@ -116,17 +116,20 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
           ${s.error?`<p class="quest-error">${esc(s.error)}</p><button data-quest-party-action="refresh" data-quest-id="${questId}">TRY AGAIN</button>`:""}
           ${s.loading?'<p class="quest-muted">Finding players…</p>':""}
           <section class="quest-party-section quest-party-auto-section"><div class="quest-party-section-head"><strong>AUTO PARTY</strong><span>QUICK MATCH</span></div><p class="quest-party-section-intro">Join the next available group. Auto parties are location-independent; players coordinate where and when to meet.</p>${autoRooms.map(renderRoom).join("")||'<p class="quest-muted">No Auto Party is waiting right now. Check back shortly.</p>'}</section>
-          ${!hostedRoom?`<section class="quest-party-create-panel">
-            <div><span class="quest-party-room-kicker">MAKE THE FIRST MOVE</span><h3>Start your own party</h3><p>Name your lobby and let other players join. You’ll be the host.</p></div>
-            <form id="quest-party-create-form" data-quest-id="${questId}" class="quest-party-create-form">
+          ${!hostedRoom?`<details class="quest-party-create-panel quest-party-create-collapsible">
+            <summary class="quest-party-create-trigger">＋ CREATE PARTY</summary>
+            <div class="quest-party-create-content">
+              <div><span class="quest-party-room-kicker">MAKE THE FIRST MOVE</span><h3>Start your own party</h3><p>Name your lobby and let other players join. You’ll be the host.</p></div>
+              <form id="quest-party-create-form" data-quest-id="${questId}" class="quest-party-create-form">
               <label for="quest-party-name-${questId}">PARTY NAME</label>
               <input id="quest-party-name-${questId}" name="name" minlength="2" maxlength="80" required placeholder="e.g. Friday night crew">
               <label for="quest-party-admission-${questId}">JOINING</label>
               <select id="quest-party-admission-${questId}" name="admission"><option value="open">Anyone can join</option><option value="approval">I will approve players</option></select>
               <div class="quest-party-location-create"><span class="quest-party-room-kicker">PARTY LOCATION / OPTIONAL</span>${renderLocationFields("party-create-${questId}")}</div>
-              <button type="submit" ${!s.userId||hostedRoom?"disabled":""}>＋ CREATE PARTY</button>
-            </form>
-          </section>`:""}
+                <button type="submit" ${!s.userId||hostedRoom?"disabled":""}>CREATE PARTY</button>
+              </form>
+            </div>
+          </details>`:""}
           <details class="quest-party-section quest-party-custom-section quest-party-custom-list">
             <summary class="quest-party-section-head"><strong>CUSTOM PARTIES</strong><span>${customRooms.length} PARTIES</span></summary>
             <div class="quest-party-custom-list-content">${customRooms.map(renderRoom).join("")||'<p class="quest-muted">No custom parties yet.</p>'}</div>
