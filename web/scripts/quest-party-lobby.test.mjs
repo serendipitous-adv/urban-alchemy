@@ -27,6 +27,7 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(renderedLobby, /CUSTOM PARTIES/);
   assert.match(renderedLobby, /customRooms\.map\(renderRoom\)/);
   assert.match(renderedLobby, /const customRooms=rooms\.filter\(r=>r\.room_type!=="auto"\)/);
+  assert.doesNotMatch(renderedLobby, /YOUR ROOMS|openCustomRooms|myRooms/);
   assert.ok(renderedLobby.indexOf("quest-party-auto-section") < renderedLobby.indexOf("quest-party-create-panel"));
   assert.ok(renderedLobby.indexOf("quest-party-create-panel") < renderedLobby.indexOf("quest-party-custom-section"));
   assert.match(renderedLobby, /PLAYER-CREATED PARTY/);
