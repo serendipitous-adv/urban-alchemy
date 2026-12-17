@@ -2358,3 +2358,25 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .achievement-xp-entry>b{flex:none;color:#a9d2b0;font:10px var(--mono)}
 .achievements-empty-xp{padding:12px;color:#83988a;font-size:11px}
 @media(max-width:520px){.ua-award-dialog{padding:24px 18px}.ua-award-actions{display:grid;grid-template-columns:1fr}.ua-award-actions button{width:100%}}
+
+
+/* Guest sign-in reminder — the same centered, dismissible modal language as player support. */
+.ua-guest-reminder-backdrop{
+  position:fixed;inset:0;z-index:1350;display:grid;place-items:center;padding:18px;
+  background:rgba(0,0,0,.8);backdrop-filter:blur(8px);
+}
+.ua-guest-reminder-dialog{
+  position:relative;width:min(100%,480px);padding:27px;
+  border:1px solid rgba(126,178,132,.48);border-radius:16px;
+  color:#e5eee5;background:linear-gradient(150deg,#17291e,#08120d 74%);
+  box-shadow:0 24px 90px rgba(0,0,0,.68);
+}
+.ua-guest-reminder-dialog h2{margin:15px 34px 10px 0;color:#e7f3e9;font:500 clamp(24px,6vw,32px) var(--display)}
+.ua-guest-reminder-dialog p{font-size:13px;line-height:1.65}
+.ua-guest-reminder-message{color:#d9eadc}
+.ua-guest-reminder-detail{color:#9fb2a3}
+.ua-guest-reminder-close{position:absolute;top:12px;right:14px;border:0;background:none;color:#dce8dc;font-size:28px;cursor:pointer}
+.ua-guest-reminder-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.ua-guest-reminder-actions button{min-height:43px;padding:0 14px;border:1px solid #7cae83;border-radius:7px;color:#ecf8eb;background:#244a2d;font:700 9px var(--mono,monospace);letter-spacing:.7px}
+.ua-guest-reminder-actions .ua-guest-reminder-secondary{border-color:#405b47;color:#aebeb0;background:transparent}
+@media(max-width:520px){.ua-guest-reminder-dialog{padding:23px 19px}.ua-guest-reminder-actions{display:grid}.ua-guest-reminder-actions button{width:100%}}

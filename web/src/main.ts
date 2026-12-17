@@ -110,6 +110,19 @@ function rememberProblemError(kind: string, message: unknown): void {
   };
 }
 
+function guestSignInReminderMarkup(): string {
+  if (!guestReminderOpen || identityKind !== "GUEST PLAYER") return "";
+  return '<div class="ua-guest-reminder-backdrop" data-ua-guest-reminder-dismiss>' +
+    '<section class="ua-guest-reminder-dialog" role="dialog" aria-modal="true" aria-labelledby="ua-guest-reminder-title">' +
+    '<button type="button" class="ua-guest-reminder-close" data-ua-guest-reminder-close aria-label="Dismiss reminder">×</button>' +
+    '<span class="section-index">URBAN ALCHEMY / PLAYER SECURITY</span>' +
+    '<h2 id="ua-guest-reminder-title">Keep your progress safe.</h2>' +
+    '<p class="ua-guest-reminder-message">Hey, we noticed you aren\'t signed in. You might lose data.</p>' +
+    '<p class="ua-guest-reminder-detail">You are playing as a guest. Link an email to protect this player identity and keep your progress if you lose access to this device.</p>' +
+    '<div class="ua-guest-reminder-actions"><button type="button" data-ua-guest-reminder-signup>SECURE MY PROGRESS ↗</button><button type="button" class="ua-guest-reminder-secondary" data-ua-guest-reminder-close>NOT NOW</button></div>' +
+    '</section></div>';
+}
+
 function problemReportMarkup(): string {
   const context = problemReportContext;
   return '<button type="button" class="ua-problem-report-trigger" data-ua-report-open aria-label="Report a problem">REPORT A PROBLEM <span>↗</span></button>' +
@@ -147,6 +160,49 @@ let playerId = "";
 let accountEmail = "";
 let pendingEmailChange = "";
 let identityKind = "";
+let guestReminderOpen = false;
+let guestReminderTimer: number | null = null;
+let guestReminderShown = false;
+const GUEST_REMINDER_SESSION_KEY = "ua-guest-signin-reminder-shown";
+
+function syncGuestSignInReminder(nextIdentityKind: string): void {
+  if (guestReminderTimer !== null) {
+    window.clearTimeout(guestReminderTimer);
+    guestReminderTimer = null;
+  }
+  if (nextIdentityKind !== "GUEST PLAYER") {
+    guestReminderOpen = false;
+    return;
+  }
+  if (guestReminderShown) return;
+  try {
+    if (window.sessionStorage.getItem(GUEST_REMINDER_SESSION_KEY) === "1") {
+      guestReminderShown = true;
+      return;
+    }
+  } catch {
+    // The reminder still works when browser storage is unavailable.
+  }
+  guestReminderTimer = window.setTimeout(() => {
+    guestReminderTimer = null;
+    if (identityKind !== "GUEST PLAYER" || guestReminderShown) return;
+    guestReminderShown = true;
+    guestReminderOpen = true;
+    try { window.sessionStorage.setItem(GUEST_REMINDER_SESSION_KEY, "1"); } catch { /* Session-only fallback is the in-memory flag. */ }
+    render();
+  }, 120_000);
+}
+
+function dismissGuestSignInReminder(): void {
+  guestReminderOpen = false;
+  guestReminderShown = true;
+  if (guestReminderTimer !== null) {
+    window.clearTimeout(guestReminderTimer);
+    guestReminderTimer = null;
+  }
+  try { window.sessionStorage.setItem(GUEST_REMINDER_SESSION_KEY, "1"); } catch { /* The in-memory flag still prevents repeat prompts. */ }
+}
+
 let signupOpen = false;
 let loginOpen = false;
 let profileEditOpen = false;
@@ -1199,6 +1255,7 @@ async function loadPlayerProfile(id: string): Promise<void> {
 
 async function applyPlatformState(): Promise<void> {
   const previousPlayerId = playerId;
+  const previousIdentityKind = identityKind;
   const platform = await initializePlatform();
   platformStatus = platform.status;
   playerDisplayName = platform.profile?.display_name || "PLAYER";
@@ -1210,6 +1267,8 @@ async function applyPlatformState(): Promise<void> {
   if (previousPlayerId !== playerId) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
+  if (previousIdentityKind !== identityKind) syncGuestSignInReminder(identityKind);
+
   if (playerId) {
     try {
       playerAchievementSnapshot = await loadPlayerAchievementSnapshot();
@@ -1412,7 +1471,7 @@ function immersivePlayerPage(): string {
 
 function render(): void {
   const immersivePlayer = false;
-  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + awardPromptMarkup();
+  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup();
 
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
@@ -1585,6 +1644,21 @@ app.addEventListener("click", event => {
   if (target.closest("[data-award-prompt-close]")) { void dismissAwardPrompt(false); return; }
   if (target.closest("[data-award-view]")) { void dismissAwardPrompt(true); return; }
   if (target.closest("[data-ua-report-open]")) {
+  if (target.closest("[data-ua-guest-reminder-close]") || target.matches("[data-ua-guest-reminder-dismiss]")) {
+    dismissGuestSignInReminder();
+    render();
+    return;
+  }
+  if (target.closest("[data-ua-guest-reminder-signup]")) {
+    dismissGuestSignInReminder();
+    navigateToModule("player", "Settings");
+    signupOpen = true;
+    loginOpen = false;
+    notice = "";
+    render();
+    return;
+  }
+
     event.preventDefault();
     problemReportOpen = true;
     problemReportFailure = "";
