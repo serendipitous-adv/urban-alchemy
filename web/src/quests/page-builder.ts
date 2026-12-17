@@ -14,7 +14,7 @@ type QuestPage = {
 };
 type QuestCreator = { id: string; display_name: string | null; handle: string | null; avatar_path: string | null };
 type SideQuestSuggestion = {
-  id: string; quest_id: string; submitted_by: string; body: string;
+  id: string; quest_id: string; submitted_by: string; name: string; description: string; body?: string;
   status: SuggestionStatus; created_at: string;
 };
 const MODULES: { key: QuestModuleKey; number: string; title: string; description: string }[] = [
@@ -37,6 +37,7 @@ let pages: QuestPage[] = [];
 let questCreators = new Map<string, QuestCreator>();
 let activeQuest: QuestPage | null = null;
 let suggestions: SideQuestSuggestion[] = [];
+let editingSideQuestId = "";
 let currentUserId = "";
 let loading = false;
 let editing = false;
@@ -266,9 +267,14 @@ function renderQuestPage(page: QuestPage): string {
     return `<article class="quest-page-module ${module.key === "parties" ? "quest-page-module-parties" : ""}"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
   };
   const renderSideQuestConsole = (): string => {
-    const cards = approved.map(item => `<article class="quest-sidequest"><p>${esc(item.body)}</p><small>COMMUNITY SIDE QUEST</small></article>`).join("");
-    const suggestionForm = allowSuggestions ? `<form id="quest-sidequest-form" class="quest-suggestion-form"><label>PROPOSE A SIDE QUEST<textarea name="body" rows="3" minlength="5" maxlength="1200" required placeholder="What is a smaller, optional quest someone could take on?"></textarea></label><input type="hidden" name="quest_id" value="${page.id}"><button class="quest-primary" type="submit">SUBMIT SUGGESTION</button></form>` : "";
-    const review = own ? `<div class="quest-pending"><h4>Awaiting your review (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>` : "";
+    const cards = approved.map(item => {
+      const editForm = own && editingSideQuestId === item.id
+        ? `<form id="quest-sidequest-edit-form" class="quest-sidequest-edit-form"><input type="hidden" name="suggestion_id" value="${item.id}"><label>NAME<input name="name" required minlength="2" maxlength="100" value="${esc(item.name)}"></label><label>DESCRIPTION<textarea name="description" rows="3" required minlength="5" maxlength="1200">${esc(item.description)}</textarea></label><div><button class="quest-primary" type="submit">SAVE CHANGES</button><button class="quest-secondary" type="button" data-quest-action="cancel-sidequest-edit">CANCEL</button></div></form>`
+        : "";
+      return `<article class="quest-sidequest"><h4>${esc(item.name)}</h4><p>${esc(item.description)}</p><small>COMMUNITY SIDE QUEST</small>${own ? `<div class="quest-sidequest-owner-actions"><button class="quest-secondary" data-quest-action="edit-sidequest" data-suggestion-id="${item.id}">EDIT</button></div>` : ""}${editForm}</article>`;
+    }).join("");
+    const suggestionForm = allowSuggestions ? `<form id="quest-sidequest-form" class="quest-suggestion-form"><label>NAME<input name="name" required minlength="2" maxlength="100" placeholder="Give this side quest a name"></label><label>DESCRIPTION<textarea name="description" rows="3" minlength="5" maxlength="1200" required placeholder="Describe the optional adventure and what a player can do."></textarea></label><input type="hidden" name="quest_id" value="${page.id}"><button class="quest-primary" type="submit">SUBMIT SUGGESTION</button></form>` : "";
+    const review = own ? `<div class="quest-pending"><h4>Awaiting your review (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><h4>${esc(item.name)}</h4><p>${esc(item.description)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>` : "";
     return `<section class="quest-sidequest-console" aria-labelledby="quest-sidequest-console-title">
       <div class="quest-sidequest-console-topline"><span>URBAN ALCHEMY / QUEST INSTRUMENT</span><span>SIDE QUESTS · ${approved.length} ACTIVE</span></div>
       <div class="quest-sidequest-console-bezel"><div class="quest-sidequest-console-display"><div class="quest-sidequest-console-heading"><span>OPTIONAL PATHWAYS / COMMUNITY-LED</span><h3 id="quest-sidequest-console-title">Side Quests</h3><p>Optional activities related to this Quest.</p></div></div>
@@ -300,7 +306,9 @@ export function startNewQuest(): void { activeQuest = null; editing = false; pre
 export function resetQuestWorkspace(): void { activeQuest = null; editing = false; preview = false; suggestions = []; }
 export async function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> {
   if (action === "new") { startNewQuest(); return; }
-  if (action === "cancel-builder" || action === "back") { activeQuest = null; editing = false; suggestions = []; return; }
+  if (action === "edit-sidequest") { editingSideQuestId = target.dataset.suggestionId ?? ""; return; }
+  if (action === "cancel-sidequest-edit") { editingSideQuestId = ""; return; }
+  if (action === "cancel-builder" || action === "back") { activeQuest = null; editing = false; editingSideQuestId = ""; suggestions = []; return; }
   if (action === "retry") return loadQuestPages();
   if (action === "open") {
     const page = pages.find(item => item.id === target.dataset.questId);
@@ -376,14 +384,26 @@ export async function submitQuestPageForm(form: HTMLFormElement, submitter: HTML
 async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElement | null): Promise<QuestPage | null> {
   const values = new FormData(form);
   if (form.getAttribute("id") === "quest-sidequest-form") {
-    const body = String(values.get("body") ?? "").trim();
+    const name = String(values.get("name") ?? "").trim();
+    const description = String(values.get("description") ?? "").trim();
     const questId = String(values.get("quest_id") ?? "");
-    if (body.length < 5) throw new Error("Write a little more so the creator understands your suggestion.");
+    if (name.length < 2 || description.length < 5) throw new Error("Add a name and a useful description for the side quest.");
     const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
     if (!userData.user) throw new Error("Sign in before suggesting a side quest.");
-    const { error } = await client().from("ua_quest_sidequest_suggestions").insert({ quest_id: questId, submitted_by: userData.user.id, body });
+    const { error } = await client().from("ua_quest_sidequest_suggestions").insert({ quest_id: questId, submitted_by: userData.user.id, name, description, body: description });
     if (error) throw error;
     await loadSideQuestSuggestions(questId);
+    return null;
+  }
+  if (form.getAttribute("id") === "quest-sidequest-edit-form") {
+    const suggestionId = String(values.get("suggestion_id") ?? "");
+    const name = String(values.get("name") ?? "").trim();
+    const description = String(values.get("description") ?? "").trim();
+    if (name.length < 2 || description.length < 5) throw new Error("Add a name and a useful description.");
+    const { error } = await client().rpc("ua_update_quest_sidequest", { p_suggestion_id: suggestionId, p_name: name, p_description: description });
+    if (error) throw error;
+    editingSideQuestId = "";
+    if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
     return null;
   }
   if (form.getAttribute("id") !== "quest-page-builder-form") throw new Error(`Quest save received an unexpected form: "${form.getAttribute("id") || "(missing id)"}". Expected "quest-page-builder-form". No database write was attempted.`);
