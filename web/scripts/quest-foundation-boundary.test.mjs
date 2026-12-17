@@ -14,7 +14,7 @@ test("every Quest page includes the five configurable modules", () => {
   assert.match(pageBuilder, /PAGE MODULES/);
 });
 test("player side-quest proposals are plain text and creator-reviewed", () => {
-  assert.match(pageBuilder, /SUBMIT SUGGESTION/);
+  assert.match(pageBuilder, /SUBMIT SIDE QUEST/);
   assert.match(pageBuilder, /renderSideQuestConsole/);
   assert.match(pageBuilder, /quest-sidequest-console/);
   assert.match(pageBuilder, /ADD SIDE QUEST/);
