@@ -380,6 +380,111 @@ where achievement_key in (
   'first_follow','first_follower','followers_10'
 );
 
+-- Reconcile existing source records through the same idempotent event path.
+-- This lets current players receive newly connected milestones without inventing history.
+do $ua_progress_backfill$
+declare r record; v_pair_key text;
+begin
+  for r in select id, created_at from auth.users loop
+    perform public.ua_record_player_progress_event(r.id,'player.arrived','auth-user-created:' || r.id::text,jsonb_build_object('arrived_at',r.created_at));
+  end loop;
+
+  for r in select id,display_name,handle,avatar_path,bio from public.profiles loop
+    if nullif(trim(r.display_name),'') is not null and lower(trim(r.display_name)) <> 'player' then
+      perform public.ua_record_player_progress_event(r.id,'profile.name_set','profile-name:' || r.id::text,'{}'::jsonb);
+    end if;
+    if nullif(trim(r.handle),'') is not null then
+      perform public.ua_record_player_progress_event(r.id,'profile.handle_set','profile-handle:' || r.id::text,'{}'::jsonb);
+    end if;
+    if nullif(trim(r.avatar_path),'') is not null then
+      perform public.ua_record_player_progress_event(r.id,'profile.avatar_set','profile-avatar:' || r.id::text,'{}'::jsonb);
+    end if;
+    if nullif(trim(r.bio),'') is not null then
+      perform public.ua_record_player_progress_event(r.id,'profile.bio_set','profile-bio:' || r.id::text,'{}'::jsonb);
+    end if;
+    if lower(trim(coalesce(r.display_name,''))) <> 'player'
+       and nullif(trim(r.handle),'') is not null
+       and nullif(trim(r.avatar_path),'') is not null
+       and nullif(trim(r.bio),'') is not null then
+      perform public.ua_record_player_progress_event(r.id,'profile.completed','profile-complete:' || r.id::text,'{}'::jsonb);
+    end if;
+  end loop;
+
+  for r in select id,creator_id from public.ua_quest_pages loop
+    perform public.ua_record_player_progress_event(r.creator_id,'quest.first_created','quest-created:' || r.id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.creator_id,'quest.created','quest-created:' || r.id::text,'{}'::jsonb);
+  end loop;
+
+  for r in select id,submitted_by,status from public.ua_quest_sidequest_suggestions loop
+    perform public.ua_record_player_progress_event(r.submitted_by,'sidequest.first_proposed','sidequest-proposed:' || r.id::text,'{}'::jsonb);
+    if r.status = 'approved' then
+      perform public.ua_record_player_progress_event(r.submitted_by,'sidequest.first_accepted','sidequest-accepted:' || r.id::text,'{}'::jsonb);
+      perform public.ua_record_player_progress_event(r.submitted_by,'sidequest.first_created','sidequest-created:' || r.id::text,'{}'::jsonb);
+    end if;
+  end loop;
+
+  for r in select id,host_id from public.ua_quest_party_rooms where room_type='custom' and host_id is not null loop
+    perform public.ua_record_player_progress_event(r.host_id,'party.first_created','party-created:' || r.id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.host_id,'party.hosted','party-created:' || r.id::text,'{}'::jsonb);
+  end loop;
+  for r in select id,room_id,player_id from public.ua_quest_party_members where status='accepted' loop
+    perform public.ua_record_player_progress_event(r.player_id,'party.first_joined','party-joined:' || r.id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.player_id,'quest.first_join','quest-party-joined:' || r.id::text,'{}'::jsonb);
+  end loop;
+  for r in
+    select room.id as room_id, room.quest_id, member.player_id
+    from public.ua_quest_party_rooms room
+    join public.ua_quest_party_members member on member.room_id=room.id and member.status='accepted'
+    where room.status='started'
+  loop
+    perform public.ua_record_player_progress_event(r.player_id,'party.sessions',
+      'party-session:' || r.room_id::text || ':' || r.player_id::text,
+      jsonb_build_object('room_id',r.room_id,'quest_id',r.quest_id));
+  end loop;
+  for r in select id,sender_id from public.ua_quest_party_messages loop
+    perform public.ua_record_player_progress_event(r.sender_id,'party.first_message','party-message:' || r.id::text,'{}'::jsonb);
+  end loop;
+
+  for r in select id,owner_id from public.guilds loop
+    perform public.ua_record_player_progress_event(r.owner_id,'guild.first_created','guild-created:' || r.id::text,'{}'::jsonb);
+  end loop;
+  for r in select id,user_id,role from public.guild_memberships where status='active' loop
+    perform public.ua_record_player_progress_event(r.user_id,'guild.first_joined','guild-joined:' || r.id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.user_id,'guild.joined','guild-joined:' || r.id::text,'{}'::jsonb);
+    if r.role in ('steward','founder') then
+      perform public.ua_record_player_progress_event(r.user_id,'guild.first_steward','guild-steward:' || r.id::text,'{}'::jsonb);
+    end if;
+  end loop;
+
+  for r in select id,sender_id,recipient_id from public.direct_messages loop
+    v_pair_key := least(r.sender_id::text,r.recipient_id::text) || ':' || greatest(r.sender_id::text,r.recipient_id::text);
+    perform public.ua_record_player_progress_event(r.sender_id,'communication.first_dm','direct-message:' || r.id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.sender_id,'communication.players','dm-partner:' || v_pair_key,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.recipient_id,'communication.players','dm-partner:' || v_pair_key,'{}'::jsonb);
+  end loop;
+
+  for r in select id,author_id from public.forum_topics loop
+    perform public.ua_record_player_progress_event(r.author_id,'communication.first_topic','forum-topic:' || r.id::text,'{}'::jsonb);
+  end loop;
+  for r in
+    select post.id,post.topic_id,post.author_id
+    from public.forum_posts post
+    where exists (select 1 from public.forum_posts prior where prior.topic_id=post.topic_id and (prior.created_at,prior.id)<(post.created_at,post.id))
+  loop
+    perform public.ua_record_player_progress_event(r.author_id,'communication.first_reply','forum-reply:' || r.id::text,'{}'::jsonb);
+  end loop;
+
+  for r in select follower_id,followed_id from public.player_follows loop
+    perform public.ua_record_player_progress_event(r.follower_id,'social.first_follow',
+      'player-follow:' || r.follower_id::text || ':' || r.followed_id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.followed_id,'social.first_follower',
+      'player-follower:' || r.follower_id::text || ':' || r.followed_id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.followed_id,'social.followers',
+      'player-follower:' || r.follower_id::text || ':' || r.followed_id::text,'{}'::jsonb);
+  end loop;
+end;
+$ua_progress_backfill$;
+
 -- Per-player audit: a non-zero missing count means an award failed to complete its
 -- expected XP or notification side effect. This is safe for a player to call themselves.
 create or replace function public.ua_my_progress_integrity()
