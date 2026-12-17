@@ -305,6 +305,20 @@ function notificationModuleId(notification: PlatformNotification): ModuleId {
   return "communications";
 }
 function unreadNotifications(): PlatformNotification[] { return notificationFeed.filter(item => !item.read_at); }
+function notificationSourceActionMarkup(item: PlatformNotification): string {
+  if (item.event_type === "party_lobby_mention" && item.payload.quest_id) {
+    return `<button class="guild-inline-action" data-notification-quest="${escapeHtml(String(item.payload.quest_id))}" data-notification-id="${item.id}">OPEN PARTY LOBBY ↗</button>`;
+  }
+  const hasSpecificSource = Boolean(
+    (item.payload.forum_id && item.payload.topic_id) ||
+    (item.event_type === "player_followed" && item.payload.follower_id) ||
+    (item.event_type === "group_message" && item.payload.conversation_id) ||
+    (item.event_type === "direct_message" && item.payload.sender_id)
+  );
+  return !hasSpecificSource && item.href
+    ? `<button class="guild-inline-action" data-notification-href="${escapeHtml(item.href)}" data-notification-id="${item.id}">OPEN SOURCE ↗</button>`
+    : "";
+}
 function unreadCountForModule(moduleId: ModuleId): number { return unreadNotifications().filter(item => notificationModuleId(item) === moduleId).length; }
 function headerNotificationsMenu(): string {
   const items = notificationFeed;
@@ -316,7 +330,7 @@ function headerNotificationsMenu(): string {
       <strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p>
       <small>${new Date(item.created_at).toLocaleString()} · ${item.read_at ? "READ" : "UNREAD"}</small>
       ${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}
-      ${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "group_message" && item.payload.conversation_id ? `<button class="guild-inline-action" data-group-thread="${escapeHtml(String(item.payload.conversation_id))}">OPEN GROUP ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}
+      ${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "group_message" && item.payload.conversation_id ? `<button class="guild-inline-action" data-group-thread="${escapeHtml(String(item.payload.conversation_id))}">OPEN GROUP ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${notificationSourceActionMarkup(item)}
     </article>`).join("") : '<div class="header-notification-empty">No incoming signals. You are all caught up.</div>'}</div>
     <button class="header-dropdown-footer" data-action="open-notification-inbox">OPEN NOTIFICATION INBOX ↗</button>
   </div>`;
@@ -967,7 +981,7 @@ function communicationsWorkspace(tab: string): string {
       ${composerModal}${identityKind!=="EMAIL-LINKED PLAYER"?'<p class="guild-hint">Link a verified email to send messages and create groups.</p>':""}</section>`;
   }
   if (tab === "Inbox") {
-    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
+    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${notificationSourceActionMarkup(item)}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
   }
   if (tab !== "Forums") {
     const copy: Record<string, { title: string; body: string; items: string[] }> = {
@@ -1963,7 +1977,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-sidequest-toggle], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-sidequest-toggle], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-notification-quest], [data-notification-href], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -2059,6 +2073,44 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.postAction) { void handleForumPostAction(target.dataset.postAction); return; }
   if (target.hasAttribute("data-clear-notifications")) {
     void markAllNotificationsRead().then(async () => { await refreshNotificationFeed(); communicationsNotifications = notificationFeed; notice = "Field console cleared. Notification history is preserved."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not clear notifications."; render(); });
+    return;
+  }
+  if (target.dataset.notificationQuest) {
+    void (async () => {
+      if (target.dataset.notificationId) {
+        await markNotificationRead(target.dataset.notificationId);
+        notificationFeed = notificationFeed.map(item => item.id === target.dataset.notificationId ? { ...item, read_at: new Date().toISOString() } : item);
+        communicationsNotifications = notificationFeed;
+      }
+      await loadQuestPages();
+      const questEntry = document.createElement("button");
+      questEntry.dataset.questId = target.dataset.notificationQuest!;
+      await handleQuestPageAction("open", questEntry);
+      headerMenuOpen = null;
+      navigateToModule("quests", "Explore");
+      render();
+    })().catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open the Quest party lobby."; render(); });
+    return;
+  }
+  if (target.dataset.notificationHref) {
+    void (async () => {
+      if (target.dataset.notificationId) {
+        await markNotificationRead(target.dataset.notificationId);
+        notificationFeed = notificationFeed.map(item => item.id === target.dataset.notificationId ? { ...item, read_at: new Date().toISOString() } : item);
+        communicationsNotifications = notificationFeed;
+      }
+      const destination = new URL(target.dataset.notificationHref!, window.location.origin);
+      headerMenuOpen = null;
+      if (destination.hash.startsWith("#/")) {
+        window.location.hash = destination.hash;
+        restoreRouteFromLocation();
+      } else {
+        const module = destination.searchParams.get("module") as ModuleId | null;
+        const tab = destination.searchParams.get("tab") || "Console";
+        if (module && modules.some(item => item.id === module)) navigateToModule(module, tab);
+      }
+      render();
+    })().catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open the notification source."; render(); });
     return;
   }
   if (target.dataset.notificationForum && target.dataset.notificationTopic) {

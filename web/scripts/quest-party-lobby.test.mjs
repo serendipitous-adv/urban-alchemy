@@ -166,3 +166,18 @@ test("Quest workspace copy describes the page or removes generic filler",()=>{
   assert.doesNotMatch(pageBuilder,/What do you want to bring into the world/);
   assert.doesNotMatch(pageBuilder,/All five modules are included on every Quest page/);
 });
+
+test("central party lobby chat supports targeted mentions and actionable notification navigation", () => {
+  const mentionMigration = readFileSync(new URL("supabase/migrations/202612170010_party_lobby_mentions_and_notification_sources.sql", root), "utf8");
+  assert.match(mentionMigration, /regexp_matches/);
+  assert.match(mentionMigration, /party_lobby_mention/);
+  assert.match(mentionMigration, /new\.quest_id/);
+  assert.match(mentionMigration, /new\.id/);
+  assert.match(mentionMigration, /p\.id <> new\.sender_id/);
+  assert.match(mentionMigration, /platform_notifications/);
+  assert.match(lobby, /Use @handle to notify a player/);
+  assert.match(main, /notificationSourceActionMarkup/);
+  assert.match(main, /data-notification-quest/);
+  assert.match(main, /data-notification-href/);
+  assert.match(main, /handleQuestPageAction\("open", questEntry\)/);
+});
