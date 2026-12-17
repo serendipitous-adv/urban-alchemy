@@ -393,6 +393,51 @@ drop trigger if exists ua_progress_player_follow on public.player_follows;
 create trigger ua_progress_player_follow after insert on public.player_follows
 for each row execute function public.ua_progress_player_follow();
 
+-- Group conversations and messages are distinct from one-to-one direct messages.
+create or replace function public.ua_progress_group_conversation_created()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $ua_group_conversation_created$
+begin
+  perform public.ua_record_player_progress_event(
+    new.created_by,'communication.first_group_conversation',
+    'group-conversation:' || new.id::text,'{}'::jsonb
+  );
+  return new;
+end;
+$ua_group_conversation_created$;
+revoke all on function public.ua_progress_group_conversation_created() from public, anon, authenticated;
+drop trigger if exists ua_progress_group_conversation_created on public.group_conversations;
+create trigger ua_progress_group_conversation_created after insert on public.group_conversations
+for each row execute function public.ua_progress_group_conversation_created();
+
+create or replace function public.ua_progress_group_message()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $ua_group_message$
+declare v_member record; v_pair_key text;
+begin
+  perform public.ua_record_player_progress_event(
+    new.sender_id,'communication.first_group_message',
+    'group-message:' || new.id::text,'{}'::jsonb
+  );
+  -- Count each distinct group member as a conversation partner for the sender.
+  for v_member in
+    select user_id from public.group_conversation_members
+    where conversation_id=new.conversation_id and user_id <> new.sender_id
+    order by user_id
+  loop
+    v_pair_key := least(new.sender_id::text,v_member.user_id::text) || ':' ||
+                  greatest(new.sender_id::text,v_member.user_id::text);
+    perform public.ua_record_player_progress_event(
+      new.sender_id,'communication.players','dm-partner:' || v_pair_key,
+      jsonb_build_object('conversation_id',new.conversation_id,'group_message_id',new.id)
+    );
+  end loop;
+  return new;
+end;
+$ua_group_message$;
+revoke all on function public.ua_progress_group_message() from public, anon, authenticated;
+drop trigger if exists ua_progress_group_message on public.group_messages;
+create trigger ua_progress_group_message after insert on public.group_messages
+for each row execute function public.ua_progress_group_message();
+
 -- Player journal updates and reactions.
 create or replace function public.ua_progress_player_post_created()
 returns trigger language plpgsql security definer set search_path = public, pg_temp as $ua_player_post_created$
@@ -460,6 +505,18 @@ end;
 $ua_join_guild_invite$;
 revoke all on function public.ua_join_guild_by_invite(text) from public;
 grant execute on function public.ua_join_guild_by_invite(text) to authenticated;
+
+-- These group-chat achievements were absent from the initial catalog.
+insert into public.ua_achievement_definitions
+  (achievement_key,category,title,description,icon,tier,xp_reward,trigger_event,display_order,is_secret,is_live)
+values
+  ('first_group_conversation','Connection','Bring a Circle Together','Create your first group conversation.','✧','common',15,'communication.first_group_conversation',680,false,true),
+  ('first_group_message','Connection','Group Voice','Send your first message in a group conversation.','✧','common',10,'communication.first_group_message',690,false,true)
+on conflict (achievement_key) do update set
+  category=excluded.category,title=excluded.title,description=excluded.description,
+  icon=excluded.icon,tier=excluded.tier,xp_reward=excluded.xp_reward,
+  trigger_event=excluded.trigger_event,display_order=excluded.display_order,
+  is_secret=excluded.is_secret,is_live=true;
 
 -- Enable the milestones whose source events are now recorded and threshold-tested.
 update public.ua_achievement_definitions
@@ -574,6 +631,31 @@ begin
     where exists (select 1 from public.forum_posts prior where prior.topic_id=post.topic_id and (prior.created_at,prior.id)<(post.created_at,post.id))
   loop
     perform public.ua_record_player_progress_event(r.author_id,'communication.first_reply','forum-reply:' || r.id::text,'{}'::jsonb);
+  end loop;
+
+  for r in select id,created_by from public.group_conversations loop
+    perform public.ua_record_player_progress_event(
+      r.created_by,'communication.first_group_conversation',
+      'group-conversation:' || r.id::text,'{}'::jsonb
+    );
+  end loop;
+  for r in
+    select message.id,message.conversation_id,message.sender_id,member.user_id as partner_id
+    from public.group_messages message
+    join public.group_conversation_members member
+      on member.conversation_id=message.conversation_id and member.user_id<>message.sender_id
+    order by message.created_at,message.id,member.user_id
+  loop
+    perform public.ua_record_player_progress_event(
+      r.sender_id,'communication.first_group_message',
+      'group-message:' || r.id::text,'{}'::jsonb
+    );
+    v_pair_key := least(r.sender_id::text,r.partner_id::text) || ':' ||
+                  greatest(r.sender_id::text,r.partner_id::text);
+    perform public.ua_record_player_progress_event(
+      r.sender_id,'communication.players','dm-partner:' || v_pair_key,
+      jsonb_build_object('conversation_id',r.conversation_id,'group_message_id',r.id)
+    );
   end loop;
 
   for r in select id,author_id from public.player_posts loop
