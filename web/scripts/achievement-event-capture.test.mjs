@@ -28,7 +28,7 @@ test("every newly-live milestone is wired to a concrete source event", () => {
     "first_quest_created","quests_created_5","first_quest_join",
     "first_sidequest_proposed","first_sidequest_accepted","first_sidequest_created",
     "first_party_created","first_party_joined","party_host_5","party_sessions_5","first_party_message",
-    "first_guild_created","first_guild_joined","guilds_joined_3","guild_steward","guild_invite_accepted","guild_steward","guild_invite_accepted",
+    "first_guild_created","first_guild_joined","guilds_joined_3","guild_steward","guild_invite_accepted",
     "first_direct_message","conversations_5","first_forum_topic","first_forum_reply",
     "first_follow","first_follower","followers_10"
   ]) assert.ok(keys.includes(key), `Expected ${key} to be live`);
@@ -36,7 +36,7 @@ test("every newly-live milestone is wired to a concrete source event", () => {
   for (const table of [
     "auth.users","public.profiles","public.ua_quest_pages","public.ua_quest_sidequest_suggestions",
     "public.ua_quest_party_rooms","public.ua_quest_party_members","public.ua_quest_party_messages",
-    "public.guilds","public.guild_memberships","public.direct_messages",
+    "public.guilds","public.guild_memberships","public.guild_invites","public.direct_messages",
     "public.forum_topics","public.forum_posts","public.player_follows"
   ]) assert.ok(migration.includes(table), `Missing source table integration: ${table}`);
 });
@@ -54,6 +54,8 @@ test("threshold milestones count distinct recorded actions rather than raw UI at
 test("opportunities subscribe to the same trusted event stream", () => {
   assert.match(migration, /from public\.ua_opportunity_definitions[\s\S]*?is_live = true and trigger_event = p_event_key/i);
   assert.match(migration, /ua_award_opportunity_internal\(/i);
+  assert.match(migration, /accepted_invite_id/);
+  assert.match(migration, /ua_join_guild_by_invite/);
   assert.match(opportunity, /unique\(player_id, opportunity_key, source_event\)/i);
   assert.match(awardPrompts, /'opportunity'/);
 });
