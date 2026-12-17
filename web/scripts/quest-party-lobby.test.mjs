@@ -115,7 +115,7 @@ test("optional locations are exposed only on custom parties and Auto Start Rooms
   assert.match(lobby,/Players can coordinate together/);
   assert.match(lobby,/p_location_city/);
   assert.match(main,/renderLocationFields/);
-  assert.match(main,/profile-location-field/);
+  assert.match(main,/location_city: location\.city/);
 });
 
 test("party rosters and join requests use each player profile image with an initials fallback",()=>{
