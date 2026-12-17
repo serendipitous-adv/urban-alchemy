@@ -57,7 +57,8 @@ export async function loadPlayerAchievementSnapshot(): Promise<PlayerAchievement
   ]);
   if (definitions.error) throw definitions.error;
   if (earned.error) throw earned.error;
-  if (xpEntries.error) throw xpEntries.error;\n  if (total.error) throw total.error;
+  if (xpEntries.error) throw xpEntries.error;
+  if (total.error) throw total.error;
   const entries = (xpEntries.data ?? []) as PlayerXpEntry[];
   return {
     definitions: (definitions.data ?? []) as AchievementDefinition[],
