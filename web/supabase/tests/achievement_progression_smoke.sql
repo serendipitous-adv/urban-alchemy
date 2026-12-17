@@ -116,6 +116,16 @@ begin
     values(v_friends[v_i],v_player);
   end loop;
 
+  for v_i in 1..10 loop
+    insert into public.player_posts(author_id,body)
+    values(v_player,'Temporary player update ' || v_i);
+  end loop;
+  insert into public.player_posts(author_id,body)
+  values(v_friends[1],'A friend update to react to.');
+  insert into public.player_post_reactions(post_id,user_id,reaction)
+  select id,v_player,'up' from public.player_posts
+  where author_id=v_friends[1] order by created_at desc limit 1;
+
   -- Replaying the same source event must be a no-op.
   if public.ua_record_player_progress_event(
     v_player,'quest.created','quest-created:' || v_quest::text,'{}'::jsonb
