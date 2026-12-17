@@ -507,6 +507,14 @@ begin
       where a.player_id = v_player and d.xp_reward > 0
         and not exists (select 1 from public.ua_xp_ledger x where x.player_id = a.player_id and x.source_event = 'achievement:' || a.id::text)
     ),
+    'achievements_xp_mismatch', (
+      select count(*) from public.ua_player_achievements a
+      join public.ua_achievement_definitions d using (achievement_key)
+      left join public.ua_xp_ledger x
+        on x.player_id=a.player_id and x.source_event='achievement:' || a.id::text
+      where a.player_id=v_player and d.xp_reward > 0
+        and (x.id is null or x.amount <> d.xp_reward)
+    ),
     'achievements_missing_prompt', (
       select count(*) from public.ua_player_achievements a
       where a.player_id = v_player
@@ -517,6 +525,24 @@ begin
       join public.ua_opportunity_definitions d using (opportunity_key)
       where a.player_id = v_player and d.xp_reward > 0
         and not exists (select 1 from public.ua_xp_ledger x where x.player_id = a.player_id and x.source_event = 'opportunity-award:' || a.id::text)
+    ),
+    'opportunities_xp_mismatch', (
+      select count(*) from public.ua_player_opportunity_awards a
+      join public.ua_opportunity_definitions d using (opportunity_key)
+      left join public.ua_xp_ledger x
+        on x.player_id=a.player_id and x.source_event='opportunity-award:' || a.id::text
+      where a.player_id=v_player and d.xp_reward > 0
+        and (x.id is null or x.amount <> d.xp_reward)
+    ),
+    'duplicate_award_prompts', (
+      select count(*) from (
+        select payload->>'source_event' as source_event
+        from public.platform_notifications
+        where user_id=v_player and event_type='player_award'
+          and payload->>'source_event' is not null
+        group by payload->>'source_event'
+        having count(*) > 1
+      ) duplicates
     ),
     'opportunities_missing_prompt', (
       select count(*) from public.ua_player_opportunity_awards a
