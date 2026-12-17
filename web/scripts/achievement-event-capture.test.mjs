@@ -121,10 +121,10 @@ test("every newly created Quest automatically receives one approved optional min
 
 
 test("existing Quest pages receive the default mini-game side quest without duplicates", () => {
-  assert.match(miniGameBackfill, /insert into public\\.ua_quest_sidequest_suggestions/i);
-  assert.match(miniGameBackfill, /from public\\.ua_quest_pages q/i);
-  assert.match(miniGameBackfill, /where q\\.creator_id is not null/i);
-  assert.match(miniGameBackfill, /not exists \\([\\s\\S]*?s\\.quest_id = q\\.id[\\s\\S]*?s\\.name = 'Create a mini-game for this quest'/i);
+  assert.match(miniGameBackfill, /insert into public\.ua_quest_sidequest_suggestions/i);
+  assert.match(miniGameBackfill, /from public\.ua_quest_pages q/i);
+  assert.match(miniGameBackfill, /where q\.creator_id is not null/i);
+  assert.match(miniGameBackfill, /not exists \([\s\S]*?s\.quest_id = q\.id[\s\S]*?s\.name = 'Create a mini-game for this quest'/i);
   assert.match(miniGameBackfill, /'approved'/i);
-  assert.match(miniGameBackfill, /q\\.creator_id/);
+  assert.match(miniGameBackfill, /q\.creator_id/);
 });
