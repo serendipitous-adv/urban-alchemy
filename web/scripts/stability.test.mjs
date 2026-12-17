@@ -29,3 +29,13 @@ test("new app assets are detected without interrupting active modules", () => {
   assert.match(main, /if \(deploymentUpdateAvailable\) \{ window\.location\.reload\(\); return; \}/);
   assert.match(main, /visibilitychange/);
 });
+
+test("Lobby adds Hall of Fame as the first slot in a new row and reserves two future slots", () => {
+  assert.match(main, /id: "hall-of-fame"/);
+  assert.match(main, /"hall-of-fame": \{ readout: \["Leaderboard"\], inputs: \[\] \}/);
+  assert.match(main, /data-module="hall-of-fame"/);
+  assert.match(main, /instrument-control-reserved/);
+  assert.match(main, /\[1,2\]\.map\(slot/);
+  assert.match(main, /All-time XP leaderboard/);
+  assert.match(main, /Leaderboard data is not live yet/);
+});

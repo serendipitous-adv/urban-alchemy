@@ -25,7 +25,7 @@ import { loadPlayerAchievementSnapshot, type PlayerAchievementSnapshot } from ".
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
-type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player" | "telemetry";
+type ModuleId = "world" | "discovery" | "quests" | "guilds" | "communications" | "inventory" | "player" | "telemetry" | "hall-of-fame";
 type ModuleInfo = { id: ModuleId; icon: string; name: string; eyebrow: string; description: string; detail: string[] };
 
 const modules: ModuleInfo[] = [
@@ -36,7 +36,8 @@ const modules: ModuleInfo[] = [
   { id: "communications", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg>', name: "Communications", eyebrow: "COORDINATION", description: "Keep in touch with the people and activities that matter.", detail: ["Personal inbox and direct conversations", "Forums and coordination channels", "Announcements, mentions and invitations"] },
   { id: "inventory", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.4 8.2-4.4M12 12.1V21"/></svg>', name: "Inventory", eyebrow: "YOUR COLLECTION", description: "Your items, rewards, and progression.", detail: ["Balloons and collectibles", "Achievements and quest history", "SCAF balance and reward history"] },
   { id: "player", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-4 2.9-6 7-6s6.4 2 7 6"/></svg>', name: "Players", eyebrow: "PLAYER NETWORK", description: "Your profile and the people connected to you.", detail: ["Your player profile and identity", "Players you follow and players following you", "Your personal updates and activity"] },
-  { id: "telemetry", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.2-6 4.1 12 2.4-7 1.4 3H21"/></svg>', name: "Telemetry", eyebrow: "WORLD TELEMETRY", description: "Read the live pulse of the Urban Alchemy world.", detail: ["Live counts for patches, guilds, quests, players, nodes, and visitors", "Recent additions across the network"] }
+  { id: "telemetry", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.2-6 4.1 12 2.4-7 1.4 3H21"/></svg>', name: "Telemetry", eyebrow: "WORLD TELEMETRY", description: "Read the live pulse of the Urban Alchemy world.", detail: ["Live counts for patches, guilds, quests, players, nodes, and visitors", "Recent additions across the network"] },
+  { id: "hall-of-fame", icon: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg>', name: "Hall of Fame", eyebrow: "COMMUNITY RECOGNITION", description: "A living record of the things we have done together.", detail: ["Community XP leaderboard", "All-time participation and contribution", "Recognition for the people building Urban Alchemy"] }
 ];
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -228,7 +229,7 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false, comp
 }
 function navigateToModule(module: ModuleId, tab?: string): void {
   if (module !== "quests") resetQuestWorkspace();
-  const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview" };
+  const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview", "hall-of-fame": "Console" };
   const nextTab = tab || defaults[module];
   if (module === "guilds" && nextTab !== "Explore") clearSelectedGuild();
   if (activeModule === module && selectedTab === nextTab) {
@@ -390,6 +391,7 @@ const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> =
   inventory: { readout: ["Overview", "Balloons", "Achievements", "Player Guide"], inputs: ["Rewards"] },
   player: { readout: ["Profile", "Discover", "Feed", "Identity", "Privacy"], inputs: ["Settings", "Devices"] },
   telemetry: { readout: ["Overview"], inputs: [] },
+  "hall-of-fame": { readout: ["Leaderboard"], inputs: [] },
 };
 
 function renderAchievementsWorkspace(): string {
@@ -421,6 +423,7 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   if (id === "quests") markup = renderQuestWorkspace(tab);
   else if (id === "player") markup = playerSectionContent();
   else if (id === "telemetry") markup = telemetryWorkspace();
+  else if (id === "hall-of-fame") markup = `<section class="workspace-content panel"><div class="content-kicker">COMMUNITY / HALL OF FAME</div><h2>A living record of what we do together.</h2><p class="workspace-lead">The Hall of Fame will recognize participation and contribution across Urban Alchemy. The leaderboard display is being prepared; your achievements and XP history are already available in Inventory.</p><div class="feature-list"><div class="feature-row"><span>01</span><p>All-time XP leaderboard</p><span>↗</span></div><div class="feature-row"><span>02</span><p>Community contributions</p><span>↗</span></div><div class="feature-row"><span>03</span><p>Recognition across the network</p><span>↗</span></div></div><div class="prototype-note"><span class="note-mark">i</span><p><strong>Leaderboard data is not live yet.</strong><br/>This instrument is in place. Public ranking and privacy controls will be connected in a later step.</p></div></section>`;
   else if (id === "world" && tab === "Overview") markup = worldMapContent();
   else if (id === "guilds") markup = renderGuildsTab(tab, identityKind);
   else if (id === "communications") markup = communicationsWorkspace(tab);
@@ -552,7 +555,7 @@ function shell(content: string): string {
 }
 
 function lobby(): string {
-  const orderedModules = orderedItems("lobby", modules);
+  const orderedModules = orderedItems("lobby", modules.filter(item => item.id !== "hall-of-fame"));
   const tiles = orderedModules.map((item, index) => `
     <button class="instrument-control" data-module="${item.id}" data-tile-key="lobby" data-tile-id="${item.id}" style="--tile-index:${index}">
       <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
@@ -561,12 +564,14 @@ function lobby(): string {
       <span class="tile-arrow">↗</span>
       ${unreadCountForModule(item.id) ? `<span class="field-notification-badge" aria-label="${unreadCountForModule(item.id)} unread notifications">${unreadCountForModule(item.id) > 99 ? "99+" : unreadCountForModule(item.id)}</span>` : ""}
     </button>`).join("") + `
-    <button class="instrument-control instrument-control-placeholder" type="button" disabled aria-disabled="true" aria-label="Marketplace, coming soon" style="--tile-index:${modules.length}">
+    <button class="instrument-control instrument-control-placeholder" type="button" disabled aria-disabled="true" aria-label="Marketplace, coming soon" style="--tile-index:${modules.length - 1}">
       <span class="instrument-control-index">${String(modules.length + 1).padStart(2, "0")}</span>
       <span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5h-15L3 9Z"/><path d="M5 9v11h14V9M9 20v-6h6v6M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span>
       <span class="tile-copy"><strong>Marketplace</strong><small class="instrument-placeholder-status">COMING SOON</small></span>
       <span class="tile-arrow" aria-hidden="true">· · ·</span>
-    </button>`;
+    </button>
+    <button class="instrument-control" data-module="hall-of-fame" data-tile-key="lobby" data-tile-id="hall-of-fame" style="--tile-index:${modules.length}"><span class="instrument-control-index">${String(modules.length + 1).padStart(2,"0")}</span><span class="tile-icon">${moduleById("hall-of-fame").icon}</span><span class="tile-copy"><strong>Hall of Fame</strong></span><span class="tile-arrow">↗</span></button>
+    ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot}"><span class="instrument-control-index">${String(modules.length + slot + 1).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}`;
   const facts = modules.map(item => `<span class="telemetry-fact"><b>${item.name.toUpperCase()}</b><small>${item.description}</small></span>`).join("");
   const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
   return `
@@ -837,14 +842,15 @@ function instrumentConsole(id: ModuleId): string {
     "Identity": "Review your persistent player identity.",
     "Privacy": "Understand your information and privacy controls.",
     "Settings": "Manage your account and profile settings.",
-    "Devices": "Review your signed-in devices and sessions."
+    "Devices": "Review your signed-in devices and sessions.",
+    "Leaderboard": "Recognize the people and contributions shaping Urban Alchemy."
   };
   const symbols: Record<string, string> = {
     "Overview":"⌂","Patches":"◇","Places":"⌖","Layers":"▤","For you":"✧","Unexpected":"✳","Nearby":"◎",
     "Discover":"⌕","My quests":"✓","Hosted":"⚑","Create":"＋","Explore":"⌕","My guilds":"♧",
     "Inbox":"▣","Messages":"✉","Forums":"▤","Announcements":"◉","Channels":"▥",
     "Balloons":"◌","Achievements":"✦","Rewards":"◇","Profile":"◉","Feed":"▤",
-    "Identity":"⌑","Privacy":"◈","Settings":"⚙","Devices":"▣"
+    "Identity":"⌑","Privacy":"◈","Settings":"⚙","Devices":"▣","Leaderboard":"✦"
   };
   const orderedSections = orderedItems(id, sections.map(tab => ({ id: tab, tab })));
   const tiles = orderedSections.map(({ tab }, index) => `
@@ -893,6 +899,7 @@ function workspaceHeading(id: ModuleId, tab: string): string {
   const headings: Partial<Record<ModuleId, string>> = {
     world: "The world is bigger than the map.",
     telemetry: "The pulse of the world, in view.",
+    "hall-of-fame": "A living record of what we do together.",
     discovery: "Follow the thread.",
     quests: "Shared purpose. Open possibilities.",
     guilds: "Find your people. Make something happen.",
