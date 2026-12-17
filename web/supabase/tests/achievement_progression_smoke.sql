@@ -151,7 +151,7 @@ begin
       'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward','guild_invite_accepted',
       'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
       'first_follower','followers_10'
-    ) group by player_id having count(distinct achievement_key) >= 29
+    ) group by player_id having count(distinct achievement_key) >= 31
   ) then
     raise exception 'One or more expected achievement actions were not awarded.';
   end if;
