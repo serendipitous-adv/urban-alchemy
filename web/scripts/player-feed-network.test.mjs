@@ -26,10 +26,19 @@ test("the feed reads chronological posts from the followed player IDs", () => {
 });
 
 test("the Player Guide describes the new Feed and Followers HUD", () => {
-  assert.match(guide, /compact, private Followers HUD/);
+  assert.match(guide, /Followers HUD is private to you/);
   assert.match(guide, /Feed shows recent updates from players you follow/);
 });
 
 test("reacting to a post in Feed refreshes feed counts instead of profile updates", () => {
   assert.match(main, /if \(activeModule === "player" && selectedTab === "Feed"\) \{[\s\S]*?playerFeed = await listPlayerFeed\(playerAssociations\.following\.map\(person => person\.id\)\);[\s\S]*?\} else \{\s*playerUpdates = await listPlayerUpdates/);
+});
+ 
+test("the Player Guide covers current quest participation and progression", () => {
+  assert.match(guide, /reusable activity page/);
+  assert.match(guide, /Party Lobby is the shared waiting-room conversation/);
+  assert.match(guide, /Side Quests appear as a simple list/);
+  assert.match(guide, /Achievements, XP & Hall of Fame/);
+  assert.match(guide, /Report a Problem/);
+  assert.match(guide, /playerGuide.css/);
 });
