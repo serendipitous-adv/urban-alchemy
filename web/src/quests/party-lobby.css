@@ -170,3 +170,19 @@
 .quest-party-create-trigger::after{content:"＋";color:#a9dabb;font-size:15px}
 .quest-party-create-collapsible[open]>.quest-party-create-trigger::after{content:"−"}
 .quest-party-create-content{display:grid;gap:12px;padding:14px;border-top:1px solid var(--telemetry-divider)}
+
+
+/* Chat composer: preserve a real, full-width typing target on narrow screens. */
+.quest-party-chat-form{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+.quest-party-chat-compose{display:flex;align-items:stretch;gap:8px;min-width:0}
+.quest-party-chat-compose input{
+  display:block;flex:1 1 0%;width:auto;min-width:0;min-height:46px;
+  box-sizing:border-box;padding:11px 12px;border:1px solid rgba(120,171,143,.42);
+  border-radius:4px;color:#e6f1e9;background:#07100d;
+  font:14px var(--display);line-height:1.4;cursor:text;appearance:none;
+}
+.quest-party-chat-compose input::placeholder{color:#82998d;opacity:1}
+.quest-party-chat-compose input:focus{outline:0;border-color:#9bd6b8;box-shadow:0 0 0 2px rgba(155,214,184,.15),inset 0 -1px 0 #9bd6b8}
+.quest-party-chat-compose button{flex:0 0 auto;min-width:62px;min-height:46px;padding:0 14px}
+.quest-party-chat-hint{display:block;padding:0 2px;color:#8da99a;font:9px/1.45 var(--mono);letter-spacing:.15px}
+@media(max-width:600px){.quest-party-chat-compose{align-items:stretch}.quest-party-chat-compose input{font-size:16px}.quest-party-chat-compose button{min-width:60px;padding-inline:10px}}
