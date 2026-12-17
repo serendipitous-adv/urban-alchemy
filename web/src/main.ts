@@ -1256,6 +1256,7 @@ async function loadPlayerProfile(id: string): Promise<void> {
 
 async function applyPlatformState(): Promise<void> {
   const previousPlayerId = playerId;
+  const previousIdentityKind = identityKind;
   const platform = await initializePlatform();
   platformStatus = platform.status;
   playerDisplayName = platform.profile?.display_name || "PLAYER";
@@ -1267,7 +1268,7 @@ async function applyPlatformState(): Promise<void> {
   if (previousPlayerId !== playerId) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
-  if (identityKind !== platform.identityKind) syncGuestSignInReminder(platform.identityKind ?? "");
+  if (previousIdentityKind !== identityKind) syncGuestSignInReminder(identityKind);
 
   if (playerId) {
     try {
