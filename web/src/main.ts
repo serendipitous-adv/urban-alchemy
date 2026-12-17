@@ -2018,7 +2018,15 @@ app.addEventListener("click", (event: MouseEvent) => {
     const [postId, reaction] = target.dataset.playerReaction.split(":");
     if (postId && (reaction === "up" || reaction === "down")) {
       void togglePlayerUpdateReaction(postId, reaction).then(async () => {
-        playerUpdates = await listPlayerUpdates(viewedPlayerProfile?.id || playerId);
+        if (activeModule === "player" && selectedTab === "Feed") {
+          if (!playerAssociations) {
+            const [followers, following] = await Promise.all([listMyPlayerFollowers(), listMyPlayerFollowing()]);
+            playerAssociations = { followers, following };
+          }
+          playerFeed = await listPlayerFeed(playerAssociations.following.map(person => person.id));
+        } else {
+          playerUpdates = await listPlayerUpdates(viewedPlayerProfile?.id || playerId);
+        }
         render();
       }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not save reaction."; render(); });
     }
