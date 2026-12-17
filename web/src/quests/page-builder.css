@@ -869,3 +869,47 @@
 .quest-party-outcome-panel button{padding:8px 10px;border:1px solid #719179;background:#1b3021;color:#e4f1e7;font:700 9px var(--mono);cursor:pointer}
 .quest-party-outcome-panel button:last-child{border-color:#806b58;background:#30241b;color:#f0ddc9}
 .quest-party-outcome-record{margin-top:12px;padding-top:9px;border-top:1px solid #405b48}
+
+
+/* Quest instruments share the Lobby's restrained bezel, glass and typography. */
+.quest-page .quest-party-console{
+  padding:8px;border-radius:2px;
+  box-shadow:inset 0 1px 0 #f5d9b47a,inset 0 -2px 4px #100602cc,0 0 0 1px #080503,0 3px 10px #0008;
+}
+.quest-page .quest-party-console .instrument-console-bezel{
+  gap:10px;padding:clamp(8px,2vw,14px);
+  border-color:#51331f;border-radius:2px;
+}
+.quest-page .quest-party-console-content{
+  padding:clamp(12px,2.5vw,20px);
+  border:1px solid #355044;
+  background:radial-gradient(ellipse at 50% 0%,rgba(102,140,116,.12),transparent 58%),linear-gradient(180deg,#0e1916,#09120f 78%);
+  box-shadow:inset 0 1px 0 #dcefe012;
+}
+.quest-page .quest-party-auto-section{
+  padding:14px;border:1px solid #496954;border-radius:3px;
+  background:linear-gradient(145deg,#14271c,#0a1510);box-shadow:none;
+}
+.quest-page .quest-party-create-collapsible,
+.quest-page .quest-party-custom-list{border-color:#496954;border-radius:3px}
+.quest-page .quest-party-create-trigger,
+.quest-page .quest-party-custom-list>.quest-party-section-head{
+  min-height:46px;padding:12px 14px;border:0;border-radius:0;
+  color:#dcefe1;background:linear-gradient(180deg,#172c21,#101d17);
+  font:600 10px var(--mono);letter-spacing:1px;
+}
+.quest-page .quest-party-room{
+  border-color:#355044;border-radius:3px;background:linear-gradient(145deg,#122019,#0a1410);
+  box-shadow:inset 0 1px 0 #dcefe00b;
+}
+.quest-page .quest-party-chat{border-color:#496954;border-radius:4px}
+.quest-page .quest-party-chat-messages{border-color:#2b4035;border-radius:3px}
+.quest-page .quest-party-chat-form{border-radius:3px}
+.quest-page :is(.quest-party-console button,.quest-party-create-trigger,.quest-party-custom-list summary):focus-visible{
+  outline:2px solid #a8d6b4;outline-offset:3px;
+}
+@media(max-width:640px){
+  .quest-page .quest-party-console{padding:6px}
+  .quest-page .quest-party-console .instrument-console-bezel{padding:7px;gap:8px}
+  .quest-page .quest-party-console-content{padding:10px}
+}
