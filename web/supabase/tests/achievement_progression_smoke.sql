@@ -79,7 +79,7 @@ begin
            'A temporary test guild','A temporary guild created only to verify progress capture.')
     returning id into v_guild;
     insert into public.guild_memberships(guild_id,user_id,role,status)
-    values(v_guild,v_player,'member','active');
+    values(v_guild,v_player,case when v_i=1 then 'steward' else 'member' end,'active');
   end loop;
 
   for v_i in 1..5 loop
@@ -129,12 +129,19 @@ begin
       'first_quest_created','quests_created_5','first_quest_join',
       'first_sidequest_proposed','first_sidequest_accepted','first_sidequest_created',
       'first_party_created','first_party_joined','party_host_5','party_sessions_5','first_party_message',
-      'first_guild_created','first_guild_joined','guilds_joined_3',
+      'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward',
       'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
       'first_follower','followers_10'
     ) group by player_id having count(distinct achievement_key) >= 26
   ) then
     raise exception 'One or more expected achievement actions were not awarded.';
+  end if;
+
+  if not exists (
+    select 1 from public.ua_player_achievements
+    where player_id=v_friends[1] and achievement_key='first_follow'
+  ) then
+    raise exception 'The follower-side follow achievement was not awarded.';
   end if;
 
   if not exists (
