@@ -150,7 +150,7 @@ values
 ('followers_10','Connection','A Growing Circle','Reach ten followers.','❖','uncommon',50,'social.followers.10',560,false,false),
 ('first_update','Expression','Put It Out There','Publish your first player update.','✎','common',20,'player.first_update',600,false,false),
 ('updates_10','Expression','Open Journal','Publish ten player updates.','▤','uncommon',60,'player.updates.10',610,false,false),
-('first_reaction','Expression','A Little Appreciation','React to another player's update.','♡','common',10,'player.first_reaction',620,false,false),
+('first_reaction','Expression','A Little Appreciation','React to another player''s update.','♡','common',10,'player.first_reaction',620,false,false),
 ('first_contribution','Contribution','Lend a Hand','Make your first verified community contribution.','✋','uncommon',40,'contribution.first',700,false,false),
 ('contributions_5','Contribution','Reliable Helper','Make five verified community contributions.','✦','rare',100,'contribution.count.5',710,false,false),
 ('contributions_20','Contribution','Pillar of the Community','Make twenty verified community contributions.','✺','epic',250,'contribution.count.20',720,false,false),
