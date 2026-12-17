@@ -207,6 +207,7 @@ let playerLongPressTriggered = false;
 
 let playerAchievementSnapshot: PlayerAchievementSnapshot | null = null;
 let achievementLoadError = "";
+let activeAwardPrompt: PlatformNotification | null = null;
 let instrumentTileOrders: Record<string, string[]> = {};
 let instrumentTileOrderSaveInFlight = false;
 
@@ -320,15 +321,52 @@ function headerNotificationsMenu(): string {
 async function refreshNotificationFeed(): Promise<void> {
   if (!playerId || notificationSyncInFlight) return;
   notificationSyncInFlight = true;
-  try { notificationFeed = await listMyNotifications(100); }
+  try { notificationFeed = await listMyNotifications(100); nextAwardPrompt(); }
   catch (error) { console.warn("Urban Alchemy notifications:", error); }
   finally { notificationSyncInFlight = false; }
+}
+function nextAwardPrompt(): void {
+  if (activeAwardPrompt) return;
+  activeAwardPrompt = notificationFeed.find(item => item.event_type === "player_award" && !item.read_at) ?? null;
+}
+function awardPromptMarkup(): string {
+  const item = activeAwardPrompt;
+  if (!item) return "";
+  const xp = Number(item.payload?.xp_amount ?? 0);
+  const kind = String(item.payload?.award_type ?? "achievement");
+  const icon = String(item.payload?.icon ?? "✦");
+  return `<div class="ua-award-backdrop" role="presentation">
+    <section class="ua-award-dialog" role="dialog" aria-modal="true" aria-labelledby="ua-award-title">
+      <span class="section-index">URBAN ALCHEMY / REWARD UNLOCKED</span>
+      <div class="ua-award-icon" aria-hidden="true">${escapeHtml(icon)}</div>
+      <p class="ua-award-kicker">${escapeHtml(kind.toUpperCase())} EARNED</p>
+      <h2 id="ua-award-title">${escapeHtml(item.title)}</h2>
+      <p class="ua-award-description">${escapeHtml(item.body)}</p>
+      ${xp > 0 ? `<div class="ua-award-xp">+${xp.toLocaleString()} XP</div>` : '<div class="ua-award-xp ua-award-no-xp">MILESTONE RECORDED</div>'}
+      <div class="ua-award-actions">
+        <button type="button" data-award-view>VIEW ACHIEVEMENTS</button>
+        <button type="button" data-award-prompt-close>CONTINUE</button>
+      </div>
+    </section>
+  </div>`;
+}
+async function dismissAwardPrompt(openAchievements = false): Promise<void> {
+  const item = activeAwardPrompt;
+  if (!item) return;
+  activeAwardPrompt = null;
+  notificationFeed = notificationFeed.map(entry => entry.id === item.id ? { ...entry, read_at: new Date().toISOString() } : entry);
+  render();
+  try { await markNotificationRead(item.id); } catch (error) { console.warn("Urban Alchemy award notification:", error); }
+  nextAwardPrompt();
+  if (openAchievements) navigateToModule("inventory", "Achievements");
+  render();
 }
 function startNotificationRealtime(): void {
   if (!playerId || notificationRealtimeChannel) return;
   notificationRealtimeChannel = subscribeToMyNotifications(playerId, notification => {
     if (notification.user_id !== playerId) return;
     notificationFeed = [notification, ...notificationFeed.filter(item => item.id !== notification.id)].slice(0, 100);
+    if (notification.event_type === "player_award" && !notification.read_at && !activeAwardPrompt) activeAwardPrompt = notification;
     if (activeModule === "communications" && selectedTab === "Inbox") communicationsNotifications = notificationFeed;
     render();
   });
@@ -1128,6 +1166,19 @@ async function applyPlatformState(): Promise<void> {
   if (previousPlayerId !== playerId) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
+  if (playerId) {
+    try {
+      playerAchievementSnapshot = await loadPlayerAchievementSnapshot();
+      achievementLoadError = "";
+    } catch (error) {
+      playerAchievementSnapshot = null;
+      achievementLoadError = error instanceof Error ? error.message : "Achievements could not be loaded.";
+    }
+  } else {
+    playerAchievementSnapshot = null;
+    achievementLoadError = "";
+    activeAwardPrompt = null;
+  }
   await refreshNotificationFeed();
   startNotificationRealtime();
   render();
@@ -1314,7 +1365,7 @@ function immersivePlayerPage(): string {
 
 function render(): void {
   const immersivePlayer = false;
-  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup();
+  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + awardPromptMarkup();
 
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
@@ -1484,6 +1535,8 @@ app.addEventListener("click", event => {
 
 app.addEventListener("click", event => {
   const target = event.target as HTMLElement;
+  if (target.closest("[data-award-prompt-close]")) { void dismissAwardPrompt(false); return; }
+  if (target.closest("[data-award-view]")) { void dismissAwardPrompt(true); return; }
   if (target.closest("[data-ua-report-open]")) {
     event.preventDefault();
     problemReportOpen = true;
