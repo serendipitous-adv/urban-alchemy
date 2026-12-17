@@ -206,7 +206,10 @@ let playerActionConfirm: "follow" | "unfollow" | null = null;
 let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
-let playerAchievementSnapshot: PlayerAchievementSnapshot | null = null;\nlet hallOfFameLeaderboard: HallOfFameEntry[] = [];\nlet hallOfFameLoading = false;\nlet hallOfFameError = "";
+let playerAchievementSnapshot: PlayerAchievementSnapshot | null = null;
+let hallOfFameLeaderboard: HallOfFameEntry[] = [];
+let hallOfFameLoading = false;
+let hallOfFameError = "";
 let achievementLoadError = "";
 let activeAwardPrompt: PlatformNotification | null = null;
 let instrumentTileOrders: Record<string, string[]> = {};
@@ -418,34 +421,304 @@ function renderAchievementsWorkspace(): string {
 
 
 async function refreshHallOfFameLeaderboard(renderAfter = true): Promise<void> {
-  if (!playerId) {
-    hallOfFameLeaderboard = [];
-    hallOfFameError = "";
-    return;
-  }
+  if (!playerId) { hallOfFameLeaderboard = []; hallOfFameError = ""; return; }
   hallOfFameLoading = true;
   hallOfFameError = "";
-  try {
-    hallOfFameLeaderboard = await loadHallOfFameLeaderboard();
-  } catch (error) {
-    hallOfFameError = error instanceof Error ? error.message : "The XP leaderboard could not be loaded.";
-  } finally {
-    hallOfFameLoading = false;
-    if (renderAfter && activeModule === "hall-of-fame") render();
-  }
+  try { hallOfFameLeaderboard = await loadHallOfFameLeaderboard(); }
+  catch (error) { hallOfFameError = error instanceof Error ? error.message : "The XP leaderboard could not be loaded."; }
+  finally { hallOfFameLoading = false; if (renderAfter && activeModule === "hall-of-fame") render(); }
 }
-
 function hallOfFameWorkspace(): string {
   const rows = hallOfFameLeaderboard.map(entry => {
     const playerLabel = entry.handle ? "@" + escapeHtml(entry.handle) : "PLAYER";
     return `<article class="hall-of-fame-row"><span class="hall-of-fame-rank">${entry.leaderboard_rank.toString().padStart(2,"0")}</span><div class="hall-of-fame-player"><strong>${escapeHtml(entry.display_name)}</strong><span>${playerLabel} · ${entry.achievements_earned} ACHIEVEMENTS</span></div><strong class="hall-of-fame-xp">${entry.xp_total.toLocaleString()} <small>XP</small></strong></article>`;
   }).join("");
-  const status = hallOfFameLoading ? "<p class='hall-of-fame-status'>UPDATING THE RANKINGS…</p>"
-    : hallOfFameError ? `<p class="hall-of-fame-status" role="alert">${escapeHtml(hallOfFameError)}</p>`
-    : rows || "<p class='hall-of-fame-status'>No XP has been recorded for an email-verified player yet. Earn an achievement to appear here.</p>";
+  const status = hallOfFameLoading ? "<p class='hall-of-fame-status'>UPDATING THE RANKINGS…</p>" : hallOfFameError ? `<p class="hall-of-fame-status" role="alert">${escapeHtml(hallOfFameError)}</p>` : rows || "<p class='hall-of-fame-status'>No XP has been recorded for an email-verified player yet. Earn an achievement to appear here.</p>";
   return `<section class="workspace-content panel hall-of-fame-panel"><div class="content-kicker">COMMUNITY / HALL OF FAME</div><div class="hall-of-fame-heading"><div><h2>XP leaderboard</h2><p class="workspace-lead">A live record of experience earned across Urban Alchemy.</p></div><button class="registration-open" type="button" data-action="refresh-hall-of-fame" ${hallOfFameLoading ? "disabled" : ""}>REFRESH ↻</button></div><div class="hall-of-fame-summary"><span>ALL-TIME EXPERIENCE</span><strong>${hallOfFameLeaderboard.length ? hallOfFameLeaderboard.length + " PLAYERS RANKED" : "COMMUNITY RANKINGS"}</strong></div><div class="hall-of-fame-list">${status}</div><p class="hall-of-fame-footnote">Rankings use XP recorded in the achievement system. Only email-verified player accounts are listed. Email addresses and private account details are never displayed. XP is a record of participation, not a token or promise of monetary value.</p></section>`;
 }
-\n  else if (id === "hall-of-fame") markup = hallOfFameWorkspace();\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div><div class="player-update-reactions"><button type="button" class="player-reaction-button' + (post.my_reaction === "up" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':up" aria-pressed="' + (post.my_reaction === "up") + '" aria-label="Thumbs up, ' + post.thumbs_up_count + '"><span aria-hidden="true">👍</span><span>' + post.thumbs_up_count + '</span></button><button type="button" class="player-reaction-button' + (post.my_reaction === "down" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':down" aria-pressed="' + (post.my_reaction === "down") + '" aria-label="Thumbs down, ' + post.thumbs_down_count + '"><span aria-hidden="true">👎</span><span>' + post.thumbs_down_count + '</span></button></div></article>';
+
+function renderInstrumentSection(id: ModuleId, tab: string): string {
+  const previousTab = selectedTab;
+  selectedTab = tab;
+  let markup: string;
+  if (id === "quests") markup = renderQuestWorkspace(tab);
+  else if (id === "player") markup = playerSectionContent();
+  else if (id === "telemetry") markup = telemetryWorkspace();
+  else if (id === "hall-of-fame") markup = hallOfFameWorkspace();
+  else if (id === "world" && tab === "Overview") markup = worldMapContent();
+  else if (id === "guilds") markup = renderGuildsTab(tab, identityKind);
+  else if (id === "communications") markup = communicationsWorkspace(tab);
+  else if (id === "inventory" && tab === "Player Guide") markup = renderPlayerGuide();
+  else if (id === "inventory" && tab === "Achievements") markup = renderAchievementsWorkspace();
+  else markup = `<section class="workspace-content panel"><div class="content-kicker">THE ${moduleById(id).name.toUpperCase()} MODULE <span>/ ${tab.toUpperCase()}</span></div><h2>${workspaceHeading(id, tab)}</h2><p class="workspace-lead">${workspaceDescription(id, tab)}</p><div class="feature-list">${moduleById(id).detail.map((line, i) => `<div class="feature-row"><span>0${i + 1}</span><p>${line}</p><span>↗</span></div>`).join("")}</div><div class="prototype-note"><span class="note-mark">i</span><p><strong>Interface foundation</strong><br/>This workspace is established. Its live data and actions will be connected as the module is implemented.</p></div></section>`;
+  selectedTab = previousTab;
+  return `<div class="module-surface-section" data-surface-section="${tab}">${markup}</div>`;
+}
+
+function moduleSurfaceContent(id: ModuleId): { monitor: string; keyboard: string; hasInput: boolean } {
+  // Both physical surfaces are derived from one active view. Never render
+  // unrelated sections together and then collect their controls into a pile.
+  const sections = [...new Set([...moduleScreens[id].readout, ...moduleScreens[id].inputs])];
+  const activeTab = sections.includes(selectedTab) ? selectedTab : moduleScreens[id].readout[0];
+  const template = document.createElement("template");
+  template.innerHTML = renderInstrumentSection(id, activeTab);
+  const keyboard = document.createElement("div");
+  keyboard.className = "module-keyboard-controls";
+  template.content.querySelectorAll("[role=dialog], [data-compose-dismiss]").forEach(element => keyboard.append(element));
+  template.content.querySelectorAll("form").forEach(form => keyboard.append(form));
+  template.content.querySelectorAll("button, input, select, textarea, [role=button], a[data-action]").forEach(element => {
+    if (!element.closest("form") && !element.closest("[role=dialog]") && !element.closest("[data-compose-dismiss]")) keyboard.append(element);
+  });
+  const monitorMarkup = template.innerHTML.trim() || '<div class="module-surface-empty">No information is available yet.</div>';
+  const contextNavigation = id === "telemetry" ? "" : `<nav class="module-context-navigation" aria-label="Choose information displayed on the output screen">
+    <span class="module-context-label">DISPLAY CONTEXT</span>
+    ${sections.map(tab => `<button type="button" class="module-context-choice ${tab === activeTab ? "is-active" : ""}" data-context-tab="${escapeHtml(tab)}" aria-current="${tab === activeTab ? "page" : "false"}">${escapeHtml(tab)}</button>`).join("")}
+  </nav>`;
+  const controlsMarkup = keyboard.innerHTML.trim() || '<p class="module-controls-empty">No additional action is available for this view.</p>';
+  const hasInput = id !== "telemetry";
+  return {
+    monitor: `<div class="module-monitor-content" data-active-context="${escapeHtml(activeTab)}">${monitorMarkup}</div>`,
+    keyboard: hasInput ? `<div class="module-keyboard-content" data-controls-context="${escapeHtml(activeTab)}">${contextNavigation}<div class="module-context-controls">${controlsMarkup}</div></div>` : "",
+    hasInput
+  };
+}
+
+
+
+const moduleById = (id: ModuleId) => modules.find((item) => item.id === id)!;
+
+function orderedItems<T extends { id: string }>(key: string, items: T[]): T[] {
+  const saved = instrumentTileOrders[key] ?? [];
+  const byId = new Map(items.map(item => [item.id, item]));
+  return [...saved.filter(id => byId.has(id)).map(id => byId.get(id)!), ...items.filter(item => !saved.includes(item.id))];
+}
+async function loadInstrumentTileOrders(): Promise<void> {
+  if (!playerId) { instrumentTileOrders = {}; return; }
+  try {
+    const preferences = await getMyPreferences();
+    const saved = preferences.instrumentTileOrders;
+    instrumentTileOrders = saved && typeof saved === "object" && !Array.isArray(saved)
+      ? Object.fromEntries(Object.entries(saved).filter(([key, value]) =>
+          ["lobby", ...modules.map(item => item.id)].includes(key) &&
+          Array.isArray(value) && value.every(id => typeof id === "string")
+        )) as Record<string, string[]>
+      : {};
+  } catch (error) { console.warn("Urban Alchemy instrument layout:", error); }
+}
+async function persistInstrumentTileOrders(): Promise<void> {
+  if (!playerId || instrumentTileOrderSaveInFlight) return;
+  instrumentTileOrderSaveInFlight = true;
+  try {
+    const preferences = await getMyPreferences();
+    await saveMyPreferences({ ...preferences, instrumentTileOrders });
+  } catch (error) {
+    console.warn("Urban Alchemy instrument layout save:", error);
+    notice = "Your tile order could not be saved. Please try again when connected.";
+    render();
+  } finally { instrumentTileOrderSaveInFlight = false; }
+}
+function moveInstrumentTile(key: string, sourceId: string, targetId: string): void {
+  if (!sourceId || !targetId || sourceId === targetId) return;
+  const items = key === "lobby" ? modules : moduleScreens[key as ModuleId]
+    ? [...new Set([...moduleScreens[key as ModuleId].readout, ...moduleScreens[key as ModuleId].inputs])].map(id => ({ id }))
+    : [];
+  const ids = orderedItems(key, items).map(item => item.id);
+  const from = ids.indexOf(sourceId), to = ids.indexOf(targetId);
+  if (from < 0 || to < 0) return;
+  ids.splice(to, 0, ids.splice(from, 1)[0]);
+  instrumentTileOrders = { ...instrumentTileOrders, [key]: ids };
+  render();
+  void persistInstrumentTileOrders();
+}
+
+
+function shell(content: string): string {
+  const avatarUrl = currentPlayerProfile?.avatar_path
+    ? getPlayerAssetUrl(currentPlayerProfile.avatar_path)
+    : "";
+  const avatarMarkup = avatarUrl
+    ? `<img src="${escapeHtml(avatarUrl)}" alt="" />`
+    : "◉";
+  const identityLabel = identityKind === "EMAIL-LINKED PLAYER"
+    ? "Signed-in player profile"
+    : identityKind === "GUEST PLAYER"
+      ? "Guest player profile"
+      : "Player profile";
+  return `
+    <header class="topbar">
+      <a class="brand" href="#" data-action="home" aria-label="Urban Alchemy home">
+        <span class="brand-mark">UA</span>
+        <span><strong>URBAN ALCHEMY</strong><small>AN OPEN WORLD IN PROGRESS</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
+
+        <div class="header-menu-anchor">
+          <button class="icon-button notification-trigger ${headerMenuOpen === "notifications" ? "is-open" : ""}" data-action="notifications" aria-label="Notifications" aria-expanded="${headerMenuOpen === "notifications"}" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
+        </div>
+        <div class="header-menu-anchor">
+          <button class="player-chip ${headerMenuOpen === "profile" ? "is-open" : ""}" data-action="header-profile" aria-expanded="${headerMenuOpen === "profile"}" aria-label="${identityLabel}: ${escapeHtml(playerDisplayName)}" title="${identityLabel}: ${escapeHtml(playerDisplayName)}"><span class="avatar" aria-hidden="true">${avatarMarkup}</span><span>${escapeHtml(playerDisplayName.toUpperCase())}</span><span class="chevron">⌄</span></button>
+          ${headerMenuOpen === "profile" ? `<div class="header-dropdown header-profile-menu" role="menu" aria-label="Player menu">
+            <div class="header-profile-summary"><span class="avatar">${avatarMarkup}</span><span><strong>${escapeHtml(playerDisplayName)}</strong><small>${identityKind === "EMAIL-LINKED PLAYER" ? "EMAIL-LINKED PLAYER" : "GUEST PLAYER"}</small></span></div>
+            <button class="header-menu-item" data-module="player">VIEW PLAYER PROFILE <span>↗</span></button>
+            ${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="header-menu-item" data-action="profile-settings">ACCOUNT SETTINGS <span>↗</span></button><button class="header-menu-item" data-action="logout">SIGN OUT <span>↗</span></button>' : platformStatus === "LOCAL PREVIEW" ? "" : '<button class="header-menu-item" data-action="open-login">SIGN IN <span>↗</span></button>' + (identityKind === "GUEST PLAYER" ? '<button class="header-menu-item" data-action="open-signup">SIGN UP <span>↗</span></button>' : "")}
+          </div>` : ""}
+        </div>
+        ${headerMenuOpen === "notifications" ? headerNotificationsMenu() : ""}
+      </div>
+    </header>
+    ${activeModule ? `<nav class="page-lobby-return page-lobby-return--top" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
+    <main id="workspace">${content}</main>
+    ${activeModule ? `<nav class="page-lobby-return page-lobby-return--bottom" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
+    <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
+    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><div class="ua-notice-actions">${noticeHomeAction ? '<button type="button" class="ua-notice-home" data-ua-notice-home>RETURN TO LOBBY <span aria-hidden="true">↗</span></button>' : ""}<button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></div></section></div>` : ""}
+  `;
+}
+
+function lobby(): string {
+  const orderedModules = orderedItems("lobby", modules.filter(item => item.id !== "hall-of-fame"));
+  const tiles = orderedModules.map((item, index) => `
+    <button class="instrument-control" data-module="${item.id}" data-tile-key="lobby" data-tile-id="${item.id}" style="--tile-index:${index}">
+      <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
+      <span class="tile-icon">${item.icon}</span>
+      <span class="tile-copy"><strong>${item.name}</strong></span>
+      <span class="tile-arrow">↗</span>
+      ${unreadCountForModule(item.id) ? `<span class="field-notification-badge" aria-label="${unreadCountForModule(item.id)} unread notifications">${unreadCountForModule(item.id) > 99 ? "99+" : unreadCountForModule(item.id)}</span>` : ""}
+    </button>`).join("") + `
+    <button class="instrument-control instrument-control-placeholder" type="button" disabled aria-disabled="true" aria-label="Marketplace, coming soon" style="--tile-index:${modules.length - 1}">
+      <span class="instrument-control-index">${String(modules.length + 1).padStart(2, "0")}</span>
+      <span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5h-15L3 9Z"/><path d="M5 9v11h14V9M9 20v-6h6v6M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span>
+      <span class="tile-copy"><strong>Marketplace</strong><small class="instrument-placeholder-status">COMING SOON</small></span>
+      <span class="tile-arrow" aria-hidden="true">· · ·</span>
+    </button>
+    <button class="instrument-control" data-module="hall-of-fame" data-tile-key="lobby" data-tile-id="hall-of-fame" style="--tile-index:${modules.length}"><span class="instrument-control-index">${String(modules.length + 1).padStart(2,"0")}</span><span class="tile-icon">${moduleById("hall-of-fame").icon}</span><span class="tile-copy"><strong>Hall of Fame</strong></span><span class="tile-arrow">↗</span></button>
+    ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot}"><span class="instrument-control-index">${String(modules.length + slot + 1).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}`;
+  const facts = modules.map(item => `<span class="telemetry-fact"><b>${item.name.toUpperCase()}</b><small>${item.description}</small></span>`).join("");
+  const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
+  return `
+    <section class="lobby">
+      <div class="welcome-row"><div><h1>THE <em>LOBBY</em></h1><p class="intro">The central meeting place and navigation hub for Urban Alchemy. Discover Guilds, explore Patches, follow projects, and see what is happening across the world.</p></div></div>
+      <div class="section-heading instrument-section-heading situation-section-heading"><div><span class="section-index">01 / INSTRUMENTS</span><h2>Field console</h2></div></div>
+      <section class="situation world-state-deck" aria-label="Urban Alchemy field console"><div class="deck-bezel">
+        <div class="world-visual telemetry-visual"><div class="telemetry-landscape" aria-hidden="true"><img class="telemetry-panorama" src="${import.meta.env.BASE_URL}assets/telemetry-valley.png" alt="" fetchpriority="high" /></div><div class="telemetry-fact-stream" aria-label="Field Console instrument descriptions"><div class="telemetry-fact-track">${ticker}</div></div></div>
+        <div class="instrument-console-controls">${tiles}</div>
+      </div></section>
+      <div class="lobby-footnote"><span>YOU ARE HERE.</span><span>THE REST IS AN INVITATION.</span></div>
+    </section>`;
+}
+
+function telemetryWorkspace(): string {
+  return `<section class="telemetry-workspace-content" aria-label="Urban Alchemy world telemetry">
+    <div class="world-metrics" aria-label="Urban Alchemy metrics">
+      ${[["patches","PATCHES","patchesAdded24h"],["guilds","GUILDS","guildsAdded24h"],["quests","QUESTS","questsAdded24h"],["players","PLAYERS","playersAdded24h"],["nodes","NODES","nodesAdded24h"],["uniqueVisitors","VISITORS","visitorsAdded24h"]].map(([key,label,addedKey])=>{const value=worldMetrics ? worldMetrics[key as keyof WorldMetrics] : "—";const added=worldMetrics ? worldMetrics[addedKey as keyof WorldMetrics] : null;const addedLabel=added === null || added === undefined ? "—" : String(added);return '<div class="metric-cell"><span class="metric-label">'+label+'</span><strong class="metric-value" data-metric="'+key+'">'+(value ?? "—")+'</strong><span class="metric-additions" data-metric-additions="'+addedKey+'" aria-label="'+addedLabel+' additions in the past 24 hours">+'+addedLabel+' / 24H</span></div>';}).join("")}
+    </div>
+    <div class="telemetry-statusline"><span>NETWORK METRICS</span><span class="telemetry-updated">${metricsUpdatedAt ? "UPDATED " + escapeHtml(metricsUpdatedAt) : "AWAITING DATA"}</span></div>
+  </section>`;
+}
+function playerIdentityCard(): string {
+  return `
+    <section class="identity-panel panel" aria-label="Player identity">
+      <div class="identity-heading"><span class="section-index">PLAYER / IDENTITY</span><span class="identity-kind">${escapeHtml(identityKind || "IDENTITY UNAVAILABLE")}</span></div>
+      <div class="identity-details">
+        <div><small>DISPLAY NAME</small><strong>${escapeHtml(playerDisplayName)}</strong></div>
+        <div><small>PLAYER HANDLE</small><strong>${escapeHtml(playerHandle ? "@" + playerHandle : "NOT CLAIMED")}</strong></div>
+        <div><small>PLAYER ID</small><strong class="player-id">${escapeHtml(playerId ? playerId.slice(0, 8).toUpperCase() : "—")}</strong></div>
+      </div>
+      <p class="identity-note">${identityKind === "GUEST PLAYER" ? "Guest identity · link a verified email to make this player account recoverable." : identityKind === "EMAIL-LINKED PLAYER" ? "Email-linked identity · your player profile is connected." : "Your player identity will appear when the platform is online."}</p>
+      ${identityKind === "GUEST PLAYER" ? (signupOpen ? registrationPanel() : '<button class="registration-open" data-action="open-signup">SIGN UP <span>↗</span></button>') : (profileEditOpen ? profileEditor() : '<button class="registration-open" data-action="edit-profile">EDIT PROFILE <span>↗</span></button>')}
+    </section>`;
+}
+
+function registrationPanel(): string {
+  return `
+    <div class="registration-panel">
+      <span class="section-index">ACCOUNT / SIGN UP</span>
+      <h3>Keep your place in the world.</h3>
+      <p>Add an email so you can recover this player identity. We'll send you a confirmation link. Your player ID and progress stay the same.</p>
+      <form id="register-email-form" class="registration-form">
+        <label for="registration-email">EMAIL ADDRESS</label>
+        <input id="registration-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+        <button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button>
+        <button class="registration-back" type="button" data-action="close-signup">NOT NOW</button>
+      </form>
+    </div>`;
+}
+
+function loginPanel(): string {
+  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / SIGN IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a sign-in link. " + (identityKind === "GUEST PLAYER" ? "Opening it on this device switches from this guest identity to that account. To preserve this guest player's progress, use Sign Up instead." : "You can use this to access an existing account even when a guest session is unavailable.") + "</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' autocomplete='email' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
+}
+
+function profileEditor(): string {
+  return `
+    <div class="registration-panel">
+      <span class="section-index">PLAYER / EDIT PROFILE</span>
+      <h3>Make it yours.</h3>
+      <form id="edit-profile-form" class="registration-form">
+        <label for="profile-display-name">PLAYER NAME</label>
+        <input id="profile-display-name" name="displayName" maxlength="40" value="${escapeHtml(playerDisplayName === "PLAYER" ? "" : playerDisplayName)}" placeholder="What should players call you?" required />
+        <label for="profile-handle">HANDLE <span>(OPTIONAL · 3–24 LETTERS, NUMBERS OR _)</span></label>
+        <input id="profile-handle" name="handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" value="${escapeHtml(playerHandle)}" placeholder="Choose a unique handle" />
+        <label for="profile-bio">BIO <span>(UP TO 500 CHARACTERS)</span></label>
+        <textarea id="profile-bio" name="bio" rows="4" maxlength="500" placeholder="A little about you, what you are making, or what brings you here…">${escapeHtml(currentPlayerProfile?.bio ?? "")}</textarea>
+        <div class="profile-location-field"><span class="section-index">LOCATION / OPTIONAL</span>${renderLocationFields("profile",currentPlayerProfile?.location_city||"",currentPlayerProfile?.location_state||"")}</div>
+        <label for="profile-avatar-file">PROFILE IMAGE</label><input id="profile-avatar-file" name="avatarImage" type="file" data-player-image="avatar" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <div class="player-image-preview" data-player-image-preview="avatar">${currentPlayerProfile?.avatar_path ? '<img src="' + escapeHtml(getPlayerAssetUrl(currentPlayerProfile.avatar_path)) + '" alt="Current profile image preview">' : '<span>No profile image selected</span>'}</div>
+        <label for="profile-cover-file">COVER IMAGE</label><input id="profile-cover-file" name="coverImage" type="file" data-player-image="cover" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <div class="player-image-preview player-image-preview--cover" data-player-image-preview="cover">${currentPlayerProfile?.cover_path ? '<img src="' + escapeHtml(getPlayerAssetUrl(currentPlayerProfile.cover_path)) + '" alt="Current cover image preview">' : '<span>No cover image selected</span>'}</div>
+        <button class="registration-submit" type="submit">SAVE PROFILE <span>↗</span></button>
+        <button class="registration-back" type="button" data-action="cancel-profile-edit">CANCEL</button>
+      </form>
+    </div>`;
+}
+
+function renderPlayerAssociationList(title: string, people: PlayerAssociation[], emptyMessage: string): string {
+  const rows = people.map(person => {
+    const avatar = person.avatar_path ? getPlayerAssetUrl(person.avatar_path) : "";
+    return `<button type="button" class="player-association-row" data-player-profile="${escapeHtml(person.id)}" aria-label="Open ${escapeHtml(person.display_name)} profile">
+      <span class="player-association-avatar">${avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉'}</span>
+      <span class="player-association-copy"><strong>${escapeHtml(person.display_name || "Player")}</strong><small>${person.handle ? "@" + escapeHtml(person.handle) : "URBAN ALCHEMY PLAYER"}</small></span>
+      <span class="player-association-open">↗</span>
+    </button>`;
+  }).join("");
+  return `<section class="player-association-panel"><div class="player-association-heading"><span class="section-index">${title.toUpperCase()}</span></div>${rows || '<p class="player-association-empty">' + emptyMessage + '</p>'}</section>`;
+}
+
+function renderFollowersHud(): string {
+  if (playerAssociationsLoading) return '<section class="player-followers-hud"><span class="section-index">FOLLOWERS</span><p>Loading your network…</p></section>';
+  if (playerAssociationsError) return '<section class="player-followers-hud"><span class="section-index">FOLLOWERS</span><p role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
+  const followers = playerAssociations?.followers ?? [];
+  const people = followers.map(person => {
+    const avatar = person.avatar_path ? getPlayerAssetUrl(person.avatar_path) : "";
+    return '<button type="button" class="player-followers-chip" data-player-profile="' + escapeHtml(person.id) + '" aria-label="Open ' + escapeHtml(person.display_name) + ' profile" title="' + escapeHtml(person.display_name) + '"><span>' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="">' : '◉') + '</span><strong>' + escapeHtml(person.display_name || "Player") + '</strong></button>';
+  }).join("");
+  return '<section class="player-followers-hud" aria-label="Players following you"><div class="player-followers-hud-heading"><span class="section-index">YOUR NETWORK / FOLLOWERS</span><small>PRIVATE TO YOU</small></div>' + (people ? '<div class="player-followers-strip">' + people + '</div>' : '<p>No one follows your profile yet. As players connect with you, they will appear here.</p>') + '</section>';
+}
+
+function renderPlayerAssociations(view: "Followers" | "Following"): string {
+  if (playerAssociationsLoading) return '<section class="player-associations"><p class="player-association-empty">Loading your player network…</p></section>';
+  if (playerAssociationsError) return '<section class="player-associations"><p class="player-association-empty" role="status">' + escapeHtml(playerAssociationsError) + '</p></section>';
+  if (!playerAssociations) return '<section class="player-associations"><p class="player-association-empty">Your player network is not available right now.</p></section>';
+  const people = view === "Followers" ? playerAssociations.followers : playerAssociations.following;
+  const empty = view === "Followers" ? "No one follows your profile yet." : "You are not following any players yet.";
+  return '<section class="player-network-directory" aria-label="Players you ' + (view === "Followers" ? "are followed by" : "follow") + '">' +
+    '<div class="player-network-intro"><span class="section-index">YOUR NETWORK</span><h2>' + view + '</h2><p>' + (view === "Followers" ? "Players who have chosen to follow your profile." : "Profiles you have chosen to keep up with.") + '</p></div>' +
+    renderPlayerAssociationList(view, people, empty) + '</section>';
+}
+
+function renderPlayerProfile(): string {
+  const profile = viewedPlayerProfile ?? currentPlayerProfile;
+  if (playerProfileLoading) return '<section class="workspace-content panel"><p>Loading player profile…</p></section>';
+  if (!profile) return '<section class="workspace-content panel"><p>Player profile unavailable.</p></section>';
+  const owner = profile.id === playerId;
+  const avatar = profile.avatar_path ? getPlayerAssetUrl(profile.avatar_path) : "";
+  const cover = profile.cover_path ? getPlayerAssetUrl(profile.cover_path) : "";
+  const updates = playerUpdates.map(post => {
+    const files = post.attachment_paths.map(path => {
+      const url = getPlayerAssetUrl(path);
+      const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(path);
+      return isImage ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(url) + '" alt="Post attachment"></a>' : '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">OPEN ATTACHMENT ↗</a>';
+    }).join("");
+    return '<article class="player-update-card"><div class="player-update-meta">' + new Date(post.created_at).toLocaleString() + (owner ? '<button data-delete-player-update="' + post.id + '">DELETE</button>' : '') + '</div>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div><div class="player-update-reactions"><button type="button" class="player-reaction-button' + (post.my_reaction === "up" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':up" aria-pressed="' + (post.my_reaction === "up") + '" aria-label="Thumbs up, ' + post.thumbs_up_count + '"><span aria-hidden="true">👍</span><span>' + post.thumbs_up_count + '</span></button><button type="button" class="player-reaction-button' + (post.my_reaction === "down" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':down" aria-pressed="' + (post.my_reaction === "down") + '" aria-label="Thumbs down, ' + post.thumbs_down_count + '"><span aria-hidden="true">👎</span><span>' + post.thumbs_down_count + '</span></button></div></article>';
   }).join("");
   const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
   return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
@@ -927,12 +1200,15 @@ async function applyPlatformState(): Promise<void> {
     try {
       playerAchievementSnapshot = await loadPlayerAchievementSnapshot();
       achievementLoadError = "";
+      await refreshHallOfFameLeaderboard(false);
     } catch (error) {
       playerAchievementSnapshot = null;
       achievementLoadError = error instanceof Error ? error.message : "Achievements could not be loaded.";
     }
   } else {
     playerAchievementSnapshot = null;
+    hallOfFameLeaderboard = [];
+    hallOfFameError = "";
     achievementLoadError = "";
     activeAwardPrompt = null;
   }
