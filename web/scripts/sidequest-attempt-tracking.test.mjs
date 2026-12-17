@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const root=new URL("../",import.meta.url);
+const pageBuilder=readFileSync(new URL("src/quests/page-builder.ts",root),"utf8");
+const partyLobby=readFileSync(new URL("src/quests/party-lobby.ts",root),"utf8");
+const main=readFileSync(new URL("src/main.ts",root),"utf8");
+const migration=readFileSync(new URL("supabase/migrations/202612170008_sidequest_attempt_tracking.sql",root),"utf8");
+test("players can add and remove approved side quests",()=>{assert.match(pageBuilder,/ADD THIS TO YOUR QUEST/);assert.match(pageBuilder,/data-quest-sidequest-toggle/);assert.match(pageBuilder,/ua_toggle_quest_sidequest/);assert.match(main,/data-quest-sidequest-toggle/);});
+test("party start snapshots selected side quests by player",()=>{assert.match(migration,/ua_snapshot_quest_attempt_sidequests/);assert.match(migration,/new\.status='started'/);assert.match(migration,/m\.status='accepted'/);assert.match(migration,/s\.player_id/);assert.match(migration,/sidequest_name/);assert.match(migration,/room_id uuid not null unique/i);});
+test("main Quest outcome propagates to every selected side quest",()=>{assert.match(migration,/ua_complete_quest_attempt/);assert.match(migration,/set outcome=p_outcome/);assert.match(migration,/completed_by=auth\.uid\(\)/);assert.match(partyLobby,/MARK QUEST SUCCESS/);assert.match(partyLobby,/MARK QUEST FAILED/);assert.match(partyLobby,/ua_complete_quest_attempt/);});
+test("attempt records preserve a snapshot separate from reusable Quest pages",()=>{assert.match(migration,/create table if not exists public\.ua_quest_attempts/);assert.match(migration,/create table if not exists public\.ua_quest_attempt_sidequests/);assert.match(migration,/sidequest_description/);assert.match(migration,/outcome text not null default 'pending'/);assert.match(migration,/enable row level security/i);});

@@ -7,6 +7,9 @@ on:
   pull_request:
     paths:
       - "web/supabase/migrations/**"
+      - "web/scripts/sidequest-attempt-tracking.test.mjs"
+      - "web/src/quests/page-builder.ts"
+      - "web/src/quests/party-lobby.ts"
       - "web/supabase/tests/achievement_progression_smoke.sql"
       - "web/scripts/achievements-foundation.test.mjs"
       - "web/scripts/achievement-event-capture.test.mjs"
@@ -39,6 +42,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify side-quest attempt attribution and outcomes
+        run: node --test scripts/sidequest-attempt-tracking.test.mjs
       - name: Verify achievement catalog and event capture
         run: node --test scripts/achievements-foundation.test.mjs scripts/achievement-event-capture.test.mjs
       - name: Verify SQL smoke test is present and rollback-safe

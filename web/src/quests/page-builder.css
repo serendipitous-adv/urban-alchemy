@@ -859,3 +859,13 @@
   .quest-sidequest-submit{padding:13px}
   .quest-sidequest-submit .quest-primary{width:100%}
 }
+
+.quest-sidequest-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin:9px 0 2px;padding:7px 11px;border:1px solid #66816d;border-radius:2px;background:#14251b;color:#cde4d2;font:700 9px/1.2 var(--mono);letter-spacing:.7px;cursor:pointer}
+.quest-sidequest-toggle.is-selected{background:#294331;border-color:#9bbda1;color:#f0fff2}
+.quest-sidequest-toggle:focus-visible{outline:2px solid #b8d9bf;outline-offset:2px}
+.quest-party-outcome-panel{display:grid;gap:9px;margin-top:13px;padding:12px;border:1px solid #58715e;background:#101e16}
+.quest-party-outcome-panel>strong,.quest-party-outcome-record{color:#b9d5bf;font:700 9px var(--mono);letter-spacing:1px}
+.quest-party-outcome-panel>div{display:flex;gap:8px;flex-wrap:wrap}
+.quest-party-outcome-panel button{padding:8px 10px;border:1px solid #719179;background:#1b3021;color:#e4f1e7;font:700 9px var(--mono);cursor:pointer}
+.quest-party-outcome-panel button:last-child{border-color:#806b58;background:#30241b;color:#f0ddc9}
+.quest-party-outcome-record{margin-top:12px;padding-top:9px;border-top:1px solid #405b48}

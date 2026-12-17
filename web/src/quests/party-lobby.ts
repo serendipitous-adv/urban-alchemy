@@ -3,7 +3,7 @@ import { renderLocationFields, normalizeLocation } from "../services/locations";
 import { getPlayerAssetUrl } from "../services/playerProfiles";
 import "./party-lobby.css";
 
-type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; location_city?:string|null; location_state?:string|null; created_at:string };
+type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; outcome?:"success"|"failure"|null; location_city?:string|null; location_state?:string|null; created_at:string };
 type PartyMember = { id:string; room_id:string; player_id:string; status:"pending"|"accepted"|"declined"|"left"; requested_at:string; start_requested_at?:string|null };
 type PartyMessage = { id:string; room_id:string; sender_id:string; body:string; created_at:string };
 type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; messages:Record<string,PartyMessage[]>; names:Record<string,string>; avatars:Record<string,string>; userId:string; loading:boolean; error:string };
@@ -74,7 +74,7 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
     const voted=!!myMembership?.start_requested_at;
     const waitingText=(minimumPlayers-count)+" more player"+(minimumPlayers-count===1?"":"s")+" needed to unlock start.";
     const capacityText=r.status==="started"?"This Quest is underway.":full?"Full party — starting automatically.":canVote?"Minimum reached. Ready up when you're set.":waitingText;
-    const statusText=r.status==="started"?"IN GAME":full?"FULL":"GATHERING";
+    const statusText=r.status==="started"?(r.outcome ? r.outcome.toUpperCase() : "IN GAME"):full?"FULL":"GATHERING";
     const slots=Array.from({length:Math.min(r.capacity,count+1,12)},(_,i)=>{
       const member=members[i];
       if(!member)return '<div class="quest-party-player is-open"><span class="quest-party-avatar quest-party-avatar-open">＋</span><strong>Open slot</strong><small>AWAITING PLAYER</small></div>';
@@ -88,13 +88,16 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
 
     const requestsHtml=host&&pending.length?'<div class="quest-party-requests"><strong>JOIN REQUESTS</strong>'+pending.map(m=>'<div class="quest-party-request-row">'+renderPartyAvatar(s!,m.player_id,s!.names[m.player_id]||"Player")+'<span>'+esc(s!.names[m.player_id]||"Player")+'</span><button data-quest-party-action="accept" data-membership-id="'+m.id+'">ACCEPT</button><button class="quest-party-muted" data-quest-party-action="decline" data-membership-id="'+m.id+'">DECLINE</button></div>').join("")+'</div>':"";
     const readyHtml=canVote?'<div class="quest-party-start-panel"><span>'+members.filter(m=>m.start_requested_at).length+' OF '+count+' READY</span><button data-quest-party-action="start" data-room-id="'+r.id+'" '+(voted?"disabled":"")+'>'+(voted?"READY — WAITING":"READY / START QUEST")+'</button></div>':"";
+    const outcomeHtml=r.status==="started"&&!r.outcome&&!!myMembership
+      ? '<div class="quest-party-outcome-panel"><strong>HOW DID THE QUEST GO?</strong><div><button data-quest-party-action="complete-success" data-room-id="'+r.id+'">MARK QUEST SUCCESS</button><button data-quest-party-action="complete-failure" data-room-id="'+r.id+'">MARK QUEST FAILED</button></div></div>'
+      : r.outcome ? '<div class="quest-party-outcome-record">QUEST '+r.outcome.toUpperCase()+'</div>' : "";
     const joinHtml=!host&&!mine&&r.status==="waiting"&&!full&&r.visibility==="public"?'<button class="quest-party-join" data-quest-party-action="join" data-room-id="'+r.id+'">'+(r.admission==="approval"?"REQUEST TO JOIN":"JOIN PARTY")+'</button>':"";
     const leaveHtml=mine&&r.status==="waiting"?'<button class="quest-party-muted" data-quest-party-action="leave" data-room-id="'+r.id+'">LEAVE PARTY</button>':"";
     return '<article class="quest-party-room '+(r.room_type==="auto"?"is-auto":"is-custom")+'">'+
       '<div class="quest-party-room-head"><div><span class="quest-party-room-kicker">'+(r.room_type==="auto"?"QUICK PLAY":"PLAYER-CREATED PARTY")+'</span><strong>'+esc(r.name)+'</strong><small>'+(r.admission==="approval"?"HOST APPROVAL REQUIRED":"OPEN TO JOIN")+'</small></div><span class="quest-party-status '+r.status+'">'+statusText+'</span></div>'+
       locationMarkup+autoLocationNote+
       '<div class="quest-party-capacity"><strong>'+count+' / '+r.capacity+' PLAYERS</strong><span>'+capacityText+'</span></div>'+
-      '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+joinHtml+leaveHtml+'</article>';
+      '<div class="quest-party-roster">'+slots+'</div>'+locationEditor+requestsHtml+readyHtml+outcomeHtml+joinHtml+leaveHtml+'</article>';
   };
   const hostedRoom=rooms.find(r=>r.host_id===s!.userId&&(r.status==="waiting"||r.status==="started"));
   const autoRooms=rooms.filter(r=>r.room_type==="auto");
@@ -148,6 +151,8 @@ export async function handleQuestPartyAction(action:string,target:HTMLElement):P
     const {error}=await db().rpc("ua_quest_party_request_start",{p_room_id:roomId});if(error)throw error;
   }else if(action==="leave"){
     const {error}=await db().rpc("ua_quest_party_leave",{p_room_id:roomId});if(error)throw error;
+  }else if(action==="complete-success"||action==="complete-failure"){
+    const {error}=await db().rpc("ua_complete_quest_attempt",{p_room_id:roomId,p_outcome:action==="complete-success"?"success":"failure"});if(error)throw error;
   }
   if(questId) await loadQuestPartyLobby(questId);
 }
