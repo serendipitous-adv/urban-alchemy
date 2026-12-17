@@ -34,7 +34,27 @@ export function renderPlayerGuide(query = ""): string {
   for (const entry of filtered) grouped.set(entry.console, [...(grouped.get(entry.console) ?? []), entry]);
   const results = [...grouped.entries()].map(([group, items]) => {
     const id = group.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const topics = items.map(entry => {
+      const topicId = `player-guide-topic-${id}-${entry.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+      return { entry, topicId };
+    });
     return `
+      <section class="player-guide-group" aria-labelledby="player-guide-${escapeGuideHtml(id)}">
+        <div class="player-guide-group-heading"><span aria-hidden="true">✳</span><h3 id="player-guide-${escapeGuideHtml(id)}">${escapeGuideHtml(group)}</h3><span class="player-guide-group-count">${items.length} ${items.length === 1 ? "topic" : "topics"}</span></div>
+        <nav class="player-guide-index" aria-label="${escapeGuideHtml(group)} topics">
+          ${topics.map(({ entry, topicId }, index) => `<a class="player-guide-index-link" href="#${escapeGuideHtml(topicId)}"><span>${String(index + 1).padStart(2, "0")}</span>${escapeGuideHtml(entry.title)}<span aria-hidden="true">↘</span></a>`).join("")}
+        </nav>
+        <div class="player-guide-entry-list">
+        ${topics.map(({ entry, topicId }, index) => `
+          <details class="player-guide-entry" id="${escapeGuideHtml(topicId)}">
+            <summary class="player-guide-entry-heading"><span class="player-guide-entry-number">${String(index + 1).padStart(2, "0")}</span><div><h4>${escapeGuideHtml(entry.title)}</h4>${entry.status ? `<span class="player-guide-status">${escapeGuideHtml(entry.status)}</span>` : ""}</div><span class="player-guide-entry-chevron" aria-hidden="true">＋</span></summary>
+            <div class="player-guide-entry-body">${entry.body.map(paragraph => `<p>${escapeGuideHtml(paragraph)}</p>`).join("")}</div>
+            ${entry.note ? `<aside class="player-guide-note"><span>FIELD NOTE</span><p>${escapeGuideHtml(entry.note)}</p></aside>` : ""}
+          </details>`).join("")}
+        </div>
+      </section>`;
+  }).join("");
+  return `
       <section class="player-guide-group" aria-labelledby="player-guide-${escapeGuideHtml(id)}">
         <div class="player-guide-group-heading"><span aria-hidden="true">✳</span><h3 id="player-guide-${escapeGuideHtml(id)}">${escapeGuideHtml(group)}</h3><span class="player-guide-group-count">${items.length} ${items.length === 1 ? "topic" : "topics"}</span></div>
         <div class="player-guide-entry-list">
