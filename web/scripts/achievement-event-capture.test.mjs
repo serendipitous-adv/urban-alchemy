@@ -28,7 +28,7 @@ test("every newly-live milestone is wired to a concrete source event", () => {
     "first_quest_created","quests_created_5","first_quest_join",
     "first_sidequest_proposed","first_sidequest_accepted","first_sidequest_created",
     "first_party_created","first_party_joined","party_host_5","party_sessions_5","first_party_message",
-    "first_guild_created","first_guild_joined","guilds_joined_3","guild_steward","guild_steward",
+    "first_guild_created","first_guild_joined","guilds_joined_3","guild_steward","guild_invite_accepted","guild_steward","guild_invite_accepted",
     "first_direct_message","conversations_5","first_forum_topic","first_forum_reply",
     "first_follow","first_follower","followers_10"
   ]) assert.ok(keys.includes(key), `Expected ${key} to be live`);
