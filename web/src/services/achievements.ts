@@ -52,7 +52,8 @@ export async function loadPlayerAchievementSnapshot(): Promise<PlayerAchievement
     client.from("ua_xp_ledger")
       .select("id,amount,reason,achievement_key,source_event,created_at")
       .order("created_at", { ascending: false })
-      .limit(250),
+      .limit(50),
+    client.rpc("ua_my_xp_total"),
   ]);
   if (definitions.error) throw definitions.error;
   if (earned.error) throw earned.error;
