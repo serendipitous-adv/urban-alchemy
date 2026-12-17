@@ -36,34 +36,34 @@ export function renderPlayerGuide(query = ""): string {
     const id = group.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const topics = items.map(entry => ({
       entry,
-      topicId: \`player-guide-topic-\${id}-\${entry.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}\`,
+      topicId: `player-guide-topic-${id}-${entry.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     }));
-    return \`
-      <section class="player-guide-group" aria-labelledby="player-guide-\${escapeGuideHtml(id)}">
-        <div class="player-guide-group-heading"><span aria-hidden="true">✳</span><h3 id="player-guide-\${escapeGuideHtml(id)}">\${escapeGuideHtml(group)}</h3><span class="player-guide-group-count">\${items.length} \${items.length === 1 ? "topic" : "topics"}</span></div>
-        <nav class="player-guide-index" aria-label="\${escapeGuideHtml(group)} topics">
-          \${topics.map(({ entry, topicId }, index) => \`<a class="player-guide-index-link" href="#\${escapeGuideHtml(topicId)}"><span>\${String(index + 1).padStart(2, "0")}</span>\${escapeGuideHtml(entry.title)}<span aria-hidden="true">↘</span></a>\`).join("")}
+    return `
+      <section class="player-guide-group" aria-labelledby="player-guide-${escapeGuideHtml(id)}">
+        <div class="player-guide-group-heading"><span aria-hidden="true">✳</span><h3 id="player-guide-${escapeGuideHtml(id)}">${escapeGuideHtml(group)}</h3><span class="player-guide-group-count">${items.length} ${items.length === 1 ? "topic" : "topics"}</span></div>
+        <nav class="player-guide-index" aria-label="${escapeGuideHtml(group)} topics">
+          ${topics.map(({ entry, topicId }, index) => `<a class="player-guide-index-link" href="#${escapeGuideHtml(topicId)}"><span>${String(index + 1).padStart(2, "0")}</span>${escapeGuideHtml(entry.title)}<span aria-hidden="true">↘</span></a>`).join("")}
         </nav>
         <div class="player-guide-entry-list">
-          \${topics.map(({ entry, topicId }, index) => \`
-            <details class="player-guide-entry" id="\${escapeGuideHtml(topicId)}">
-              <summary class="player-guide-entry-heading"><span class="player-guide-entry-number">\${String(index + 1).padStart(2, "0")}</span><div><h4>\${escapeGuideHtml(entry.title)}</h4>\${entry.status ? \`<span class="player-guide-status">\${escapeGuideHtml(entry.status)}</span>\` : ""}</div><span class="player-guide-entry-chevron" aria-hidden="true">＋</span></summary>
-              <div class="player-guide-entry-body">\${entry.body.map(paragraph => \`<p>\${escapeGuideHtml(paragraph)}</p>\`).join("")}</div>
-              \${entry.note ? \`<aside class="player-guide-note"><span>FIELD NOTE</span><p>\${escapeGuideHtml(entry.note)}</p></aside>\` : ""}
-            </details>\`).join("")}
+          ${topics.map(({ entry, topicId }, index) => `
+            <details class="player-guide-entry" id="${escapeGuideHtml(topicId)}">
+              <summary class="player-guide-entry-heading"><span class="player-guide-entry-number">${String(index + 1).padStart(2, "0")}</span><div><h4>${escapeGuideHtml(entry.title)}</h4>${entry.status ? `<span class="player-guide-status">${escapeGuideHtml(entry.status)}</span>` : ""}</div><span class="player-guide-entry-chevron" aria-hidden="true">＋</span></summary>
+              <div class="player-guide-entry-body">${entry.body.map(paragraph => `<p>${escapeGuideHtml(paragraph)}</p>`).join("")}</div>
+              ${entry.note ? `<aside class="player-guide-note"><span>FIELD NOTE</span><p>${escapeGuideHtml(entry.note)}</p></aside>` : ""}
+            </details>`).join("")}
         </div>
-      </section>\`;
+      </section>`;
   }).join("");
-  return \`
+  return `
     <section class="workspace-content panel player-guide" aria-labelledby="player-guide-title">
       <div class="player-guide-masthead"><div class="content-kicker">INVENTORY / FIELD MANUAL <span>·</span> PLAYER EDITION</div><span class="player-guide-edition">LIVING DOCUMENT</span></div>
       <h2 id="player-guide-title">The Urban Alchemy Handbook.</h2>
       <p class="workspace-lead">A practical guide to finding your way, joining in, and making things happen with other players.</p>
       <div class="player-guide-intro-strip"><span aria-hidden="true">⌘</span><p><strong>New here?</strong> Start with the Lobby, explore a Quest, or find a Guild. Return to this guide whenever you need a hand.</p></div>
       <label class="player-guide-search-label" for="player-guide-search">FIND AN ANSWER</label>
-      <input id="player-guide-search" class="player-guide-search" type="search" placeholder="Search “party”, “XP”, “guild invite”…" value="\${escapeGuideHtml(query)}" autocomplete="off" aria-controls="player-guide-results">
-      <div class="player-guide-result-count" aria-live="polite">\${filtered.length} \${filtered.length === 1 ? "topic" : "topics"}\${normalized ? " match your search" : " in this handbook"}</div>
-      <div id="player-guide-results">\${results || '<div class="player-guide-empty"><strong>No matching topics.</strong><p>Try a shorter search, another keyword, or a console name.</p></div>'}</div>
+      <input id="player-guide-search" class="player-guide-search" type="search" placeholder="Search “party”, “XP”, “guild invite”…" value="${escapeGuideHtml(query)}" autocomplete="off" aria-controls="player-guide-results">
+      <div class="player-guide-result-count" aria-live="polite">${filtered.length} ${filtered.length === 1 ? "topic" : "topics"}${normalized ? " match your search" : " in this handbook"}</div>
+      <div id="player-guide-results">${results || '<div class="player-guide-empty"><strong>No matching topics.</strong><p>Try a shorter search, another keyword, or a console name.</p></div>'}</div>
       <p class="player-guide-update-note"><span aria-hidden="true">✳</span> This is a living field manual. Features still being built are marked as evolving; details may change as the world grows.</p>
-    </section>\`;
+    </section>`;
 }
