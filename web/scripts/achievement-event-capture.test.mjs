@@ -62,7 +62,8 @@ test("award side effects have a player-facing integrity audit", () => {
   assert.match(migration, /ua_my_progress_integrity/);
   for (const metric of [
     "achievements_missing_xp","achievements_missing_prompt",
-    "opportunities_missing_xp","opportunities_missing_prompt"
+    "opportunities_missing_xp","opportunities_missing_prompt",
+    "achievements_xp_mismatch","opportunities_xp_mismatch","duplicate_award_prompts"
   ]) assert.ok(migration.includes(metric), `Missing audit metric ${metric}`);
   assert.match(awardPrompts, /ua_notify_player_award/);
   assert.match(smoke, /ua_my_progress_integrity/);
