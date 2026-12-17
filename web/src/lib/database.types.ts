@@ -217,6 +217,18 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      ua_xp_leaderboard: {
+        Args: { p_limit?: number };
+        Returns: {
+          leaderboard_rank: number;
+          player_id: string;
+          display_name: string;
+          handle: string | null;
+          avatar_path: string | null;
+          xp_total: number;
+          achievements_earned: number;
+        }[];
+      };
       ua_is_verified_player: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
