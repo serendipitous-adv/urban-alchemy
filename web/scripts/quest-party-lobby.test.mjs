@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const root = new URL("../", import.meta.url);
 const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "utf8");
 const lobby = readFileSync(new URL("src/quests/party-lobby.ts", root), "utf8");
+const css = readFileSync(new URL("src/quests/party-lobby.css", root), "utf8");
 const main = readFileSync(new URL("src/main.ts", root), "utf8");
 const migration = readFileSync(new URL("supabase/migrations/202612150006_quest_party_lobbies.sql", root), "utf8");
 const capacityMigration = readFileSync(new URL("supabase/migrations/202612160001_quest_party_capacity_and_console.sql", root), "utf8");
