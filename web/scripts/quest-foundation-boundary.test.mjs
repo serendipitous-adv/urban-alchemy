@@ -14,7 +14,7 @@ test("every Quest page includes the five configurable modules", () => {
   assert.match(pageBuilder, /PAGE MODULES/);
 });
 test("player side-quest proposals are plain text and creator-reviewed", () => {
-  assert.match(pageBuilder, /SUBMIT SUGGESTION/);
+  assert.match(pageBuilder, /SUBMIT SIDE QUEST/);
   assert.match(pageBuilder, /renderSideQuestConsole/);
   assert.match(pageBuilder, /quest-sidequest-console/);
   assert.match(pageBuilder, /ADD SIDE QUEST/);
@@ -22,6 +22,9 @@ test("player side-quest proposals are plain text and creator-reviewed", () => {
   assert.match(pageBuilder, /PLAYER SUBMITTED · PENDING REVIEW/);
   assert.match(pageBuilder, /quest-sidequest-status is-pending/);
   assert.match(pageBuilder, /<ul class="quest-sidequest-list">/);
+  assert.match(pageBuilder, /class="quest-sidequest-submit"/);
+  assert.match(pageBuilder, /SUBMIT A SIDE QUEST/);
+  assert.doesNotMatch(pageBuilder, /OPTIONAL PATHWAYS \/ COMMUNITY-LED|QUEST NETWORK \/ ONLINE|Optional activities related to this Quest\./);
 
   assert.match(migration, /ua_review_quest_sidequest/);
   assert.match(migration, /Only the Quest creator can review this suggestion/);
