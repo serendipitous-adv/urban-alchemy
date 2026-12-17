@@ -130,7 +130,7 @@ test("party rosters and join requests use each player profile image with an init
 test("public party lobbies expose simple chat to all signed-in players with realtime updates",()=>{
   assert.match(lobby,/ua_quest_party_messages/);
   assert.match(lobby,/quest-party-chat-form/);
-  assert.match(lobby,/OPEN TO ALL PLAYERS/);
+  assert.match(lobby,/PUBLIC LOBBY CONVERSATIONS/);
   assert.match(lobby,/submitQuestPartyChatForm/);
   assert.match(main,/submitQuestPartyChatForm/);
   assert.match(chatMigration,/Players can post in public party lobby chat/);
