@@ -1,5 +1,5 @@
 -- End-to-end achievement/opportunity regression test.
--- Run in the Supabase SQL Editor after migrations 202612170001 through 202612170006.
+-- Run in the Supabase SQL Editor after migrations 202612170001 through 202612170007.
 -- All fixtures are created inside one transaction and rolled back at the end.
 begin;
 set local search_path = public, extensions, pg_temp;
