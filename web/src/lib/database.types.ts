@@ -213,6 +213,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      ua_my_xp_total: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       ua_is_verified_player: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
