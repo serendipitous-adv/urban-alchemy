@@ -19,7 +19,7 @@ type SideQuestSuggestion = {
 };
 const MODULES: { key: QuestModuleKey; number: string; title: string; description: string }[] = [
   { key: "purpose", number: "01", title: "The purpose", description: "The shared idea and foundational goal." },
-  { key: "participation", number: "02", title: "Ways to participate", description: "Ways to contribute to the shared purpose." },
+  { key: "participation", number: "02", title: "Ways to participate", description: "Ways players can take part in this Quest." },
   { key: "parties", number: "03", title: "Find a party", description: "Independent groups forming around this Quest." },
   { key: "experiences", number: "04", title: "Parties and experiences", description: "Stories and records from each group's attempt." },
   { key: "contributions", number: "05", title: "Community contributions", description: "Suggestions and proposed improvements." }
@@ -198,7 +198,7 @@ export function renderQuestWorkspace(tab: string): string {
 function renderQuestList(own: boolean): string {
   const visible = own ? pages.filter(page => page.creator_id === currentUserId) : pages.filter(page => page.status === "published");
   return `<section class="workspace-content panel quest-workspace">
-    <div class="quest-workspace-head"><div><div class="content-kicker">QUESTS / ${own ? "YOUR PAGES" : "EXPLORE"}</div><h2>${own ? "Your Quests" : "Find a shared purpose."}</h2><p class="workspace-lead">${own ? "Return to pages you've created and continue developing them." : "Reusable Quests are living pages. Different groups can take them on independently."}</p></div><button class="quest-primary" data-quest-action="new">CREATE A QUEST +</button></div>
+    <div class="quest-workspace-head"><div><div class="content-kicker">QUESTS / ${own ? "YOUR PAGES" : "EXPLORE"}</div><h2>${own ? "Your Quests" : "Explore Quests"}</h2><p class="workspace-lead">${own ? "Edit and manage the Quest pages you created." : "Browse published Quests and open one to see its purpose and ways to take part."}</p></div><button class="quest-primary" data-quest-action="new">CREATE A QUEST +</button></div>
     <div class="quest-search-row"><input id="quest-search" type="search" placeholder="Search Quest pages" aria-label="Search Quest pages"><span>${visible.length} ${visible.length === 1 ? "QUEST" : "QUESTS"}</span></div>
     <div class="quest-card-grid quest-banner-list" id="quest-card-grid">${visible.length ? visible.map(page => {
       const creator = questCreators.get(page.creator_id);
@@ -222,17 +222,17 @@ function renderBuilder(): string {
   const draftCount = currentUserId ? pages.filter(item => item.creator_id === currentUserId && item.status === "draft").length : 0;
   return `<section class="workspace-content panel quest-workspace">
     <div class="quest-builder-topline"><div class="content-kicker">QUEST PAGE BUILDER / ${page ? "EDIT" : "NEW PAGE"}</div>${draftCount ? `<button type="button" class="quest-draft-alert" data-quest-draft-alert data-tab="My quests" aria-label="Open ${draftCount} saved drafts">◷ ${draftCount} SAVED ${draftCount === 1 ? "DRAFT" : "DRAFTS"} · OPEN ↗</button>` : ""}</div>
-    <div class="quest-workspace-head"><div><h2>${page ? "Develop your Quest page." : "What do you want to bring into the world?"}</h2><p class="workspace-lead">The five page modules are already here. Add your idea and configure them as much or as little as you like.</p></div><button class="quest-text-button" data-quest-action="cancel-builder">CANCEL</button></div>
+    <div class="quest-workspace-head"><div><h2>${page ? "Edit Quest page" : "Create a Quest page"}</h2><p class="workspace-lead">Enter the Quest details and configure its participation options.</p></div><button class="quest-text-button" data-quest-action="cancel-builder">CANCEL</button></div>
     <form id="quest-page-builder-form" class="quest-builder-form" novalidate>
       <input type="hidden" name="id" value="${page?.id ?? ""}">
       <label>QUEST NAME<input name="title" required minlength="2" maxlength="120" value="${esc(page?.title ?? "")}" placeholder="Give your Quest a name"></label>
       <label>THE SHARED IDEA<textarea name="description" required minlength="10" maxlength="3000" rows="4" placeholder="Describe the purpose in your own words. You don't need to list activities or define every detail.">${esc(page?.description ?? "")}</textarea></label>
       <label class="quest-banner-field">BANNER IMAGE
-        ${page?.banner_path ? `<img class="quest-builder-banner-preview" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="Current Quest banner">` : `<span class="quest-banner-placeholder">This image represents your Quest across Urban Alchemy.</span>`}
+        ${page?.banner_path ? `<img class="quest-builder-banner-preview" src="${esc(getPlayerAssetUrl(page.banner_path))}" alt="Current Quest banner">` : `<span class="quest-banner-placeholder"></span>`}
         <input name="banner" type="file" accept="image/jpeg,image/png,image/webp">
         <small>JPEG, PNG, or WebP · up to 10 MB. A wide landscape image works best.</small>
       </label>
-      <div class="quest-config-heading"><span>PAGE MODULES</span><small>All five modules are included on every Quest page.</small></div>
+      <div class="quest-config-heading"><span>PAGE MODULES</span><small></small></div>
       ${MODULES.map(module => `<details class="quest-config-module" ${module.key === "purpose" || module.key === "participation" ? "open" : ""}><summary><span>${module.number}</span><strong>${module.title}</strong><small>${module.description}</small></summary><div class="quest-config-body"><label>INTRODUCTION<textarea name="intro_${module.key}" rows="2" maxlength="800">${esc(config[module.key].intro)}</textarea></label>
         ${module.key === "parties" ? `<div class="quest-party-size-settings"><p class="quest-form-note">Set the size of each party. These settings control matchmaking capacity and when a host can start a room.</p><label>MINIMUM PLAYERS TO START<input type="number" name="minimumPlayers" min="1" max="100" step="1" required value="${Number(config.parties.settings.minimumPlayers ?? 3)}"></label><label>MAXIMUM PLAYERS PER PARTY<input type="number" name="maximumPlayers" min="1" max="100" step="1" required value="${Number(config.parties.settings.maximumPlayers ?? 3)}"></label></div>` : ""}
         ${module.key === "experiences" ? `<label class="quest-check"><input type="checkbox" name="allowStories" ${config.experiences.settings.allowStories ? "checked" : ""}> Allow written stories and reflections</label><label class="quest-check"><input type="checkbox" name="allowPhotos" ${config.experiences.settings.allowPhotos ? "checked" : ""}> Allow photo contributions</label>` : ""}
@@ -271,8 +271,8 @@ function renderQuestPage(page: QuestPage): string {
     const review = own ? `<div class="quest-pending"><h4>Awaiting your review (${pending.length})</h4>${pending.map(item => `<article class="quest-pending-item"><p>${esc(item.body)}</p><div><button class="quest-approve" data-quest-review="approved" data-suggestion-id="${item.id}">ADD SIDE QUEST</button><button class="quest-reject" data-quest-review="rejected" data-suggestion-id="${item.id}">REJECT</button></div></article>`).join("") || '<p class="quest-muted">Nothing waiting for review.</p>'}</div>` : "";
     return `<section class="quest-sidequest-console" aria-labelledby="quest-sidequest-console-title">
       <div class="quest-sidequest-console-topline"><span>URBAN ALCHEMY / QUEST INSTRUMENT</span><span>SIDE QUESTS · ${approved.length} ACTIVE</span></div>
-      <div class="quest-sidequest-console-bezel"><div class="quest-sidequest-console-display"><div class="quest-sidequest-console-heading"><span>OPTIONAL PATHWAYS / COMMUNITY-LED</span><h3 id="quest-sidequest-console-title">Side Quests</h3><p>Smaller, self-contained ways to explore this shared purpose. Choose one, suggest one, or simply take part in the main Quest.</p></div></div>
-        <div class="quest-sidequest-console-content"><div class="quest-sidequest-console-section"><div class="quest-sidequest-console-section-head"><strong>AVAILABLE SIDE QUESTS</strong><span>${approved.length} APPROVED</span></div><div class="quest-sidequest-list">${cards || '<p class="quest-muted">No side quests are available yet. The main Quest can be taken on without one.</p>'}</div></div>${suggestionForm}${review}</div>
+      <div class="quest-sidequest-console-bezel"><div class="quest-sidequest-console-display"><div class="quest-sidequest-console-heading"><span>OPTIONAL PATHWAYS / COMMUNITY-LED</span><h3 id="quest-sidequest-console-title">Side Quests</h3><p>Optional activities related to this Quest.</p></div></div>
+        <div class="quest-sidequest-console-content"><div class="quest-sidequest-console-section"><div class="quest-sidequest-console-section-head"><strong>AVAILABLE SIDE QUESTS</strong><span>${approved.length} APPROVED</span></div><div class="quest-sidequest-list">${cards || '<p class="quest-muted">No side quests have been added.</p>'}</div></div>${suggestionForm}${review}</div>
       </div><div class="quest-sidequest-console-bottomline"><span>OPTIONAL PARTICIPATION</span><span>QUEST NETWORK / ONLINE</span></div>
     </section>`;
   };
