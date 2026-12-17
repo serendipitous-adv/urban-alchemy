@@ -11,6 +11,7 @@ export type AchievementDefinition = {
   trigger_event: string;
   display_order: number;
   is_secret: boolean;
+  is_live: boolean;
 };
 
 export type PlayerAchievement = {
@@ -41,9 +42,9 @@ export type PlayerAchievementSnapshot = {
 
 export async function loadPlayerAchievementSnapshot(): Promise<PlayerAchievementSnapshot> {
   const client = requireSupabase();
-  const [definitions, earned, xpEntries] = await Promise.all([
+  const [definitions, earned, xpEntries, total] = await Promise.all([
     client.from("ua_achievement_definitions")
-      .select("achievement_key,category,title,description,icon,tier,xp_reward,trigger_event,display_order,is_secret")
+      .select("achievement_key,category,title,description,icon,tier,xp_reward,trigger_event,display_order,is_secret,is_live")
       .order("display_order", { ascending: true }),
     client.from("ua_player_achievements")
       .select("id,player_id,achievement_key,occurrence,source_event,metadata,earned_at")
@@ -55,12 +56,12 @@ export async function loadPlayerAchievementSnapshot(): Promise<PlayerAchievement
   ]);
   if (definitions.error) throw definitions.error;
   if (earned.error) throw earned.error;
-  if (xpEntries.error) throw xpEntries.error;
+  if (xpEntries.error) throw xpEntries.error;\n  if (total.error) throw total.error;
   const entries = (xpEntries.data ?? []) as PlayerXpEntry[];
   return {
     definitions: (definitions.data ?? []) as AchievementDefinition[],
     earned: (earned.data ?? []) as PlayerAchievement[],
     xpEntries: entries,
-    xpTotal: entries.reduce((total, entry) => total + entry.amount, 0),
+    xpTotal: Number(total.data ?? 0),
   };
 }
