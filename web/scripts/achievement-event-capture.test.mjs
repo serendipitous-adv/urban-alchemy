@@ -30,13 +30,14 @@ test("every newly-live milestone is wired to a concrete source event", () => {
     "first_party_created","first_party_joined","party_host_5","party_sessions_5","first_party_message",
     "first_guild_created","first_guild_joined","guilds_joined_3","guild_steward","guild_invite_accepted",
     "first_direct_message","conversations_5","first_forum_topic","first_forum_reply",
-    "first_follow","first_follower","followers_10"
+    "first_follow","first_follower","followers_10","first_update","updates_10","first_reaction","first_update","updates_10","first_reaction"
   ]) assert.ok(keys.includes(key), `Expected ${key} to be live`);
 
   for (const table of [
     "auth.users","public.profiles","public.ua_quest_pages","public.ua_quest_sidequest_suggestions",
     "public.ua_quest_party_rooms","public.ua_quest_party_members","public.ua_quest_party_messages",
     "public.guilds","public.guild_memberships","public.guild_invites","public.direct_messages",
+    "public.player_posts","public.player_post_reactions",
     "public.forum_topics","public.forum_posts","public.player_follows"
   ]) assert.ok(migration.includes(table), `Missing source table integration: ${table}`);
 });
