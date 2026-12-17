@@ -11,6 +11,7 @@ const capacityMigration = readFileSync(new URL("supabase/migrations/202612160001
 const consensusMigration = readFileSync(new URL("supabase/migrations/202612160002_quest_party_consensus_start.sql", root), "utf8");
 const multiRoomMigration = readFileSync(new URL("supabase/migrations/202612160003_quest_party_multi_room_participation.sql", root), "utf8");
 const chatMigration = readFileSync(new URL("supabase/migrations/202612160005_quest_party_lobby_chat.sql", root), "utf8");
+const centralChatMigration = readFileSync(new URL("supabase/migrations/202612170009_central_quest_party_lobby_chat.sql", root), "utf8");
 
 test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(pageBuilder, /renderQuestPartyLobby\(page\.id,/);
@@ -127,23 +128,29 @@ test("party rosters and join requests use each player profile image with an init
   assert.match(lobby,/quest-party-avatar-open/);
 });
 
-test("public party lobbies expose simple chat to all signed-in players with realtime updates",()=>{
+test("party chat is one central Quest lobby conversation, never a party recipient selector",()=>{
   assert.match(lobby,/ua_quest_party_messages/);
   assert.match(lobby,/quest-party-chat-form/);
-  assert.match(lobby,/PUBLIC LOBBY CONVERSATIONS/);
+  assert.match(lobby,/PARTY LOBBY CHAT/);
+  assert.match(lobby,/ONE SHARED GATHERING SPACE/);
   assert.match(lobby,/submitQuestPartyChatForm/);
   assert.match(main,/submitQuestPartyChatForm/);
-  assert.match(chatMigration,/Players can post in public party lobby chat/);
   assert.match(chatMigration,/supabase_realtime/);
+  assert.match(lobby,/\.eq\("quest_id",questId\)\.is\("room_id",null\)/);
+  assert.match(lobby,/insert\(\{room_id:null,quest_id:questId,sender_id:data\.user\.id,body\}\)/);
+  assert.doesNotMatch(lobby,/SEND TO|name="room_id"|new FormData\(form\)\.get\("room_id"\)|roomName/);
+  assert.match(centralChatMigration,/alter column room_id drop not null/);
+  assert.match(centralChatMigration,/room_id is null/);
+  assert.match(centralChatMigration,/q\.status = 'published'/);
+  assert.match(centralChatMigration,/Players can post in central Quest party lobby chat/);
 });
 
 test("party module uses one centralized chat and collapsible custom party list",()=>{
   const renderedLobby=lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"),lobby.indexOf("export async function handleQuestPartyAction"));
-  assert.equal((renderedLobby.match(/renderCentralPartyChat\(s,rooms,questId\)/g)||[]).length,1);
+  assert.equal((renderedLobby.match(/renderCentralPartyChat\(s,questId\)/g)||[]).length,1);
   assert.doesNotMatch(renderedLobby,/chatHtml|quest-party-chat-form/);
   assert.match(lobby,/function renderCentralPartyChat/);
-  assert.match(lobby,/name="room_id"/);
-  assert.match(lobby,/new FormData\(form\)\.get\("room_id"\)/);
+  assert.doesNotMatch(lobby,/name="room_id"|new FormData\(form\)\.get\("room_id"\)/);
   assert.match(renderedLobby,/<details class="quest-party-section quest-party-custom-section quest-party-custom-list">/);
   assert.doesNotMatch(renderedLobby,/<details[^>]*open/);
 });
