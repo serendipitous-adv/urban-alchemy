@@ -29,3 +29,7 @@ test("the Player Guide describes the new Feed and Followers HUD", () => {
   assert.match(guide, /compact, private Followers HUD/);
   assert.match(guide, /Feed shows recent updates from players you follow/);
 });
+
+test("reacting to a post in Feed refreshes feed counts instead of profile updates", () => {
+  assert.match(main, /if \(activeModule === "player" && selectedTab === "Feed"\) \{[\s\S]*?playerFeed = await listPlayerFeed\(playerAssociations\.following\.map\(person => person\.id\)\);[\s\S]*?\} else \{\s*playerUpdates = await listPlayerUpdates/);
+});
