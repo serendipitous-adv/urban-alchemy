@@ -144,13 +144,14 @@ begin
     select 1 from public.ua_player_achievements
     where player_id=v_player and achievement_key in (
       'first_arrival','claimed_identity','claimed_handle','profile_portrait','profile_story','profile_complete',
+      'first_update','updates_10','first_reaction',
       'first_quest_created','quests_created_5','first_quest_join',
       'first_sidequest_proposed','first_sidequest_accepted','first_sidequest_created',
       'first_party_created','first_party_joined','party_host_5','party_sessions_5','first_party_message',
       'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward','guild_invite_accepted',
       'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
       'first_follower','followers_10'
-    ) group by player_id having count(distinct achievement_key) >= 26
+    ) group by player_id having count(distinct achievement_key) >= 29
   ) then
     raise exception 'One or more expected achievement actions were not awarded.';
   end if;
