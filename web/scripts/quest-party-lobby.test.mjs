@@ -22,7 +22,7 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(lobby, /AUTO PARTY/);
   const renderedLobby = lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"), lobby.indexOf("export async function handleQuestPartyAction"));
   assert.match(renderedLobby, /<details class="quest-party-create-panel quest-party-create-collapsible">/);
-  assert.match(renderedLobby, /<summary class="quest-party-create-trigger">＋ CREATE PARTY<\\/summary>/);
+  assert.ok(renderedLobby.includes('<summary class="quest-party-create-trigger">＋ CREATE PARTY</summary>'));
   assert.doesNotMatch(renderedLobby, /quest-party-create-collapsible[^>]*open/);
   assert.match(renderedLobby, /quest-party-create-content/);
   assert.match(renderedLobby, /quest-party-create-form/);
