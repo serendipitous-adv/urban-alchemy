@@ -11,7 +11,7 @@ test("Quest runtime is independent of the retired Workshop and semantic composer
 });
 test("every Quest page includes the five configurable modules", () => {
   for (const module of ["purpose", "participation", "parties", "experiences", "contributions"]) assert.match(pageBuilder, new RegExp('key: "' + module + '"'));
-  assert.match(pageBuilder, /The five page modules are already here/);
+  assert.match(pageBuilder, /PAGE MODULES/);
 });
 test("player side-quest proposals are plain text and creator-reviewed", () => {
   assert.match(pageBuilder, /SUBMIT SUGGESTION/);
