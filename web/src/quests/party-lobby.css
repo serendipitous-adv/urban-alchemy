@@ -136,3 +136,28 @@
   .quest-party-chat-head{align-items:flex-start;}
   .quest-party-chat-messages{max-height:210px;}
 }
+
+/* Party module layout safety: allow content to size naturally instead of clipping. */
+.quest-party-console,.quest-party-console .instrument-console-bezel,.quest-party-console-content,.quest-party-section,.quest-party-room,.quest-party-room-head,.quest-party-room-head>div,.quest-party-capacity,.quest-party-chat,.quest-party-chat-message,.quest-party-chat-message>div{min-width:0;max-width:100%;box-sizing:border-box}
+.quest-party-console,.quest-party-console .instrument-console-bezel{overflow:visible}
+.quest-party-console-content{overflow:visible;padding:clamp(10px,2.5vw,18px)}
+.quest-party-room{overflow-wrap:anywhere}
+.quest-party-room-head{align-items:flex-start;flex-wrap:wrap}
+.quest-party-room-head>div{flex:1 1 180px}
+.quest-party-room-head strong,.quest-party-room-head small,.quest-party-capacity span,.quest-party-section-head strong,.quest-party-section-head span{overflow-wrap:anywhere;white-space:normal}
+.quest-party-status{flex:0 0 auto;max-width:100%;white-space:normal}
+.quest-party-location,.quest-party-location-independent,.quest-party-location-editor{min-width:0;overflow-wrap:anywhere}
+.quest-party-chat-form{display:grid;gap:8px;min-width:0}
+.quest-party-chat-form>label{color:var(--telemetry-label);font:9px var(--mono);letter-spacing:.7px}
+.quest-party-chat-form select{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--telemetry-divider);border-radius:4px;color:var(--telemetry-value);background:#07100d;font:12px var(--display)}
+.quest-party-chat-compose{display:flex;gap:7px;min-width:0}
+.quest-party-chat-compose input{width:100%;min-width:0;box-sizing:border-box}
+.quest-party-chat-compose button{flex:0 0 auto}
+.quest-party-chat-room-name{color:#83ad91;font-weight:400}
+.quest-party-custom-list{border:1px solid var(--telemetry-divider);border-radius:6px;padding:0;overflow:hidden}
+.quest-party-custom-list>.quest-party-section-head{list-style:none;cursor:pointer;padding:12px 13px;margin:0;background:#101d17}
+.quest-party-custom-list>.quest-party-section-head::-webkit-details-marker{display:none}
+.quest-party-custom-list>.quest-party-section-head::after{content:"＋";margin-left:auto;color:#a9dabb}
+.quest-party-custom-list[open]>.quest-party-section-head::after{content:"−"}
+.quest-party-custom-list-content{display:grid;gap:9px;padding:10px}
+@media(max-width:600px){.quest-party-room{padding:11px}.quest-party-room-head{gap:8px}.quest-party-capacity{align-items:flex-start;flex-direction:column;gap:5px}.quest-party-chat-head{align-items:flex-start;flex-wrap:wrap}.quest-party-chat-compose{align-items:stretch}.quest-party-chat-compose button{padding-inline:10px}}
