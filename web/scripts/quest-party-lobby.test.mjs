@@ -27,7 +27,7 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(renderedLobby, /quest-party-create-content/);
   assert.match(renderedLobby, /quest-party-create-form/);
   assert.match(renderedLobby, /hostedRoom=rooms\.find\(r=>r\.host_id===s!\.userId&&\(r\.status==="waiting"\|\|r\.status==="started"\)\)/);
-  assert.match(renderedLobby, /\$\{!hostedRoom\?`<section class="quest-party-create-panel">/);
+  assert.match(renderedLobby, /\$\{!hostedRoom\?`<details class="quest-party-create-panel quest-party-create-collapsible">/);
   assert.match(renderedLobby, /AUTO PARTY/);
   assert.match(renderedLobby, /CUSTOM PARTIES/);
   assert.match(renderedLobby, /customRooms\.map\(renderRoom\)/);
