@@ -1690,6 +1690,17 @@ app.addEventListener("change", (event: Event) => {
   }
 });
 
+app.addEventListener("click", (event: Event) => {
+  const target = event.target as HTMLElement;
+  const link = target.closest<HTMLAnchorElement>(".player-guide-index-link");
+  if (!link) return;
+  const id = decodeURIComponent(link.hash.slice(1));
+  const pane = document.getElementById(id);
+  if (!(pane instanceof HTMLDetailsElement)) return;
+  pane.open = true;
+  requestAnimationFrame(() => pane.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
+});
+
 app.addEventListener("input", (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.id === "player-directory-search") { const results = document.querySelector<HTMLElement>("#player-directory-results"); if (results) results.innerHTML = renderDiscoverablePlayerCards(target.value); return; }
