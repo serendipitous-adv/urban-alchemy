@@ -25,6 +25,9 @@ test("Find a party is the only Quest page surface for matchmaking", () => {
   assert.match(renderedLobby, /\$\{!hostedRoom\?`<section class="quest-party-create-panel">/);
   assert.match(renderedLobby, /AUTO PARTY/);
   assert.match(renderedLobby, /CUSTOM PARTIES/);
+  assert.match(renderedLobby, /customRooms\\.map\\(renderRoom\\)/);
+  assert.match(renderedLobby, /const customRooms=rooms\\.filter\\(r=>r\\.room_type!=="auto"\\)/);
+  assert.doesNotMatch(renderedLobby, /YOUR ROOMS|openCustomRooms|myRooms/);
   assert.ok(renderedLobby.indexOf("quest-party-auto-section") < renderedLobby.indexOf("quest-party-create-panel"));
   assert.ok(renderedLobby.indexOf("quest-party-create-panel") < renderedLobby.indexOf("quest-party-custom-section"));
   assert.match(renderedLobby, /PLAYER-CREATED PARTY/);
@@ -98,11 +101,8 @@ test("party notices never offer Return to Lobby, including failed actions", () =
 });
 
 test("a player may host one custom party and also join an Auto Start Room", () => {
-  assert.match(lobby, /const myRooms=rooms\.filter/);
   assert.match(lobby, /myRooms\.map\(renderRoom\)/);
   assert.match(lobby, /const hostedRoom=rooms\.find/);
-  assert.match(lobby, /YOUR ROOMS/);
-  assert.match(lobby, /const openCustomRooms=customRooms\.filter/);
   assert.match(multiRoomMigration, /r\.host_id=auth\.uid\(\) and r\.room_type='custom'/);
   assert.match(multiRoomMigration, /ua_quest_party_capacity\(p_quest_id\)/);
   assert.doesNotMatch(multiRoomMigration, /You already have an active room for this Quest/);
