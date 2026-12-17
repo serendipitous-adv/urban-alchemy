@@ -8,6 +8,7 @@ const awardPrompts = await readFile(new URL("supabase/migrations/202612170002_pl
 const opportunity = await readFile(new URL("supabase/migrations/202612170003_opportunity_awards_foundation.sql", root), "utf8");
 const smoke = await readFile(new URL("supabase/tests/achievement_progression_smoke.sql", root), "utf8");
 const inviteFix = await readFile(new URL("supabase/migrations/202612170005_fix_guild_invite_pgcrypto_search_path.sql", root), "utf8");
+const defaultMiniGame = await readFile(new URL("supabase/migrations/202612170006_default_minigame_sidequest.sql", root), "utf8");
 
 test("progress events are durable, player-scoped, append-only, and idempotent", () => {
   assert.match(migration, /create table if not exists public\.ua_player_progress_events/i);
@@ -104,4 +105,15 @@ test("guild invite hashing can resolve pgcrypto under the security-definer searc
   assert.match(inviteFix, /set search_path = public, extensions, pg_temp/i);
   assert.match(inviteFix, /encode\(digest\(p_token, 'sha256'\), 'hex'\)/i);
   assert.match(smoke, /set local search_path = public, extensions, pg_temp/i);
+});
+
+
+test("every newly created Quest automatically receives one approved optional mini-game side quest", () => {
+  assert.match(defaultMiniGame, /after insert on public\\.ua_quest_pages/i);
+  assert.match(defaultMiniGame, /'Create a mini-game for this quest'/i);
+  assert.match(defaultMiniGame, /'approved'/i);
+  assert.match(defaultMiniGame, /new\\.creator_id/i);
+  assert.match(defaultMiniGame, /for each row/i);
+  assert.match(smoke, /Each newly created Quest must receive one immediately available default mini-game side quest/i);
+  assert.match(smoke, /name='Create a mini-game for this quest'[\\s\\S]*?status='approved'/i);
 });
