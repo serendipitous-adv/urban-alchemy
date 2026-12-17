@@ -564,7 +564,7 @@ function lobby(): string {
       <span class="tile-arrow">↗</span>
       ${unreadCountForModule(item.id) ? `<span class="field-notification-badge" aria-label="${unreadCountForModule(item.id)} unread notifications">${unreadCountForModule(item.id) > 99 ? "99+" : unreadCountForModule(item.id)}</span>` : ""}
     </button>`).join("") + `
-    <button class="instrument-control instrument-control-placeholder" type="button" disabled aria-disabled="true" aria-label="Marketplace, coming soon" style="--tile-index:${modules.length}">
+    <button class="instrument-control instrument-control-placeholder" type="button" disabled aria-disabled="true" aria-label="Marketplace, coming soon" style="--tile-index:${modules.length - 1}">
       <span class="instrument-control-index">${String(modules.length + 1).padStart(2, "0")}</span>
       <span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5h-15L3 9Z"/><path d="M5 9v11h14V9M9 20v-6h6v6M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span>
       <span class="tile-copy"><strong>Marketplace</strong><small class="instrument-placeholder-status">COMING SOON</small></span>
