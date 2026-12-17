@@ -21,7 +21,7 @@ import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDire
 import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace } from "./quests/page-builder";
 import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm } from "./quests/party-lobby";
 import { renderPlayerGuide } from "./services/playerGuide";
-import { loadPlayerAchievementSnapshot, type PlayerAchievementSnapshot } from "./services/achievements";
+import { loadPlayerAchievementSnapshot, loadHallOfFameLeaderboard, type PlayerAchievementSnapshot, type HallOfFameEntry } from "./services/achievements";
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -207,6 +207,9 @@ let playerPressTimer: number | null = null;
 let playerLongPressTriggered = false;
 
 let playerAchievementSnapshot: PlayerAchievementSnapshot | null = null;
+let hallOfFameLeaderboard: HallOfFameEntry[] = [];
+let hallOfFameLoading = false;
+let hallOfFameError = "";
 let achievementLoadError = "";
 let activeAwardPrompt: PlatformNotification | null = null;
 let instrumentTileOrders: Record<string, string[]> = {};
@@ -368,7 +371,7 @@ function startNotificationRealtime(): void {
     if (notification.user_id !== playerId) return;
     notificationFeed = [notification, ...notificationFeed.filter(item => item.id !== notification.id)].slice(0, 100);
     if (notification.event_type === "player_award" && !notification.read_at && !activeAwardPrompt) activeAwardPrompt = notification;
-    if (notification.event_type === "player_award") void loadPlayerAchievementSnapshot().then(snapshot => { playerAchievementSnapshot = snapshot; render(); }).catch(error => console.warn("Urban Alchemy achievement refresh:", error));
+    if (notification.event_type === "player_award") { void loadPlayerAchievementSnapshot().then(snapshot => { playerAchievementSnapshot = snapshot; render(); }).catch(error => console.warn("Urban Alchemy achievement refresh:", error)); void refreshHallOfFameLeaderboard(); }
     if (activeModule === "communications" && selectedTab === "Inbox") communicationsNotifications = notificationFeed;
     render();
   });
@@ -416,6 +419,24 @@ function renderAchievementsWorkspace(): string {
   return `<section class="workspace-content panel achievements-panel"><div class="achievements-hero"><div><span class="section-index">INVENTORY / PLAYER PROGRESSION</span><h2>Your journey leaves a mark.</h2><p>Achievements recognize the things you discover, make, share, and build across Urban Alchemy.</p></div><div class="achievement-xp-total"><span>EXPERIENCE</span><strong>${snapshot.xpTotal.toLocaleString()}</strong><small>XP ACCUMULATED</small></div></div><div class="achievement-progress-strip"><div><strong>${earnedCount}</strong><span>ACHIEVEMENTS EARNED</span></div><div><strong>${snapshot.definitions.length}</strong><span>IN THE CATALOG</span></div><div><strong>${snapshot.xpEntries.length}</strong><span>RECENT XP ENTRIES</span></div></div><div class="achievement-catalog-heading"><h3>THE ACHIEVEMENT CATALOG</h3><span>YOUR PROGRESS IS SAVED AUTOMATICALLY</span></div>${cards}<section class="achievement-xp-history"><div class="achievement-catalog-heading"><h3>RECENT XP HISTORY</h3><span>AWARDS RECORDED AUTOMATICALLY</span></div>${xpHistory || "<p class=\"achievements-empty-xp\">No XP has been recorded yet.</p>"}</section><section class="achievements-note"><strong>ABOUT EXPERIENCE POINTS</strong><p>XP records your participation and milestones. It is not a token or a promise of future monetary value. The history is being built separately so future Scaffold distribution rules can be designed transparently.</p></section></section>`;
 }
 
+
+async function refreshHallOfFameLeaderboard(renderAfter = true): Promise<void> {
+  if (!playerId) { hallOfFameLeaderboard = []; hallOfFameError = ""; return; }
+  hallOfFameLoading = true;
+  hallOfFameError = "";
+  try { hallOfFameLeaderboard = await loadHallOfFameLeaderboard(); }
+  catch (error) { hallOfFameError = error instanceof Error ? error.message : "The XP leaderboard could not be loaded."; }
+  finally { hallOfFameLoading = false; if (renderAfter && activeModule === "hall-of-fame") render(); }
+}
+function hallOfFameWorkspace(): string {
+  const rows = hallOfFameLeaderboard.map(entry => {
+    const playerLabel = entry.handle ? "@" + escapeHtml(entry.handle) : "PLAYER";
+    return `<article class="hall-of-fame-row"><span class="hall-of-fame-rank">${entry.leaderboard_rank.toString().padStart(2,"0")}</span><div class="hall-of-fame-player"><strong>${escapeHtml(entry.display_name)}</strong><span>${playerLabel} · ${entry.achievements_earned} ACHIEVEMENTS</span></div><strong class="hall-of-fame-xp">${entry.xp_total.toLocaleString()} <small>XP</small></strong></article>`;
+  }).join("");
+  const status = hallOfFameLoading ? "<p class='hall-of-fame-status'>UPDATING THE RANKINGS…</p>" : hallOfFameError ? `<p class="hall-of-fame-status" role="alert">${escapeHtml(hallOfFameError)}</p>` : rows || "<p class='hall-of-fame-status'>No XP has been recorded for an email-verified player yet. Earn an achievement to appear here.</p>";
+  return `<section class="workspace-content panel hall-of-fame-panel"><div class="content-kicker">COMMUNITY / HALL OF FAME</div><div class="hall-of-fame-heading"><div><h2>XP leaderboard</h2><p class="workspace-lead">A live record of experience earned across Urban Alchemy.</p></div><button class="registration-open" type="button" data-action="refresh-hall-of-fame" ${hallOfFameLoading ? "disabled" : ""}>REFRESH ↻</button></div><div class="hall-of-fame-summary"><span>ALL-TIME EXPERIENCE</span><strong>${hallOfFameLeaderboard.length ? hallOfFameLeaderboard.length + " PLAYERS RANKED" : "COMMUNITY RANKINGS"}</strong></div><div class="hall-of-fame-list">${status}</div><p class="hall-of-fame-footnote">Rankings use XP recorded in the achievement system. Only email-verified player accounts are listed. Email addresses and private account details are never displayed. XP is a record of participation, not a token or promise of monetary value.</p></section>`;
+}
+
 function renderInstrumentSection(id: ModuleId, tab: string): string {
   const previousTab = selectedTab;
   selectedTab = tab;
@@ -423,7 +444,7 @@ function renderInstrumentSection(id: ModuleId, tab: string): string {
   if (id === "quests") markup = renderQuestWorkspace(tab);
   else if (id === "player") markup = playerSectionContent();
   else if (id === "telemetry") markup = telemetryWorkspace();
-  else if (id === "hall-of-fame") markup = `<section class="workspace-content panel"><div class="content-kicker">COMMUNITY / HALL OF FAME</div><h2>A living record of what we do together.</h2><p class="workspace-lead">The Hall of Fame will recognize participation and contribution across Urban Alchemy. The leaderboard display is being prepared; your achievements and XP history are already available in Inventory.</p><div class="feature-list"><div class="feature-row"><span>01</span><p>All-time XP leaderboard</p><span>↗</span></div><div class="feature-row"><span>02</span><p>Community contributions</p><span>↗</span></div><div class="feature-row"><span>03</span><p>Recognition across the network</p><span>↗</span></div></div><div class="prototype-note"><span class="note-mark">i</span><p><strong>Leaderboard data is not live yet.</strong><br/>This instrument is in place. Public ranking and privacy controls will be connected in a later step.</p></div></section>`;
+  else if (id === "hall-of-fame") markup = hallOfFameWorkspace();
   else if (id === "world" && tab === "Overview") markup = worldMapContent();
   else if (id === "guilds") markup = renderGuildsTab(tab, identityKind);
   else if (id === "communications") markup = communicationsWorkspace(tab);
@@ -1179,12 +1200,15 @@ async function applyPlatformState(): Promise<void> {
     try {
       playerAchievementSnapshot = await loadPlayerAchievementSnapshot();
       achievementLoadError = "";
+      await refreshHallOfFameLeaderboard(false);
     } catch (error) {
       playerAchievementSnapshot = null;
       achievementLoadError = error instanceof Error ? error.message : "Achievements could not be loaded.";
     }
   } else {
     playerAchievementSnapshot = null;
+    hallOfFameLeaderboard = [];
+    hallOfFameError = "";
     achievementLoadError = "";
     activeAwardPrompt = null;
   }
@@ -1960,6 +1984,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; noticeHomeAction = false; render(); });
     return;
   }
+  if (target.dataset.action === "refresh-hall-of-fame") { void refreshHallOfFameLeaderboard(); return; }
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
   if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
   if (target.dataset.questReview) { void Promise.resolve(handleQuestPageAction("review", target)).then(() => { notice = target.dataset.questReview === "approved" ? "Side quest approved and added to the page." : "Suggestion rejected."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Suggestion could not be reviewed."; render(); }); return; }
