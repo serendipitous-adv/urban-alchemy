@@ -136,3 +136,26 @@ test("public party lobbies expose simple chat to all signed-in players with real
   assert.match(chatMigration,/Players can post in public party lobby chat/);
   assert.match(chatMigration,/supabase_realtime/);
 });
+
+test("party module uses one centralized chat and collapsible custom party list",()=>{
+  const renderedLobby=lobby.slice(lobby.indexOf("export function renderQuestPartyLobby"),lobby.indexOf("export async function handleQuestPartyAction"));
+  assert.equal((renderedLobby.match(/renderCentralPartyChat\(s,rooms,questId\)/g)||[]).length,1);
+  assert.doesNotMatch(renderedLobby,/chatHtml|quest-party-chat-form/);
+  assert.match(lobby,/function renderCentralPartyChat/);
+  assert.match(lobby,/name="room_id"/);
+  assert.match(lobby,/new FormData\(form\)\.get\("room_id"\)/);
+  assert.match(renderedLobby,/<details class="quest-party-section quest-party-custom-section quest-party-custom-list">/);
+  assert.doesNotMatch(renderedLobby,/<details[^>]*open/);
+});
+test("party console layout prevents narrow-screen clipping and text overflow",()=>{
+  assert.match(css,/\.quest-party-console-content\{overflow:visible/);
+  assert.match(css,/\.quest-party-room-head\{align-items:flex-start;flex-wrap:wrap/);
+  assert.match(css,/overflow-wrap:anywhere/);
+  assert.match(css,/\.quest-party-chat-compose input\{width:100%;min-width:0/);
+});
+test("Quest workspace copy describes the page or removes generic filler",()=>{
+  assert.match(pageBuilder,/: "Explore Quests"/);
+  assert.match(pageBuilder,/Browse published Quests and open one/);
+  assert.doesNotMatch(pageBuilder,/What do you want to bring into the world/);
+  assert.doesNotMatch(pageBuilder,/All five modules are included on every Quest page/);
+});
