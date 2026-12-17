@@ -1637,7 +1637,7 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], .quest-party-chat-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-sidequest-edit-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], .quest-party-chat-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
   if (form.matches(".quest-party-chat-form")) {
@@ -1650,9 +1650,9 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; noticeHomeAction = false; }
     render(); return;
   }
-  if (form.id === "quest-sidequest-form") {
-    try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = "Side quest suggestion posted for creator review."; }
-    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Side quest suggestion could not be saved."; }
+  if (form.id === "quest-sidequest-form" || form.id === "quest-sidequest-edit-form") {
+    try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = form.id === "quest-sidequest-form" ? "Side quest suggestion posted for creator review." : "Side quest updated."; }
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Side quest could not be saved."; }
     render(); return;
   }
   if (form.id === "player-post-form") {
