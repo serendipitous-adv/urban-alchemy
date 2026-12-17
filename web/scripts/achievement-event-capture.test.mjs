@@ -17,6 +17,8 @@ test("progress events are durable, player-scoped, append-only, and idempotent", 
   assert.match(migration, /pg_advisory_xact_lock\(hashtextextended/i);
   assert.doesNotMatch(migration, /create policy[^;]*(?:for insert|for all)[^;]*ua_player_progress_events/i);
   assert.match(migration, /revoke all on function public\.ua_record_player_progress_event[\s\S]*?from public, anon, authenticated/i);
+  assert.doesNotMatch(migration, /^returns (?:trigger|jsonb)[^\\n]* as \\$/m);
+  assert.doesNotMatch(migration, /^\\$;$/m);
 });
 
 test("every newly-live milestone is wired to a concrete source event", () => {
