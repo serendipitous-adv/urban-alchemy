@@ -2297,3 +2297,41 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .quest-party-location-create{display:grid;gap:5px}
 .quest-party-location-create>.quest-party-room-kicker{color:#a9c4b2;font:9px var(--mono);letter-spacing:.7px}
 @media(max-width:560px){.ua-location-fields{grid-template-columns:1fr}}
+
+
+/* Player achievements and XP progression */
+.achievements-panel{max-width:1120px;margin-inline:auto}
+.achievements-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:4px 0 20px;border-bottom:1px solid #304438}
+.achievements-hero h2{margin:8px 0;color:#e4eee7;font:500 clamp(25px,4vw,38px) var(--display)}
+.achievements-hero p{max-width:620px;margin:0;color:#9eb4a5;font-size:13px;line-height:1.6}
+.achievement-xp-total{display:grid;gap:4px;min-width:132px;padding:14px;border:1px solid #54745f;border-radius:6px;background:linear-gradient(145deg,#14271b,#0b1711);text-align:right}
+.achievement-xp-total span,.achievement-xp-total small{color:#9ab8a2;font:9px var(--mono);letter-spacing:1px}
+.achievement-xp-total strong{color:#e1f2e4;font:600 34px var(--display);font-variant-numeric:tabular-nums}
+.achievement-progress-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 22px}
+.achievement-progress-strip>div{display:grid;gap:4px;padding:12px;border:1px solid #2b4033;border-radius:5px;background:#0b1711}
+.achievement-progress-strip strong{color:#d9e9dd;font:600 21px var(--display);font-variant-numeric:tabular-nums}
+.achievement-progress-strip span{color:#819b89;font:8px var(--mono);letter-spacing:.8px}
+.achievement-catalog-heading,.achievement-category-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.achievement-catalog-heading{margin:24px 0 12px}
+.achievement-catalog-heading h3,.achievement-category-heading h3{margin:0;color:#c5ddcb;font:10px var(--mono);letter-spacing:1.2px;text-transform:uppercase}
+.achievement-catalog-heading>span,.achievement-category-heading>span{color:#7f9a87;font:8px var(--mono);letter-spacing:.5px}
+.achievement-category{margin:18px 0 24px}
+.achievement-category-heading{padding:0 0 9px;border-bottom:1px solid #2c4034}
+.achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.achievement-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:11px;min-width:0;padding:12px;border:1px solid #304438;border-radius:5px;background:linear-gradient(145deg,#0e1b13,#09120d)}
+.achievement-card.is-earned{border-color:#557b60;background:linear-gradient(145deg,#14271a,#0a160f)}
+.achievement-card.is-locked{opacity:.68}
+.achievement-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid #45634d;border-radius:50%;color:#b9d9bf;background:#14251a;font-size:19px}
+.achievement-card.is-locked .achievement-icon{filter:grayscale(1);color:#7e9182;border-color:#3a4940;background:#111914}
+.achievement-copy{min-width:0}
+.achievement-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.achievement-title-row h4{min-width:0;margin:0;color:#dce9df;font:500 14px var(--display)}
+.achievement-tier{flex:none;color:#8da995;font:7px var(--mono);letter-spacing:.6px;text-transform:uppercase}
+.achievement-tier.tier-rare,.achievement-tier.tier-epic,.achievement-tier.tier-legendary{color:#c3d9a2}
+.achievement-copy p{margin:5px 0 9px;color:#93a99a;font-size:11px;line-height:1.45}
+.achievement-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#78917e;font:7px var(--mono);letter-spacing:.3px}
+.achievement-meta strong{color:#a9d2b0;font:9px var(--mono);white-space:nowrap}
+.achievements-note{margin-top:22px;padding:13px;border-left:2px solid #54745f;background:#0c1811}
+.achievements-note strong{color:#aac8b1;font:9px var(--mono);letter-spacing:1px}
+.achievements-note p{margin:6px 0 0;color:#8da394;font-size:11px;line-height:1.55}
+@media(max-width:680px){.achievements-hero{grid-template-columns:minmax(0,1fr)}.achievement-xp-total{grid-template-columns:auto 1fr;align-items:center;text-align:left}.achievement-xp-total strong{grid-row:span 2}.achievement-grid{grid-template-columns:minmax(0,1fr)}.achievement-progress-strip span{font-size:7px}.achievement-catalog-heading>span{max-width:120px;text-align:right}}
