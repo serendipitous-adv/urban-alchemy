@@ -14,6 +14,7 @@ test("progress events are durable, player-scoped, append-only, and idempotent", 
   assert.match(migration, /using \(player_id = auth\.uid\(\)\)/i);
   assert.match(migration, /on conflict \(player_id, event_key, source_event\) do nothing/i);
   assert.match(migration, /if v_event_id is null then return false/i);
+  assert.match(migration, /pg_advisory_xact_lock\(hashtextextended/i);
   assert.doesNotMatch(migration, /create policy[^;]*(?:for insert|for all)[^;]*ua_player_progress_events/i);
   assert.match(migration, /revoke all on function public\.ua_record_player_progress_event[\s\S]*?from public, anon, authenticated/i);
 });
