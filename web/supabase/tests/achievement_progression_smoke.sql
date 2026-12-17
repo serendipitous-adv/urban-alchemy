@@ -13,6 +13,7 @@ declare
   v_room uuid;
   v_guild uuid;
   v_forum uuid;
+  v_group uuid;
   v_i integer;
   v_integrity jsonb;
   v_event_count integer;
@@ -95,6 +96,14 @@ begin
     values(v_player,v_friends[v_i],'Testing one distinct conversation partner.');
   end loop;
 
+  insert into public.group_conversations(name,created_by)
+  values('Smoke Group Conversation',v_player)
+  returning id into v_group;
+  insert into public.group_conversation_members(conversation_id,user_id,role)
+  values(v_group,v_player,'owner'),(v_group,v_friends[1],'member');
+  insert into public.group_messages(conversation_id,sender_id,body)
+  values(v_group,v_player,'Testing group-message progression.');
+
   insert into public.communication_forums(created_by,name,description,access_mode)
   values(v_player,'Smoke Forum','Temporary forum for progression regression testing.','public')
   returning id into v_forum;
@@ -144,14 +153,14 @@ begin
     select 1 from public.ua_player_achievements
     where player_id=v_player and achievement_key in (
       'first_arrival','claimed_identity','claimed_handle','profile_portrait','profile_story','profile_complete',
-      'first_update','updates_10','first_reaction',
+      'first_update','updates_10','first_reaction','first_group_conversation','first_group_message',
       'first_quest_created','quests_created_5','first_quest_join',
       'first_sidequest_proposed','first_sidequest_accepted','first_sidequest_created',
       'first_party_created','first_party_joined','party_host_5','party_sessions_5','first_party_message',
       'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward','guild_invite_accepted',
       'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
       'first_follower','followers_10'
-    ) group by player_id having count(distinct achievement_key) >= 31
+    ) group by player_id having count(distinct achievement_key) >= 33
   ) then
     raise exception 'One or more expected achievement actions were not awarded.';
   end if;
