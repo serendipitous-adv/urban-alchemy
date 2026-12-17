@@ -110,7 +110,6 @@ function rememberProblemError(kind: string, message: unknown): void {
   };
 }
 
-function problemReportMarkup(): string {
 function guestSignInReminderMarkup(): string {
   if (!guestReminderOpen || identityKind !== "GUEST PLAYER") return "";
   return '<div class="ua-guest-reminder-backdrop" data-ua-guest-reminder-dismiss>' +
@@ -124,7 +123,7 @@ function guestSignInReminderMarkup(): string {
     '</section></div>';
 }
 
-
+function problemReportMarkup(): string {
   const context = problemReportContext;
   return '<button type="button" class="ua-problem-report-trigger" data-ua-report-open aria-label="Report a problem">REPORT A PROBLEM <span>↗</span></button>' +
     (problemReportOpen ? '<div class="ua-problem-report-backdrop" data-ua-report-dismiss><section class="ua-problem-report-dialog" role="dialog" aria-modal="true" aria-labelledby="ua-problem-report-title">' +
