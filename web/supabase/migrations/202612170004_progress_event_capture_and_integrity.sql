@@ -255,6 +255,7 @@ begin
     for v_member in
       select player_id from public.ua_quest_party_members
       where room_id = new.id and status = 'accepted'
+      order by player_id
     loop
       perform public.ua_record_player_progress_event(
         v_member.player_id,'party.sessions',
@@ -321,11 +322,15 @@ on public.guild_memberships for each row execute function public.ua_progress_gui
 -- Messages: count distinct conversation partners for both participants, not raw message volume.
 create or replace function public.ua_progress_direct_message()
 returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_pair_key text := least(new.sender_id::text,new.recipient_id::text) || ':' || greatest(new.sender_id::text,new.recipient_id::text);
+declare
+  v_pair_key text := least(new.sender_id::text,new.recipient_id::text) || ':' || greatest(new.sender_id::text,new.recipient_id::text);
+  v_first_player uuid := case when new.sender_id::text < new.recipient_id::text then new.sender_id else new.recipient_id end;
+  v_second_player uuid := case when new.sender_id::text < new.recipient_id::text then new.recipient_id else new.sender_id end;
 begin
   perform public.ua_record_player_progress_event(new.sender_id,'communication.first_dm','direct-message:' || new.id::text,'{}'::jsonb);
-  perform public.ua_record_player_progress_event(new.sender_id,'communication.players','dm-partner:' || v_pair_key,'{}'::jsonb);
-  perform public.ua_record_player_progress_event(new.recipient_id,'communication.players','dm-partner:' || v_pair_key,'{}'::jsonb);
+  -- Always acquire the shared conversation counter locks in the same player order.
+  perform public.ua_record_player_progress_event(v_first_player,'communication.players','dm-partner:' || v_pair_key,'{}'::jsonb);
+  perform public.ua_record_player_progress_event(v_second_player,'communication.players','dm-partner:' || v_pair_key,'{}'::jsonb);
   return new;
 end;
 $$;
