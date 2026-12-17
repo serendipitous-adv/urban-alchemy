@@ -7,6 +7,7 @@ const migration = await readFile(new URL("supabase/migrations/202612170004_progr
 const awardPrompts = await readFile(new URL("supabase/migrations/202612170002_player_award_prompts.sql", root), "utf8");
 const opportunity = await readFile(new URL("supabase/migrations/202612170003_opportunity_awards_foundation.sql", root), "utf8");
 const smoke = await readFile(new URL("supabase/tests/achievement_progression_smoke.sql", root), "utf8");
+const inviteFix = await readFile(new URL("supabase/migrations/202612170005_fix_guild_invite_pgcrypto_search_path.sql", root), "utf8");
 
 test("progress events are durable, player-scoped, append-only, and idempotent", () => {
   assert.match(migration, /create table if not exists public\.ua_player_progress_events/i);
@@ -95,4 +96,12 @@ test("SQL smoke test covers lifecycle events, thresholds, deduplication, XP, and
     "first_update","updates_10","first_reaction","guild_invite_accepted",
     "first_group_conversation","first_group_message"
   ]) assert.ok(smoke.includes(key), `Smoke test does not assert ${key}`);
+});
+
+
+test("guild invite hashing can resolve pgcrypto under the security-definer search path", () => {
+  assert.match(inviteFix, /create extension if not exists pgcrypto with schema extensions/i);
+  assert.match(inviteFix, /set search_path = public, extensions, pg_temp/i);
+  assert.match(inviteFix, /encode\(digest\(p_token, 'sha256'\), 'hex'\)/i);
+  assert.match(smoke, /set local search_path = public, extensions, pg_temp/i);
 });
