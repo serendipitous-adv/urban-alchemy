@@ -7,7 +7,6 @@ security definer
 set search_path = public, pg_temp
 as $function$
 declare
-  v_match text[];
   v_sender_name text;
   v_quest_title text;
   v_recipient record;
@@ -27,22 +26,17 @@ begin
 
   -- The leading boundary prevents email addresses and embedded strings from
   -- being interpreted as mentions. Resolve exact handles case-insensitively.
-  for v_match in
-    select distinct matches.match
+  for v_recipient in
+    select distinct p.id, p.handle
     from regexp_matches(
       new.body,
       '(^|[^A-Za-z0-9._%+-])@([A-Za-z0-9_]{2,30})',
       'g'
-    ) as matches(match)
+    ) as mentions(captures)
+    join public.profiles p
+      on lower(p.handle) = lower(mentions.captures[2])
+    where p.id <> new.sender_id
   loop
-    select p.id, p.handle
-      into v_recipient
-    from public.profiles p
-    where lower(p.handle) = lower(v_match[2])
-      and p.id <> new.sender_id
-    limit 1;
-
-    if found then
       insert into public.platform_notifications (
         user_id, actor_id, module_key, event_type, title, body, href, payload
       ) values (
@@ -62,7 +56,6 @@ begin
           'source', 'party_lobby_chat'
         )
       );
-    end if;
   end loop;
 
   return new;
