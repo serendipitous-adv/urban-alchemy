@@ -36,3 +36,23 @@
 .player-guide-update-note span{color:#a5d4ad}
 @media(max-width:680px){.player-guide-entry-list{grid-template-columns:1fr}.player-guide{padding:20px!important}.player-guide-entry{padding:14px}.player-guide-masthead{align-items:flex-start}.player-guide-edition{font-size:8px}.player-guide-group{margin-bottom:21px}}
 @media(prefers-reduced-motion:reduce){.player-guide *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Clickable handbook index and compact, expandable topic panes */
+.player-guide-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 10px}
+.player-guide-index-link{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid #2c4237;background:#101c16;color:#c6d9ca;text-decoration:none;font-size:11px;line-height:1.35;transition:border-color .15s ease,background .15s ease}
+.player-guide-index-link:hover,.player-guide-index-link:focus-visible{border-color:#8ebc98;background:#1a2c21;outline:none}
+.player-guide-index-link>span:first-child{color:#8fb99a;font:9px var(--mono,monospace)}
+.player-guide-index-link>span:last-child{margin-left:auto;color:#829b88}
+.player-guide-entry-list{display:grid;grid-template-columns:1fr;gap:7px;margin-top:8px}
+.player-guide-entry{padding:0;overflow:hidden}
+.player-guide-entry[open]{border-color:#496b53;background:linear-gradient(145deg,#192a21,#111d18)}
+.player-guide-entry-heading{display:flex;align-items:center;gap:11px;margin:0;padding:13px 15px;cursor:pointer;list-style:none}
+.player-guide-entry-heading::-webkit-details-marker{display:none}
+.player-guide-entry-heading::marker{content:""}
+.player-guide-entry-heading h4{margin:0 0 4px}
+.player-guide-entry-chevron{margin-left:auto;color:#a5d4ad;font:16px var(--mono,monospace)}
+.player-guide-entry[open] .player-guide-entry-chevron{transform:rotate(45deg)}
+.player-guide-entry-body,.player-guide-entry>.player-guide-note{margin-left:53px;margin-right:15px}
+.player-guide-entry-body{padding:0 0 4px}
+.player-guide-entry>.player-guide-note{margin-bottom:14px}
+@media(max-width:680px){.player-guide-index{grid-template-columns:1fr}.player-guide-entry-heading{padding:13px}.player-guide-entry-body,.player-guide-entry>.player-guide-note{margin-left:51px;margin-right:13px}}
