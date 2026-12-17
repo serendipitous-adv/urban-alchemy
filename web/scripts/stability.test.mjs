@@ -61,7 +61,7 @@ test("guest players receive one dismissible sign-in reminder after two minutes",
   assert.match(main, /window\.setTimeout\([\s\S]*120_000\)/);
   assert.match(main, /identityKind !== "GUEST PLAYER" \|\| guestReminderShown/);
   assert.match(main, /guestSignInReminderMarkup/);
-  assert.match(main, /Hey, we noticed you aren't signed in\. You might lose data\./);
+  assert.ok(main.includes("Hey, we noticed you aren\\'t signed in. You might lose data."));
   assert.match(main, /data-ua-guest-reminder-signup/);
   assert.match(main, /navigateToModule\("player", "Settings"\);\s*signupOpen = true/);
   assert.match(main, /data-ua-guest-reminder-dismiss/);
