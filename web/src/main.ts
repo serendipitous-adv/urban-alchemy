@@ -555,7 +555,7 @@ function shell(content: string): string {
 }
 
 function lobby(): string {
-  const orderedModules = orderedItems("lobby", modules);
+  const orderedModules = orderedItems("lobby", modules.filter(item => item.id !== "hall-of-fame"));
   const tiles = orderedModules.map((item, index) => `
     <button class="instrument-control" data-module="${item.id}" data-tile-key="lobby" data-tile-id="${item.id}" style="--tile-index:${index}">
       <span class="instrument-control-index">${String(index + 1).padStart(2, "0")}</span>
@@ -570,7 +570,8 @@ function lobby(): string {
       <span class="tile-copy"><strong>Marketplace</strong><small class="instrument-placeholder-status">COMING SOON</small></span>
       <span class="tile-arrow" aria-hidden="true">· · ·</span>
     </button>
-    ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot + 1}"><span class="instrument-control-index">${String(modules.length + slot + 2).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}`;
+    <button class="instrument-control" data-module="hall-of-fame" data-tile-key="lobby" data-tile-id="hall-of-fame" style="--tile-index:${modules.length}"><span class="instrument-control-index">${String(modules.length + 1).padStart(2,"0")}</span><span class="tile-icon">${moduleById("hall-of-fame").icon}</span><span class="tile-copy"><strong>Hall of Fame</strong></span><span class="tile-arrow">↗</span></button>
+    ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot}"><span class="instrument-control-index">${String(modules.length + slot + 1).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}`;
   const facts = modules.map(item => `<span class="telemetry-fact"><b>${item.name.toUpperCase()}</b><small>${item.description}</small></span>`).join("");
   const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
   return `
