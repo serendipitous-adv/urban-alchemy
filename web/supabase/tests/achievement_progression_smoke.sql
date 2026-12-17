@@ -158,7 +158,10 @@ begin
   if coalesce((v_integrity->>'achievements_missing_xp')::integer,0) <> 0
      or coalesce((v_integrity->>'achievements_missing_prompt')::integer,0) <> 0
      or coalesce((v_integrity->>'opportunities_missing_xp')::integer,0) <> 0
-     or coalesce((v_integrity->>'opportunities_missing_prompt')::integer,0) <> 0 then
+     or coalesce((v_integrity->>'opportunities_missing_prompt')::integer,0) <> 0
+     or coalesce((v_integrity->>'achievements_xp_mismatch')::integer,0) <> 0
+     or coalesce((v_integrity->>'opportunities_xp_mismatch')::integer,0) <> 0
+     or coalesce((v_integrity->>'duplicate_award_prompts')::integer,0) <> 0 then
     raise exception 'Award side-effect integrity check failed: %',v_integrity;
   end if;
 
