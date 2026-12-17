@@ -46,6 +46,9 @@ begin
     return false;
   end if;
 
+  -- Serialize one player's counter for this event key so concurrent actions cannot skip a threshold.
+  perform pg_advisory_xact_lock(hashtextextended(p_player_id::text || ':' || p_event_key, 0));
+
   insert into public.ua_player_progress_events(player_id, event_key, source_event, metadata)
   values (p_player_id, p_event_key, p_source_event, v_metadata)
   on conflict (player_id, event_key, source_event) do nothing
