@@ -207,6 +207,7 @@ let playerLongPressTriggered = false;
 
 let playerAchievementSnapshot: PlayerAchievementSnapshot | null = null;
 let achievementLoadError = "";
+let activeAwardPrompt: PlatformNotification | null = null;
 let instrumentTileOrders: Record<string, string[]> = {};
 let instrumentTileOrderSaveInFlight = false;
 
@@ -320,15 +321,53 @@ function headerNotificationsMenu(): string {
 async function refreshNotificationFeed(): Promise<void> {
   if (!playerId || notificationSyncInFlight) return;
   notificationSyncInFlight = true;
-  try { notificationFeed = await listMyNotifications(100); }
+  try { notificationFeed = await listMyNotifications(100); nextAwardPrompt(); }
   catch (error) { console.warn("Urban Alchemy notifications:", error); }
   finally { notificationSyncInFlight = false; }
+}
+function nextAwardPrompt(): void {
+  if (activeAwardPrompt) return;
+  activeAwardPrompt = notificationFeed.find(item => item.event_type === "player_award" && !item.read_at) ?? null;
+}
+function awardPromptMarkup(): string {
+  const item = activeAwardPrompt;
+  if (!item) return "";
+  const xp = Number(item.payload?.xp_amount ?? 0);
+  const kind = String(item.payload?.award_type ?? "achievement");
+  const icon = String(item.payload?.icon ?? "✦");
+  return `<div class="ua-award-backdrop" role="presentation">
+    <section class="ua-award-dialog" role="dialog" aria-modal="true" aria-labelledby="ua-award-title">
+      <span class="section-index">URBAN ALCHEMY / REWARD UNLOCKED</span>
+      <div class="ua-award-icon" aria-hidden="true">${escapeHtml(icon)}</div>
+      <p class="ua-award-kicker">${escapeHtml(kind.toUpperCase())} EARNED</p>
+      <h2 id="ua-award-title">${escapeHtml(item.title)}</h2>
+      <p class="ua-award-description">${escapeHtml(item.body)}</p>
+      ${xp > 0 ? `<div class="ua-award-xp">+${xp.toLocaleString()} XP</div>` : '<div class="ua-award-xp ua-award-no-xp">MILESTONE RECORDED</div>'}
+      <div class="ua-award-actions">
+        <button type="button" data-award-view>VIEW ACHIEVEMENTS</button>
+        <button type="button" data-award-prompt-close>CONTINUE</button>
+      </div>
+    </section>
+  </div>`;
+}
+async function dismissAwardPrompt(openAchievements = false): Promise<void> {
+  const item = activeAwardPrompt;
+  if (!item) return;
+  activeAwardPrompt = null;
+  notificationFeed = notificationFeed.map(entry => entry.id === item.id ? { ...entry, read_at: new Date().toISOString() } : entry);
+  render();
+  try { await markNotificationRead(item.id); } catch (error) { console.warn("Urban Alchemy award notification:", error); }
+  nextAwardPrompt();
+  if (openAchievements) navigateToModule("inventory", "Achievements");
+  render();
 }
 function startNotificationRealtime(): void {
   if (!playerId || notificationRealtimeChannel) return;
   notificationRealtimeChannel = subscribeToMyNotifications(playerId, notification => {
     if (notification.user_id !== playerId) return;
     notificationFeed = [notification, ...notificationFeed.filter(item => item.id !== notification.id)].slice(0, 100);
+    if (notification.event_type === "player_award" && !notification.read_at && !activeAwardPrompt) activeAwardPrompt = notification;
+    if (notification.event_type === "player_award") void loadPlayerAchievementSnapshot().then(snapshot => { playerAchievementSnapshot = snapshot; render(); }).catch(error => console.warn("Urban Alchemy achievement refresh:", error));
     if (activeModule === "communications" && selectedTab === "Inbox") communicationsNotifications = notificationFeed;
     render();
   });
@@ -361,6 +400,7 @@ function renderAchievementsWorkspace(): string {
   const earnedKeys = new Set(snapshot.earned.map(item => item.achievement_key));
   const visible = snapshot.definitions.filter(item => !item.is_secret || earnedKeys.has(item.achievement_key));
   const earnedCount = new Set(snapshot.earned.map(item => item.achievement_key)).size;
+  const xpHistory = snapshot.xpEntries.map(entry => `<article class="achievement-xp-entry"><div><strong>${escapeHtml(entry.reason)}</strong><small>${new Date(entry.created_at).toLocaleString()}</small></div><b>+${entry.amount} XP</b></article>`).join("");
   const groups = [...new Set(visible.map(item => item.category))];
   const cards = groups.map(category => {
     const items = visible.filter(item => item.category === category);
@@ -371,7 +411,7 @@ function renderAchievementsWorkspace(): string {
       return `<article class="achievement-card ${unlocked ? "is-earned" : "is-locked"}"><div class="achievement-icon" aria-hidden="true">${escapeHtml(item.icon)}</div><div class="achievement-copy"><div class="achievement-title-row"><h4>${escapeHtml(item.title)}</h4><span class="achievement-tier tier-${item.tier}">${item.tier}</span></div><p>${escapeHtml(item.description)}</p><div class="achievement-meta"><span>${unlocked ? (date ? "UNLOCKED " + escapeHtml(date) : "UNLOCKED") : item.is_live ? "NOT YET UNLOCKED" : "TRACKING NOT YET CONNECTED"}</span><strong>${item.xp_reward > 0 ? "+" + item.xp_reward + " XP" : "MILESTONE"}</strong></div></div></article>`;
     }).join("")}</div></section>`;
   }).join("");
-  return `<section class="workspace-content panel achievements-panel"><div class="achievements-hero"><div><span class="section-index">INVENTORY / PLAYER PROGRESSION</span><h2>Your journey leaves a mark.</h2><p>Achievements recognize the things you discover, make, share, and build across Urban Alchemy.</p></div><div class="achievement-xp-total"><span>EXPERIENCE</span><strong>${snapshot.xpTotal.toLocaleString()}</strong><small>XP ACCUMULATED</small></div></div><div class="achievement-progress-strip"><div><strong>${earnedCount}</strong><span>ACHIEVEMENTS EARNED</span></div><div><strong>${snapshot.definitions.length}</strong><span>IN THE CATALOG</span></div><div><strong>${snapshot.xpEntries.length}</strong><span>RECENT XP ENTRIES</span></div></div><div class="achievement-catalog-heading"><h3>THE ACHIEVEMENT CATALOG</h3><span>YOUR PROGRESS IS SAVED AUTOMATICALLY</span></div>${cards}<section class="achievements-note"><strong>ABOUT EXPERIENCE POINTS</strong><p>XP records your participation and milestones. It is not a token or a promise of future monetary value. The history is being built separately so future Scaffold distribution rules can be designed transparently.</p></section></section>`;
+  return `<section class="workspace-content panel achievements-panel"><div class="achievements-hero"><div><span class="section-index">INVENTORY / PLAYER PROGRESSION</span><h2>Your journey leaves a mark.</h2><p>Achievements recognize the things you discover, make, share, and build across Urban Alchemy.</p></div><div class="achievement-xp-total"><span>EXPERIENCE</span><strong>${snapshot.xpTotal.toLocaleString()}</strong><small>XP ACCUMULATED</small></div></div><div class="achievement-progress-strip"><div><strong>${earnedCount}</strong><span>ACHIEVEMENTS EARNED</span></div><div><strong>${snapshot.definitions.length}</strong><span>IN THE CATALOG</span></div><div><strong>${snapshot.xpEntries.length}</strong><span>RECENT XP ENTRIES</span></div></div><div class="achievement-catalog-heading"><h3>THE ACHIEVEMENT CATALOG</h3><span>YOUR PROGRESS IS SAVED AUTOMATICALLY</span></div>${cards}<section class="achievement-xp-history"><div class="achievement-catalog-heading"><h3>RECENT XP HISTORY</h3><span>AWARDS RECORDED AUTOMATICALLY</span></div>${xpHistory || "<p class=\"achievements-empty-xp\">No XP has been recorded yet.</p>"}</section><section class="achievements-note"><strong>ABOUT EXPERIENCE POINTS</strong><p>XP records your participation and milestones. It is not a token or a promise of future monetary value. The history is being built separately so future Scaffold distribution rules can be designed transparently.</p></section></section>`;
 }
 
 function renderInstrumentSection(id: ModuleId, tab: string): string {
@@ -1128,6 +1168,19 @@ async function applyPlatformState(): Promise<void> {
   if (previousPlayerId !== playerId) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
+  if (playerId) {
+    try {
+      playerAchievementSnapshot = await loadPlayerAchievementSnapshot();
+      achievementLoadError = "";
+    } catch (error) {
+      playerAchievementSnapshot = null;
+      achievementLoadError = error instanceof Error ? error.message : "Achievements could not be loaded.";
+    }
+  } else {
+    playerAchievementSnapshot = null;
+    achievementLoadError = "";
+    activeAwardPrompt = null;
+  }
   await refreshNotificationFeed();
   startNotificationRealtime();
   render();
@@ -1314,7 +1367,7 @@ function immersivePlayerPage(): string {
 
 function render(): void {
   const immersivePlayer = false;
-  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup();
+  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + awardPromptMarkup();
 
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
@@ -1484,6 +1537,8 @@ app.addEventListener("click", event => {
 
 app.addEventListener("click", event => {
   const target = event.target as HTMLElement;
+  if (target.closest("[data-award-prompt-close]")) { void dismissAwardPrompt(false); return; }
+  if (target.closest("[data-award-view]")) { void dismissAwardPrompt(true); return; }
   if (target.closest("[data-ua-report-open]")) {
     event.preventDefault();
     problemReportOpen = true;
