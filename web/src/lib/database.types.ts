@@ -305,6 +305,7 @@ export type Database = {
         Returns: string;
       };
       ua_review_quest_sidequest: { Args: { p_suggestion_id: string; p_decision: "approved" | "rejected" }; Returns: undefined };
+      ua_update_quest_sidequest: { Args: { p_suggestion_id: string; p_name: string; p_description: string }; Returns: undefined };
       ua_list_public_guild_members: {
         Args: { p_guild_id: string };
         Returns: {
