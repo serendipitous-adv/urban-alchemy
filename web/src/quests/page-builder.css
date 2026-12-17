@@ -833,3 +833,29 @@
 .quest-sidequest-review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
 .quest-sidequest-console .quest-approve,.quest-sidequest-console .quest-reject{padding:7px 9px}
 @media(max-width:560px){.quest-sidequest-console .quest-sidequest-row{gap:8px}.quest-sidequest-status{font-size:7px}}
+
+
+/* Submission is a separate action area, visually distinct from available quests. */
+.quest-sidequest-submit{
+  display:grid;
+  gap:12px;
+  margin-top:8px;
+  padding:16px;
+  border:1px solid #66816d;
+  border-left:3px solid #9bbda2;
+  background:linear-gradient(135deg,#1a2b21,#0b1712 72%);
+  box-shadow:inset 0 1px 0 #dcefe012,0 5px 14px #0003;
+}
+.quest-sidequest-submit .quest-sidequest-console-section-head{padding-bottom:9px}
+.quest-sidequest-console .quest-sidequest-submit .quest-suggestion-form{
+  display:grid;
+  gap:11px;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+.quest-sidequest-submit .quest-primary{justify-self:start}
+@media(max-width:560px){
+  .quest-sidequest-submit{padding:13px}
+  .quest-sidequest-submit .quest-primary{width:100%}
+}
