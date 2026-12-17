@@ -42,7 +42,7 @@ test("every newly-live milestone is wired to a concrete source event", () => {
 });
 
 test("threshold milestones count distinct recorded actions rather than raw UI attempts", () => {
-  assert.match(migration, /substring\(d\.trigger_event from length\(p_event_key\) \+ 2\)::integer/i);
+  assert.match(migration, /substring\\(v_definition\\.trigger_event from length\\(p_event_key\\) \\+ 2\\)::integer/i);
   assert.match(migration, /v_event_count >= v_threshold/i);
   assert.match(migration, /party\.hosted/);
   assert.match(migration, /party\.sessions/);
