@@ -67,3 +67,29 @@ export async function loadPlayerAchievementSnapshot(): Promise<PlayerAchievement
     xpTotal: Number(total.data ?? 0),
   };
 }
+
+
+export type HallOfFameEntry = {
+  leaderboard_rank: number;
+  player_id: string;
+  display_name: string;
+  handle: string | null;
+  avatar_path: string | null;
+  xp_total: number;
+  achievements_earned: number;
+};
+
+export async function loadHallOfFameLeaderboard(): Promise<HallOfFameEntry[]> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("ua_xp_leaderboard", { p_limit: 100 });
+  if (error) throw error;
+  return (data ?? []).map((entry: Record<string, unknown>) => ({
+    leaderboard_rank: Number(entry.leaderboard_rank),
+    player_id: String(entry.player_id),
+    display_name: String(entry.display_name || "Player"),
+    handle: typeof entry.handle === "string" ? entry.handle : null,
+    avatar_path: typeof entry.avatar_path === "string" ? entry.avatar_path : null,
+    xp_total: Number(entry.xp_total ?? 0),
+    achievements_earned: Number(entry.achievements_earned ?? 0),
+  })) as HallOfFameEntry[];
+}
