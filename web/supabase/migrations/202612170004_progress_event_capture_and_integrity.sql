@@ -21,6 +21,11 @@ create policy "Players read their own progress events"
   on public.ua_player_progress_events for select to authenticated
   using (player_id = auth.uid());
 
+-- Preserve the invite that actually admitted a member so the inviter's award
+-- can be attributed even when a request-based guild join is approved later.
+alter table public.guild_memberships
+  add column if not exists accepted_invite_id uuid references public.guild_invites(id) on delete set null;
+
 -- One trusted entry point for every source-table trigger.
 -- Numeric suffixes in trigger_event (for example quest.created.5) are thresholds.
 create or replace function public.ua_record_player_progress_event(
@@ -281,7 +286,8 @@ create trigger ua_progress_guild_created after insert on public.guilds
 for each row execute function public.ua_progress_guild_created();
 
 create or replace function public.ua_progress_guild_membership()
-returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $
+declare v_inviter uuid;
 begin
   if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from new.status) then
     perform public.ua_record_player_progress_event(new.user_id,'guild.first_joined','guild-joined:' || new.id::text,'{}'::jsonb);
@@ -291,13 +297,25 @@ begin
      and (tg_op = 'INSERT' or old.role is distinct from new.role) then
     perform public.ua_record_player_progress_event(new.user_id,'guild.first_steward','guild-steward:' || new.id::text,'{}'::jsonb);
   end if;
+  if new.status = 'active' and new.accepted_invite_id is not null
+     and (tg_op = 'INSERT' or old.accepted_invite_id is distinct from new.accepted_invite_id) then
+    select created_by into v_inviter
+    from public.guild_invites where id = new.accepted_invite_id;
+    if v_inviter is not null and v_inviter <> new.user_id then
+      perform public.ua_record_player_progress_event(
+        v_inviter,'guild.invite_accepted',
+        'guild-invite-accepted:' || new.accepted_invite_id::text || ':' || new.user_id::text,
+        jsonb_build_object('guild_id',new.guild_id,'member_id',new.user_id)
+      );
+    end if;
+  end if;
   return new;
 end;
-$$;
+$;
 revoke all on function public.ua_progress_guild_membership() from public, anon, authenticated;
 drop trigger if exists ua_achievement_guild_membership on public.guild_memberships;
 drop trigger if exists ua_progress_guild_membership on public.guild_memberships;
-create trigger ua_progress_guild_membership after insert or update of status,role
+create trigger ua_progress_guild_membership after insert or update of status,role,accepted_invite_id
 on public.guild_memberships for each row execute function public.ua_progress_guild_membership();
 
 -- Messages: count distinct conversation partners for both participants, not raw message volume.
@@ -370,6 +388,40 @@ drop trigger if exists ua_progress_player_follow on public.player_follows;
 create trigger ua_progress_player_follow after insert on public.player_follows
 for each row execute function public.ua_progress_player_follow();
 
+-- Keep invitation acceptance attributed to the inviter, including request-based joins
+-- that become active after an approval. The original validation and use-limit rules remain.
+create or replace function public.ua_join_guild_by_invite(p_token text)
+returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $
+declare
+  v_invite public.guild_invites%rowtype;
+  v_membership_status text;
+begin
+  if auth.uid() is null or not public.ua_is_verified_player() then
+    raise exception 'A verified email-linked player account is required.';
+  end if;
+  select * into v_invite
+  from public.guild_invites
+  where token_hash = encode(digest(p_token, 'sha256'), 'hex')
+    and revoked_at is null
+    and (expires_at is null or expires_at > now())
+    and (max_uses is null or use_count < max_uses)
+  for update;
+  if not found then raise exception 'This invitation link is invalid, expired, or has reached its use limit.'; end if;
+  select case when join_policy = 'request' then 'requested' else 'active' end
+    into v_membership_status
+  from public.guilds where id = v_invite.guild_id;
+  insert into public.guild_memberships (guild_id,user_id,role,status,accepted_invite_id)
+  values (v_invite.guild_id,auth.uid(),'member',v_membership_status,v_invite.id)
+  on conflict (guild_id,user_id) do update
+    set status = excluded.status, accepted_invite_id = excluded.accepted_invite_id;
+  update public.guild_invites set use_count = use_count + 1 where id = v_invite.id;
+  return v_invite.guild_id;
+end;
+$;
+revoke all on function public.ua_join_guild_by_invite(text) from public;
+grant execute on function public.ua_join_guild_by_invite(text) to authenticated;
+
 -- Enable the milestones whose source events are now recorded and threshold-tested.
 update public.ua_achievement_definitions
 set is_live = true
@@ -378,7 +430,7 @@ where achievement_key in (
   'first_quest_created','quests_created_5','first_quest_join',
   'first_sidequest_proposed','first_sidequest_accepted','first_sidequest_created',
   'first_party_created','first_party_joined','party_host_5','party_sessions_5','first_party_message',
-  'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward',
+  'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward','guild_invite_accepted',
   'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
   'first_follow','first_follower','followers_10'
 );
@@ -451,11 +503,19 @@ begin
   for r in select id,owner_id from public.guilds loop
     perform public.ua_record_player_progress_event(r.owner_id,'guild.first_created','guild-created:' || r.id::text,'{}'::jsonb);
   end loop;
-  for r in select id,user_id,role from public.guild_memberships where status='active' loop
+  for r in select id,user_id,role,accepted_invite_id from public.guild_memberships where status='active' loop
     perform public.ua_record_player_progress_event(r.user_id,'guild.first_joined','guild-joined:' || r.id::text,'{}'::jsonb);
     perform public.ua_record_player_progress_event(r.user_id,'guild.joined','guild-joined:' || r.id::text,'{}'::jsonb);
     if r.role = 'steward' then
       perform public.ua_record_player_progress_event(r.user_id,'guild.first_steward','guild-steward:' || r.id::text,'{}'::jsonb);
+    end if;
+    if r.accepted_invite_id is not null then
+      perform public.ua_record_player_progress_event(
+        (select created_by from public.guild_invites where id=r.accepted_invite_id),
+        'guild.invite_accepted',
+        'guild-invite-accepted:' || r.accepted_invite_id::text || ':' || r.user_id::text,
+        jsonb_build_object('member_id',r.user_id)
+      );
     end if;
   end loop;
 
