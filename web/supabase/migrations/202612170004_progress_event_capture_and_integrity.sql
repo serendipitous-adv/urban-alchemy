@@ -511,7 +511,7 @@ begin
     end if;
     if r.accepted_invite_id is not null then
       perform public.ua_record_player_progress_event(
-        (select created_by from public.guild_invites where id=r.accepted_invite_id),
+        (select created_by from public.guild_invites where id=r.accepted_invite_id and created_by <> r.user_id),
         'guild.invite_accepted',
         'guild-invite-accepted:' || r.accepted_invite_id::text || ':' || r.user_id::text,
         jsonb_build_object('member_id',r.user_id)
