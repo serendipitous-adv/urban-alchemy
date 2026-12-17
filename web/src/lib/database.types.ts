@@ -24,8 +24,8 @@ export type Database = {
         { title?: string; description?: string; banner_path?: string | null; status?: "draft" | "published" | "archived"; module_config?: Json; updated_at?: string }
       >;
       ua_quest_sidequest_suggestions: Table<
-        { id: string; quest_id: string; submitted_by: string; body: string; status: "pending" | "approved" | "rejected"; reviewed_by: string | null; reviewed_at: string | null; created_at: string },
-        { id?: string; quest_id: string; submitted_by: string; body: string; status?: "pending" | "approved" | "rejected"; reviewed_by?: string | null; reviewed_at?: string | null; created_at?: string },
+        { id: string; quest_id: string; submitted_by: string; name: string; description: string; body: string; status: "pending" | "approved" | "rejected"; reviewed_by: string | null; reviewed_at: string | null; created_at: string },
+        { id?: string; quest_id: string; submitted_by: string; name: string; description: string; body?: string; status?: "pending" | "approved" | "rejected"; reviewed_by?: string | null; reviewed_at?: string | null; created_at?: string },
         Record<string, never>
       >;
       quest_vocabulary: Table<
