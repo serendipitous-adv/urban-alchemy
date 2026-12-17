@@ -20,7 +20,7 @@
     "test:stability": "node --test scripts/stability.test.mjs",
     "test:my-guilds": "node --test scripts/my-guilds-deduplication.test.mjs",
     "test:quest-party": "node --test scripts/quest-party-lobby.test.mjs",
-    "test:achievements": "node --test scripts/achievements-foundation.test.mjs"
+    "test:achievements": "node --test scripts/achievements-foundation.test.mjs scripts/achievement-event-capture.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
