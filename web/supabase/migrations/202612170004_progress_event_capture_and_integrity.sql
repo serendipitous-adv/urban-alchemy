@@ -388,6 +388,40 @@ drop trigger if exists ua_progress_player_follow on public.player_follows;
 create trigger ua_progress_player_follow after insert on public.player_follows
 for each row execute function public.ua_progress_player_follow();
 
+-- Player journal updates and reactions.
+create or replace function public.ua_progress_player_post_created()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $ua_player_post_created$
+begin
+  perform public.ua_record_player_progress_event(new.author_id,'player.first_update','player-post:' || new.id::text,'{}'::jsonb);
+  perform public.ua_record_player_progress_event(new.author_id,'player.updates','player-post:' || new.id::text,'{}'::jsonb);
+  return new;
+end;
+$ua_player_post_created$;
+revoke all on function public.ua_progress_player_post_created() from public, anon, authenticated;
+drop trigger if exists ua_progress_player_post_created on public.player_posts;
+create trigger ua_progress_player_post_created after insert on public.player_posts
+for each row execute function public.ua_progress_player_post_created();
+
+create or replace function public.ua_progress_player_post_reaction()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $ua_player_post_reaction$
+declare v_author_id uuid;
+begin
+  select author_id into v_author_id from public.player_posts where id = new.post_id;
+  if v_author_id is not null and new.user_id <> v_author_id then
+    perform public.ua_record_player_progress_event(
+      new.user_id,'player.first_reaction',
+      'player-reaction:' || new.post_id::text || ':' || new.user_id::text,
+      jsonb_build_object('post_id',new.post_id,'reaction',new.reaction)
+    );
+  end if;
+  return new;
+end;
+$ua_player_post_reaction$;
+revoke all on function public.ua_progress_player_post_reaction() from public, anon, authenticated;
+drop trigger if exists ua_progress_player_post_reaction on public.player_post_reactions;
+create trigger ua_progress_player_post_reaction after insert or update of reaction
+on public.player_post_reactions for each row execute function public.ua_progress_player_post_reaction();
+
 -- Keep invitation acceptance attributed to the inviter, including request-based joins
 -- that become active after an approval. The original validation and use-limit rules remain.
 create or replace function public.ua_join_guild_by_invite(p_token text)
@@ -432,7 +466,7 @@ where achievement_key in (
   'first_party_created','first_party_joined','party_host_5','party_sessions_5','first_party_message',
   'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward','guild_invite_accepted',
   'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
-  'first_follow','first_follower','followers_10'
+  'first_follow','first_follower','followers_10','first_update','updates_10','first_reaction'
 );
 
 -- Reconcile existing source records through the same idempotent event path.
@@ -535,6 +569,23 @@ begin
     where exists (select 1 from public.forum_posts prior where prior.topic_id=post.topic_id and (prior.created_at,prior.id)<(post.created_at,post.id))
   loop
     perform public.ua_record_player_progress_event(r.author_id,'communication.first_reply','forum-reply:' || r.id::text,'{}'::jsonb);
+  end loop;
+
+  for r in select id,author_id from public.player_posts loop
+    perform public.ua_record_player_progress_event(r.author_id,'player.first_update','player-post:' || r.id::text,'{}'::jsonb);
+    perform public.ua_record_player_progress_event(r.author_id,'player.updates','player-post:' || r.id::text,'{}'::jsonb);
+  end loop;
+  for r in
+    select reaction.post_id,reaction.user_id,reaction.reaction,post.author_id
+    from public.player_post_reactions reaction
+    join public.player_posts post on post.id=reaction.post_id
+    where reaction.user_id <> post.author_id
+  loop
+    perform public.ua_record_player_progress_event(
+      r.user_id,'player.first_reaction',
+      'player-reaction:' || r.post_id::text || ':' || r.user_id::text,
+      jsonb_build_object('post_id',r.post_id,'reaction',r.reaction)
+    );
   end loop;
 
   for r in select follower_id,followed_id from public.player_follows loop
