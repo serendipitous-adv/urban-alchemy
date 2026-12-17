@@ -1,5 +1,5 @@
 -- End-to-end achievement/opportunity regression test.
--- Run in the Supabase SQL Editor after migrations 202612170001 through 202612170005.
+-- Run in the Supabase SQL Editor after migrations 202612170001 through 202612170006.
 -- All fixtures are created inside one transaction and rolled back at the end.
 begin;
 set local search_path = public, extensions, pg_temp;
@@ -54,6 +54,15 @@ begin
     values(v_player,'Smoke Quest ' || v_i,'A temporary quest used to verify progression capture.','draft')
     returning id into v_quest;
   end loop;
+
+  if ((
+    select count(*) from public.ua_quest_sidequest_suggestions
+    where submitted_by=v_player
+      and name='Create a mini-game for this quest'
+      and status='approved'
+  ) <> 5 then
+    raise exception 'Each newly created Quest must receive one immediately available default mini-game side quest.';
+  end if;
 
   insert into public.ua_quest_sidequest_suggestions
     (quest_id,submitted_by,body,name,description)
