@@ -229,7 +229,7 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false, comp
 }
 function navigateToModule(module: ModuleId, tab?: string): void {
   if (module !== "quests") resetQuestWorkspace();
-  const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview" };
+  const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview", "hall-of-fame": "Console" };
   const nextTab = tab || defaults[module];
   if (module === "guilds" && nextTab !== "Explore") clearSelectedGuild();
   if (activeModule === module && selectedTab === nextTab) {
