@@ -1,0 +1,48 @@
+name: Progression Integrity
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 1"
+  pull_request:
+    paths:
+      - "web/supabase/migrations/**"
+      - "web/supabase/tests/achievement_progression_smoke.sql"
+      - "web/scripts/achievements-foundation.test.mjs"
+      - "web/scripts/achievement-event-capture.test.mjs"
+      - "web/package.json"
+      - ".github/workflows/progression-integrity.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/supabase/migrations/**"
+      - "web/supabase/tests/achievement_progression_smoke.sql"
+      - "web/scripts/achievements-foundation.test.mjs"
+      - "web/scripts/achievement-event-capture.test.mjs"
+      - "web/package.json"
+      - ".github/workflows/progression-integrity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  progression-regression:
+    name: Achievement and XP regression suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify achievement catalog and event capture
+        run: node --test scripts/achievements-foundation.test.mjs scripts/achievement-event-capture.test.mjs
+      - name: Verify SQL smoke test is present and rollback-safe
+        run: |
+          test -s supabase/tests/achievement_progression_smoke.sql
+          grep -Eiq '^begin;' supabase/tests/achievement_progression_smoke.sql
+          grep -Eiq '^rollback;' supabase/tests/achievement_progression_smoke.sql
