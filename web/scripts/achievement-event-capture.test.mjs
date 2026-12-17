@@ -30,7 +30,7 @@ test("every newly-live milestone is wired to a concrete source event", () => {
     "first_party_created","first_party_joined","party_host_5","party_sessions_5","first_party_message",
     "first_guild_created","first_guild_joined","guilds_joined_3","guild_steward","guild_invite_accepted",
     "first_direct_message","conversations_5","first_forum_topic","first_forum_reply",
-    "first_follow","first_follower","followers_10","first_update","updates_10","first_reaction","first_update","updates_10","first_reaction"
+    "first_follow","first_follower","followers_10","first_update","updates_10","first_reaction"
   ]) assert.ok(keys.includes(key), `Expected ${key} to be live`);
 
   for (const table of [
@@ -50,6 +50,7 @@ test("threshold milestones count distinct recorded actions rather than raw UI at
   assert.match(migration, /guild\.joined/);
   assert.match(migration, /communication\.players/);
   assert.match(migration, /social\.followers/);
+  assert.match(migration, /player\.updates/);
 });
 
 test("opportunities subscribe to the same trusted event stream", () => {
@@ -79,6 +80,7 @@ test("SQL smoke test covers lifecycle events, thresholds, deduplication, XP, and
     "first_sidequest_proposed","first_sidequest_accepted","first_party_created",
     "first_party_joined","party_host_5","party_sessions_5","first_guild_created",
     "first_guild_joined","guilds_joined_3","first_direct_message","conversations_5",
-    "first_forum_topic","first_forum_reply","first_follow","first_follower","followers_10"
+    "first_forum_topic","first_forum_reply","first_follow","first_follower","followers_10",
+    "first_update","updates_10","first_reaction","guild_invite_accepted"
   ]) assert.ok(smoke.includes(key), `Smoke test does not assert ${key}`);
 });
