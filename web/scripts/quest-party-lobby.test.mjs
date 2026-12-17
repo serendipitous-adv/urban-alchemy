@@ -5,6 +5,7 @@ const root = new URL("../", import.meta.url);
 const pageBuilder = readFileSync(new URL("src/quests/page-builder.ts", root), "utf8");
 const lobby = readFileSync(new URL("src/quests/party-lobby.ts", root), "utf8");
 const css = readFileSync(new URL("src/quests/party-lobby.css", root), "utf8");
+const pageBuilderCss = readFileSync(new URL("src/quests/page-builder.css", root), "utf8");
 const main = readFileSync(new URL("src/main.ts", root), "utf8");
 const migration = readFileSync(new URL("supabase/migrations/202612150006_quest_party_lobbies.sql", root), "utf8");
 const capacityMigration = readFileSync(new URL("supabase/migrations/202612160001_quest_party_capacity_and_console.sql", root), "utf8");
@@ -184,4 +185,14 @@ test("central party lobby chat supports targeted mentions and actionable notific
   assert.match(main, /data-notification-quest/);
   assert.match(main, /data-notification-href/);
   assert.match(main, /handleQuestPageAction\("open", questEntry\)/);
+});
+
+test("party lobby chat composer keeps a usable input separate from its helper text",()=>{
+  assert.match(lobby,/class="quest-party-chat-compose"><input name="body" type="text"[^>]*placeholder="Write a message…"/);
+  assert.match(lobby,/<small class="quest-party-chat-hint">Use @handle to notify a player\.<\/small><\/form>/);
+  assert.match(css,/\.quest-party-chat-compose input\{[\s\S]*?flex:1 1 0%/);
+});
+test("Quest party console follows the shared Lobby instrument treatment",()=>{
+  assert.match(pageBuilderCss,/Quest instruments share the Lobby's restrained bezel/);
+  assert.match(pageBuilderCss,/\.quest-page \.quest-party-console-content/);
 });
