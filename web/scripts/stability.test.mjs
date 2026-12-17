@@ -39,3 +39,14 @@ test("Lobby adds Hall of Fame as the first slot in a new row and reserves two fu
   assert.match(main, /All-time XP leaderboard/);
   assert.match(main, /Leaderboard data is not live yet/);
 });
+
+\ntest("Hall of Fame reads the canonical XP ledger through a bounded public leaderboard RPC", async () => {
+  const service = await readFile(new URL("../src/services/achievements.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/202612170006_xp_leaderboard.sql", import.meta.url), "utf8");
+  assert.match(service, /rpc\("ua_xp_leaderboard"/);
+  assert.match(migration, /sum\(ledger\.amount\)/i);
+  assert.match(migration, /email_confirmed_at is not null/i);
+  assert.match(migration, /grant execute on function public\.ua_xp_leaderboard\(integer\) to authenticated/i);
+  assert.match(migration, /limit least\(greatest\(coalesce\(p_limit, 100\), 1\), 100\)/i);
+  assert.doesNotMatch(migration, /email\s*,/i);
+});
