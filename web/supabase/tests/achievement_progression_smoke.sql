@@ -16,6 +16,7 @@ declare
   v_i integer;
   v_integrity jsonb;
   v_event_count integer;
+  v_token text := 'ua-smoke-invite-' || gen_random_uuid()::text;
 begin
   insert into auth.users
     (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -82,6 +83,13 @@ begin
     values(v_guild,v_player,case when v_i=1 then 'steward' else 'member' end,'active');
   end loop;
 
+  insert into public.guild_invites(guild_id,created_by,token_hash)
+  values(v_guild,v_player,encode(digest(v_token,'sha256'),'hex'));
+
+  perform set_config('request.jwt.claim.sub',v_friends[1]::text,true);
+  perform public.ua_join_guild_by_invite(v_token);
+  perform set_config('request.jwt.claim.sub',v_player::text,true);
+
   for v_i in 1..5 loop
     insert into public.direct_messages(sender_id,recipient_id,body)
     values(v_player,v_friends[v_i],'Testing one distinct conversation partner.');
@@ -129,7 +137,7 @@ begin
       'first_quest_created','quests_created_5','first_quest_join',
       'first_sidequest_proposed','first_sidequest_accepted','first_sidequest_created',
       'first_party_created','first_party_joined','party_host_5','party_sessions_5','first_party_message',
-      'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward',
+      'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward','guild_invite_accepted',
       'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
       'first_follower','followers_10'
     ) group by player_id having count(distinct achievement_key) >= 26
