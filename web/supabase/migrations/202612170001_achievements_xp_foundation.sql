@@ -174,7 +174,7 @@ values
 ('early_arrival','Network','Here at the Beginning','Be among the earliest cohort of players.','✺','legendary',0,'network.early_cohort',1220,true,false),
 ('first_year','Milestones','One Year in the World','Mark one year since your first arrival.','◷','rare',100,'player.first_anniversary',1300,false,false),
 ('steady_presence_30','Milestones','A Familiar Face','Return on thirty different days.','◷','uncommon',60,'player.active_days.30',1310,false,false),
-('steady_presence_100','Milestones','Part of the Landscape','Return on one hundred different days.','◷','epic',200,'player.active_days.100',1320,false)
+('steady_presence_100','Milestones','Part of the Landscape','Return on one hundred different days.','◷','epic',200,'player.active_days.100',1320,false,false)
 on conflict (achievement_key) do update set
   category=excluded.category, title=excluded.title, description=excluded.description,
   icon=excluded.icon, tier=excluded.tier, xp_reward=excluded.xp_reward,
