@@ -528,7 +528,8 @@ where achievement_key in (
   'first_party_created','first_party_joined','party_host_5','party_sessions_5','first_party_message',
   'first_guild_created','first_guild_joined','guilds_joined_3','guild_steward','guild_invite_accepted',
   'first_direct_message','conversations_5','first_forum_topic','first_forum_reply',
-  'first_follow','first_follower','followers_10','first_update','updates_10','first_reaction'
+  'first_follow','first_follower','followers_10','first_update','updates_10','first_reaction',
+  'first_group_conversation','first_group_message'
 );
 
 -- Reconcile existing source records through the same idempotent event path.
