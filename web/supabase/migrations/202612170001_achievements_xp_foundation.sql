@@ -206,3 +206,180 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.ua_my_xp_total() from public, anon;
 grant execute on function public.ua_my_xp_total() to authenticated;
+
+
+-- Mark achievements backed by event sources that exist in this release.
+update public.ua_achievement_definitions set is_live = true
+where achievement_key in (
+  'first_arrival','claimed_identity','claimed_handle','profile_portrait','profile_story','profile_complete',
+  'first_quest_created','first_sidequest_proposed','first_sidequest_accepted','first_sidequest_created',
+  'first_party_created','first_party_joined','first_party_message',
+  'first_guild_created','first_guild_joined','first_direct_message','first_forum_topic','first_forum_reply'
+);
+
+-- Profile milestones are awarded only when a player actually supplies profile details.
+create or replace function public.ua_achievement_profile_changes()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if nullif(trim(new.display_name),'') is not null and lower(trim(new.display_name)) <> 'player'
+     and (tg_op = 'INSERT' or old.display_name is distinct from new.display_name) then
+    perform public.ua_award_achievement_internal(new.id,'claimed_identity','profile-name:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  if nullif(trim(new.handle),'') is not null
+     and (tg_op = 'INSERT' or old.handle is distinct from new.handle) then
+    perform public.ua_award_achievement_internal(new.id,'claimed_handle','profile-handle:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  if nullif(trim(new.avatar_path),'') is not null
+     and (tg_op = 'INSERT' or old.avatar_path is distinct from new.avatar_path) then
+    perform public.ua_award_achievement_internal(new.id,'profile_portrait','profile-avatar:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  if nullif(trim(new.bio),'') is not null
+     and (tg_op = 'INSERT' or old.bio is distinct from new.bio) then
+    perform public.ua_award_achievement_internal(new.id,'profile_story','profile-bio:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  if lower(trim(coalesce(new.display_name,''))) <> 'player'
+     and nullif(trim(new.handle),'') is not null
+     and nullif(trim(new.avatar_path),'') is not null
+     and nullif(trim(new.bio),'') is not null then
+    perform public.ua_award_achievement_internal(new.id,'profile_complete','profile-complete:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_profile_changes() from public, anon, authenticated;
+drop trigger if exists ua_achievement_profile_changes on public.profiles;
+create trigger ua_achievement_profile_changes after insert or update of display_name,handle,avatar_path,bio
+on public.profiles for each row execute function public.ua_achievement_profile_changes();
+
+create or replace function public.ua_achievement_quest_created()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public.ua_award_achievement_internal(new.creator_id,'first_quest_created','quest-created:' || new.id::text,1,'{}'::jsonb);
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_quest_created() from public, anon, authenticated;
+drop trigger if exists ua_achievement_quest_created on public.ua_quest_pages;
+create trigger ua_achievement_quest_created after insert on public.ua_quest_pages
+for each row execute function public.ua_achievement_quest_created();
+
+create or replace function public.ua_achievement_sidequest_events()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.ua_award_achievement_internal(new.submitted_by,'first_sidequest_proposed','sidequest-proposed:' || new.id::text,1,'{}'::jsonb);
+  elsif old.status = 'pending' and new.status = 'approved' then
+    perform public.ua_award_achievement_internal(new.submitted_by,'first_sidequest_accepted','sidequest-accepted:' || new.id::text,1,'{}'::jsonb);
+    perform public.ua_award_achievement_internal(new.submitted_by,'first_sidequest_created','sidequest-created:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_sidequest_events() from public, anon, authenticated;
+drop trigger if exists ua_achievement_sidequest_events on public.ua_quest_sidequest_suggestions;
+create trigger ua_achievement_sidequest_events after insert or update of status on public.ua_quest_sidequest_suggestions
+for each row execute function public.ua_achievement_sidequest_events();
+
+create or replace function public.ua_achievement_party_room_created()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.room_type = 'custom' and new.host_id is not null then
+    perform public.ua_award_achievement_internal(new.host_id,'first_party_created','party-created:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_party_room_created() from public, anon, authenticated;
+drop trigger if exists ua_achievement_party_room_created on public.ua_quest_party_rooms;
+create trigger ua_achievement_party_room_created after insert on public.ua_quest_party_rooms
+for each row execute function public.ua_achievement_party_room_created();
+
+create or replace function public.ua_achievement_party_membership()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.status = 'accepted' and (tg_op = 'INSERT' or old.status is distinct from new.status) then
+    perform public.ua_award_achievement_internal(new.player_id,'first_party_joined','party-joined:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_party_membership() from public, anon, authenticated;
+drop trigger if exists ua_achievement_party_membership on public.ua_quest_party_members;
+create trigger ua_achievement_party_membership after insert or update of status on public.ua_quest_party_members
+for each row execute function public.ua_achievement_party_membership();
+
+create or replace function public.ua_achievement_party_message()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public.ua_award_achievement_internal(new.sender_id,'first_party_message','party-message:' || new.id::text,1,'{}'::jsonb);
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_party_message() from public, anon, authenticated;
+drop trigger if exists ua_achievement_party_message on public.ua_quest_party_messages;
+create trigger ua_achievement_party_message after insert on public.ua_quest_party_messages
+for each row execute function public.ua_achievement_party_message();
+
+create or replace function public.ua_achievement_guild_created()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public.ua_award_achievement_internal(new.owner_id,'first_guild_created','guild-created:' || new.id::text,1,'{}'::jsonb);
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_guild_created() from public, anon, authenticated;
+drop trigger if exists ua_achievement_guild_created on public.guilds;
+create trigger ua_achievement_guild_created after insert on public.guilds
+for each row execute function public.ua_achievement_guild_created();
+
+create or replace function public.ua_achievement_guild_membership()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.status = 'active' then
+    perform public.ua_award_achievement_internal(new.user_id,'first_guild_joined','guild-joined:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_guild_membership() from public, anon, authenticated;
+drop trigger if exists ua_achievement_guild_membership on public.guild_memberships;
+create trigger ua_achievement_guild_membership after insert or update of status on public.guild_memberships
+for each row execute function public.ua_achievement_guild_membership();
+
+create or replace function public.ua_achievement_direct_message()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public.ua_award_achievement_internal(new.sender_id,'first_direct_message','direct-message:' || new.id::text,1,'{}'::jsonb);
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_direct_message() from public, anon, authenticated;
+drop trigger if exists ua_achievement_direct_message on public.direct_messages;
+create trigger ua_achievement_direct_message after insert on public.direct_messages
+for each row execute function public.ua_achievement_direct_message();
+
+create or replace function public.ua_achievement_forum_topic()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform public.ua_award_achievement_internal(new.author_id,'first_forum_topic','forum-topic:' || new.id::text,1,'{}'::jsonb);
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_forum_topic() from public, anon, authenticated;
+drop trigger if exists ua_achievement_forum_topic on public.forum_topics;
+create trigger ua_achievement_forum_topic after insert on public.forum_topics
+for each row execute function public.ua_achievement_forum_topic();
+
+create or replace function public.ua_achievement_forum_reply()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if exists(select 1 from public.forum_posts p where p.topic_id = new.topic_id and p.id <> new.id) then
+    perform public.ua_award_achievement_internal(new.author_id,'first_forum_reply','forum-reply:' || new.id::text,1,'{}'::jsonb);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.ua_achievement_forum_reply() from public, anon, authenticated;
+drop trigger if exists ua_achievement_forum_reply on public.forum_posts;
+create trigger ua_achievement_forum_reply after insert on public.forum_posts
+for each row execute function public.ua_achievement_forum_reply();
