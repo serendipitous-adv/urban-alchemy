@@ -302,8 +302,8 @@ function renderQuestPage(page: QuestPage): string {
     <div class="quest-page-modules quest-supporting-modules">${supportingModules.map(renderModule).join("")}</div>
   </section>`;
 }
-export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; errorMessage = ""; }
-export function resetQuestWorkspace(): void { activeQuest = null; editing = false; preview = false; suggestions = []; }
+export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; editingSideQuestId = ""; errorMessage = ""; }
+export function resetQuestWorkspace(): void { activeQuest = null; editing = false; preview = false; editingSideQuestId = ""; suggestions = []; }
 export async function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> {
   if (action === "new") { startNewQuest(); return; }
   if (action === "edit-sidequest") { editingSideQuestId = target.dataset.suggestionId ?? ""; return; }
@@ -313,7 +313,7 @@ export async function handleQuestPageAction(action: string, target: HTMLElement)
   if (action === "open") {
     const page = pages.find(item => item.id === target.dataset.questId);
     if (!page) return;
-    activeQuest = page; editing = false; preview = false;
+    activeQuest = page; editing = false; preview = false; editingSideQuestId = "";
     return loadSideQuestSuggestions(page.id);
   }
   if (action === "edit") { editing = true; return; }
