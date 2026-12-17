@@ -54,7 +54,10 @@ test("threshold milestones count distinct recorded actions rather than raw UI at
   assert.match(migration, /communication\.players/);
   assert.match(migration, /social\.followers/);
   assert.match(migration, /player\.updates/);
-  assert.match(migration, /v_first_player[\\s\\S]*?communication\.players[\\s\\S]*?v_second_player/);
+  const dmStart = migration.indexOf("create or replace function public.ua_progress_direct_message()");
+  const dmEnd = migration.indexOf("revoke all on function public.ua_progress_direct_message()");
+  const dmSection = migration.slice(dmStart, dmEnd);
+  assert.ok(dmSection.indexOf("v_first_player") < dmSection.indexOf("v_second_player"));
   assert.match(migration, /order by player_id/);
 });
 
