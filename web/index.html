@@ -3,12 +3,47 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b1213" />
+    <meta name="theme-color" content="#050809" />
     <meta name="description" content="Urban Alchemy — a world made more playable." />
     <title>The Lobby — Urban Alchemy</title>
+    <style>
+      #ua-launch-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:22px;background:#050809;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+      #ua-launch-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+      #ua-launch-splash img{display:block;width:min(88vw,78vh,820px);height:auto;max-height:78vh;object-fit:contain;box-shadow:0 18px 90px #000b}
+      #ua-launch-splash .ua-loading{width:min(260px,65vw);display:flex;flex-direction:column;align-items:center;gap:10px;color:#9bb6a6;font:9px/1.4 ui-monospace,monospace;letter-spacing:2px}
+      #ua-launch-splash .ua-loading-track{width:100%;height:3px;background:#1a2927;overflow:hidden}
+      #ua-launch-splash .ua-loading-track span{display:block;width:38%;height:100%;background:#e4bd78;box-shadow:0 0 12px #e4bd7866;animation:ua-load-sweep 1.35s ease-in-out infinite}
+      @keyframes ua-load-sweep{0%{transform:translateX(-110%)}100%{transform:translateX(370%)}}
+      @media(prefers-reduced-motion:reduce){#ua-launch-splash .ua-loading-track span{animation:none;width:100%}#ua-launch-splash{transition:none}}
+    </style>
   </head>
   <body>
+    <div id="ua-launch-splash" aria-label="Urban Alchemy loading">
+      <img id="ua-launch-poster" src="%BASE_URL%assets/urban-alchemy-launch-poster.svg" alt="Urban Alchemy — A Real-World MMORPG" />
+      <div class="ua-loading" aria-hidden="true"><span>INITIALIZING WORLD ASSETS</span><div class="ua-loading-track"><span></span></div></div>
+    </div>
     <div id="app"></div>
+    <script>
+      (() => {
+        const splash = document.getElementById("ua-launch-splash");
+        const poster = document.getElementById("ua-launch-poster");
+        if (!splash || !poster) return;
+        let started = false;
+        const beginDisplay = () => {
+          if (started) return;
+          started = true;
+          window.setTimeout(() => {
+            splash.classList.add("is-leaving");
+            window.setTimeout(() => splash.remove(), 500);
+          }, 5000);
+        };
+        if (poster.complete && poster.naturalWidth > 0) beginDisplay();
+        else {
+          poster.addEventListener("load", beginDisplay, { once: true });
+          poster.addEventListener("error", beginDisplay, { once: true });
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
