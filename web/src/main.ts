@@ -190,7 +190,7 @@ function syncGuestSignInReminder(nextIdentityKind: string): void {
     guestReminderOpen = true;
     try { window.sessionStorage.setItem(GUEST_REMINDER_SESSION_KEY, "1"); } catch { /* Session-only fallback is the in-memory flag. */ }
     render();
-  }, 300_000);
+  }, 120_000);
 }
 
 function dismissGuestSignInReminder(): void {
