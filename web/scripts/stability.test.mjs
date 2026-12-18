@@ -56,9 +56,9 @@ test("Hall of Fame reads the canonical XP ledger through a bounded public leader
 });
 
 
-test("guest players receive one dismissible sign-in reminder after five minutes", () => {
+test("guest players receive one dismissible sign-in reminder after two minutes", () => {
   assert.match(main, /GUEST_REMINDER_SESSION_KEY/);
-  assert.match(main, /window\.setTimeout\([\s\S]*300_000\)/);
+  assert.match(main, /window\.setTimeout\([\s\S]*120_000\)/);
   assert.match(main, /identityKind !== "GUEST PLAYER" \|\| guestReminderShown/);
   assert.match(main, /guestSignInReminderMarkup/);
   assert.ok(main.includes("Hey, we noticed you aren\\'t signed in. You might lose data."));
