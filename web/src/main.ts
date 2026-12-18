@@ -190,7 +190,7 @@ function syncGuestSignInReminder(nextIdentityKind: string): void {
     guestReminderOpen = true;
     try { window.sessionStorage.setItem(GUEST_REMINDER_SESSION_KEY, "1"); } catch { /* Session-only fallback is the in-memory flag. */ }
     render();
-  }, 120_000);
+  }, 90_000);
 }
 
 function dismissGuestSignInReminder(): void {
@@ -1643,7 +1643,6 @@ app.addEventListener("click", event => {
   const target = event.target as HTMLElement;
   if (target.closest("[data-award-prompt-close]")) { void dismissAwardPrompt(false); return; }
   if (target.closest("[data-award-view]")) { void dismissAwardPrompt(true); return; }
-  if (target.closest("[data-ua-report-open]")) {
   if (target.closest("[data-ua-guest-reminder-close]") || target.matches("[data-ua-guest-reminder-dismiss]")) {
     dismissGuestSignInReminder();
     render();
@@ -1658,7 +1657,7 @@ app.addEventListener("click", event => {
     render();
     return;
   }
-
+  if (target.closest("[data-ua-report-open]")) {
     event.preventDefault();
     problemReportOpen = true;
     problemReportFailure = "";
