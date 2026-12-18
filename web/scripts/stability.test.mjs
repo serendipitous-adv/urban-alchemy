@@ -56,7 +56,7 @@ test("Hall of Fame reads the canonical XP ledger through a bounded public leader
 });
 
 
-test("guest players receive one dismissible sign-in reminder after two minutes", () => {
+test("guest players receive one dismissible sign-in reminder after 90 seconds", () => {
   assert.match(main, /GUEST_REMINDER_SESSION_KEY/);
   assert.match(main, /window\.setTimeout\([\s\S]*120_000\)/);
   assert.match(main, /identityKind !== "GUEST PLAYER" \|\| guestReminderShown/);
@@ -65,6 +65,10 @@ test("guest players receive one dismissible sign-in reminder after two minutes",
   assert.match(main, /data-ua-guest-reminder-signup/);
   assert.match(main, /navigateToModule\("player", "Settings"\);\s*signupOpen = true/);
   assert.match(main, /data-ua-guest-reminder-dismiss/);
+  const guestCloseHandler = main.indexOf('[data-ua-guest-reminder-close]');
+  const reportOpenHandler = main.indexOf('if (target.closest("[data-ua-report-open]"))');
+  assert.ok(guestCloseHandler >= 0 && reportOpenHandler > guestCloseHandler, "guest reminder actions must be handled before the report button branch");
+  assert.match(main, /if \\(target\\.closest\\("\\[data-ua-guest-reminder-signup\\]"\\)\\)[\\s\\S]*navigateToModule\\("player", "Settings"\\)[\\s\\S]*signupOpen = true/);
   assert.match(styles, /\.ua-guest-reminder-backdrop[\s\S]*place-items:center/);
   assert.match(styles, /\.ua-guest-reminder-dialog/);
 });
