@@ -1037,7 +1037,7 @@ function communicationsWorkspace(tab: string): string {
       ${composerModal}${identityKind!=="EMAIL-LINKED PLAYER"?'<p class="guild-hint">Link a verified email to send messages and create groups.</p>':""}</section>`;
   }
   if (tab === "Inbox") {
-    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${notificationSourceActionMarkup(item)}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
+    return `<section class="workspace-content panel"><div class="content-kicker">COMMUNICATIONS / INBOX</div><h2>Your incoming signals.</h2><p class="workspace-lead">Notifications from across Urban Alchemy arrive here. Discussion history remains in its forum; this inbox points you back to the activity.</p>${communicationsNotifications.some(item => !item.read_at) ? `<button class="notification-clear-all" data-clear-notifications>CLEAR ALL UNREAD (${communicationsNotifications.filter(item => !item.read_at).length})</button>` : ""}${communicationsNotifications.length ? communicationsNotifications.map(item=>`<article class="guild-home-card"><span class="guild-kicker">${escapeHtml(item.module_key.toUpperCase())} / ${escapeHtml(item.event_type.toUpperCase())}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.body)}</p><small>${new Date(item.created_at).toLocaleString()}${item.read_at ? " · READ" : " · UNREAD"}</small>${item.payload.forum_id && item.payload.topic_id ? `<button class="guild-inline-action" data-notification-forum="${escapeHtml(String(item.payload.forum_id))}" data-notification-topic="${escapeHtml(String(item.payload.topic_id))}" data-notification-id="${item.id}">OPEN DISCUSSION ↗</button>` : ""}${item.event_type === "player_followed" && item.payload.follower_id ? `<button class="guild-inline-action" data-player-profile="${escapeHtml(String(item.payload.follower_id))}" data-notification-id="${item.id}">VIEW PLAYER ↗</button>` : ""}${item.event_type === "direct_message" && item.payload.sender_id ? `<button class="guild-inline-action" data-message-thread="${escapeHtml(String(item.payload.sender_id))}">OPEN MESSAGE ↗</button>` : ""}${notificationSourceActionMarkup(item)}</article>`).join("") : '<div class="guild-empty">No incoming signals. When someone has something to share, you will find it here.</div>'}</section>`;
   }
   if (tab !== "Forums") {
     const copy: Record<string, { title: string; body: string; items: string[] }> = {
@@ -1097,6 +1097,30 @@ function startMessengerTypingPresence(conversationId: string): void {
     if (typingComposerFocused) await channel.setTyping(true);
   })().catch(error => { if (generation === typingPresenceGeneration) console.warn("Messenger typing presence unavailable:", error); });
 }
+function openDirectMessageThread(selectedPlayerId: string): void {
+  if (!selectedPlayerId || selectedPlayerId === playerId) return;
+  stopMessengerTypingPresence();
+  activeMessagePlayerId = selectedPlayerId;
+  activeGroupId = "";
+  if (groupRealtimeChannel) {
+    void requireSupabase().removeChannel(groupRealtimeChannel);
+    groupRealtimeChannel = null;
+  }
+  headerMenuOpen = null;
+  navigateToModule("communications", "Messages");
+  void loadMessenger().then(() => {
+    if (activeMessagePlayerId !== selectedPlayerId) return;
+    void markDirectMessagesRead(selectedPlayerId).catch(() => undefined);
+    const pair = [playerId, selectedPlayerId].sort().join(":");
+    render();
+    startMessengerTypingPresence("direct-" + pair);
+  }).catch(error => {
+    rememberProblemError("APP ACTION", error);
+    notice = error instanceof Error ? error.message : "Could not open message thread.";
+    render();
+  });
+}
+
 async function loadMessenger(): Promise<void> {
   try {
     directMessages = await listDirectMessages();
@@ -1472,6 +1496,16 @@ function immersivePlayerPage(): string {
 function render(): void {
   const immersivePlayer = false;
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup();
+  // Bind message-entry controls directly after each render. This keeps taps
+  // reliable on mobile and for notification actions, independent of the
+  // surrounding delegated navigation surface.
+  app!.querySelectorAll<HTMLElement>("[data-message-thread]").forEach(button => {
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      openDirectMessageThread(button.dataset.messageThread || "");
+    });
+  });
 
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
@@ -2224,14 +2258,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if(target.dataset.action==="close-compose"){composeSearchSequence++;composeOpen=false;commitRoute("communications","Messages",true,false);render();return;}
   if(target.dataset.playerSuggestion){const input=document.querySelector<HTMLInputElement>("#messenger-recipient-input");if(input){const bits=input.value.split(",").map(v=>v.trim()).filter(Boolean);bits.pop();bits.push("@"+target.dataset.playerSuggestion);input.value=bits.join(", ")+", ";input.focus();}const list=document.querySelector<HTMLElement>("#messenger-player-suggestions");if(list){list.innerHTML="";list.hidden=true;}return;}
   if(target.dataset.groupThread){stopMessengerTypingPresence();activeGroupId=target.dataset.groupThread;activeMessagePlayerId="";if(groupRealtimeChannel){void requireSupabase().removeChannel(groupRealtimeChannel);groupRealtimeChannel=null;}const selectedGroupId=activeGroupId;void Promise.all([listGroupMessages(selectedGroupId),listGroupMembers(selectedGroupId)]).then(async([messages,members])=>{if(activeGroupId!==selectedGroupId)return;groupMessages=messages;groupPlayers=Object.fromEntries(members.players.map(person=>[person.id,person]));groupRealtimeChannel=await subscribeToGroupMessages(selectedGroupId,message=>{if(message.sender_id===playerId||activeGroupId!==selectedGroupId)return;groupMessages=[...groupMessages,message];render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;});render();startMessengerTypingPresence(selectedGroupId);const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;}).catch(error=>{notice=error instanceof Error?error.message:"Could not open group.";render();});return;}
-   if (target.dataset.messageThread) {
-    stopMessengerTypingPresence();
-    activeMessagePlayerId = target.dataset.messageThread; activeGroupId = ""; if (groupRealtimeChannel) { void requireSupabase().removeChannel(groupRealtimeChannel); groupRealtimeChannel = null; }
-    headerMenuOpen = null; navigateToModule("communications", "Messages");
-    const selectedPlayerId = activeMessagePlayerId;
-    void loadMessenger().then(() => { if(activeMessagePlayerId!==selectedPlayerId)return; void markDirectMessagesRead(selectedPlayerId).catch(() => undefined); const pair = [playerId, selectedPlayerId].sort().join(":"); render(); startMessengerTypingPresence("direct-" + pair); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open message thread."; render(); });
-    return;
-  }
+   if (target.dataset.messageThread) { openDirectMessageThread(target.dataset.messageThread); return; }
   if (target.hasAttribute("data-messenger-back")) { stopMessengerTypingPresence(); activeGroupId=""; activeMessagePlayerId=""; if(groupRealtimeChannel){void requireSupabase().removeChannel(groupRealtimeChannel);groupRealtimeChannel=null;} render(); return; }
   if (target.dataset.commsForum) { void openCommunicationsForum(target.dataset.commsForum).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open forum."; render(); }); return; }
   if (target.dataset.commsTopic) { void openCommunicationsTopic(target.dataset.commsTopic).then(() => render()).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not open discussion."; render(); }); return; }

@@ -2380,3 +2380,18 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .ua-guest-reminder-actions button{min-height:43px;padding:0 14px;border:1px solid #7cae83;border-radius:7px;color:#ecf8eb;background:#244a2d;font:700 9px var(--mono,monospace);letter-spacing:.7px}
 .ua-guest-reminder-actions .ua-guest-reminder-secondary{border-color:#405b47;color:#aebeb0;background:transparent}
 @media(max-width:520px){.ua-guest-reminder-dialog{padding:23px 19px}.ua-guest-reminder-actions{display:grid}.ua-guest-reminder-actions button{width:100%}}
+
+
+/* Message entry points are real touch targets on both Messages and Inbox. */
+.messenger-modern .messenger-thread,
+.guild-home-card [data-message-thread] {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.messenger-modern .messenger-thread {
+  width: 100%;
+  min-height: 64px;
+}
