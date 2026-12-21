@@ -641,7 +641,7 @@ function shell(content: string): string {
     <main id="workspace">${content}</main>
     ${activeModule ? `<nav class="page-lobby-return page-lobby-return--bottom" aria-label="Return to Lobby"><button type="button" data-action="home"><span aria-hidden="true">←</span> RETURN TO LOBBY</button></nav>` : ""}
     <footer class="statusbar"><span>URBAN ALCHEMY</span>${identityKind === "EMAIL-LINKED PLAYER" ? '<button class="footer-logout" data-action="logout">SIGN OUT</button>' : ""}<span class="mobile-connection"><i></i> ${escapeHtml(platformStatus)}</span><span>LESS SYSTEMS. MORE POTLUCKS.</span></footer>
-    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><div class="ua-notice-actions">${noticeHomeAction ? '<button type="button" class="ua-notice-home" data-ua-notice-home>RETURN TO LOBBY <span aria-hidden="true">↗</span></button>' : ""}<button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></div></section></div>` : ""}
+    ${notice ? `<div class="ua-notice-backdrop" data-ua-notice-backdrop><section class="ua-notice-dialog" role="status" aria-live="polite" aria-atomic="true"><button type="button" class="ua-notice-close" data-ua-notice-close aria-label="Dismiss notification">×</button><span class="ua-notice-kicker">URBAN ALCHEMY / PLAYER NOTICE</span><p>${escapeHtml(notice)}</p><div class="ua-notice-actions">${noticeHomeAction ? '<button type="button" class="ua-notice-home" data-ua-notice-home>RETURN TO LOBBY <span aria-hidden="true">↗</span></button>' : '<button type="button" class="ua-notice-home" data-ua-notice-close>OKAY</button>'}<button type="button" class="ua-notice-report" data-ua-report-open>REPORT A PROBLEM ↗</button></div></section></div>` : ""}
   `;
 }
 
@@ -1956,19 +1956,19 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
           const recipient=await findMessageRecipient(handles[0]);
           messagePlayers[recipient.id]=recipient;activeMessagePlayerId=recipient.id;activeGroupId="";
           await sendDirectMessage(recipient.id,body);directMessages=await listDirectMessages();
-          notice=`Message sent to ${recipient.display_name}.`;
+          notice=`Message sent to ${recipient.display_name}.`; noticeHomeAction=false;
         }else{
           activeGroupId=await createGroupConversation("New group",handles);activeMessagePlayerId="";
           await sendGroupMessage(activeGroupId,body);groupConversations=await listMyGroupConversations();
           const [loaded,messages]=await Promise.all([listGroupMembers(activeGroupId),listGroupMessages(activeGroupId)]);
           groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=messages;
-          notice=`Group message sent to ${handles.length} players.`;
+          notice=`Group message sent to ${handles.length} players.`; noticeHomeAction=false;
         }
         composeOpen=false;
         commitRoute("communications","Messages",true,false);
       }
-      else if(form.id==="message-send-form"){await sendDirectMessage(activeMessagePlayerId,String(values.get("body")??""));directMessages=await listDirectMessages();notice="Message sent.";}
-      else if(form.id==="group-new-form"){const handles=String(values.get("handles")??"").split(",").map(v=>v.trim()).filter(Boolean);activeGroupId=await createGroupConversation(String(values.get("name")??""),handles);activeMessagePlayerId="";groupConversations=await listMyGroupConversations();const loaded=await listGroupMembers(activeGroupId);groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=[];composeOpen=false;commitRoute("communications","Messages",true,false);notice="Group conversation created.";}
+      else if(form.id==="message-send-form"){await sendDirectMessage(activeMessagePlayerId,String(values.get("body")??""));directMessages=await listDirectMessages();notice="Message sent."; noticeHomeAction=false;}
+      else if(form.id==="group-new-form"){const handles=String(values.get("handles")??"").split(",").map(v=>v.trim()).filter(Boolean);activeGroupId=await createGroupConversation(String(values.get("name")??""),handles);activeMessagePlayerId="";groupConversations=await listMyGroupConversations();const loaded=await listGroupMembers(activeGroupId);groupPlayers=Object.fromEntries(loaded.players.map(person=>[person.id,person]));groupMessages=[];composeOpen=false;commitRoute("communications","Messages",true,false);notice="Group conversation created."; noticeHomeAction=false;}
       else {await sendGroupMessage(activeGroupId,String(values.get("body")??""));groupMessages=await listGroupMessages(activeGroupId);groupConversations=await listMyGroupConversations();notice="Message sent.";}
     }catch(error){notice=error instanceof Error?error.message:"Message could not be sent.";}
     render();const pane=document.querySelector<HTMLElement>("#messenger-messages");if(pane)pane.scrollTop=pane.scrollHeight;return;
