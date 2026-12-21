@@ -1020,7 +1020,7 @@ function communicationsWorkspace(tab: string): string {
     const composerModal = composeOpen ? `<div id="messenger-compose-backdrop" data-compose-dismiss><section id="messenger-compose-modal" role="dialog" aria-modal="true" aria-labelledby="messenger-compose-title"><div><strong id="messenger-compose-title">NEW MESSAGE</strong><button type="button" data-action="close-compose" aria-label="Close message composer">×</button></div><form id="message-new-form"><label>TO<input name="handles" id="messenger-recipient-input" maxlength="320" autocomplete="off" placeholder="@playerhandle" required></label><div id="messenger-player-suggestions" hidden></div><small>Separate multiple player handles with commas to start a group conversation.</small><label>MESSAGE<textarea name="body" id="messenger-initial-message" rows="5" maxlength="4000" placeholder="Write your message…" required></textarea></label><button class="guild-primary" type="submit">SEND MESSAGE ↗</button></form></section></div>` : "";
     const history = activeGroupId ? groupMessages.map(m=>{const sender=groupPlayers[m.sender_id];return `<article class="messenger-message-row ${m.sender_id===playerId?"is-mine":""}">${messengerAvatar(sender,30)}<div class="messenger-bubble ${m.sender_id===playerId?"is-mine":""}"><p>${escapeHtml(m.body)}</p><small>${escapeHtml(sender?.display_name||"PLAYER")} · ${new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</small></div></article>`;}).join("") : directHistory.map(m=>{const sender=m.sender_id===playerId?currentPlayerProfile:messagePlayers[m.sender_id];return `<article class="messenger-message-row ${m.sender_id===playerId?"is-mine":""}">${messengerAvatar(sender,30)}<div class="messenger-bubble ${m.sender_id===playerId?"is-mine":""}"><p>${escapeHtml(m.body)}</p><small>${escapeHtml(sender?.display_name||(m.sender_id===playerId?playerDisplayName:"PLAYER"))} · ${new Date(m.created_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</small></div></article>`;}).join("");
     const currentTitle = activeGroupId ? activeGroup?.name||"Group conversation" : activePlayer?.display_name||"";
-    const active = activeGroupId ? Boolean(activeGroup) : Boolean(activePlayer);
+    const active = activeGroupId ? Boolean(activeGroup) : Boolean(activeMessagePlayerId);
     return `<section class="workspace-content panel messenger-workspace messenger-modern">
       <div class="content-kicker">COMMUNICATIONS / MESSAGES</div>
       <div class="messenger-heading"><div><h2>Recent conversations.</h2><p class="workspace-lead">Pick up where you left off with the people and groups you are talking with.</p></div></div>
@@ -1127,7 +1127,8 @@ async function loadMessenger(): Promise<void> {
     groupConversations = await listMyGroupConversations();
     const otherIds = [...new Set(directMessages.map(message => message.sender_id === playerId ? message.recipient_id : message.sender_id))];
     messagePlayers = await listMessagePlayers(otherIds);
-    if (activeMessagePlayerId && !messagePlayers[activeMessagePlayerId]) activeMessagePlayerId = "";
+    // Keep the selected conversation ID even if profile visibility prevents loading its card details.
+    // The thread is authorized by the direct-message relationship, not by profile-directory visibility.
     if (!messageRealtimeChannel && playerId) messageRealtimeChannel = subscribeToDirectMessages(playerId, message => {
       if (message.sender_id !== playerId && message.recipient_id !== playerId) return;
       void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); });
