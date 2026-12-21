@@ -1494,20 +1494,24 @@ function immersivePlayerPage(): string {
     </main>`;
 }
 
+// Handle direct-message navigation at the document capture phase. This runs
+// before app-level delegated handlers and survives nested/retargeted mobile taps.
+document.addEventListener("click", event => {
+  const origin = event.target;
+  if (!(origin instanceof Element)) return;
+  const control = origin.closest<HTMLElement>("[data-message-thread]");
+  if (!control) return;
+  const selectedPlayerId = control.dataset.messageThread || "";
+  if (!selectedPlayerId) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  openDirectMessageThread(selectedPlayerId);
+}, true);
+
 function render(): void {
   const immersivePlayer = false;
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup();
-  // Bind message-entry controls directly after each render. This keeps taps
-  // reliable on mobile and for notification actions, independent of the
-  // surrounding delegated navigation surface.
-  app!.querySelectorAll<HTMLElement>("[data-message-thread]").forEach(button => {
-    button.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      openDirectMessageThread(button.dataset.messageThread || "");
-    });
-  });
-
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
   // direct listeners avoid relying on delegated/capture event-path resolution
