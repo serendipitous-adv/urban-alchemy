@@ -1496,7 +1496,7 @@ function immersivePlayerPage(): string {
 
 // Handle direct-message navigation at the document capture phase. This runs
 // before app-level delegated handlers and survives nested/retargeted mobile taps.
-document.addEventListener("click", event => {
+document.addEventListener("pointerup", event => {
   const origin = event.target;
   if (!(origin instanceof Element)) return;
   const control = origin.closest<HTMLElement>("[data-message-thread]");
