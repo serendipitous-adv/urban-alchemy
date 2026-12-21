@@ -2091,6 +2091,23 @@ app.addEventListener("focusout", event => {
     if (typingPresence) void typingPresence.setTyping(false).catch(() => undefined);
   }
 });
+// Handle the Settings sign-in entry point in the capture phase so nested
+// controls or other bubbling handlers cannot swallow the action on mobile.
+app.addEventListener("click", (event: MouseEvent) => {
+  const clicked = event.target;
+  if (!(clicked instanceof Element)) return;
+  const trigger = clicked.closest<HTMLElement>('[data-action="open-login"]');
+  if (!trigger || !app.contains(trigger)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  navigateToModule("player", "Settings");
+  loginOpen = true;
+  signupOpen = false;
+  notice = "";
+  render();
+}, true);
+
 app.addEventListener("click", (event: MouseEvent) => {
   const clickTarget = event.target as HTMLElement;
   if (clickTarget.matches("[data-ua-notice-backdrop]") || clickTarget.closest("[data-ua-notice-close]")) { notice = ""; noticeHomeAction = true; render(); return; }
