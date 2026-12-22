@@ -10,7 +10,8 @@ revoke update on public.group_conversation_members from public, anon, authentica
 grant select on public.group_conversation_members to authenticated;
 grant update (last_read_at) on public.group_conversation_members to authenticated;
 
--- Do not expose membership probes for arbitrary user IDs.
+-- Do not expose creator or membership probes for arbitrary user IDs.
+revoke all on function public.is_group_conversation_creator(uuid,uuid) from public, anon, authenticated;
 create or replace function public.is_group_conversation_member(
   target_conversation_id uuid,
   target_user_id uuid default auth.uid()
