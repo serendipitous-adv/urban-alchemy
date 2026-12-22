@@ -28,6 +28,8 @@ test("player asset storage writes require verified identity and owner folder", (
   assert.ok(migration.includes("Verified players update their own player assets"));
   assert.ok(migration.includes("Verified Guild owners upload guild assets"));
   assert.ok(migration.includes("Verified Guild owners update guild assets"));
+  assert.ok(migration.includes("Verified players upload their own avatars"));
+  assert.ok(migration.includes("Verified players update their own avatars"));
   assert.ok(migration.includes("bucket_id = 'guild-assets'"));
 });
 
