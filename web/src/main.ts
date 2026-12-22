@@ -715,7 +715,7 @@ function registrationPanel(): string {
 }
 
 function loginPanel(): string {
-  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / SIGN IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a sign-in link. " + (identityKind === "GUEST PLAYER" ? "Opening it on this device switches from this guest identity to that account. To preserve this guest player's progress, use Sign Up instead." : "You can use this to access an existing account even when a guest session is unavailable.") + "</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' autocomplete='email' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
+  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / SIGN IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a fresh, single-use sign-in link. If an earlier link expired or was already opened, request another here. " + (identityKind === "GUEST PLAYER" ? "Opening it on this device switches from this guest identity to that account. This does not merge guest progress. To keep this guest player's progress, use Sign Up instead." : "You can use this to return to an existing account even when a guest session is unavailable.") + "</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' inputmode='email' autocomplete='email' autocapitalize='none' spellcheck='false' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
 }
 
 function profileEditor(): string {
@@ -2508,6 +2508,17 @@ void applyPlatformState().then(async () => {
   // already handles sessions restored from the email redirect URL.
   if (platformStatus !== "LOCAL PREVIEW") {
     const { data: { subscription } } = requireSupabase().auth.onAuthStateChange((event, session) => {
+      // Supabase broadcasts SIGNED_OUT between tabs. Refresh the identity in
+      // this tab too, so stale player data is never left on screen after a
+      // different tab or device-local session revokes this browser session.
+      if (event === "SIGNED_OUT") {
+        queueMicrotask(() => {
+          // The normal logout path creates a fresh guest immediately. This
+          // guard avoids racing that explicit transition with the auth event.
+          if (identityKind !== "GUEST PLAYER") void applyPlatformState();
+        });
+        return;
+      }
       if ((event !== "SIGNED_IN" && event !== "USER_UPDATED") || !session) return;
       queueMicrotask(() => {
         if (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail) {
