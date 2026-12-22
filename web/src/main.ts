@@ -2429,8 +2429,10 @@ function resetPullIndicator(): void {
 document.addEventListener("touchstart", (event: TouchEvent) => {
   if (pullRefreshing || event.touches.length !== 1) return;
   const atTop = window.scrollY <= 0 && document.documentElement.scrollTop <= 0;
-  const inOverlay = !!(event.target as HTMLElement).closest(".forum-action-backdrop, .player-action-backdrop, .guild-preview-backdrop");
-  if (!atTop || inOverlay) return;
+  const gestureTarget = event.target;
+  const inOverlay = gestureTarget instanceof Element && !!gestureTarget.closest(".forum-action-backdrop, .player-action-backdrop, .guild-preview-backdrop");
+  const inMessageHistory = gestureTarget instanceof Element && !!gestureTarget.closest(".messenger-messages");
+  if (!atTop || inOverlay || inMessageHistory) return;
   pullStartY = event.touches[0].clientY;
   pullDistance = 0;
   pullTracking = true;
