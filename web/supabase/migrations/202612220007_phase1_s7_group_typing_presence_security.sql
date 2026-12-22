@@ -1,6 +1,5 @@
 -- Phase 1 / S7: private group typing-presence channels authorize only
 -- authenticated members of the group named by the channel topic.
-alter table realtime.messages enable row level security;
 
 drop policy if exists "Group members can read typing presence" on realtime.messages;
 create policy "Group members can read typing presence"
