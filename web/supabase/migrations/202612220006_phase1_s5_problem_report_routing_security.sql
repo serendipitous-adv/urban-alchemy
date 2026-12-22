@@ -13,9 +13,14 @@ declare
   v_count integer;
   v_recipient uuid;
 begin
-  select count(*), min(id) into v_count, v_recipient
+  select count(*) into v_count
   from public.profiles
   where lower(handle) = 'serendipity';
+
+  select id into v_recipient
+  from public.profiles
+  where lower(handle) = 'serendipity'
+  limit 1;
 
   if v_count <> 1 or v_recipient is null then
     raise exception 'Cannot secure problem-report routing: exactly one @serendipity profile must exist before this migration is applied.';
