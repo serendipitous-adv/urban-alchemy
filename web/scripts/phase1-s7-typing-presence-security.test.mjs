@@ -7,6 +7,8 @@ const service = readFileSync(new URL("../src/services/groupMessenger.ts", import
 const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 
 test("typing presence is private and protected by Realtime RLS", () => {
+  assert.ok(migration.includes("Realtime message RLS must be enabled"));
+  assert.ok(migration.includes("c.relrowsecurity"));
   assert.match(migration, /extension = 'presence'/i);
   assert.match(migration, /for select to authenticated/i);
   assert.match(migration, /for insert to authenticated/i);
