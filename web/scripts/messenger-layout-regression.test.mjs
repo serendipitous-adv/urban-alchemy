@@ -27,5 +27,5 @@ test("active messenger header is compact and does not expose a privacy status ba
   assert.match(threadMarkup, /aria-label="Back to conversations"/);
   assert.ok(threadMarkup.includes("<span>Conversations</span>"));
   assert.doesNotMatch(threadMarkup, /messenger-status|PRIVATE/);
-  assert.match(css, /\.module-workspace \.messenger-workspace \.messenger-back-to-list\s*\{[\s\S]*?border:\s*0\s*!important/);
+  assert.match(css, /\.module-workspace \.messenger-workspace \.messenger-person \.messenger-back-to-list\s*\{[\s\S]*?border:\s*0\s*!important/);
 });
