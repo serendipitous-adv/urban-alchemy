@@ -2112,3 +2112,57 @@ body.ua-tile-reordering * {
     touch-action:pan-y;
   }
 }
+
+
+/* Messenger mobile correction: make the thread controls and scroll viewport structural,
+   not dependent on :has() or flex sizing against an unbounded parent. */
+.communications-workspace .messenger-single-view .messenger-person{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) auto !important;
+  align-items:center !important;
+  gap:10px !important;
+}
+.communications-workspace .messenger-single-view .messenger-person .messenger-back-to-list{
+  grid-column:1 / -1 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  flex:0 0 auto !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:42px !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+}
+.communications-workspace .messenger-single-view .messenger-person-identity{
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  min-width:0 !important;
+  width:auto !important;
+}
+.communications-workspace .messenger-single-view #messenger-messages{
+  box-sizing:border-box !important;
+  display:flex !important;
+  flex:0 0 auto !important;
+  width:100% !important;
+  height:min(56vh,560px) !important;
+  min-height:0 !important;
+  max-height:min(56vh,560px) !important;
+  overflow-x:hidden !important;
+  overflow-y:scroll !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch !important;
+  touch-action:pan-y !important;
+  scrollbar-gutter:stable;
+}
+@media(max-width:700px){
+  .communications-workspace .messenger-single-view .messenger-person{
+    grid-template-columns:minmax(0,1fr) auto !important;
+  }
+  .communications-workspace .messenger-single-view #messenger-messages{
+    height:min(52dvh,520px) !important;
+    max-height:min(52dvh,520px) !important;
+    flex-basis:auto !important;
+  }
+}
