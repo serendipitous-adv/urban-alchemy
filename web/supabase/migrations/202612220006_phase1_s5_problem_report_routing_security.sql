@@ -82,7 +82,7 @@ begin
     raise exception 'Too many reports were sent recently. Please wait a few minutes and try again.';
   end if;
 
-  v_body := concat_ws(E'\\n',
+  v_body := concat_ws(pg_catalog.chr(10),
     '[UA PROBLEM REPORT]',
     'Summary: ' || left(trim(p_summary), 160),
     case when nullif(trim(coalesce(p_details, '')), '') is not null then 'Player notes: ' || left(trim(p_details), 1000) end,
