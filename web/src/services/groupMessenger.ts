@@ -51,13 +51,13 @@ export async function createGroupConversation(name: string, handles: string[]): 
   if (lookupError) throw lookupError;
   if ((profiles ?? []).length !== uniqueHandles.length) throw new Error("One or more player handles could not be found.");
   if ((profiles ?? []).some((p: MessagePlayer) => p.id === auth.user!.id)) throw new Error("You are already included automatically; add other players.");
-  const { data: group, error } = await (client as any).from("group_conversations")
-    .insert({ name: name.trim() || "New group", created_by: auth.user.id }).select("id").single();
+  const { data: groupId, error } = await (client as any).rpc("ua_create_group_conversation", {
+    p_name: name.trim() || "New group",
+    p_member_ids: (profiles ?? []).map((profile: MessagePlayer) => profile.id)
+  });
   if (error) throw error;
-  const rows = [{ conversation_id: group.id, user_id: auth.user.id, role: "owner" }, ...(profiles ?? []).map((p: MessagePlayer) => ({ conversation_id: group.id, user_id: p.id, role: "member" }))];
-  const { error: memberError } = await (client as any).from("group_conversation_members").insert(rows);
-  if (memberError) throw memberError;
-  return group.id as string;
+  if (typeof groupId !== "string" || !groupId) throw new Error("The group could not be created.");
+  return groupId;
 }
 export async function sendGroupMessage(conversationId: string, body: string): Promise<void> {
   const text = body.trim();
