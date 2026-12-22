@@ -11,7 +11,7 @@
     "test:notification-scope": "node --test scripts/notification-realtime-scope.test.mjs",
     "test:quest-boundary": "node --test scripts/quest-foundation-boundary.test.mjs",
     "test:sidequest-attempts": "node --test scripts/sidequest-attempt-tracking.test.mjs",
-    "test": "npm run test:asset-paths && npm run test:notification-scope && npm run test:quest-boundary && npm run test:sidequest-attempts && npm run test:quest-party && npm run test:quest-submit && npm run test:quest-integration && npm run test:guild-identity && npm run test:player-directory && npm run test:player-feed && npm run test:my-guilds && npm run test:problem-reporting && npm run test:stability && npm run test:achievements",
+    "test": "npm run test:asset-paths && npm run test:notification-scope && npm run test:quest-boundary && npm run test:sidequest-attempts && npm run test:quest-party && npm run test:quest-submit && npm run test:quest-integration && npm run test:guild-identity && npm run test:player-directory && npm run test:player-feed && npm run test:my-guilds && npm run test:problem-reporting && npm run test:stability && npm run test:achievements && npm run test:messenger-layout",
     "test:quest-submit": "node --test scripts/quest-submit-regression.test.mjs",
     "test:quest-integration": "node --test scripts/quest-integration-boundary.test.mjs",
     "test:guild-identity": "node --test scripts/guild-identity.test.mjs",
@@ -21,7 +21,8 @@
     "test:stability": "node --test scripts/stability.test.mjs",
     "test:my-guilds": "node --test scripts/my-guilds-deduplication.test.mjs",
     "test:quest-party": "node --test scripts/quest-party-lobby.test.mjs",
-    "test:achievements": "node --test scripts/achievements-foundation.test.mjs scripts/achievement-event-capture.test.mjs"
+    "test:achievements": "node --test scripts/achievements-foundation.test.mjs scripts/achievement-event-capture.test.mjs",
+    "test:messenger-layout": "node --test scripts/messenger-layout-regression.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
