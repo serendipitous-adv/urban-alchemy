@@ -10,7 +10,9 @@ begin
     raise exception 'C1 failed: authenticated clients can directly mutate side-quest suggestions.';
   end if;
   if not has_function_privilege('authenticated', 'public.ua_review_quest_sidequest(uuid,text)', 'EXECUTE')
-     or has_function_privilege('anon', 'public.ua_review_quest_sidequest(uuid,text)', 'EXECUTE') then
+     or has_function_privilege('anon', 'public.ua_review_quest_sidequest(uuid,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.ua_update_quest_sidequest(uuid,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.ua_update_quest_sidequest(uuid,text,text)', 'EXECUTE') then
     raise exception 'C1 failed: side-quest review RPC grants are incorrect.';
   end if;
 
