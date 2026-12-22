@@ -28,7 +28,8 @@ test("local sign-out and other-device revocation remain distinct", () => {
 
 test("auth state changes refresh the active player after cross-tab sign-out", () => {
   assert.match(main, /event === "SIGNED_OUT"/);
-  assert.match(main, /if \(identityKind !== "GUEST PLAYER"\) void applyPlatformState\(\)/);
+  assert.match(main, /let localSignOutInProgress = false/);
+  assert.match(main, /if \(!localSignOutInProgress && identityKind !== "GUEST PLAYER"\) void applyPlatformState\(\)/);
 });
 
 test("guest account switching warns that identities are not merged", () => {
