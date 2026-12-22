@@ -26,6 +26,9 @@ test("player asset storage writes require verified identity and owner folder", (
   assert.ok(migration.includes("bucket_id = 'player-assets'"));
   assert.ok(migration.includes("public.ua_is_verified_player()"));
   assert.ok(migration.includes("Verified players update their own player assets"));
+  assert.ok(migration.includes("Verified Guild owners upload guild assets"));
+  assert.ok(migration.includes("Verified Guild owners update guild assets"));
+  assert.ok(migration.includes("bucket_id = 'guild-assets'"));
 });
 
 test("client gives early verified-player feedback for publishing and uploads", () => {
