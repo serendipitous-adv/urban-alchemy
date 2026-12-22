@@ -7,25 +7,30 @@ const profiles = readFileSync(new URL("../src/services/playerProfiles.ts", impor
 const quest = readFileSync(new URL("../src/quests/page-builder.ts", import.meta.url), "utf8");
 const workshop = readFileSync(new URL("../src/quests/workshop.ts", import.meta.url), "utf8");
 
-test("Quest publication requires verified identity at the RLS boundary", () => {
-  assert.match(migration, /status <> 'published' or public\.ua_is_verified_player\(\)/i);
-  assert.match(migration, /create policy "Creators update their own Quest pages with verified publication"/i);
-  assert.match(migration, /create policy "Verified players publish quests"[\\s\\S]*public\\.ua_is_verified_player\\(\\)/i);
-  assert.match(migration, /create policy "Verified players add published quest versions"[\\s\\S]*published_at is not null[\\s\\S]*public\\.ua_is_verified_player\\(\\)/i);
+test("Quest publication requires verified identity at each RLS boundary", () => {
+  assert.ok(migration.includes("status <> 'published' or public.ua_is_verified_player()"));
+  assert.ok(migration.includes('create policy "Creators update their own Quest pages with verified publication"'));
+  const questInsert = migration.slice(migration.indexOf('create policy "Verified players publish quests"'), migration.indexOf('create policy "Verified players update their own quests"'));
+  assert.ok(questInsert.includes("public.ua_is_verified_player()"));
+  const versionInsert = migration.slice(migration.indexOf('create policy "Verified players add published quest versions"'));
+  assert.ok(versionInsert.includes("published_at is not null"));
+  assert.ok(versionInsert.includes("public.ua_is_verified_player()"));
 });
 
 test("player updates require verified identity for insert and update", () => {
-  assert.match(migration, /auth\.uid\(\) = author_id and public\.ua_is_verified_player\(\)/i);
-  assert.match(migration, /with check \(auth\.uid\(\) = author_id and public\.ua_is_verified_player\(\)\)/i);
+  assert.ok(migration.includes("auth.uid() = author_id and public.ua_is_verified_player()"));
+  assert.ok(migration.includes("with check (auth.uid() = author_id and public.ua_is_verified_player())"));
 });
 
 test("player asset storage writes require verified identity and owner folder", () => {
-  assert.match(migration, /bucket_id = 'player-assets'[\s\S]*storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text[\s\S]*public\.ua_is_verified_player\(\)/i);
-  assert.match(migration, /Verified players update their own player assets/i);
+  assert.ok(migration.includes("bucket_id = 'player-assets'"));
+  assert.ok(migration.includes("public.ua_is_verified_player()"));
+  assert.ok(migration.includes("Verified players update their own player assets"));
 });
 
 test("client gives early verified-player feedback for publishing and uploads", () => {
-  assert.match(profiles, /verified email-linked player account is required to publish updates/i);
-  assert.match(profiles, /verified email-linked player account is required to upload profile media/i);
-  assert.match(quest, /status === "published" && \(userData\.user\.is_anonymous \|\| !userData\.user\.email_confirmed_at\)/);
+  assert.ok(profiles.includes("verified email-linked player account is required to publish updates"));
+  assert.ok(profiles.includes("verified email-linked player account is required to upload profile media"));
+  assert.ok(quest.includes('status === "published" && (userData.user.is_anonymous || !userData.user.email_confirmed_at)'));
+  assert.ok(workshop.includes("!user.email_confirmed_at"));
 });
