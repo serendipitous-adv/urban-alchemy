@@ -84,3 +84,30 @@ create policy "Verified players add published quest versions" on public.quest_ve
       where q.id = quest_id and q.creator_id = auth.uid()
     )
   );
+
+-- Guild media is also a player upload surface; retain owner-folder checks and
+-- add the same verified-player requirement for new and replaced objects.
+drop policy if exists "Guild owners upload guild assets" on storage.objects;
+create policy "Verified Guild owners upload guild assets"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'guild-assets'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and public.ua_is_guild_owner((storage.foldername(name))[1])
+    and public.ua_is_verified_player()
+  );
+
+drop policy if exists "Guild owners update guild assets" on storage.objects;
+create policy "Verified Guild owners update guild assets"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'guild-assets'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and public.ua_is_guild_owner((storage.foldername(name))[1])
+  )
+  with check (
+    bucket_id = 'guild-assets'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and public.ua_is_guild_owner((storage.foldername(name))[1])
+    and public.ua_is_verified_player()
+  );
