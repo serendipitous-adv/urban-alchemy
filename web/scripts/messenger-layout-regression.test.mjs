@@ -20,3 +20,12 @@ test("global pull-to-refresh does not capture gestures inside message history", 
   assert.match(main, /const inMessageHistory = gestureTarget instanceof Element && !!gestureTarget\.closest\("\.messenger-messages"\);/);
   assert.match(main, /if \(!atTop \|\| inOverlay \|\| inMessageHistory\) return;/);
 });
+
+
+test("active messenger header is compact and does not expose a privacy status badge", () => {
+  const threadMarkup = main.slice(main.indexOf('return `<section class="workspace-content panel messenger-workspace'), main.indexOf('if (tab === "Inbox")'));
+  assert.match(threadMarkup, /aria-label="Back to conversations"/);
+  assert.ok(threadMarkup.includes("<span>Conversations</span>"));
+  assert.doesNotMatch(threadMarkup, /messenger-status|PRIVATE/);
+  assert.match(css, /\.module-workspace \.messenger-workspace \.messenger-person \.messenger-back-to-list\s*\{[\s\S]*?border:\s*0\s*!important/);
+});

@@ -2245,3 +2245,78 @@ body.ua-tile-reordering * {
     max-height: 520px !important;
   }
 }
+
+
+/* Messenger polish: compact, purposeful thread navigation and identity. */
+.module-workspace .messenger-workspace .messenger-person {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  padding: 0 0 12px !important;
+}
+.module-workspace .messenger-workspace .messenger-person .messenger-back-to-list {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  padding: 5px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--telemetry-muted) !important;
+  font: 10px/1.2 var(--mono, monospace) !important;
+  letter-spacing: .5px !important;
+  text-transform: uppercase !important;
+}
+.module-workspace .messenger-workspace .messenger-back-to-list span:first-child {
+  font-size: 18px !important;
+  line-height: 1 !important;
+}
+.module-workspace .messenger-workspace .messenger-back-to-list:hover {
+  color: var(--telemetry-value) !important;
+  background: transparent !important;
+}
+.module-workspace .messenger-workspace .messenger-person-identity {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  gap: 9px !important;
+}
+.module-workspace .messenger-workspace .messenger-person-identity > span:last-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.module-workspace .messenger-workspace .messenger-person-identity strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.module-workspace .messenger-workspace .messenger-person-identity small {
+  font-size: 8px;
+  letter-spacing: .8px;
+}
+.module-workspace .messenger-workspace .messenger-status {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .module-workspace .messenger-workspace .messenger-person {
+    gap: 10px !important;
+    align-items: center !important;
+  }
+  .module-workspace .messenger-workspace .messenger-person .messenger-back-to-list {
+    min-height: 34px !important;
+    font-size: 9px !important;
+  }
+  .module-workspace .messenger-workspace .messenger-person-identity {
+    gap: 7px !important;
+  }
+  .module-workspace .messenger-workspace .messenger-person-identity strong {
+    font-size: 12px;
+  }
+}
