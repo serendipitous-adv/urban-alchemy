@@ -13,22 +13,30 @@ declare
   v_count integer;
   v_recipient uuid;
 begin
-  select count(*) into v_count
-  from public.profiles
-  where lower(handle) = 'serendipity';
+  -- Preserve the first pinned destination on reapplication, even if the public
+  -- handle is later changed.
+  select user_id into v_recipient
+  from ua_private.platform_recipients
+  where recipient_key = 'problem_reports';
 
-  select id into v_recipient
-  from public.profiles
-  where lower(handle) = 'serendipity'
-  limit 1;
+  if v_recipient is null then
+    select count(*) into v_count
+    from public.profiles
+    where lower(handle) = 'serendipity';
 
-  if v_count <> 1 or v_recipient is null then
-    raise exception 'Cannot secure problem-report routing: exactly one @serendipity profile must exist before this migration is applied.';
+    select id into v_recipient
+    from public.profiles
+    where lower(handle) = 'serendipity'
+    limit 1;
+
+    if v_count <> 1 or v_recipient is null then
+      raise exception 'Cannot secure problem-report routing: exactly one @serendipity profile must exist before this migration is applied.';
+    end if;
+
+    insert into ua_private.platform_recipients(recipient_key, user_id)
+    values ('problem_reports', v_recipient)
+    on conflict (recipient_key) do nothing;
   end if;
-
-  insert into ua_private.platform_recipients(recipient_key, user_id)
-  values ('problem_reports', v_recipient)
-  on conflict (recipient_key) do nothing;
 end;
 $pin_problem_report_recipient$;
 
