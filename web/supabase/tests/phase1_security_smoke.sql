@@ -24,7 +24,8 @@ begin
     raise exception 'S1 failed: own group read-state updates were unintentionally removed.';
   end if;
   if not has_function_privilege('authenticated', 'public.ua_create_group_conversation(text,uuid[])', 'EXECUTE')
-     or has_function_privilege('anon', 'public.ua_create_group_conversation(text,uuid[])', 'EXECUTE') then
+     or has_function_privilege('anon', 'public.ua_create_group_conversation(text,uuid[])', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.is_group_conversation_creator(uuid,uuid)', 'EXECUTE') then
     raise exception 'S1 failed: group creation RPC grants are incorrect.';
   end if;
 
@@ -35,7 +36,8 @@ begin
   end if;
 
   -- S2: publication and all user-media buckets require verified-player policies.
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quests' and policyname = 'Verified players publish quests')
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ua_quest_pages' and policyname = 'Verified players publish their own Quest pages')
+     or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quests' and policyname = 'Verified players publish quests')
      or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quest_versions' and policyname = 'Verified players add published quest versions')
      or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'player_posts' and policyname = 'Verified players publish their own updates')
      or not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Verified players upload their own player assets')
