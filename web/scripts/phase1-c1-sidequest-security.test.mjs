@@ -26,3 +26,9 @@ test("side-quest review RPC is not executable by anonymous or public roles", () 
   assert.match(migration, /revoke all on function public\.ua_review_quest_sidequest\(uuid,text\) from public, anon/i);
   assert.match(migration, /grant execute on function public\.ua_review_quest_sidequest\(uuid,text\) to authenticated/i);
 });
+
+test("approved side-quest edits also require verified creator status", () => {
+  assert.ok(migration.includes("ua_update_quest_sidequest"));
+  assert.ok(migration.includes("A verified email-linked player account is required to edit a published side quest."));
+  assert.ok(migration.includes("revoke all on function public.ua_update_quest_sidequest(uuid,text,text) from public, anon"));
+});
