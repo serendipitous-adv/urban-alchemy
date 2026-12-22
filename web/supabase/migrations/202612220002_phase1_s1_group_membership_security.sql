@@ -52,7 +52,7 @@ begin
 
   select count(*) into v_requested_count
   from (select distinct member_id
-        from unnest(coalesce(p_member_ids, '{}'::uuid[])) as member_id
+        from unnest(coalesce(p_member_ids, '{}'::uuid[])) as ids(member_id)
         where member_id is not null and member_id <> v_creator) requested;
 
   if v_requested_count < 1 or v_requested_count > 49 then
@@ -62,7 +62,7 @@ begin
   select count(*) into v_valid_count
   from (
     select distinct member_id
-    from unnest(coalesce(p_member_ids, '{}'::uuid[])) as member_id
+    from unnest(coalesce(p_member_ids, '{}'::uuid[])) as ids(member_id)
     where member_id is not null and member_id <> v_creator
   ) requested
   join auth.users u on u.id = requested.member_id
@@ -85,7 +85,7 @@ begin
   select v_group_id, member_id, 'member'
   from (
     select distinct member_id
-    from unnest(coalesce(p_member_ids, '{}'::uuid[])) as member_id
+    from unnest(coalesce(p_member_ids, '{}'::uuid[])) as ids(member_id)
     where member_id is not null and member_id <> v_creator
   ) requested;
 
