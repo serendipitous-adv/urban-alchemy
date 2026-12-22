@@ -118,3 +118,15 @@ export async function listMySessions(): Promise<PlayerSession[]> {
   if (error) throw error;
   return (data ?? []) as PlayerSession[];
 }
+
+/** Revoke one of the caller's other-device sessions by its opaque session ID. */
+export async function revokeMySession(sessionId: string): Promise<boolean> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+    throw new Error("Choose a valid device session.");
+  }
+  const { data, error } = await requireSupabase().rpc("ua_revoke_my_auth_session", {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return Boolean(data);
+}
