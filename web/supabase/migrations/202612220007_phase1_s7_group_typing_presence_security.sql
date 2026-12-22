@@ -1,3 +1,17 @@
+-- Supabase owns this system table; assert that its built-in RLS protection is
+-- active instead of attempting to alter the Realtime-managed table.
+do $realtime_rls_check$
+begin
+  if not coalesce((
+    select c.relrowsecurity
+    from pg_catalog.pg_class c
+    where c.oid = pg_catalog.to_regclass('realtime.messages')
+  ), false) then
+    raise exception 'Realtime message RLS must be enabled before securing typing presence.';
+  end if;
+end;
+$realtime_rls_check$;
+
 -- Phase 1 / S7: private group typing-presence channels authorize only
 -- authenticated members of the group named by the channel topic.
 
