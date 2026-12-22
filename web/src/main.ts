@@ -1022,8 +1022,8 @@ function communicationsWorkspace(tab: string): string {
     const currentTitle = activeGroupId ? activeGroup?.name||"Group conversation" : activePlayer?.display_name||"";
     const active = activeGroupId ? Boolean(activeGroup) : Boolean(activeMessagePlayerId);
     return `<section class="workspace-content panel messenger-workspace messenger-modern">
-      <div class="content-kicker">COMMUNICATIONS / MESSAGES</div>
-      <div class="messenger-heading"><div><h2>Recent conversations.</h2><p class="workspace-lead">Pick up where you left off with the people and groups you are talking with.</p></div></div>
+      ${active ? "" : `<div class="content-kicker">COMMUNICATIONS / MESSAGES</div>
+      <div class="messenger-heading"><div><h2>Recent conversations.</h2><p class="workspace-lead">Pick up where you left off with the people and groups you are talking with.</p></div></div>`}
       ${active ? `<div class="messenger-single-view">
         <div class="messenger-person"><button class="messenger-back-to-list" type="button" data-messenger-back aria-label="Back to all conversations" title="All conversations"><span aria-hidden="true">←</span><span>ALL CONVERSATIONS</span></button><div class="messenger-person-identity">${activeGroupId?`<span class="messenger-group-avatar-stack">${Object.values(groupPlayers).map(person=>messengerAvatar(person,34)).join("")}</span>`:messengerAvatar(activePlayer,42)}<span><strong>${escapeHtml(currentTitle)}</strong><small>${activeGroupId?"GROUP CONVERSATION":escapeHtml(activePlayer?.handle?"@"+activePlayer.handle:"PLAYER")}</small></span></div><span class="messenger-status">${activeGroupId?"GROUP":"PRIVATE"}</span></div>
         <div class="messenger-messages" id="messenger-messages">${history||'<div class="guild-empty">This is the beginning of the conversation.</div>'}</div>
