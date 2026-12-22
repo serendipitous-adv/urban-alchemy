@@ -1315,7 +1315,10 @@ async function applyPlatformState(): Promise<void> {
   render();
 }
 
+let localSignOutInProgress = false;
+
 async function handleLogout(): Promise<void> {
+  localSignOutInProgress = true;
   try {
     await signOutCurrentSession();
     playerSessions = [];
@@ -1326,6 +1329,8 @@ async function handleLogout(): Promise<void> {
   } catch (error) {
     rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not sign out.";
     render();
+  } finally {
+    localSignOutInProgress = false;
   }
 }
 
@@ -2515,7 +2520,7 @@ void applyPlatformState().then(async () => {
         queueMicrotask(() => {
           // The normal logout path creates a fresh guest immediately. This
           // guard avoids racing that explicit transition with the auth event.
-          if (identityKind !== "GUEST PLAYER") void applyPlatformState();
+          if (!localSignOutInProgress && identityKind !== "GUEST PLAYER") void applyPlatformState();
         });
         return;
       }
