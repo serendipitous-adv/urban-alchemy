@@ -1086,7 +1086,7 @@ function startMessengerTypingPresence(conversationId: string): void {
   void (async () => {
     if (previous) await previous.leave();
     if (generation !== typingPresenceGeneration) return;
-    const channel = await joinGroupTypingPresence(conversationId, playerId, typing => {
+    const channel = await joinGroupTypingPresence(conversationId, typing => {
       if (generation !== typingPresenceGeneration) return;
       remotePlayerTyping = typing;
       const indicator = document.querySelector<HTMLElement>("#messenger-typing");
