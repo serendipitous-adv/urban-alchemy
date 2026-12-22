@@ -111,3 +111,27 @@ create policy "Verified Guild owners update guild assets"
     and public.ua_is_guild_owner((storage.foldername(name))[1])
     and public.ua_is_verified_player()
   );
+
+-- Retain the legacy avatars bucket's owner-folder restrictions while requiring
+-- verified identity for writes there as well.
+drop policy if exists "Players upload their own avatars" on storage.objects;
+create policy "Verified players upload their own avatars"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and public.ua_is_verified_player()
+  );
+
+drop policy if exists "Players update their own avatars" on storage.objects;
+create policy "Verified players update their own avatars"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and public.ua_is_verified_player()
+  );
