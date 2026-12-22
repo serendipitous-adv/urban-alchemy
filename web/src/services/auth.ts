@@ -39,10 +39,7 @@ async function sendEmailUpdate(email: string, allowAnonymous: boolean): Promise<
     throw new Error("That is already your current email address.");
   }
 
-  const redirectUrl = new URL(`${window.location.origin}${import.meta.env.BASE_URL}`);
-  const guildInvite = new URLSearchParams(window.location.search).get("guild_invite");
-  if (guildInvite) redirectUrl.searchParams.set("guild_invite", guildInvite);
-  const redirectTo = redirectUrl.toString();
+  const redirectTo = authRedirectUrl();
   const { error } = await client.auth.updateUser(
     { email: normalizedEmail },
     { emailRedirectTo: redirectTo },
@@ -78,15 +75,25 @@ function normalizeEmail(email: string): string {
   return normalized;
 }
 
+/**
+ * Build one canonical auth return URL for sign-in, guest conversion, and
+ * email changes. Preserve a pending guild invite across the email round-trip.
+ */
+function authRedirectUrl(): string {
+  const redirectUrl = new URL(`${window.location.origin}${import.meta.env.BASE_URL}`);
+  const guildInvite = new URLSearchParams(window.location.search).get("guild_invite");
+  if (guildInvite) redirectUrl.searchParams.set("guild_invite", guildInvite);
+  return redirectUrl.toString();
+}
+
 /** Send a sign-in magic link without creating a new account for unknown emails. */
 export async function requestLoginLink(email: string): Promise<string> {
   const normalizedEmail = normalizeEmail(email);
-  const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
   const { error } = await requireSupabase().auth.signInWithOtp({
     email: normalizedEmail,
     options: {
       shouldCreateUser: false,
-      emailRedirectTo: redirectTo,
+      emailRedirectTo: authRedirectUrl(),
     },
   });
   if (error) throw error;
@@ -110,4 +117,16 @@ export async function listMySessions(): Promise<PlayerSession[]> {
   const { data, error } = await requireSupabase().rpc("ua_list_my_auth_sessions");
   if (error) throw error;
   return (data ?? []) as PlayerSession[];
+}
+
+/** Revoke one of the caller's other-device sessions by its opaque session ID. */
+export async function revokeMySession(sessionId: string): Promise<boolean> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+    throw new Error("Choose a valid device session.");
+  }
+  const { data, error } = await requireSupabase().rpc("ua_revoke_my_auth_session", {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return Boolean(data);
 }

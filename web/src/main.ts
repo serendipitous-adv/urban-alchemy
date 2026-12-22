@@ -5,7 +5,7 @@ import { initializePlatform } from "./services/platform";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { getMyPreferences, saveMyPreferences } from "./services/preferences";
-import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
+import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, revokeMySession, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { renderLocationFields, normalizeLocation } from "./services/locations";
 import { getPublicPlayerProfile, listDiscoverablePlayers, listPlayerUpdates, listPlayerFeed, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
@@ -715,7 +715,7 @@ function registrationPanel(): string {
 }
 
 function loginPanel(): string {
-  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / SIGN IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a sign-in link. " + (identityKind === "GUEST PLAYER" ? "Opening it on this device switches from this guest identity to that account. To preserve this guest player's progress, use Sign Up instead." : "You can use this to access an existing account even when a guest session is unavailable.") + "</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' autocomplete='email' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
+  return "<div class='registration-panel login-panel'><span class='section-index'>ACCOUNT / SIGN IN</span><h3>Welcome back.</h3><p>Enter the email linked to your existing player account. We will send a fresh, single-use sign-in link. If an earlier link expired or was already opened, request another here. " + (identityKind === "GUEST PLAYER" ? "Opening it on this device switches from this guest identity to that account. This does not merge guest progress. To keep this guest player's progress, use Sign Up instead." : "You can use this to return to an existing account even when a guest session is unavailable.") + "</p><form id='login-email-form' class='registration-form'><label for='login-email'>EMAIL ADDRESS</label><input id='login-email' name='email' type='email' inputmode='email' autocomplete='email' autocapitalize='none' spellcheck='false' placeholder='you@example.com' required /><button class='registration-submit' type='submit'>SEND SIGN-IN LINK <span>↗</span></button><button class='registration-back' type='button' data-action='close-login'>NOT NOW</button></form></div>";
 }
 
 function profileEditor(): string {
@@ -1193,13 +1193,13 @@ function devicesContent(): string {
     const platform = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Mac OS/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Device";
     const browser = /Edg\//i.test(ua) ? "Edge" : /Firefox\//i.test(ua) ? "Firefox" : /Chrome\//i.test(ua) ? "Chrome" : /Safari\//i.test(ua) ? "Safari" : "Browser";
     const date = new Date(session.last_active_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-    return "<div class='session-row'><div class='session-device'><strong>" + browser + " · " + platform + "</strong><small>Last refreshed " + escapeHtml(date) + "</small><small class='session-agent'>" + escapeHtml(ua.slice(0, 130)) + "</small></div><span class='session-state'>" + (session.is_current ? "THIS DEVICE" : "OTHER DEVICE") + "</span></div>";
+    return "<div class='session-row'><div class='session-device'><strong>" + browser + " · " + platform + "</strong><small>Last refreshed " + escapeHtml(date) + "</small><small class='session-agent'>" + escapeHtml(ua.slice(0, 130)) + "</small></div><div class='session-controls'><span class='session-state'>" + (session.is_current ? "THIS DEVICE" : "OTHER DEVICE") + "</span>" + (session.is_current ? "" : "<button type='button' class='session-revoke' data-action='revoke-session' data-session-id='" + escapeHtml(session.session_id) + "'>REVOKE DEVICE</button>") + "</div></div>";
   }).join("");
   return "<section class='workspace-content panel'><div class='content-kicker'>PLAYER / DEVICES & SESSIONS</div><h2>Your signed-in devices.</h2><p class='workspace-lead'>Your account can stay signed in on multiple devices at once. Sessions are listed by browser/device information supplied by the browser.</p>" +
     (sessionsError ? "<p class='session-error' role='alert'>" + escapeHtml(sessionsError) + "</p>" : "") +
     (sessionsLoading ? "<p class='identity-note'>Loading sessions…</p>" : rows || "<p class='identity-note'>No session records were returned.</p>") +
     "<div class='session-actions'><button class='registration-open' data-action='refresh-sessions'>REFRESH LIST <span>↻</span></button><button class='registration-open danger-action' data-action='signout-others'>SIGN OUT ALL OTHER DEVICES <span>↗</span></button></div>" +
-    "<p class='session-disclaimer'>Signing out other devices revokes their refresh sessions. Existing access tokens can remain usable until they expire (typically within your project's configured JWT lifetime). Supabase currently supports signing out all other sessions together, not selecting one individual session from this list.</p></section>";
+    "<p class='session-disclaimer'>Revoking a device invalidates its refresh session. An access token already issued to that device can remain usable until it expires. You cannot revoke the current device from this list.</p></section>";
 }
 
 async function refreshPlayerSessions(): Promise<void> {
@@ -1315,7 +1315,10 @@ async function applyPlatformState(): Promise<void> {
   render();
 }
 
+let localSignOutInProgress = false;
+
 async function handleLogout(): Promise<void> {
+  localSignOutInProgress = true;
   try {
     await signOutCurrentSession();
     playerSessions = [];
@@ -1326,6 +1329,8 @@ async function handleLogout(): Promise<void> {
   } catch (error) {
     rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not sign out.";
     render();
+  } finally {
+    localSignOutInProgress = false;
   }
 }
 
@@ -1337,6 +1342,19 @@ async function handleSignOutOthers(): Promise<void> {
     render();
   } catch (error) {
     rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not sign out other devices.";
+    render();
+  }
+}
+
+async function handleRevokePlayerSession(sessionId: string): Promise<void> {
+  try {
+    const revoked = await revokeMySession(sessionId);
+    notice = revoked ? "That device's refresh session has been revoked." : "That device session was already unavailable.";
+    await refreshPlayerSessions();
+    render();
+  } catch (error) {
+    rememberProblemError("APP ACTION", error);
+    notice = error instanceof Error ? error.message : "Could not revoke that device session.";
     render();
   }
 }
@@ -2301,6 +2319,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "close-login") { loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "logout") { void handleLogout(); return; }
   if (target.dataset.action === "signout-others") { void handleSignOutOthers(); return; }
+  if (target.dataset.action === "revoke-session") { void handleRevokePlayerSession(target.dataset.sessionId || ""); return; }
   if (target.dataset.action === "refresh-sessions") { void refreshPlayerSessions(); return; }
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
   if (target.dataset.action === "cancel-profile-edit") { profileEditOpen = false; notice = ""; render(); return; }
@@ -2508,6 +2527,17 @@ void applyPlatformState().then(async () => {
   // already handles sessions restored from the email redirect URL.
   if (platformStatus !== "LOCAL PREVIEW") {
     const { data: { subscription } } = requireSupabase().auth.onAuthStateChange((event, session) => {
+      // Supabase broadcasts SIGNED_OUT between tabs. Refresh the identity in
+      // this tab too, so stale player data is never left on screen after a
+      // different tab or device-local session revokes this browser session.
+      if (event === "SIGNED_OUT") {
+        queueMicrotask(() => {
+          // The normal logout path creates a fresh guest immediately. This
+          // guard avoids racing that explicit transition with the auth event.
+          if (!localSignOutInProgress && identityKind !== "GUEST PLAYER") void applyPlatformState();
+        });
+        return;
+      }
       if ((event !== "SIGNED_IN" && event !== "USER_UPDATED") || !session) return;
       queueMicrotask(() => {
         if (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail) {

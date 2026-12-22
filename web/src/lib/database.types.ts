@@ -243,6 +243,10 @@ export type Database = {
           is_current: boolean;
         }[];
       };
+      ua_revoke_my_auth_session: {
+        Args: { p_session_id: string };
+        Returns: boolean;
+      };
       get_world_metrics: {
         Args: Record<PropertyKey, never>;
         Returns: {
