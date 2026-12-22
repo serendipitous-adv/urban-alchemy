@@ -40,7 +40,7 @@ begin
   end if;
 
   insert into public.site_unique_visitors(visitor_hash)
-  values (extensions.hmac(normalized_ip::text, visitor_secret, 'sha256'))
+  values (hmac(normalized_ip::text, visitor_secret, 'sha256'))
   on conflict (visitor_hash) do nothing;
 end;
 $function$;
