@@ -78,21 +78,32 @@ export async function subscribeToGroupMessages(conversationId: string, onMessage
     .subscribe();
   return channel;
 }
-export async function joinGroupTypingPresence(conversationId: string, userId: string, onTyping: (typing: boolean) => void) {
+export async function joinGroupTypingPresence(conversationId: string, onTyping: (typing: boolean) => void) {
   const client = requireSupabase();
+  const { data: auth, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  const user = auth.user;
+  if (!user || user.is_anonymous || !user.email_confirmed_at) {
+    throw new Error("A verified group member account is required for typing presence.");
+  }
+
+  const { data: membership, error: membershipError } = await (client as any).from("group_conversation_members")
+    .select("user_id").eq("conversation_id", conversationId).eq("user_id", user.id).maybeSingle();
+  if (membershipError) throw membershipError;
+  if (!membership) throw new Error("Only current group members can join typing presence.");
+
   const topic = `group-typing:${conversationId}`;
-  // A fast conversation switch can race the previous channel's async teardown.
-  // Remove any existing channel for this topic before creating/registering callbacks.
   const existing = client.getChannels().filter(item => item.topic === `realtime:${topic}`);
   if (existing.length) await Promise.all(existing.map(item => client.removeChannel(item)));
 
-  const channel = client.channel(topic, { config: { presence: { key: userId } } });
+  const channel = client.channel(topic, {
+    config: { private: true, presence: { key: user.id } }
+  });
   const update = () => {
     const state = channel.presenceState<{ typing?: boolean }>();
-    onTyping(Object.entries(state).some(([key, entries]) => key !== userId && entries.some(entry => entry.typing === true)));
+    onTyping(Object.entries(state).some(([key, entries]) => key !== user.id && entries.some(entry => entry.typing === true)));
   };
 
-  // Presence handlers must be attached while the channel is still CLOSED.
   channel.on("presence", { event: "sync" }, update);
   channel.on("presence", { event: "join" }, update);
   channel.on("presence", { event: "leave" }, update);
@@ -101,7 +112,7 @@ export async function joinGroupTypingPresence(conversationId: string, userId: st
     channel.subscribe(async status => {
       if (status === "SUBSCRIBED") {
         try {
-          await channel.track({ typing: false, user_id: userId });
+          await channel.track({ typing: false, user_id: user.id });
           update();
           resolve();
         } catch (error) {
@@ -114,7 +125,7 @@ export async function joinGroupTypingPresence(conversationId: string, userId: st
   });
 
   return {
-    setTyping: (typing: boolean) => channel.track({ typing, user_id: userId }),
+    setTyping: (typing: boolean) => channel.track({ typing, user_id: user.id }),
     leave: async () => {
       try { await channel.untrack(); } finally { await client.removeChannel(channel); }
     }
