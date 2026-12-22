@@ -30,5 +30,5 @@ test("client group creation uses the authorized RPC rather than direct membershi
 
 test("group creator identity probe is not callable by clients", () => {
   assert.match(migration, /is_group_conversation_creator/);
-  assert.match(migration, /revoke all on function public\\.is_group_conversation_creator\\(uuid,uuid\\) from public, anon, authenticated/i);
+  assert.ok(migration.includes("revoke all on function public.is_group_conversation_creator(uuid,uuid) from public, anon, authenticated"));
 });
