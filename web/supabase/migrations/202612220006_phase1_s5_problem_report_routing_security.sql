@@ -71,6 +71,8 @@ begin
     raise exception 'The problem report inbox cannot receive a report from its owner account.';
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_sender::text, 1));
+
   select count(*) into v_recent_count
   from public.direct_messages
   where sender_id = v_sender
