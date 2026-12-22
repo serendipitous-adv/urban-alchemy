@@ -5,10 +5,13 @@ import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/202612220004_phase1_s2_verified_publishing_uploads.sql", import.meta.url), "utf8");
 const profiles = readFileSync(new URL("../src/services/playerProfiles.ts", import.meta.url), "utf8");
 const quest = readFileSync(new URL("../src/quests/page-builder.ts", import.meta.url), "utf8");
+const workshop = readFileSync(new URL("../src/quests/workshop.ts", import.meta.url), "utf8");
 
 test("Quest publication requires verified identity at the RLS boundary", () => {
   assert.match(migration, /status <> 'published' or public\.ua_is_verified_player\(\)/i);
   assert.match(migration, /create policy "Creators update their own Quest pages with verified publication"/i);
+  assert.match(migration, /create policy "Verified players publish quests"[\\s\\S]*public\\.ua_is_verified_player\\(\\)/i);
+  assert.match(migration, /create policy "Verified players add published quest versions"[\\s\\S]*published_at is not null[\\s\\S]*public\\.ua_is_verified_player\\(\\)/i);
 });
 
 test("player updates require verified identity for insert and update", () => {
