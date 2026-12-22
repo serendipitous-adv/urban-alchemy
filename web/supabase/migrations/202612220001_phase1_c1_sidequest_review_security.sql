@@ -55,3 +55,49 @@ $function$;
 
 revoke all on function public.ua_review_quest_sidequest(uuid,text) from public, anon;
 grant execute on function public.ua_review_quest_sidequest(uuid,text) to authenticated;
+
+-- Editing an approved side quest is also a publication operation. Keep it behind
+-- the same verified creator boundary rather than leaving a SECURITY DEFINER bypass.
+create or replace function public.ua_update_quest_sidequest(
+  p_suggestion_id uuid,
+  p_name text,
+  p_description text
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_creator uuid;
+begin
+  if auth.uid() is null or not public.ua_is_verified_player() then
+    raise exception 'A verified email-linked player account is required to edit a published side quest.';
+  end if;
+
+  if char_length(trim(coalesce(p_name, ''))) not between 2 and 100 then
+    raise exception 'Side quest names must be between 2 and 100 characters.';
+  end if;
+
+  if char_length(trim(coalesce(p_description, ''))) not between 5 and 1200 then
+    raise exception 'Side quest descriptions must be between 5 and 1200 characters.';
+  end if;
+
+  select q.creator_id into v_creator
+  from public.ua_quest_sidequest_suggestions s
+  join public.ua_quest_pages q on q.id = s.quest_id
+  where s.id = p_suggestion_id and s.status = 'approved';
+
+  if v_creator is distinct from auth.uid() then
+    raise exception 'Only the owning Quest creator can edit an accepted side quest.';
+  end if;
+
+  update public.ua_quest_sidequest_suggestions
+  set name = trim(p_name),
+      description = trim(p_description),
+      body = trim(p_description)
+  where id = p_suggestion_id and status = 'approved';
+end;
+$function$;
+
+revoke all on function public.ua_update_quest_sidequest(uuid,text,text) from public, anon;
+grant execute on function public.ua_update_quest_sidequest(uuid,text,text) to authenticated;
