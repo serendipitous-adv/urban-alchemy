@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const auth = await readFile(new URL("../src/services/auth.ts", import.meta.url), "utf8");
 const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
+const sessionMigration = await readFile(new URL("../supabase/migrations/202612220001_revoke_my_auth_session.sql", import.meta.url), "utf8");
 
 test("sign-in links never silently create a second account", () => {
   assert.match(auth, /signInWithOtp\([\s\S]*?shouldCreateUser:\s*false/);
@@ -40,4 +41,13 @@ test("guest account switching warns that identities are not merged", () => {
 test("device management keeps its explicit all-other-devices action", () => {
   assert.match(main, /SIGN OUT ALL OTHER DEVICES/);
   assert.match(main, /await signOutOtherSessions\(\)/);
+});
+
+test("per-device revocation is limited to the caller and excludes the current session", () => {
+  assert.match(auth, /ua_revoke_my_auth_session/);
+  assert.match(sessionMigration, /security definer/i);
+  assert.match(sessionMigration, /s\.user_id = auth\.uid\(\)/);
+  assert.match(sessionMigration, /p_session_id = current_session_id/);
+  assert.match(sessionMigration, /grant execute on function public\.ua_revoke_my_auth_session\(uuid\) to authenticated/i);
+  assert.match(main, /data-action='revoke-session'/);
 });
