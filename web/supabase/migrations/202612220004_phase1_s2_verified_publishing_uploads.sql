@@ -49,3 +49,38 @@ create policy "Verified players update their own player assets" on storage.objec
     and (storage.foldername(name))[1] = auth.uid()::text
     and public.ua_is_verified_player()
   );
+
+-- The composition-based Quest publisher uses a SECURITY INVOKER RPC. Replace its
+-- broad creator policy with operation-specific policies so the RPC cannot publish
+-- through an unverified email-linked session.
+drop policy if exists "Creators manage their own quests" on public.quests;
+create policy "Creators read their own quests" on public.quests
+  for select to authenticated
+  using (creator_id = auth.uid());
+create policy "Verified players publish quests" on public.quests
+  for insert to authenticated
+  with check (
+    creator_id = auth.uid()
+    and status = 'published'
+    and public.ua_is_verified_player()
+  );
+create policy "Verified players update their own quests" on public.quests
+  for update to authenticated
+  using (creator_id = auth.uid())
+  with check (creator_id = auth.uid() and public.ua_is_verified_player());
+create policy "Creators delete their own quests" on public.quests
+  for delete to authenticated
+  using (creator_id = auth.uid());
+
+drop policy if exists "Creators add versions to their quests" on public.quest_versions;
+create policy "Verified players add published quest versions" on public.quest_versions
+  for insert to authenticated
+  with check (
+    created_by = auth.uid()
+    and published_at is not null
+    and public.ua_is_verified_player()
+    and exists (
+      select 1 from public.quests q
+      where q.id = quest_id and q.creator_id = auth.uid()
+    )
+  );
