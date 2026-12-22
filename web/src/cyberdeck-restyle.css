@@ -2082,3 +2082,33 @@ body.ua-tile-reordering * {
 .hall-of-fame-status { padding:1rem; color:var(--muted,#a6aaa4); border:1px dashed var(--line,rgba(255,255,255,.16)); }
 .hall-of-fame-footnote { color:var(--muted,#a6aaa4); font-size:.75rem; line-height:1.55; }
 @media(max-width:520px) { .hall-of-fame-row { grid-template-columns:2rem minmax(0,1fr) auto; gap:.55rem; padding:.75rem .65rem; } .hall-of-fame-xp { font-size:.88rem; } }
+
+
+/* Keep the active conversation focused: its own back control replaces the directory heading. */
+.communications-workspace .messenger-workspace:has(.messenger-single-view) .content-kicker,
+.communications-workspace .messenger-workspace:has(.messenger-single-view) .messenger-heading{display:none}
+
+/* Give the message history its own touch-scroll region instead of extending the page. */
+.communications-workspace .messenger-single-view .messenger-messages{
+  flex:1 1 auto;
+  min-height:220px;
+  height:min(56vh,560px);
+  max-height:560px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-gutter:stable;
+  padding:8px 10px 14px;
+  border:1px solid var(--telemetry-divider);
+  border-radius:6px;
+}
+@media(max-width:700px){
+  .communications-workspace .messenger-single-view .messenger-messages{
+    height:52vh;
+    min-height:220px;
+    max-height:520px;
+    touch-action:pan-y;
+  }
+}
