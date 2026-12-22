@@ -14,7 +14,7 @@ test("problem-report recipient is pinned once to a private UUID", () => {
 test("report RPC never resolves its destination from a mutable handle or caller argument", () => {
   assert.match(migration, /select user_id into v_recipient[\s\S]*from ua_private\.platform_recipients/i);
   const rpc = migration.slice(migration.indexOf("create or replace function public.ua_submit_problem_report"));
-  assert.doesNotMatch(rpc, /lower\\(handle\\)\\s*=\\s*'serendipity'/i);
+  assert.doesNotMatch(rpc, /serendipity/i);
   assert.doesNotMatch(migration, /p_recipient|recipient_id\s+uuid/i);
 });
 
