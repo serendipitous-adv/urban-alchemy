@@ -194,7 +194,8 @@ export async function handleQuestPartyAction(action:string,target:HTMLElement):P
     const reportedPlayerId=target.dataset.playerId||"";
     if(!reportedPlayerId) throw new Error("The selected party member could not be identified.");
     const details=window.prompt("Optional: briefly describe what was not completed (500 characters maximum).","");
-    if(details===null)return;
+    if(details===null){target.dataset.reportCancelled="true";return;}
+    delete target.dataset.reportCancelled;
     const {error}=await db().rpc("ua_report_quest_noncompletion",{p_room_id:roomId,p_reported_player_id:reportedPlayerId,p_details:details.slice(0,500)});if(error)throw error;
   }
   if(questId) await loadQuestPartyLobby(questId);
