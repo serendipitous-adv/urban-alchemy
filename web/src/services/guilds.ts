@@ -106,6 +106,14 @@ export function clearSelectedGuild(): void {
   guildSection = "Overview";
   editingGuild = false;
 }
+
+export function resetGuildPlayerState(): void {
+  currentUserId = "";
+  myGuilds = [];
+  guildMembershipStatuses = {};
+  previewGuildId = "";
+  clearSelectedGuild();
+}
 export function renderGuildPreview(identityKind: string): string {
   const g = [...guilds, ...myGuilds].find(item => item.id === previewGuildId);
   if (!g) return "";
