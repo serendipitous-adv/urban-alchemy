@@ -524,7 +524,7 @@ async function clearPlayerScopedState(): Promise<void> {
   hallOfFameLeaderboard = [];
   hallOfFameError = "";
   achievementLoadError = "";
-  instrumentTileOrders = [];
+  instrumentTileOrders = {};
 
   headerMenuOpen = null;
   playerActionMenu = null;
