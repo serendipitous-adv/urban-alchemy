@@ -790,8 +790,8 @@ function renderPlayerProfile(): string {
     }).join("");
     return '<article class="player-update-card"><div class="player-update-meta">' + new Date(post.created_at).toLocaleString() + (owner ? '<button data-delete-player-update="' + post.id + '">DELETE</button>' : '') + '</div>' + (post.body ? '<p>' + escapeHtml(post.body).replace(/\\n/g,"<br>") + '</p>' : '') + '<div class="player-update-attachments">' + files + '</div><div class="player-update-reactions"><button type="button" class="player-reaction-button' + (post.my_reaction === "up" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':up" aria-pressed="' + (post.my_reaction === "up") + '" aria-label="Thumbs up, ' + post.thumbs_up_count + '"><span aria-hidden="true">👍</span><span>' + post.thumbs_up_count + '</span></button><button type="button" class="player-reaction-button' + (post.my_reaction === "down" ? ' is-selected' : '') + '" data-player-reaction="' + post.id + ':down" aria-pressed="' + (post.my_reaction === "down") + '" aria-label="Thumbs down, ' + post.thumbs_down_count + '"><span aria-hidden="true">👎</span><span>' + post.thumbs_down_count + '</span></button></div></article>';
   }).join("");
-  const coverStyle = cover ? ' style="background-image:url(\'' + escapeHtml(cover) + '\')"' : "";
-  return '<section class="player-profile panel"><div class="player-profile-cover"' + coverStyle + '></div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
+  const coverImage = cover ? '<img class="player-profile-cover-image" src="' + escapeHtml(cover) + '" alt="" loading="lazy">' : "";
+  return '<section class="player-profile panel"><div class="player-profile-cover">' + coverImage + '</div><div class="player-profile-main"><div class="player-profile-avatar">' + (avatar ? '<img src="' + escapeHtml(avatar) + '" alt="Profile image">' : '<span>◉</span>') + '</div>' +
     '<div class="player-profile-heading"><div><h2>' + escapeHtml(profile.display_name) + '</h2><span>' + (profile.handle ? '@' + escapeHtml(profile.handle) : 'PLAYER') + '</span></div>' + (owner ? '<button class="registration-open" data-action="edit-profile">EDIT PROFILE ↗</button>' : '<button class="registration-open" data-action="my-profile">MY PROFILE ↗</button>') + '</div>' +
     (profile.location_city&&profile.location_state ? '<p class="player-profile-location"><span aria-hidden="true">⌖</span> '+escapeHtml(profile.location_city)+', '+escapeHtml(profile.location_state)+'</p>' : '') + (profile.bio ? '<p class="player-profile-bio">' + escapeHtml(profile.bio) + '</p>' : '') + (!owner ? '<div class="player-profile-network-action"><button class="registration-open" data-action="toggle-profile-follow" ' + (playerFollowActionLoading ? 'disabled' : '') + '>' + (playerFollowActionLoading ? 'PLEASE WAIT…' : viewedPlayerFollowing ? 'FOLLOWING ✓' : 'FOLLOW PLAYER ＋') + '</button></div>' : '') + (profileEditOpen && owner ? profileEditor() : '') + (owner ? renderFollowersHud() : '') +
     '<div class="player-updates-heading"><span class="section-index">PLAYER / JOURNAL</span><h3>Updates</h3></div>' +
@@ -1086,7 +1086,7 @@ function startMessengerTypingPresence(conversationId: string): void {
   void (async () => {
     if (previous) await previous.leave();
     if (generation !== typingPresenceGeneration) return;
-    const channel = await joinGroupTypingPresence(conversationId, playerId, typing => {
+    const channel = await joinGroupTypingPresence(conversationId, typing => {
       if (generation !== typingPresenceGeneration) return;
       remotePlayerTyping = typing;
       const indicator = document.querySelector<HTMLElement>("#messenger-typing");

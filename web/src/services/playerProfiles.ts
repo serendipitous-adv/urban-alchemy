@@ -105,6 +105,7 @@ export async function createPlayerUpdate(body: string, attachmentPaths: string[]
   const { data: { user }, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
   if (!user) throw new Error("Sign in to publish an update.");
+  if (user.is_anonymous || !user.email_confirmed_at) throw new Error("A verified email-linked player account is required to publish updates.");
   const clean = body.trim();
   if (!clean && !attachmentPaths.length) throw new Error("Write an update or attach a file.");
   if (clean.length > 5000 || attachmentPaths.length > 8) throw new Error("Update is over the allowed limits.");
@@ -125,6 +126,7 @@ export async function uploadPlayerAsset(file: File, folder: "avatar"|"cover"|"up
   const { data: { user }, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
   if (!user) throw new Error("Sign in to upload profile media.");
+  if (user.is_anonymous || !user.email_confirmed_at) throw new Error("A verified email-linked player account is required to upload profile media.");
   const ext = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase().replace(/[^a-z0-9]/g,"") : "bin";
   const path = user.id + "/" + folder + "/" + crypto.randomUUID() + "." + ext;
   const { error } = await client.storage.from(BUCKET).upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});

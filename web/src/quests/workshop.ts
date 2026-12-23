@@ -165,7 +165,7 @@ async function publishQuestDraft(): Promise<string | null> {
   if (!supabase) throw new Error("Quest submission is not connected yet.");
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
-  if (!user || user.is_anonymous || !user.email) {
+  if (!user || user.is_anonymous || !user.email || !user.email_confirmed_at) {
     persistPendingQuestDraft();
     document.dispatchEvent(new CustomEvent("ua:signup-for-quest"));
     return null;

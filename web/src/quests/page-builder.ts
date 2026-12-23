@@ -450,6 +450,7 @@ async function persistQuestPageForm(form: HTMLFormElement, submitter: HTMLElemen
   const { data: userData } = await withQuestTimeout(client().auth.getUser(), "Signing in took too long. Check your connection and try again.");
   updateQuestSaveStatus(`Sign-in check returned in ${Date.now() - authStartedAt} ms`);
   if (!userData.user) throw new Error("Sign in before creating a Quest page.");
+  if (status === "published" && (userData.user.is_anonymous || !userData.user.email_confirmed_at)) throw new Error("A verified email-linked player account is required to publish a Quest.");
   currentUserId = userData.user.id;
   const id = String(values.get("id") ?? "").trim();
   const bannerFile = values.get("banner") instanceof File && (values.get("banner") as File).size > 0 ? values.get("banner") as File : null;
