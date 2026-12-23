@@ -112,7 +112,7 @@ declare
   v_final text;
 begin
   if auth.uid() is null then raise exception 'Sign in to vote on the Quest outcome.'; end if;
-  if p_outcome not in ('success','failure') then raise exception 'Choose success or failure.'; end if;
+  if p_outcome is null or p_outcome not in ('success','failure') then raise exception 'Choose success or failure.'; end if;
 
   select a.id into v_attempt_id
   from public.ua_quest_attempts a
@@ -208,9 +208,9 @@ begin
   where r.id = p_room_id and a.outcome in ('success','failure');
 
   if v_attempt_id is null then raise exception 'Reports become available after the Quest outcome is agreed.'; end if;
-  if not exists (select 1 from public.ua_quest_attempt_participants where attempt_id=v_attempt_id and player_id=v_reporter)
+  if not exists (select 1 from public.ua_quest_attempt_participants where attempt_id=v_attempt_id and player_id=v_reporter and vote_eligible)
      or not exists (select 1 from public.ua_quest_attempt_participants where attempt_id=v_attempt_id and player_id=p_reported_player_id) then
-    raise exception 'Both players must belong to the original Quest party.';
+    raise exception 'You must have participated in the Quest, and the reported player must belong to the original party.';
   end if;
 
   insert into public.ua_quest_participation_reports(attempt_id,reporter_id,reported_player_id,details)
