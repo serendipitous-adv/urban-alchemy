@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/202612220001_phase1_c1_sidequest_review_security.sql", import.meta.url), "utf8");
 
 test("side-quest review cannot be changed directly by API roles", () => {
-  assert.match(migration, /revoke update, delete on table public\.ua_quest_sidequest_suggestions from public, anon, authenticated/i);
+  assert.match(migration, /revoke all privileges on table public\.ua_quest_sidequest_suggestions from public, anon, authenticated/i);
   assert.match(migration, /grant select, insert on table public\.ua_quest_sidequest_suggestions to authenticated/i);
 });
 
