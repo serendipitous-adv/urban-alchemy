@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 
 const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 const guilds = readFileSync(new URL("../src/services/guilds.ts", import.meta.url), "utf8");
+const questPages = readFileSync(new URL("../src/quests/page-builder.ts", import.meta.url), "utf8");
+const experiences = readFileSync(new URL("../src/quests/quest-experiences.ts", import.meta.url), "utf8");
 
 test("external Supabase sign-outs trigger a clean player-session bootstrap", () => {
   assert.match(main, /if \(event === "SIGNED_OUT"\)[\s\S]*?rebootstrapAfterAuthTransition\(\)/);
@@ -55,8 +57,8 @@ test("in-flight guild directory and detail reads are invalidated on identity cha
 });
 
 test("private quest drafts, suggestions, and experience history are reset between player identities", () => {
-  assert.match(pr.result.content, /export function resetQuestPlayerState\(\): void/);
-  assert.match(pr.result.content, /questSessionGeneration\+\+;[\s\S]*?pages = \[\];[\s\S]*?currentUserId = ""/);
-  assert.match(er.result.content, /export function resetQuestExperienceState\(\):void\{states\.clear\(\);\}/);
+  assert.match(questPages, /export function resetQuestPlayerState\(\): void/);
+  assert.match(questPages, /questSessionGeneration\+\+;[\s\S]*?pages = \[\];[\s\S]*?currentUserId = ""/);
+  assert.match(experiences, /export function resetQuestExperienceState\(\):void\{states\.clear\(\);\}/);
   assert.match(main, /resetQuestPlayerState\(\);\s*resetQuestExperienceState\(\);/);
 });
