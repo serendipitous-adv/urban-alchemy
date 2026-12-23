@@ -39,13 +39,22 @@ begin
 
   -- S2: publication and all user-media buckets require verified-player policies.
   if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ua_quest_pages' and policyname = 'Verified players publish their own Quest pages')
-     or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quests' and policyname = 'Verified players publish quests')
-     or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quest_versions' and policyname = 'Verified players add published quest versions')
      or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'player_posts' and policyname = 'Verified players publish their own updates')
      or not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Verified players upload their own player assets')
      or not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Verified Guild owners upload guild assets')
      or not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Verified players upload their own avatars') then
-    raise exception 'S2 failed: one or more verified publishing/upload policies are missing.';
+    raise exception 'S2 failed: one or more active Quest/player-media publishing policies are missing.';
+  end if;
+
+  -- Legacy composition tables are optional after the Quest pages transition.
+  if to_regclass('public.quests') is not null then
+    if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quests' and policyname = 'Verified players publish quests') then
+      raise exception 'S2 failed: legacy Quest publication policy is missing.';
+    end if;
+    if to_regclass('public.quest_versions') is not null
+       and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'quest_versions' and policyname = 'Verified players add published quest versions') then
+      raise exception 'S2 failed: legacy Quest version publication policy is missing.';
+    end if;
   end if;
 
   -- S4: every platform notification insert must pass through the database guard.
