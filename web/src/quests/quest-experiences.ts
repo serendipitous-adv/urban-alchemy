@@ -17,11 +17,11 @@ export async function loadQuestExperiences(questId:string):Promise<void>{
  try{
   const {data:userData,error:authError}=await client().auth.getUser();if(authError)throw authError;s.userId=userData.user?.id??"";
   const experienceQuery=client().from("ua_quest_experiences").select("id,quest_id,attempt_id,author_id,story,photo_path,created_at").eq("quest_id",questId).order("created_at",{ascending:false}).limit(40);
-  const attemptsQuery=s.userId?client().from("ua_quest_attempts").select("id,room_id,outcome,started_at,completed_at").eq("quest_id",questId).order("started_at",{ascending:false}).limit(30):Promise.resolve({data:[],error:null});
+  const attemptsQuery=s.userId?(client() as any).from("ua_quest_attempts").select("id,room_id,outcome,started_at,completed_at").eq("quest_id",questId).order("started_at",{ascending:false}).limit(30):Promise.resolve({data:[],error:null});
   const [er,ar]=await Promise.all([experienceQuery,attemptsQuery]);if(er.error)throw er.error;if(ar.error)throw ar.error;
   s.experiences=(er.data??[]) as Experience[];s.attempts=(ar.data??[]) as Attempt[];
   const ids=s.attempts.map(a=>a.id);
-  if(ids.length){const {data,error}=await client().from("ua_quest_attempt_sidequests").select("id,attempt_id,player_id,sidequest_name,sidequest_description,outcome").in("attempt_id",ids).order("selected_at",{ascending:true});if(error)throw error;s.sidequests=(data??[]) as AttemptSideQuest[];}else s.sidequests=[];
+  if(ids.length){const {data,error}=await (client() as any).from("ua_quest_attempt_sidequests").select("id,attempt_id,player_id,sidequest_name,sidequest_description,outcome").in("attempt_id",ids).order("selected_at",{ascending:true});if(error)throw error;s.sidequests=(data??[]) as AttemptSideQuest[];}else s.sidequests=[];
   const playerIds=[...new Set([...s.experiences.map(e=>e.author_id),...s.sidequests.map(x=>x.player_id).filter((x):x is string=>!!x)])];
   s.names={};if(playerIds.length){const {data,error}=await client().from("profiles").select("id,display_name,handle").in("id",playerIds);if(error)throw error;s.names=Object.fromEntries((data??[]).map((p:any)=>[p.id,p.display_name?.trim()||(p.handle?"@"+p.handle:"Player")]));}
  }catch(error){s.error=error instanceof Error?error.message:"Quest experiences could not be loaded.";}finally{s.loading=false;}
