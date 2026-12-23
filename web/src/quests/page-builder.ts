@@ -41,6 +41,7 @@ let suggestions: SideQuestSuggestion[] = [];
 let selectedSideQuestIds = new Set<string>();
 let editingSideQuestId = "";
 let currentUserId = "";
+let questSessionGeneration = 0;
 let loading = false;
 let editing = false;
 let preview = false;
@@ -154,6 +155,7 @@ function withQuestTimeout<T>(request: PromiseLike<T>, message: string, milliseco
   ]).finally(() => window.clearTimeout(timer));
 }
 export async function loadQuestPages(): Promise<void> {
+  const generation = questSessionGeneration;
   loading = true; errorMessage = "";
   try {
     const supabase = client();
@@ -162,42 +164,60 @@ export async function loadQuestPages(): Promise<void> {
       supabase.from("ua_quest_pages").select("*").order("updated_at", { ascending: false })
     ]);
     if (error) throw error;
-    currentUserId = userData.user?.id ?? "";
-    pages = (data ?? []).map(row => ({ ...row, module_config: normalizeConfig(row.module_config) })) as QuestPage[];
-    const creatorIds = [...new Set(pages.map(page => page.creator_id).filter(Boolean))];
-    questCreators = new Map();
+    if (generation !== questSessionGeneration) return;
+    const nextUserId = userData.user?.id ?? "";
+    const nextPages = (data ?? []).map(row => ({ ...row, module_config: normalizeConfig(row.module_config) })) as QuestPage[];
+    const creatorIds = [...new Set(nextPages.map(page => page.creator_id).filter(Boolean))];
+    let nextCreators = new Map<string, QuestCreator>();
     if (creatorIds.length) {
       const { data: profiles, error: profilesError } = await supabase.from("profiles")
         .select("id,display_name,handle,avatar_path").in("id", creatorIds);
+      if (generation !== questSessionGeneration) return;
       if (profilesError) {
         console.warn("Quest creator profiles could not be loaded:", profilesError);
       } else {
-        questCreators = new Map((profiles ?? []).map(profile => [profile.id, profile as QuestCreator]));
+        nextCreators = new Map((profiles ?? []).map(profile => [profile.id, profile as QuestCreator]));
       }
     }
+    if (generation !== questSessionGeneration) return;
+    currentUserId = nextUserId;
+    pages = nextPages;
+    questCreators = nextCreators;
     if (activeQuest) activeQuest = pages.find(page => page.id === activeQuest!.id) ?? null;
     loaded = true;
     if (activeQuest) await Promise.all([loadSideQuestSuggestions(activeQuest.id), loadQuestExperiences(activeQuest.id)]);
   } catch (error) {
+    if (generation !== questSessionGeneration) return;
     errorMessage = error instanceof Error ? error.message : "Quest pages could not be loaded.";
     loaded = true;
-  } finally { loading = false; window.dispatchEvent(new Event("ua:quests-loaded")); }
+  } finally {
+    if (generation === questSessionGeneration) {
+      loading = false;
+      window.dispatchEvent(new Event("ua:quests-loaded"));
+    }
+  }
 }
 async function loadSideQuestSuggestions(questId: string): Promise<void> {
+  const generation = questSessionGeneration;
   const [{ data, error }, { data: userData }] = await Promise.all([
     client().from("ua_quest_sidequest_suggestions").select("*").eq("quest_id", questId).order("created_at", { ascending: false }),
     client().auth.getUser()
   ]);
   if (error) throw error;
-  currentUserId = userData.user?.id ?? currentUserId;
-  suggestions = (data ?? []) as SideQuestSuggestion[];
-  selectedSideQuestIds = new Set<string>();
-  if (userData.user) {
+  if (generation !== questSessionGeneration) return;
+  const nextUserId = userData.user?.id ?? "";
+  let nextSelectedIds = new Set<string>();
+  if (nextUserId) {
     const { data: selected, error: selectionError } = await (client() as any).from("ua_player_sidequest_selections")
-      .select("sidequest_id").eq("quest_id", questId).eq("player_id", userData.user.id);
+      .select("sidequest_id").eq("quest_id", questId).eq("player_id", nextUserId);
     if (selectionError) throw selectionError;
-    selectedSideQuestIds = new Set((selected ?? []).map((row: { sidequest_id: string }) => row.sidequest_id));
+    if (generation !== questSessionGeneration) return;
+    nextSelectedIds = new Set((selected ?? []).map((row: { sidequest_id: string }) => row.sidequest_id));
   }
+  if (generation !== questSessionGeneration) return;
+  currentUserId = nextUserId;
+  suggestions = (data ?? []) as SideQuestSuggestion[];
+  selectedSideQuestIds = nextSelectedIds;
 }
 export function renderQuestWorkspace(tab: string): string {
   if (!loaded && !loading) void loadQuestPages();
@@ -317,6 +337,16 @@ function renderQuestPage(page: QuestPage): string {
 }
 export function startNewQuest(): void { activeQuest = null; editing = false; preview = false; editingSideQuestId = ""; errorMessage = ""; }
 export function resetQuestWorkspace(): void { activeQuest = null; editing = false; preview = false; editingSideQuestId = ""; suggestions = []; }
+export function resetQuestPlayerState(): void {
+  questSessionGeneration++;
+  pages = [];
+  questCreators = new Map();
+  currentUserId = "";
+  loaded = false;
+  loading = false;
+  errorMessage = "";
+  resetQuestWorkspace();
+}
 export async function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> {
   if (action === "new") { startNewQuest(); return; }
   if (action === "edit-sidequest") { editingSideQuestId = target.dataset.suggestionId ?? ""; return; }
