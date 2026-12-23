@@ -251,7 +251,7 @@ begin
   if old.outcome = 'pending' and new.outcome = 'success' then
     for v_player in
       select player_id from public.ua_quest_attempt_participants
-      where attempt_id = new.id order by player_id
+      where attempt_id = new.id and vote_eligible order by player_id
     loop
       perform public.ua_record_player_progress_event(
         v_player, 'quest.completed', 'quest-attempt:' || new.id::text,
