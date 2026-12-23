@@ -16,6 +16,7 @@ test("Quest Experiences module renders party attempts and community stories",()=
 test("completed attempt members can submit story and photo contributions through the app",()=>{
  assert.match(main,/submitQuestExperienceForm/);
  assert.match(main,/#quest-experience-form/);
+ assert.match(main,/loadQuestExperiences\(partyQuestId\)/);
  assert.match(experience,/ua_quest_experiences/);
  assert.match(experience,/uploadPlayerAsset\(prepared,"updates"\)/);
  assert.match(experience,/deletePlayerAssets\(\[photoPath\]\)/);
