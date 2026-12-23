@@ -6,6 +6,7 @@ create table if not exists public.ua_quest_attempt_participants (
   attempt_id uuid not null references public.ua_quest_attempts(id) on delete cascade,
   player_id uuid not null references auth.users(id) on delete cascade,
   joined_at timestamptz not null default now(),
+  vote_eligible boolean not null default true,
   primary key (attempt_id, player_id)
 );
 create index if not exists ua_quest_attempt_participants_player_idx
@@ -76,10 +77,12 @@ begin
     if v_attempt_id is null then
       raise exception 'Quest attempt must exist before its participant roster is captured.';
     end if;
-    insert into public.ua_quest_attempt_participants(attempt_id, player_id)
-    select v_attempt_id, m.player_id
+    insert into public.ua_quest_attempt_participants(attempt_id, player_id, vote_eligible)
+    select v_attempt_id, m.player_id, (m.status = 'accepted')
     from public.ua_quest_party_members m
-    where m.room_id = new.id and m.status = 'accepted'
+    where m.room_id = new.id
+      and m.status in ('accepted','left')
+      and m.requested_at <= coalesce(new.started_at, now())
     on conflict (attempt_id, player_id) do nothing;
   end if;
   return new;
@@ -92,8 +95,8 @@ after update of status on public.ua_quest_party_rooms
 for each row execute function public.ua_snapshot_quest_attempt_participants();
 
 -- Backfill rosters for attempts that started before this migration.
-insert into public.ua_quest_attempt_participants(attempt_id, player_id)
-select a.id, m.player_id
+insert into public.ua_quest_attempt_participants(attempt_id, player_id, vote_eligible)
+select a.id, m.player_id, (m.status = 'accepted')
 from public.ua_quest_attempts a
 join public.ua_quest_party_members m on m.room_id = a.room_id
 where m.status in ('accepted','left') and m.requested_at <= a.started_at
@@ -129,11 +132,15 @@ begin
   do update set outcome = excluded.outcome, voted_at = now();
 
   select count(*) into v_total
-  from public.ua_quest_attempt_participants where attempt_id = v_attempt_id;
-  select count(*) filter (where outcome = 'success'),
-         count(*) filter (where outcome = 'failure')
+  from public.ua_quest_attempt_participants
+  where attempt_id = v_attempt_id and vote_eligible;
+  select count(*) filter (where v.outcome = 'success'),
+         count(*) filter (where v.outcome = 'failure')
     into v_success, v_failure
-  from public.ua_quest_attempt_votes where attempt_id = v_attempt_id;
+  from public.ua_quest_attempt_votes v
+  join public.ua_quest_attempt_participants p
+    on p.attempt_id = v.attempt_id and p.player_id = v.player_id
+  where v.attempt_id = v_attempt_id and p.vote_eligible;
 
   if v_total > 0 and v_success = v_total then v_final := 'success';
   elsif v_total > 0 and v_failure = v_total then v_final := 'failure';
