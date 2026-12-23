@@ -7,6 +7,13 @@ begin
   -- C1: suggestion rows cannot be approved or edited directly by API roles.
   if has_table_privilege('anon', 'public.ua_quest_sidequest_suggestions', 'SELECT')
      or has_table_privilege('anon', 'public.ua_quest_sidequest_suggestions', 'INSERT')
+     or has_table_privilege('anon', 'public.ua_quest_sidequest_suggestions', 'UPDATE')
+     or has_table_privilege('anon', 'public.ua_quest_sidequest_suggestions', 'DELETE')
+     or has_table_privilege('anon', 'public.ua_quest_sidequest_suggestions', 'TRUNCATE')
+     or has_table_privilege('anon', 'public.ua_quest_sidequest_suggestions', 'REFERENCES')
+     or has_table_privilege('anon', 'public.ua_quest_sidequest_suggestions', 'TRIGGER')
+     or not has_table_privilege('authenticated', 'public.ua_quest_sidequest_suggestions', 'SELECT')
+     or not has_table_privilege('authenticated', 'public.ua_quest_sidequest_suggestions', 'INSERT')
      or has_table_privilege('authenticated', 'public.ua_quest_sidequest_suggestions', 'UPDATE')
      or has_table_privilege('authenticated', 'public.ua_quest_sidequest_suggestions', 'DELETE')
      or has_table_privilege('authenticated', 'public.ua_quest_sidequest_suggestions', 'TRUNCATE')
