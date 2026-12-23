@@ -58,6 +58,58 @@ create policy "Verified players update their own player assets"
     and public.ua_is_verified_player()
   );
 
+
+-- Guild and legacy avatar uploads are also publishing surfaces. Require the
+-- same verified email-linked identity for new uploads and replacements.
+drop policy if exists "Guild owners upload guild assets" on storage.objects;
+create policy "Verified guild owners upload guild assets"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'guild-assets'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and public.ua_is_guild_owner((storage.foldername(name))[1])
+    and public.ua_is_verified_player()
+  );
+
+drop policy if exists "Guild owners update guild assets" on storage.objects;
+create policy "Verified guild owners update guild assets"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'guild-assets'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and public.ua_is_guild_owner((storage.foldername(name))[1])
+    and public.ua_is_verified_player()
+  )
+  with check (
+    bucket_id = 'guild-assets'
+    and (storage.foldername(name))[2] = auth.uid()::text
+    and public.ua_is_guild_owner((storage.foldername(name))[1])
+    and public.ua_is_verified_player()
+  );
+
+drop policy if exists "Players upload their own avatars" on storage.objects;
+create policy "Verified players upload their own avatars"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and public.ua_is_verified_player()
+  );
+
+drop policy if exists "Players update their own avatars" on storage.objects;
+create policy "Verified players update their own avatars"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and public.ua_is_verified_player()
+  )
+  with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and public.ua_is_verified_player()
+  );
+
 -- S3: Never trust a caller-supplied IP address. Only use headers populated by
 -- the Supabase ingress/proxy; hash immediately and persist no raw address.
 create or replace function public.record_site_visit(visitor_ip text)
@@ -79,8 +131,7 @@ begin
 
   candidate_ip := coalesce(
     nullif(trim(request_headers ->> 'cf-connecting-ip'), ''),
-    nullif(trim(request_headers ->> 'x-real-ip'), ''),
-    nullif(trim(split_part(coalesce(request_headers ->> 'x-forwarded-for', ''), ',', 1)), '')
+    nullif(trim(request_headers ->> 'x-real-ip'), '')
   );
 
   if candidate_ip is null then return; end if;
@@ -230,7 +281,7 @@ begin
     raise exception 'Too many reports were sent recently. Please wait a few minutes and try again.';
   end if;
 
-  v_body := concat_ws(E'\\n',
+  v_body := concat_ws(E'\n',
     '[UA PROBLEM REPORT]',
     'Summary: ' || left(trim(p_summary), 160),
     case when nullif(trim(coalesce(p_details, '')), '') is not null then 'Player notes: ' || left(trim(p_details), 1000) end,
