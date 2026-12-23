@@ -7,6 +7,7 @@ type AttemptSideQuest = { id: string; attempt_id: string; player_id: string | nu
 type Experience = { id: string; quest_id: string; attempt_id: string; author_id: string; story: string; photo_path: string | null; created_at: string };
 type ExperienceState = { userId: string; loading: boolean; error: string; attempts: Attempt[]; sidequests: AttemptSideQuest[]; experiences: Experience[]; names: Record<string,string> };
 const states = new Map<string,ExperienceState>();
+export function resetQuestExperienceState():void{states.clear();}
 function client(){return requireSupabase();}
 function esc(value:unknown):string{return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]!));}
 function dateLabel(value:string):string{const d=new Date(value);return Number.isNaN(d.getTime())?"Date unavailable":d.toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric"});}
