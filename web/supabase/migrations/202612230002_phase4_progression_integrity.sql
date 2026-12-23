@@ -66,8 +66,8 @@ using (public.ua_is_quest_attempt_participant(attempt_id));
 grant select on public.ua_quest_attempt_participants, public.ua_quest_attempt_votes to authenticated;
 revoke all on public.ua_quest_participation_reports from public, anon, authenticated;
 
--- Snapshot exactly the accepted roster when a party begins. Later departures do not
--- erase eligibility to vote or to submit an accountability report.
+-- Snapshot every player who was accepted before the party started. Those who left
+-- before start remain reportable, but only still-accepted players are required to vote.
 create or replace function public.ua_snapshot_quest_attempt_participants()
 returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_attempt_id uuid;
@@ -123,8 +123,8 @@ begin
   if v_attempt_id is null then raise exception 'This Quest attempt is already resolved or unavailable.'; end if;
   if not exists (
     select 1 from public.ua_quest_attempt_participants p
-    where p.attempt_id = v_attempt_id and p.player_id = auth.uid()
-  ) then raise exception 'Only a player in the starting roster can vote.'; end if;
+    where p.attempt_id = v_attempt_id and p.player_id = auth.uid() and p.vote_eligible
+  ) then raise exception 'Only an active player from the starting party can vote.'; end if;
 
   insert into public.ua_quest_attempt_votes(attempt_id, player_id, outcome)
   values (v_attempt_id, auth.uid(), p_outcome)
