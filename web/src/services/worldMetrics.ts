@@ -37,26 +37,10 @@ export async function fetchWorldMetrics(): Promise<WorldMetrics | null> {
 }
 
 export async function recordSiteVisit(): Promise<void> {
-  // PostgREST does not consistently receive the originating client IP in
-  // request.headers. Ask an IP-echo endpoint, then send the address directly
-  // to our RPC, which hashes it immediately and never stores the raw value.
-  // If the lookup is unavailable, the RPC can still use trusted proxy headers.
-  let visitorIp: string | null = null;
-  try {
-    const response = await fetch("https://api.ipify.org?format=json", {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (response.ok) {
-      const payload = await response.json() as { ip?: unknown };
-      if (typeof payload.ip === "string") visitorIp = payload.ip;
-    }
-  } catch (error) {
-    console.warn("Urban Alchemy visitor IP lookup:", error);
-  }
-
+  // The RPC ignores caller-supplied addresses and derives identity only from
+  // ingress headers. No third-party IP-echo request or client IP disclosure.
   const { error } = await requireSupabase().rpc("record_site_visit", {
-    visitor_ip: visitorIp ?? "",
+    visitor_ip: "",
   });
   if (error) throw error;
 }
