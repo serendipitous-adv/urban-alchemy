@@ -172,16 +172,16 @@ grant execute on function public.ua_cast_quest_attempt_vote(uuid,text) to authen
 -- Disable the superseded first-submission-wins RPC and direct client writes to
 -- progression/attempt ledgers. Trusted triggers and SECURITY DEFINER RPCs remain the write path.
 revoke all on function public.ua_complete_quest_attempt(uuid,text) from public, anon, authenticated;
-revoke insert, update, delete on public.ua_xp_ledger from authenticated;
-revoke insert, update, delete on public.ua_player_achievements from authenticated;
-revoke insert, update, delete on public.ua_player_progress_events from authenticated;
-revoke insert, update, delete on public.ua_quest_attempts from authenticated;
-revoke insert, update, delete on public.ua_quest_attempt_sidequests from authenticated;
-revoke insert, update, delete on public.ua_quest_party_rooms from authenticated;
-revoke insert, update, delete on public.ua_quest_party_members from authenticated;
-revoke insert, update, delete on public.ua_quest_attempt_participants from authenticated;
-revoke insert, update, delete on public.ua_quest_attempt_votes from authenticated;
-revoke insert, update, delete on public.ua_quest_participation_reports from authenticated;
+revoke insert, update, delete on public.ua_xp_ledger from public, anon, authenticated;
+revoke insert, update, delete on public.ua_player_achievements from public, anon, authenticated;
+revoke insert, update, delete on public.ua_player_progress_events from public, anon, authenticated;
+revoke insert, update, delete on public.ua_quest_attempts from public, anon, authenticated;
+revoke insert, update, delete on public.ua_quest_attempt_sidequests from public, anon, authenticated;
+revoke insert, update, delete on public.ua_quest_party_rooms from public, anon, authenticated;
+revoke insert, update, delete on public.ua_quest_party_members from public, anon, authenticated;
+revoke insert, update, delete on public.ua_quest_attempt_participants from public, anon, authenticated;
+revoke insert, update, delete on public.ua_quest_attempt_votes from public, anon, authenticated;
+revoke insert, update, delete on public.ua_quest_participation_reports from public, anon, authenticated;
 
 -- Individual reports are only available after the shared attempt is resolved.
 -- The report is persisted and routed to the existing private @serendipity report inbox.
