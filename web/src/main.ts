@@ -20,6 +20,7 @@ import { listMyNotifications, markNotificationRead, markAllNotificationsRead, ty
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
 import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace, toggleQuestSideQuest } from "./quests/page-builder";
 import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm } from "./quests/party-lobby";
+import { submitQuestExperienceForm } from "./quests/quest-experiences";
 import { renderPlayerGuide } from "./services/playerGuide";
 import { loadPlayerAchievementSnapshot, loadHallOfFameLeaderboard, type PlayerAchievementSnapshot, type HallOfFameEntry } from "./services/achievements";
 import "./quests/page-builder.css";
@@ -1885,7 +1886,7 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-sidequest-edit-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], .quest-party-chat-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-sidequest-edit-form, #quest-experience-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], .quest-party-chat-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
   if (form.matches(".quest-party-chat-form")) {
@@ -1901,6 +1902,11 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
   if (form.id === "quest-sidequest-form" || form.id === "quest-sidequest-edit-form") {
     try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = form.id === "quest-sidequest-form" ? "Side quest suggestion posted for creator review." : "Side quest updated."; }
     catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Side quest could not be saved."; }
+    render(); return;
+  }
+  if (form.id === "quest-experience-form") {
+    try { await submitQuestExperienceForm(form); notice = "Your Quest experience has been shared."; noticeHomeAction = false; }
+    catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Your Quest experience could not be saved."; noticeHomeAction = false; }
     render(); return;
   }
   if (form.id === "player-post-form") {
