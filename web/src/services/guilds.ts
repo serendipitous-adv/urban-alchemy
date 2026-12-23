@@ -47,10 +47,10 @@ function cssImageUrl(value: string): string {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return "";
-    // CSS string context: quote/backslash/control characters are escaped
-    // independently of HTML attribute escaping.
-    const safe = url.href.replace(/[\\\"\\x00-\\x1f\\x7f]/g, ch => "\\\\" + ch);
-    return `url("${safe}")`;
+    // URL serialisation percent-encodes quotes and control characters. Escape
+    // apostrophes too because this value is embedded in a single-quoted CSS url()
+    // inside a double-quoted HTML style attribute.
+    return `url('${url.href.replace(/'/g, "%27")}')`;
   } catch { return ""; }
 }
 function forumAuthorLabel(authorId: string): string { const profile = guildForumAuthorProfiles[authorId]; return profile?.handle ? "@" + profile.handle : profile?.display_name || "Player"; }
