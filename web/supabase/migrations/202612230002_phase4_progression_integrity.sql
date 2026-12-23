@@ -205,9 +205,9 @@ begin
   from public.ua_quest_attempts a
   join public.ua_quest_party_rooms r on r.id = a.room_id
   join public.ua_quest_pages q on q.id = a.quest_id
-  where r.id = p_room_id and a.outcome in ('success','failure');
+  where r.id = p_room_id and r.status = 'started';
 
-  if v_attempt_id is null then raise exception 'Reports become available after the Quest outcome is agreed.'; end if;
+  if v_attempt_id is null then raise exception 'Reports become available once the Quest attempt has started.'; end if;
   if not exists (select 1 from public.ua_quest_attempt_participants where attempt_id=v_attempt_id and player_id=v_reporter and vote_eligible)
      or not exists (select 1 from public.ua_quest_attempt_participants where attempt_id=v_attempt_id and player_id=p_reported_player_id) then
     raise exception 'You must have participated in the Quest, and the reported player must belong to the original party.';
