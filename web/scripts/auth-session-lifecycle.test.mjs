@@ -46,7 +46,7 @@ test("manual sign-out suppresses duplicate SIGNED_OUT handling while the guest s
 
 test("in-flight private reads cannot repopulate the prior player's state after a transition", () => {
   assert.match(main, /let playerStateGeneration = 0/);
-  assert.match(main, /playerStateGeneration\+\+;\s*await clearPlayerRealtime\(\)/);
+  assert.match(main, /playerStateGeneration\+\+;\s*const realtimeCleanup = clearPlayerRealtime\(\)/);
   assert.match(main, /generation !== playerStateGeneration \|\| requestedPlayerId !== playerId/);
   assert.match(main, /if \(generation === playerStateGeneration\) notificationSyncInFlight = false/);
 });
