@@ -130,8 +130,7 @@ begin
   );
 
   candidate_ip := coalesce(
-    nullif(trim(request_headers ->> 'cf-connecting-ip'), ''),
-    nullif(trim(request_headers ->> 'x-real-ip'), '')
+    nullif(trim(request_headers ->> 'cf-connecting-ip'), '')
   );
 
   if candidate_ip is null then return; end if;
