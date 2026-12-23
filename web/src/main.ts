@@ -1356,36 +1356,55 @@ async function refreshPlayerSessions(): Promise<void> {
 }
 
 async function loadPlayerDirectory(): Promise<void> {
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
   playerDirectoryLoading = true;
   playerDirectoryError = "";
   render();
   try {
-    discoverablePlayers = await listDiscoverablePlayers(playerId);
+    const nextPlayers = await listDiscoverablePlayers(requestedPlayerId);
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    discoverablePlayers = nextPlayers;
   } catch (error) {
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
     playerDirectoryError = error instanceof Error ? error.message : "The player directory could not be loaded.";
   } finally {
-    playerDirectoryLoading = false;
-    if (activeModule === "player" && selectedTab === "Discover") render();
+    if (generation === playerStateGeneration) {
+      playerDirectoryLoading = false;
+      if (activeModule === "player" && selectedTab === "Discover") render();
+    }
   }
 }
 
 async function loadPlayerFeed(): Promise<void> {
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
   playerFeedLoading = true; playerFeedError = ""; render();
   try {
-    if (!playerAssociations) {
+    let associations = playerAssociations;
+    if (!associations) {
       const [followers, following] = await Promise.all([listMyPlayerFollowers(), listMyPlayerFollowing()]);
-      playerAssociations = { followers, following };
+      if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+      associations = { followers, following };
+      playerAssociations = associations;
     }
-    playerFeed = await listPlayerFeed(playerAssociations.following.map(person => person.id));
+    const nextFeed = await listPlayerFeed(associations.following.map(person => person.id));
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    playerFeed = nextFeed;
   } catch (error) {
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
     playerFeedError = error instanceof Error ? error.message : "The player feed could not be loaded.";
   } finally {
-    playerFeedLoading = false;
-    if (activeModule === "player" && selectedTab === "Feed") render();
+    if (generation === playerStateGeneration) {
+      playerFeedLoading = false;
+      if (activeModule === "player" && selectedTab === "Feed") render();
+    }
   }
 }
 
 async function loadPlayerProfile(id: string): Promise<void> {
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
   playerProfileLoading = true;
   playerAssociationsLoading = id === playerId;
   viewedPlayerFollowing = false;
@@ -1393,11 +1412,17 @@ async function loadPlayerProfile(id: string): Promise<void> {
   if (id !== playerId) playerAssociations = null;
   render();
   try {
-    viewedPlayerProfile = await getPublicPlayerProfile(id);
-    playerUpdates = await listPlayerUpdates(id);
+    const nextProfile = await getPublicPlayerProfile(id);
+    const nextUpdates = await listPlayerUpdates(id);
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    viewedPlayerProfile = nextProfile;
+    playerUpdates = nextUpdates;
     if (id !== playerId) {
-      try { viewedPlayerFollowing = await isFollowingPlayer(id); }
-      catch (error) { console.warn("Could not read follow state:", error); }
+      try {
+        const following = await isFollowingPlayer(id);
+        if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+        viewedPlayerFollowing = following;
+      } catch (error) { console.warn("Could not read follow state:", error); }
     }
     if (id === playerId) {
       try {
@@ -1405,15 +1430,19 @@ async function loadPlayerProfile(id: string): Promise<void> {
           listMyPlayerFollowers(),
           listMyPlayerFollowing()
         ]);
+        if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
         playerAssociations = { followers, following };
       } catch (error) {
+        if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
         playerAssociationsError = error instanceof Error ? error.message : "Associations could not be loaded.";
       }
     }
   } finally {
-    playerProfileLoading = false;
-    playerAssociationsLoading = false;
-    render();
+    if (generation === playerStateGeneration) {
+      playerProfileLoading = false;
+      playerAssociationsLoading = false;
+      render();
+    }
   }
 }
 
