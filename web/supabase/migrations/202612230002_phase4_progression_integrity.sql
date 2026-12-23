@@ -44,12 +44,12 @@ alter table public.ua_quest_attempt_votes enable row level security;
 alter table public.ua_quest_participation_reports enable row level security;
 
 create or replace function public.ua_is_quest_attempt_participant(p_attempt_id uuid)
-returns boolean language sql stable security definer set search_path = public, pg_temp as $
+returns boolean language sql stable security definer set search_path = public, pg_temp as $$
   select exists (
     select 1 from public.ua_quest_attempt_participants
     where attempt_id = p_attempt_id and player_id = auth.uid()
   );
-$;
+$$;
 revoke all on function public.ua_is_quest_attempt_participant(uuid) from public, anon;
 grant execute on function public.ua_is_quest_attempt_participant(uuid) to authenticated;
 
