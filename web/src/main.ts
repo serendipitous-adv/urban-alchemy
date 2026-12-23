@@ -477,7 +477,7 @@ async function clearPlayerRealtime(): Promise<void> {
 
 async function clearPlayerScopedState(): Promise<void> {
   playerStateGeneration++;
-  await clearPlayerRealtime();
+  const realtimeCleanup = clearPlayerRealtime();
   clearSelectedGuild();
   resetGuildPlayerState();
   resetQuestPlayerState();
@@ -548,6 +548,7 @@ async function clearPlayerScopedState(): Promise<void> {
   profileEditOpen = false;
   notice = "";
   render();
+  await realtimeCleanup;
 }
 
 async function rebootstrapAfterAuthTransition(): Promise<void> {
