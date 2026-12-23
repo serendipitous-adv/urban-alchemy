@@ -6,6 +6,7 @@ const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 const guilds = readFileSync(new URL("../src/services/guilds.ts", import.meta.url), "utf8");
 const questPages = readFileSync(new URL("../src/quests/page-builder.ts", import.meta.url), "utf8");
 const experiences = readFileSync(new URL("../src/quests/quest-experiences.ts", import.meta.url), "utf8");
+const parties = readFileSync(new URL("../src/quests/party-lobby.ts", import.meta.url), "utf8");
 
 test("external Supabase sign-outs trigger a clean player-session bootstrap", () => {
   assert.match(main, /if \(event === "SIGNED_OUT"\)[\s\S]*?rebootstrapAfterAuthTransition\(\)/);
@@ -61,4 +62,11 @@ test("private quest drafts, suggestions, and experience history are reset betwee
   assert.match(questPages, /questSessionGeneration\+\+;[\s\S]*?pages = \[\];[\s\S]*?currentUserId = ""/);
   assert.match(experiences, /export function resetQuestExperienceState\(\):void\{states\.clear\(\);\}/);
   assert.match(main, /resetQuestPlayerState\(\);\s*resetQuestExperienceState\(\);/);
+});
+
+test("party lobby caches and realtime channels are cleared on account changes", () => {
+  assert.match(parties, /export function resetQuestPartyPlayerState\(\):void/);
+  assert.match(parties, /partySessionGeneration\+\+;\s*states\.clear\(\)/);
+  assert.match(parties, /chatChannels\.clear\(\)/);
+  assert.match(main, /resetQuestPartyPlayerState\(\)/);
 });
