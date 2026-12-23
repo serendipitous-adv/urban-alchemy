@@ -28,7 +28,11 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
     state.rooms=(rooms??[]) as PartyRoom[];
     const roomIds=state.rooms.map(r=>r.id);
     if(!chatChannels.has(questId)){
-      const channel=db().channel("quest-party-chat:"+questId).on("postgres_changes",{event:"INSERT",schema:"public",table:"ua_quest_party_messages",filter:"quest_id=eq."+questId},()=>{void loadQuestPartyLobby(questId);}).subscribe();
+      const channel=db().channel("quest-party-chat:"+questId)
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"ua_quest_party_messages",filter:"quest_id=eq."+questId},()=>{void loadQuestPartyLobby(questId);})
+        .on("postgres_changes",{event:"*",schema:"public",table:"ua_quest_attempts",filter:"quest_id=eq."+questId},()=>{void loadQuestPartyLobby(questId);})
+        .on("postgres_changes",{event:"*",schema:"public",table:"ua_quest_attempt_votes"},()=>{void loadQuestPartyLobby(questId);})
+        .subscribe();
       chatChannels.set(questId,channel);
     }
     if(roomIds.length){
