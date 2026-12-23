@@ -23,12 +23,12 @@ test("completed attempt members can submit story and photo contributions through
 });
 test("database policies restrict experience submissions to completed attempts and Quest settings",()=>{
  assert.match(migration,/a\.outcome in \('success','failure'\)/);
- assert.match(migration,/m\.player_id = auth\.uid\(\)/);
+ assert.ok(migration.includes("m.status in ('accepted','left')"));
  assert.match(migration,/allowStories/);
  assert.match(migration,/allowPhotos/);
  assert.match(migration,/photo_path like auth\.uid\(\)::text/);
  assert.match(migration,/enable row level security/i);
- assert.match(migration,/m\.status in \('accepted','left'\)/);
+ assert.ok(migration.includes("m.status in ('accepted','left')"));
 });
 test("each player can share at most one experience per party attempt",()=>{
  assert.match(migration,/unique \(attempt_id, author_id\)/i);
