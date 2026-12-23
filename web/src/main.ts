@@ -1285,19 +1285,36 @@ async function clearForumRealtime(): Promise<void> {
   await unsubscribeFromChannel(channel);
 }
 async function openCommunicationsForum(id: string): Promise<void> {
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
   await clearForumRealtime();
-  communicationsForumId = id; communicationsTopicId = ""; communicationsPosts = [];
-  communicationsTopics = await listForumTopics(id);
+  if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+  const nextTopics = await listForumTopics(id);
+  if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+  communicationsForumId = id;
+  communicationsTopicId = "";
+  communicationsPosts = [];
+  communicationsTopics = nextTopics;
 }
 async function openCommunicationsTopic(id: string): Promise<void> {
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
   await clearForumRealtime();
+  if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+  const nextPosts = await listForumPosts(id);
+  const nextProfiles = await getForumAuthorProfiles(nextPosts.map(post => post.author_id));
+  if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
   communicationsTopicId = id;
-  communicationsPosts = await listForumPosts(id);
-  communicationsAuthorProfiles = await getForumAuthorProfiles(communicationsPosts.map(post => post.author_id));
+  communicationsPosts = nextPosts;
+  communicationsAuthorProfiles = nextProfiles;
   forumRealtimeChannel = subscribeToForumTopicPosts(id, () => {
     void listForumPosts(id).then(async posts => {
       const profiles = await getForumAuthorProfiles(posts.map(post => post.author_id));
-      if (communicationsTopicId === id) { communicationsPosts = posts; communicationsAuthorProfiles = profiles; render(); }
+      if (generation === playerStateGeneration && requestedPlayerId === playerId && communicationsTopicId === id) {
+        communicationsPosts = posts;
+        communicationsAuthorProfiles = profiles;
+        render();
+      }
     }).catch(error => console.warn("Forum realtime refresh:", error));
   });
 }
