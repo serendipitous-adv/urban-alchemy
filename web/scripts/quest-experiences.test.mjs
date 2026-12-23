@@ -28,6 +28,7 @@ test("database policies restrict experience submissions to completed attempts an
  assert.match(migration,/allowPhotos/);
  assert.match(migration,/photo_path like auth\.uid\(\)::text/);
  assert.match(migration,/enable row level security/i);
+ assert.match(migration,/m\\.status in \\(\\'accepted\\',\\'left\\'\\)/);
 });
 test("each player can share at most one experience per party attempt",()=>{
  assert.match(migration,/unique \(attempt_id, author_id\)/i);
