@@ -7,7 +7,7 @@ type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"a
 type PartyMember = { id:string; room_id:string; player_id:string; status:"pending"|"accepted"|"declined"|"left"; requested_at:string; start_requested_at?:string|null };
 type PartyMessage = { id:string; room_id:string|null; sender_id:string; body:string; created_at:string };
 type QuestAttempt = { id:string; room_id:string; outcome:"pending"|"success"|"failure" };
-type AttemptParticipant = { attempt_id:string; player_id:string };
+type AttemptParticipant = { attempt_id:string; player_id:string; vote_eligible:boolean };
 type AttemptVote = { attempt_id:string; player_id:string; outcome:"success"|"failure" };
 type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; messages:Record<string,PartyMessage[]>; names:Record<string,string>; avatars:Record<string,string>; attempts:QuestAttempt[]; attemptParticipants:AttemptParticipant[]; attemptVotes:AttemptVote[]; userId:string; loading:boolean; error:string };
 const states = new Map<string,PartyState>();
@@ -49,7 +49,7 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
       const attemptIds=state.attempts.map(a=>a.id);
       if(attemptIds.length){
         const [{data:participants,error:participantError},{data:votes,error:voteError}]=await Promise.all([
-          db().from("ua_quest_attempt_participants").select("attempt_id,player_id").in("attempt_id",attemptIds),
+          db().from("ua_quest_attempt_participants").select("attempt_id,player_id,vote_eligible").in("attempt_id",attemptIds),
           db().from("ua_quest_attempt_votes").select("attempt_id,player_id,outcome").in("attempt_id",attemptIds)
         ]);
         if(participantError) throw participantError;
@@ -115,10 +115,13 @@ export function renderQuestPartyLobby(questId:string,coverUrl:string,questTitle:
     const roster=attempt?s!.attemptParticipants.filter(p=>p.attempt_id===attempt.id):[];
     const votes=attempt?s!.attemptVotes.filter(v=>v.attempt_id===attempt.id):[];
     const myParticipant=roster.some(p=>p.player_id===s!.userId);
+    const myVoteEligible=roster.some(p=>p.player_id===s!.userId&&p.vote_eligible);
+    const eligibleRoster=roster.filter(p=>p.vote_eligible);
+    const eligibleVotes=votes.filter(v=>eligibleRoster.some(p=>p.player_id===v.player_id));
     const myVote=votes.find(v=>v.player_id===s!.userId)?.outcome;
-    const voteSummary=votes.length+" OF "+roster.length+" VOTED · "+votes.filter(v=>v.outcome==="success").length+" SUCCESS / "+votes.filter(v=>v.outcome==="failure").length+" FAILURE";
-    const outcomeHtml=r.status==="started"&&attempt?.outcome==="pending"&&myParticipant
-      ? '<div class="quest-party-outcome-panel"><strong>AGREE ON THE QUEST OUTCOME</strong><p>Everyone who started this Quest must agree. You can change your vote until the party reaches agreement.</p><span>'+voteSummary+'</span><div><button data-quest-party-action="vote-success" data-room-id="'+r.id+'" '+(myVote==="success"?"disabled":"")+'>VOTE SUCCESS'+(myVote==="success"?" ✓":"")+'</button><button data-quest-party-action="vote-failure" data-room-id="'+r.id+'" '+(myVote==="failure"?"disabled":"")+'>VOTE NOT COMPLETED'+(myVote==="failure"?" ✓":"")+'</button></div></div>'
+    const voteSummary=eligibleVotes.length+" OF "+eligibleRoster.length+" VOTED · "+eligibleVotes.filter(v=>v.outcome==="success").length+" SUCCESS / "+eligibleVotes.filter(v=>v.outcome==="failure").length+" FAILURE";
+    const outcomeHtml=r.status==="started"&&attempt?.outcome==="pending"&&myParticipant&&myVoteEligible
+      ? '<div class="quest-party-outcome-panel"><strong>AGREE ON THE QUEST OUTCOME</strong><p>Everyone still participating must agree. Players who left before the Quest began remain reportable but are not required to vote. You can change your vote until agreement is reached.</p><span>'+voteSummary+'</span><div><button data-quest-party-action="vote-success" data-room-id="'+r.id+'" '+(myVote==="success"?"disabled":"")+'>VOTE SUCCESS'+(myVote==="success"?" ✓":"")+'</button><button data-quest-party-action="vote-failure" data-room-id="'+r.id+'" '+(myVote==="failure"?"disabled":"")+'>VOTE NOT COMPLETED'+(myVote==="failure"?" ✓":"")+'</button></div></div>'
       : attempt?.outcome==="success"||attempt?.outcome==="failure" ? '<div class="quest-party-outcome-record">QUEST '+attempt.outcome.toUpperCase()+' · UNANIMOUS</div>' : "";
     const reportHtml=attempt&&(attempt.outcome==="success"||attempt.outcome==="failure")&&myParticipant
       ? '<div class="quest-party-report-panel"><strong>PARTICIPATION CONCERN?</strong><p>Report privately if another member of this party did not complete their part.</p>'+roster.filter(p=>p.player_id!==s!.userId).map(p=>'<button class="quest-party-muted" data-quest-party-action="report-noncompletion" data-room-id="'+r.id+'" data-player-id="'+p.player_id+'">REPORT '+esc(s!.names[p.player_id]||"PLAYER")+'</button>').join("")+'</div>' : "";
