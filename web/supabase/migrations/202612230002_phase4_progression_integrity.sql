@@ -170,6 +170,8 @@ revoke insert, update, delete on public.ua_player_achievements from authenticate
 revoke insert, update, delete on public.ua_player_progress_events from authenticated;
 revoke insert, update, delete on public.ua_quest_attempts from authenticated;
 revoke insert, update, delete on public.ua_quest_attempt_sidequests from authenticated;
+revoke insert, update, delete on public.ua_quest_party_rooms from authenticated;
+revoke insert, update, delete on public.ua_quest_party_members from authenticated;
 revoke insert, update, delete on public.ua_quest_attempt_participants from authenticated;
 revoke insert, update, delete on public.ua_quest_attempt_votes from authenticated;
 revoke insert, update, delete on public.ua_quest_participation_reports from authenticated;
