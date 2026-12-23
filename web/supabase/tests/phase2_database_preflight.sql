@@ -1,114 +1,83 @@
 -- Phase 2 database-integrity preflight.
 -- READ ONLY. Run in the Supabase SQL Editor before changing migration history.
--- Returns one row / one cell so the result is easy to copy back into the audit.
+-- The page-based Quest schema is canonical. Legacy semantic/primitive tables
+-- are inventoried only; this script does not treat them as required or modify them.
+-- Returns one row / one cell for easy copying into the audit.
 
 select jsonb_pretty(jsonb_build_object(
-  'migration_history_table',
+  'migration_history',
     jsonb_build_object(
       'present', to_regclass('supabase_migrations.schema_migrations') is not null,
       'columns', coalesce((
-        select jsonb_agg(jsonb_build_object(
-          'column', column_name,
-          'data_type', data_type
-        ) order by ordinal_position)
+        select jsonb_agg(jsonb_build_object('column', column_name, 'data_type', data_type) order by ordinal_position)
         from information_schema.columns
-        where table_schema = 'supabase_migrations'
-          and table_name = 'schema_migrations'
+        where table_schema = 'supabase_migrations' and table_name = 'schema_migrations'
       ), '[]'::jsonb),
       'relevant_applied_versions',
-        case
-          when to_regclass('supabase_migrations.schema_migrations') is not null
+        case when to_regclass('supabase_migrations.schema_migrations') is not null
           then query_to_xml(
             $history$
-              select version
-              from supabase_migrations.schema_migrations
+              select version from supabase_migrations.schema_migrations
               where version in (
-                '202612110001',
-                '202612120002',
-                '202612160001',
-                '202612160002',
-                '202612170006'
-              )
-              order by version
-            $history$,
-            false, true, ''
+                '202612110001','202612120001','202612120002','202612130001',
+                '202612140001','202612140002','202612150004','202612150005',
+                '202612150006','202612160001','202612160002','202612160003',
+                '202612160004','202612160005','202612170006','202612170007',
+                '202612170008','202612170009','202612170010'
+              ) order by version
+            $history$, false, true, ''
           )::text
-          else null
-        end
+          else null end
     ),
-  'quest_primitive_proposals',
+  'canonical_page_quest_schema',
     jsonb_build_object(
-      'present', to_regclass('public.quest_primitive_proposals') is not null,
+      'tables', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'table', c.relname,
+          'rls_enabled', c.relrowsecurity,
+          'rls_forced', c.relforcerowsecurity,
+          'row_estimate', greatest(c.reltuples, 0)::bigint
+        ) order by c.relname)
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind = 'r'
+          and (c.relname = 'ua_quest_pages' or c.relname like 'ua_quest_%')
+      ), '[]'::jsonb),
       'columns', coalesce((
+        select jsonb_object_agg(t.table_name, t.columns)
+        from (
+          select table_name, jsonb_agg(jsonb_build_object(
+            'column', column_name, 'type', data_type, 'nullable', is_nullable
+          ) order by ordinal_position) as columns
+          from information_schema.columns
+          where table_schema = 'public'
+            and (table_name = 'ua_quest_pages' or table_name like 'ua_quest_%')
+          group by table_name
+        ) t
+      ), '{}'::jsonb),
+      'policies', coalesce((
         select jsonb_agg(jsonb_build_object(
-          'column', c.column_name,
-          'data_type', c.data_type,
-          'is_nullable', c.is_nullable,
-          'column_default', c.column_default
-        ) order by c.ordinal_position)
-        from information_schema.columns c
-        where c.table_schema = 'public'
-          and c.table_name = 'quest_primitive_proposals'
-      ), '[]'::jsonb),
-      'constraints', coalesce((
-        select jsonb_agg(jsonb_build_object(
-          'name', con.conname,
-          'definition', pg_get_constraintdef(con.oid)
-        ) order by con.conname)
-        from pg_constraint con
-        where con.conrelid = to_regclass('public.quest_primitive_proposals')
-      ), '[]'::jsonb),
-      'indexes', coalesce((
-        select jsonb_agg(indexdef order by indexname)
-        from pg_indexes
+          'table', tablename, 'policy', policyname, 'command', cmd,
+          'roles', roles, 'using', qual, 'with_check', with_check
+        ) order by tablename, policyname)
+        from pg_policies
         where schemaname = 'public'
-          and tablename = 'quest_primitive_proposals'
-      ), '[]'::jsonb),
-      'rls_enabled', coalesce((
-        select relrowsecurity
-        from pg_class
-        where oid = to_regclass('public.quest_primitive_proposals')
-      ), false)
+          and (tablename = 'ua_quest_pages' or tablename like 'ua_quest_%')
+      ), '[]'::jsonb)
     ),
-  'key_table_rls',
+  'legacy_quest_inventory_only',
     coalesce((
       select jsonb_agg(jsonb_build_object(
         'table', c.relname,
         'rls_enabled', c.relrowsecurity,
-        'rls_forced', c.relforcerowsecurity
+        'row_estimate', greatest(c.reltuples, 0)::bigint
       ) order by c.relname)
       from pg_class c
       join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public'
-        and c.relkind = 'r'
+      where n.nspname = 'public' and c.relkind = 'r'
         and c.relname in (
-          'quest_primitives',
-          'quest_patterns',
-          'quest_vocabulary',
-          'quest_primitive_proposals',
-          'quests',
-          'quest_versions',
-          'ua_quest_pages',
-          'ua_quest_sidequest_suggestions',
-          'ua_quest_party_lobbies',
-          'ua_quest_party_members'
+          'quest_primitives','quest_patterns','quest_vocabulary',
+          'quest_primitive_proposals','quests','quest_versions'
         )
-    ), '[]'::jsonb),
-  'key_table_columns',
-    coalesce((
-      select jsonb_object_agg(t.table_name, t.columns)
-      from (
-        select c.table_name,
-          jsonb_agg(c.column_name order by c.ordinal_position) as columns
-        from information_schema.columns c
-        where c.table_schema = 'public'
-          and c.table_name in (
-            'quests',
-            'quest_versions',
-            'ua_quest_pages',
-            'ua_quest_sidequest_suggestions'
-          )
-        group by c.table_name
-      ) t
-    ), '{}'::jsonb)
+    ), '[]'::jsonb)
 )) as database_integrity_preflight;
