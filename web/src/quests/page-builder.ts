@@ -345,6 +345,7 @@ export function resetQuestPlayerState(): void {
   loaded = false;
   loading = false;
   errorMessage = "";
+  selectedSideQuestIds = new Set<string>();
   resetQuestWorkspace();
 }
 export async function handleQuestPageAction(action: string, target: HTMLElement): Promise<void> {
