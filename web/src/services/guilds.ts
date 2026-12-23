@@ -114,6 +114,9 @@ export function resetGuildPlayerState(): void {
   myGuilds = [];
   guildMembershipStatuses = {};
   previewGuildId = "";
+  createdGuild = null;
+  inviteUrl = "";
+  step = 0;
   clearSelectedGuild();
 }
 export function renderGuildPreview(identityKind: string): string {
