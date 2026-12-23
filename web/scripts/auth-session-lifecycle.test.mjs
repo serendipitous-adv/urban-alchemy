@@ -40,3 +40,16 @@ test("manual sign-out suppresses duplicate SIGNED_OUT handling while the guest s
   assert.match(main, /localSignOutInProgress = true;\s*authTransitionInFlight = true;/);
   assert.match(main, /if \(localSignOutInProgress \|\| authTransitionInFlight\) return;/);
 });
+
+test("in-flight private reads cannot repopulate the prior player's state after a transition", () => {
+  assert.match(main, /let playerStateGeneration = 0/);
+  assert.match(main, /playerStateGeneration\+\+;\s*await clearPlayerRealtime\(\)/);
+  assert.match(main, /generation !== playerStateGeneration \|\| requestedPlayerId !== playerId/);
+  assert.match(main, /if \(generation === playerStateGeneration\) notificationSyncInFlight = false/);
+});
+
+test("in-flight guild directory and detail reads are invalidated on identity changes", () => {
+  assert.match(guilds, /let guildSessionGeneration = 0/);
+  assert.match(guilds, /if \(generation !== guildSessionGeneration\) return/);
+  assert.match(guilds, /guildSessionGeneration\+\+;\s*currentUserId = ""/);
+});
