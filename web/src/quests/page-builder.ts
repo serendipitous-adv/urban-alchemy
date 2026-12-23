@@ -2,6 +2,7 @@ import { requireSupabase } from "../lib/supabase";
 import type { Json } from "../lib/database.types";
 import { uploadPlayerAsset, getPlayerAssetUrl, preparePlayerImage } from "../services/playerProfiles";
 import { renderQuestPartyLobby } from "./party-lobby";
+import { loadQuestExperiences, renderQuestExperiences } from "./quest-experiences";
 
 type QuestStatus = "draft" | "published" | "archived";
 type SuggestionStatus = "pending" | "approved" | "rejected";
@@ -176,7 +177,7 @@ export async function loadQuestPages(): Promise<void> {
     }
     if (activeQuest) activeQuest = pages.find(page => page.id === activeQuest!.id) ?? null;
     loaded = true;
-    if (activeQuest) await loadSideQuestSuggestions(activeQuest.id);
+    if (activeQuest) await Promise.all([loadSideQuestSuggestions(activeQuest.id), loadQuestExperiences(activeQuest.id)]);
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : "Quest pages could not be loaded.";
     loaded = true;
@@ -271,7 +272,7 @@ function renderQuestPage(page: QuestPage): string {
       const maximumPlayers = Math.max(minimumPlayers, Math.min(100, Number(moduleConfig.settings.maximumPlayers ?? 3) || 3));
       body += renderQuestPartyLobby(page.id, page.banner_path ? getPlayerAssetUrl(page.banner_path) : "", page.title, minimumPlayers, maximumPlayers);
     } else if (module.key === "experiences") {
-      body += '<p class="quest-muted">Each party will have its own experience record. Parties and attempts are kept separate from this reusable page.</p>';
+      body += renderQuestExperiences(page, moduleConfig.settings, currentUserId);
     } else if (module.key === "contributions") {
       body += '<p class="quest-muted">Players can suggest improvements without directly changing the published Quest. The creator remains in control of accepted revisions.</p>';
     }
@@ -326,7 +327,8 @@ export async function handleQuestPageAction(action: string, target: HTMLElement)
     const page = pages.find(item => item.id === target.dataset.questId);
     if (!page) return;
     activeQuest = page; editing = false; preview = false; editingSideQuestId = "";
-    return loadSideQuestSuggestions(page.id);
+    await Promise.all([loadSideQuestSuggestions(page.id), loadQuestExperiences(page.id)]);
+    return;
   }
   if (action === "edit") { editing = true; return; }
   if (action === "edit-from-list") {
