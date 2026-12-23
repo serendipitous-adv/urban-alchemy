@@ -20,7 +20,7 @@ import { listMyNotifications, markNotificationRead, markAllNotificationsRead, ty
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
 import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace, toggleQuestSideQuest } from "./quests/page-builder";
 import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm } from "./quests/party-lobby";
-import { submitQuestExperienceForm } from "./quests/quest-experiences";
+import { loadQuestExperiences, submitQuestExperienceForm } from "./quests/quest-experiences";
 import { renderPlayerGuide } from "./services/playerGuide";
 import { loadPlayerAchievementSnapshot, loadHallOfFameLeaderboard, type PlayerAchievementSnapshot, type HallOfFameEntry } from "./services/achievements";
 import "./quests/page-builder.css";
@@ -2137,7 +2137,12 @@ app.addEventListener("click", (event: MouseEvent) => {
     return;
   }
   if (target.dataset.questPartyAction) {
-    void handleQuestPartyAction(target.dataset.questPartyAction, target).then(() => {
+    const partyAction = target.dataset.questPartyAction;
+    const partyQuestId = target.closest<HTMLElement>("[data-quest-party-quest]")?.dataset.questPartyQuest ?? "";
+    void handleQuestPartyAction(partyAction, target).then(async () => {
+      if (partyQuestId && ["start","complete-success","complete-failure"].includes(partyAction)) {
+        await loadQuestExperiences(partyQuestId);
+      }
       notice = target.dataset.questPartyAction === "accept" ? "Player accepted into the room."
         : target.dataset.questPartyAction === "decline" ? "Join request declined."
         : target.dataset.questPartyAction === "start" ? "Quest session started."
