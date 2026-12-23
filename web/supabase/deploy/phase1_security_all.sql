@@ -22,7 +22,7 @@ begin;
 
 -- Phase 1 / C1: make side-quest review a creator-only, verified-player operation.
 -- Status transitions are possible only through the locked, narrowly scoped RPC.
-revoke update, delete on table public.ua_quest_sidequest_suggestions from public, anon, authenticated;
+revoke all privileges on table public.ua_quest_sidequest_suggestions from public, anon, authenticated;
 grant select, insert on table public.ua_quest_sidequest_suggestions to authenticated;
 
 create or replace function public.ua_review_quest_sidequest(
