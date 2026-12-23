@@ -19,7 +19,7 @@ import { listAccessibleForums, listForumTopics, listForumPosts, createStandalone
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
 import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQuestPageForm, handleQuestPageSearch, hasOwnedQuestPage, resetQuestWorkspace, resetQuestPlayerState, toggleQuestSideQuest } from "./quests/page-builder";
-import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm } from "./quests/party-lobby";
+import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm, resetQuestPartyPlayerState } from "./quests/party-lobby";
 import { loadQuestExperiences, resetQuestExperienceState, submitQuestExperienceForm } from "./quests/quest-experiences";
 import { renderPlayerGuide } from "./services/playerGuide";
 import { loadPlayerAchievementSnapshot, loadHallOfFameLeaderboard, type PlayerAchievementSnapshot, type HallOfFameEntry } from "./services/achievements";
@@ -482,6 +482,7 @@ async function clearPlayerScopedState(): Promise<void> {
   resetGuildPlayerState();
   resetQuestPlayerState();
   resetQuestExperienceState();
+  resetQuestPartyPlayerState();
 
   playerDisplayName = "PLAYER";
   playerHandle = "";
