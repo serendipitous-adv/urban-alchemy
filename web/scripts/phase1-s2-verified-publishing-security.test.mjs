@@ -39,3 +39,9 @@ test("client gives early verified-player feedback for publishing and uploads", (
   assert.ok(quest.includes('status === "published" && (userData.user.is_anonymous || !userData.user.email_confirmed_at)'));
   assert.ok(workshop.includes("!user.email_confirmed_at"));
 });
+
+
+test("legacy composition Quest policies are conditional for page-only databases", () => {
+  assert.match(migration, /if to_regclass\('public\.quests'\) is not null then/i);
+  assert.match(migration, /if to_regclass\('public\.quests'\) is not null[\s\S]*?to_regclass\('public\.quest_versions'\) is not null/i);
+});
