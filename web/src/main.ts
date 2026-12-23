@@ -157,6 +157,7 @@ window.addEventListener("unhandledrejection", event => {
 let platformStatus = "CONNECTING";
 let authTransitionInFlight = false;
 let localSignOutInProgress = false;
+let playerStateGeneration = 0;
 let playerDisplayName = "PLAYER";
 let playerHandle = "";
 let playerId = "";
@@ -397,10 +398,18 @@ function headerNotificationsMenu(): string {
 
 async function refreshNotificationFeed(): Promise<void> {
   if (!playerId || notificationSyncInFlight) return;
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
   notificationSyncInFlight = true;
-  try { notificationFeed = await listMyNotifications(100); nextAwardPrompt(); }
-  catch (error) { console.warn("Urban Alchemy notifications:", error); }
-  finally { notificationSyncInFlight = false; }
+  try {
+    const nextNotifications = await listMyNotifications(100);
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    notificationFeed = nextNotifications;
+    nextAwardPrompt();
+  } catch (error) { console.warn("Urban Alchemy notifications:", error); }
+  finally {
+    if (generation === playerStateGeneration) notificationSyncInFlight = false;
+  }
 }
 function nextAwardPrompt(): void {
   if (activeAwardPrompt) return;
@@ -467,6 +476,7 @@ async function clearPlayerRealtime(): Promise<void> {
 }
 
 async function clearPlayerScopedState(): Promise<void> {
+  playerStateGeneration++;
   await clearPlayerRealtime();
   clearSelectedGuild();
   resetGuildPlayerState();
@@ -1217,30 +1227,56 @@ function openDirectMessageThread(selectedPlayerId: string): void {
 }
 
 async function loadMessenger(): Promise<void> {
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
+  if (!requestedPlayerId) return;
   try {
-    directMessages = await listDirectMessages();
-    groupConversations = await listMyGroupConversations();
-    const otherIds = [...new Set(directMessages.map(message => message.sender_id === playerId ? message.recipient_id : message.sender_id))];
-    messagePlayers = await listMessagePlayers(otherIds);
+    const nextDirectMessages = await listDirectMessages();
+    const nextGroupConversations = await listMyGroupConversations();
+    const otherIds = [...new Set(nextDirectMessages.map(message => message.sender_id === requestedPlayerId ? message.recipient_id : message.sender_id))];
+    const nextMessagePlayers = await listMessagePlayers(otherIds);
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    directMessages = nextDirectMessages;
+    groupConversations = nextGroupConversations;
+    messagePlayers = nextMessagePlayers;
     // Keep the selected conversation ID even if profile visibility prevents loading its card details.
     // The thread is authorized by the direct-message relationship, not by profile-directory visibility.
-    if (!messageRealtimeChannel && playerId) messageRealtimeChannel = subscribeToDirectMessages(playerId, message => {
-      if (message.sender_id !== playerId && message.recipient_id !== playerId) return;
+    if (!messageRealtimeChannel && playerId) messageRealtimeChannel = subscribeToDirectMessages(requestedPlayerId, message => {
+      if (generation !== playerStateGeneration || (message.sender_id !== playerId && message.recipient_id !== playerId)) return;
       void loadMessenger().then(() => { if (activeModule === "communications" && selectedTab === "Messages") render(); });
       void refreshNotificationFeed();
     });
   } catch (error) {
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
     rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Messages could not be loaded.";
   }
 }
 
 async function loadCommunicationsInbox(): Promise<void> {
-  try { communicationsNotifications = await listMyNotifications(100); notificationFeed = communicationsNotifications; }
-  catch (error) { rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded."; }
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
+  try {
+    const nextNotifications = await listMyNotifications(100);
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    communicationsNotifications = nextNotifications;
+    notificationFeed = nextNotifications;
+  } catch (error) {
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Inbox could not be loaded.";
+  }
 }
 async function loadCommunicationsForums(): Promise<void> {
-  try { communicationsForums = await listAccessibleForums(); communicationsError = ""; }
-  catch (error) { rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Forums could not be loaded."; }
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
+  try {
+    const nextForums = await listAccessibleForums();
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    communicationsForums = nextForums;
+    communicationsError = "";
+  } catch (error) {
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    rememberProblemError("COMMUNICATIONS ACTION", error); communicationsError = error instanceof Error ? error.message : "Forums could not be loaded.";
+  }
 }
 async function clearForumRealtime(): Promise<void> {
   if (!forumRealtimeChannel) return;
@@ -1298,16 +1334,24 @@ function devicesContent(): string {
 }
 
 async function refreshPlayerSessions(): Promise<void> {
+  const generation = playerStateGeneration;
+  const requestedPlayerId = playerId;
+  if (!requestedPlayerId) return;
   sessionsLoading = true;
   sessionsError = "";
   render();
   try {
-    playerSessions = await listMySessions();
+    const nextSessions = await listMySessions();
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
+    playerSessions = nextSessions;
   } catch (error) {
+    if (generation !== playerStateGeneration || requestedPlayerId !== playerId) return;
     sessionsError = error instanceof Error ? error.message : "Could not load sessions.";
   } finally {
-    sessionsLoading = false;
-    if (activeModule === "player") render();
+    if (generation === playerStateGeneration) {
+      sessionsLoading = false;
+      if (activeModule === "player") render();
+    }
   }
 }
 
