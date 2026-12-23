@@ -349,40 +349,58 @@ create policy "Verified players update their own player assets" on storage.objec
     and public.ua_is_verified_player()
   );
 
--- The composition-based Quest publisher uses a SECURITY INVOKER RPC. Replace its
--- broad creator policy with operation-specific policies so the RPC cannot publish
--- through an unverified email-linked session.
-drop policy if exists "Creators manage their own quests" on public.quests;
-create policy "Creators read their own quests" on public.quests
-  for select to authenticated
-  using (creator_id = auth.uid());
-create policy "Verified players publish quests" on public.quests
-  for insert to authenticated
-  with check (
-    creator_id = auth.uid()
-    and status = 'published'
-    and public.ua_is_verified_player()
-  );
-create policy "Verified players update their own quests" on public.quests
-  for update to authenticated
-  using (creator_id = auth.uid())
-  with check (creator_id = auth.uid() and public.ua_is_verified_player());
-create policy "Creators delete their own quests" on public.quests
-  for delete to authenticated
-  using (creator_id = auth.uid());
+-- The legacy composition-based Quest publisher is optional in this
+-- deployment: newer projects may use only ua_quest_pages. Harden the legacy
+-- tables when present, but do not fail a clean/page-only database because the
+-- retired public.quests or public.quest_versions relations are absent.
+do $phase1_legacy_quest_policy$
+begin
+  if to_regclass('public.quests') is not null then
+    execute 'drop policy if exists "Creators manage their own quests" on public.quests';
+    execute $policy$
+      create policy "Creators read their own quests" on public.quests
+        for select to authenticated using (creator_id = auth.uid())
+    $policy$;
+    execute $policy$
+      create policy "Verified players publish quests" on public.quests
+        for insert to authenticated
+        with check (
+          creator_id = auth.uid()
+          and status = 'published'
+          and public.ua_is_verified_player()
+        )
+    $policy$;
+    execute $policy$
+      create policy "Verified players update their own quests" on public.quests
+        for update to authenticated
+        using (creator_id = auth.uid())
+        with check (creator_id = auth.uid() and public.ua_is_verified_player())
+    $policy$;
+    execute $policy$
+      create policy "Creators delete their own quests" on public.quests
+        for delete to authenticated using (creator_id = auth.uid())
+    $policy$;
+  end if;
 
-drop policy if exists "Creators add versions to their quests" on public.quest_versions;
-create policy "Verified players add published quest versions" on public.quest_versions
-  for insert to authenticated
-  with check (
-    created_by = auth.uid()
-    and published_at is not null
-    and public.ua_is_verified_player()
-    and exists (
-      select 1 from public.quests q
-      where q.id = quest_id and q.creator_id = auth.uid()
-    )
-  );
+  if to_regclass('public.quests') is not null
+     and to_regclass('public.quest_versions') is not null then
+    execute 'drop policy if exists "Creators add versions to their quests" on public.quest_versions';
+    execute $policy$
+      create policy "Verified players add published quest versions" on public.quest_versions
+        for insert to authenticated
+        with check (
+          created_by = auth.uid()
+          and published_at is not null
+          and public.ua_is_verified_player()
+          and exists (
+            select 1 from public.quests q
+            where q.id = quest_id and q.creator_id = auth.uid()
+          )
+        )
+    $policy$;
+  end if;
+end;
+$phase1_legacy_quest_policy$;
 
 -- Guild media is also a player upload surface; retain owner-folder checks and
 -- add the same verified-player requirement for new and replaced objects.
