@@ -83,3 +83,31 @@ using (
   )
 );
 grant select, insert, delete on public.ua_quest_experiences to authenticated;
+
+
+-- Preserve read access to a player's own attempt history if they leave after participating.
+drop policy if exists "Party members can read Quest attempts" on public.ua_quest_attempts;
+create policy "Party members can read Quest attempts"
+on public.ua_quest_attempts for select to authenticated
+using (
+  exists (
+    select 1 from public.ua_quest_party_members m
+    where m.room_id = ua_quest_attempts.room_id
+      and m.player_id = auth.uid()
+      and m.status in ('accepted','left')
+  )
+);
+
+drop policy if exists "Party members can read attempt side quests" on public.ua_quest_attempt_sidequests;
+create policy "Party members can read attempt side quests"
+on public.ua_quest_attempt_sidequests for select to authenticated
+using (
+  exists (
+    select 1
+    from public.ua_quest_attempts a
+    join public.ua_quest_party_members m on m.room_id = a.room_id
+    where a.id = ua_quest_attempt_sidequests.attempt_id
+      and m.player_id = auth.uid()
+      and m.status in ('accepted','left')
+  )
+);
