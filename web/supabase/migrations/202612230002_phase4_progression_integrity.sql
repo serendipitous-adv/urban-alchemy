@@ -42,23 +42,25 @@ alter table public.ua_quest_attempt_participants enable row level security;
 alter table public.ua_quest_attempt_votes enable row level security;
 alter table public.ua_quest_participation_reports enable row level security;
 
+create or replace function public.ua_is_quest_attempt_participant(p_attempt_id uuid)
+returns boolean language sql stable security definer set search_path = public, pg_temp as $
+  select exists (
+    select 1 from public.ua_quest_attempt_participants
+    where attempt_id = p_attempt_id and player_id = auth.uid()
+  );
+$;
+revoke all on function public.ua_is_quest_attempt_participant(uuid) from public, anon;
+grant execute on function public.ua_is_quest_attempt_participant(uuid) to authenticated;
+
 drop policy if exists "Attempt participants can read their roster" on public.ua_quest_attempt_participants;
 create policy "Attempt participants can read their roster"
 on public.ua_quest_attempt_participants for select to authenticated
-using (exists (
-  select 1 from public.ua_quest_attempt_participants self
-  where self.attempt_id = ua_quest_attempt_participants.attempt_id
-    and self.player_id = auth.uid()
-));
+using (public.ua_is_quest_attempt_participant(attempt_id));
 
 drop policy if exists "Attempt participants can read votes" on public.ua_quest_attempt_votes;
 create policy "Attempt participants can read votes"
 on public.ua_quest_attempt_votes for select to authenticated
-using (exists (
-  select 1 from public.ua_quest_attempt_participants self
-  where self.attempt_id = ua_quest_attempt_votes.attempt_id
-    and self.player_id = auth.uid()
-));
+using (public.ua_is_quest_attempt_participant(attempt_id));
 
 grant select on public.ua_quest_attempt_participants, public.ua_quest_attempt_votes to authenticated;
 revoke all on public.ua_quest_participation_reports from public, anon, authenticated;
@@ -94,7 +96,7 @@ insert into public.ua_quest_attempt_participants(attempt_id, player_id)
 select a.id, m.player_id
 from public.ua_quest_attempts a
 join public.ua_quest_party_members m on m.room_id = a.room_id
-where m.status in ('accepted','left')
+where m.status in ('accepted','left') and m.requested_at <= a.started_at
 on conflict (attempt_id, player_id) do nothing;
 
 create or replace function public.ua_cast_quest_attempt_vote(p_room_id uuid, p_outcome text)
