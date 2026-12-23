@@ -35,6 +35,7 @@ let guildForumPosts: ForumPost[] = [];
 let guildForumAuthorProfiles: Record<string, ForumAuthorProfile> = {};
 let guildForumTopicId = "";
 let currentUserId = "";
+let guildSessionGeneration = 0;
 let guildSection = "Overview";
 let editingGuild = false;
 let pendingInviteToken = new URLSearchParams(window.location.search).get("guild_invite") || "";
@@ -108,6 +109,7 @@ export function clearSelectedGuild(): void {
 }
 
 export function resetGuildPlayerState(): void {
+  guildSessionGeneration++;
   currentUserId = "";
   myGuilds = [];
   guildMembershipStatuses = {};
@@ -139,53 +141,72 @@ export function renderGuildsTab(tab: string, identityKind: string): string {
   return `<section class="workspace-content panel guilds-panel"><div class="guild-explore-head"><div><span class="guild-kicker">GUILDS / EXPLORE</span><h2>Find your people. Make something happen.</h2><p class="workspace-lead">Guilds are groups organized around a shared purpose, craft, interest, or undertaking.</p></div></div>${guilds.length ? `<div class="guild-explore-grid">${guilds.map(g => guildCard(g)).join("")}</div>` : '<div class="guild-empty"><strong>Nothing new to see here.</strong><p>You\'ve explored all the Guilds available to you. Check back later as new Guilds appear.</p></div>'}${renderGuildPreview(identityKind)}</section>`;
 }
 export async function loadGuildDirectory(): Promise<void> {
+  const generation = guildSessionGeneration;
   try {
     const client = requireSupabase() as any;
-    const { data: auth } = await client.auth.getUser(); currentUserId = auth.user?.id || "";
+    const { data: auth } = await client.auth.getUser();
+    const nextCurrentUserId = auth.user?.id || "";
     const fields = "id,name,slug,tagline,purpose,first_project,visibility,join_policy,owner_id,profile_image_path,cover_image_path,location_city,location_state";
     const { data: publicRows } = await client.from("guilds").select(fields).eq("status","published").eq("visibility","public").order("created_at",{ascending:false}).limit(50);
     const publicGuilds = (publicRows || []) as GuildRow[];
-    if (currentUserId) {
-      const { data: mine } = await client.from("guild_memberships").select("guild:guilds("+fields+")").eq("user_id", currentUserId).eq("status","active");
+    let nextMyGuilds: GuildRow[] = [];
+    if (nextCurrentUserId) {
+      const { data: mine } = await client.from("guild_memberships").select("guild:guilds("+fields+")").eq("user_id", nextCurrentUserId).eq("status","active");
       const uniqueGuilds = new Map<string, GuildRow>();
       for (const row of (mine || []) as any[]) {
         const guild = row.guild as GuildRow | null;
         if (guild?.id && !uniqueGuilds.has(guild.id)) uniqueGuilds.set(guild.id, guild);
       }
-      myGuilds = [...uniqueGuilds.values()];
-    } else {
-      myGuilds = [];
+      nextMyGuilds = [...uniqueGuilds.values()];
     }
-    if (currentUserId) {
-      const { data: memberships } = await client.from("guild_memberships").select("guild_id,status").eq("user_id",currentUserId);
-      guildMembershipStatuses = Object.fromEntries((memberships || []).map((item:any)=>[item.guild_id,item.status]));
-    } else guildMembershipStatuses = {};
+    let nextMembershipStatuses: Record<string, string> = {};
+    if (nextCurrentUserId) {
+      const { data: memberships } = await client.from("guild_memberships").select("guild_id,status").eq("user_id",nextCurrentUserId);
+      nextMembershipStatuses = Object.fromEntries((memberships || []).map((item:any)=>[item.guild_id,item.status]));
+    }
+    if (generation !== guildSessionGeneration) return;
+    currentUserId = nextCurrentUserId;
+    myGuilds = nextMyGuilds;
+    guildMembershipStatuses = nextMembershipStatuses;
     // Explore is a discovery list, not a second copy of My Guilds. Filter here
     // in the directory data layer so active memberships never reach the cards.
     guilds = publicGuilds.filter(guild => guildMembershipStatuses[guild.id] !== "active");
-  } catch (error) { console.warn("Guild directory:", error); }
+  } catch (error) { if (generation === guildSessionGeneration) console.warn("Guild directory:", error); }
 }
 export async function openGuild(id: string): Promise<void> {
+  const generation = guildSessionGeneration;
+  const requestedUserId = currentUserId;
   const client = requireSupabase() as any;
   const { data, error } = await client.from("guilds").select("id,name,slug,tagline,purpose,first_project,visibility,join_policy,owner_id,profile_image_path,cover_image_path,location_city,location_state").eq("id",id).single();
   if (error) throw error;
-  selectedGuild = data as GuildRow; guildSection = "Overview"; editingGuild = false; guildForumTopics = []; guildForumPosts = []; guildForumTopicId = "";
-  try { selectedGuildForums = await listGuildForums(id); }
-  catch (error) { console.warn("Guild Communications forums:", error); selectedGuildForums = []; }
+  if (generation !== guildSessionGeneration) return;
+  let nextForums: GuildForum[] = [];
+  try { nextForums = await listGuildForums(id); }
+  catch (error) { console.warn("Guild Communications forums:", error); }
   const { data: memberships, error: membershipError } = await client.rpc("ua_list_public_guild_members", { p_guild_id: id });
   if (membershipError) throw membershipError;
-  selectedGuildMembers = (memberships || []).map((m:any)=>({
+  const nextMembers = (memberships || []).map((m:any)=>({
     id: m.user_id,
     user_id: m.user_id,
     role: m.role,
     status: m.status,
     profile: { display_name: m.display_name, handle: m.handle, avatar_path: m.avatar_path }
   }));
-  selectedGuildInvites = [];
-  if (currentUserId && currentUserId === selectedGuild.owner_id) {
+  let nextInvites: InviteRow[] = [];
+  if (requestedUserId && requestedUserId === (data as GuildRow).owner_id) {
     const { data: invites } = await client.from("guild_invites").select("id,use_count,max_uses,expires_at,revoked_at,created_at").eq("guild_id",id).order("created_at",{ascending:false});
-    selectedGuildInvites = (invites || []) as InviteRow[];
+    nextInvites = (invites || []) as InviteRow[];
   }
+  if (generation !== guildSessionGeneration || requestedUserId !== currentUserId) return;
+  selectedGuild = data as GuildRow;
+  guildSection = "Overview";
+  editingGuild = false;
+  guildForumTopics = [];
+  guildForumPosts = [];
+  guildForumTopicId = "";
+  selectedGuildForums = nextForums;
+  selectedGuildMembers = nextMembers;
+  selectedGuildInvites = nextInvites;
 }
 export function saveGuildDraftFromForm(form: HTMLFormElement): void { if (form.id === "guild-create-form") collectForm(form); }
 function collectForm(form: HTMLFormElement): void {
