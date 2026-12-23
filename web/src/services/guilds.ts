@@ -43,6 +43,16 @@ function loadDraft(): GuildDraft { try { return { ...emptyDraft(), ...JSON.parse
 function saveDraft(): void { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }
 function esc(value: string): string { return String(value || "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c] || c)); }
 function publicImage(path?: string | null): string { if (!path) return ""; const { data } = requireSupabase().storage.from("guild-assets").getPublicUrl(path); return data.publicUrl; }
+function cssImageUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return "";
+    // CSS string context: quote/backslash/control characters are escaped
+    // independently of HTML attribute escaping.
+    const safe = url.href.replace(/[\\\"\\x00-\\x1f\\x7f]/g, ch => "\\\\" + ch);
+    return `url("${safe}")`;
+  } catch { return ""; }
+}
 function forumAuthorLabel(authorId: string): string { const profile = guildForumAuthorProfiles[authorId]; return profile?.handle ? "@" + profile.handle : profile?.display_name || "Player"; }
 function stepFields(): string {
   if (step === 0) return `<label>GUILD NAME<input name="name" maxlength="48" required value="${esc(draft.name)}" placeholder="What will people call it?"></label><label>SHORT INTRODUCTION<input name="tagline" maxlength="120" required value="${esc(draft.tagline)}" placeholder="A clear invitation in one sentence"></label>`;
@@ -59,7 +69,7 @@ function wizard(identityKind: string): string {
 function guildCard(g: GuildRow, relationship: "created" | "member" | "explore" = "explore"): string {
   const img = publicImage(g.profile_image_path);
   const cover = publicImage(g.cover_image_path);
-  const coverStyle = cover ? ` style="background-image:linear-gradient(180deg,rgba(5,13,9,.02) 10%,rgba(5,13,9,.72) 100%),url('${esc(cover)}')"` : "";
+  const coverStyle = cover ? ` style="background-image:linear-gradient(180deg,rgba(5,13,9,.02) 10%,rgba(5,13,9,.72) 100%), ${cssImageUrl(cover)}"` : "";
   return `<button class="guild-card guild-card-button guild-explore-card" data-guild-id="${g.id}">
     <span class="guild-explore-cover${cover ? " has-cover" : ""}"${coverStyle}><span class="guild-explore-cover-label">GUILD / ${g.visibility.toUpperCase()}</span></span>
     <span class="guild-explore-content"><span class="guild-explore-avatar">${img ? `<img src="${esc(img)}" alt="">` : "⌘"}</span><span class="guild-card-copy"><strong>${esc(g.name)}</strong>${relationship !== "explore" ? `<span class="guild-card-role guild-card-role-${relationship}">${relationship === "created" ? "CREATED BY YOU" : "MEMBER"}</span>` : ""}<span>${esc(g.tagline || g.purpose || "A guild in the making.")}</span>${g.location_city&&g.location_state?`<small class="guild-card-location">⌖ ${esc(g.location_city)}, ${esc(g.location_state)}</small>`:""}<small>ENTER GUILD HOME ↗</small></span></span>
