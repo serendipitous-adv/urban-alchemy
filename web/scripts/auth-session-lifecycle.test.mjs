@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+const guilds = readFileSync(new URL("../src/services/guilds.ts", import.meta.url), "utf8");
+
+test("external Supabase sign-outs trigger a clean player-session bootstrap", () => {
+  assert.match(main, /if \(event === "SIGNED_OUT"\)[\s\S]*?rebootstrapAfterAuthTransition\(\)/);
+  assert.match(main, /async function rebootstrapAfterAuthTransition\(\): Promise<void>/);
+  assert.match(main, /await clearPlayerScopedState\(\);\s*await applyPlatformState\(\);/);
+});
+
+test("auth transitions remove all player-scoped realtime channels and typing presence", () => {
+  assert.match(main, /stopMessengerTypingPresence\(\);\s*const channels = \[[\s\S]*?groupRealtimeChannel,[\s\S]*?forumRealtimeChannel/);
+  assert.match(main, /groupRealtimeChannel = null;\s*forumRealtimeChannel = null;/);
+});
+
+test("player identity changes clear cached private profile, communications, and progression state", () => {
+  for (const field of [
+    "playerAssociations = null",
+    "playerFeed = []",
+    "playerSessions = []",
+    "directMessages = []",
+    "groupMessages = []",
+    "communicationsPosts = []",
+    "notificationFeed = []",
+    "playerAchievementSnapshot = null",
+    "activeAwardPrompt = null",
+  ]) assert.ok(main.includes(field), `Missing reset: ${field}`);
+});
+
+test("guild account transitions clear cached memberships and selected private guild data", () => {
+  assert.match(guilds, /export function resetGuildPlayerState\(\): void/);
+  assert.match(guilds, /currentUserId = "";\s*myGuilds = \[\];\s*guildMembershipStatuses = \{\};/);
+  assert.match(main, /resetGuildPlayerState\(\)/);
+});
+
+test("manual sign-out suppresses duplicate SIGNED_OUT handling while the guest session is restored", () => {
+  assert.match(main, /localSignOutInProgress = true;\s*authTransitionInFlight = true;/);
+  assert.match(main, /if \(localSignOutInProgress \|\| authTransitionInFlight\) return;/);
+});
