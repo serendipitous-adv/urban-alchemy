@@ -2395,3 +2395,28 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
   width: 100%;
   min-height: 64px;
 }
+
+
+/* Quest experience history and contributions */
+.quest-experiences{margin-top:20px;padding:18px;border:1px solid #30453a;background:linear-gradient(145deg,#13201d,#0f1818)}
+.quest-experiences-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.quest-experiences-heading strong,.quest-experience-kicker{font:9px var(--mono);letter-spacing:1px;color:#91b9a0}
+.quest-experience-note{font-size:11px;line-height:1.65;color:#82998d}
+.quest-attempt-list,.quest-experience-list{display:grid;gap:10px;margin:12px 0 20px}
+.quest-attempt-card,.quest-experience-card{padding:14px;border:1px solid #293d34;background:#101a18}
+.quest-attempt-head,.quest-experience-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.quest-attempt-head strong,.quest-experience-head strong{font:500 14px var(--display);color:#dcebe1}
+.quest-attempt-state{font:8px var(--mono);letter-spacing:1px;color:#a6d5b4}
+.quest-attempt-state.failure{color:#e4a99c}
+.quest-attempt-meta,.quest-experience-meta{font:9px var(--mono);color:#728b7d;margin:7px 0}
+.quest-attempt-sidequests{margin:10px 0 0;padding-left:18px;color:#b4c9bc;font-size:11px;line-height:1.7}
+.quest-attempt-sidequests small{color:#789486}
+.quest-experience-form{display:grid;gap:10px;margin:15px 0 20px;padding:15px;border:1px solid #385342;background:#14221c}
+.quest-experience-form label{display:grid;gap:6px;font:9px var(--mono);letter-spacing:1px;color:#91aa9a}
+.quest-experience-form textarea,.quest-experience-form select,.quest-experience-form input[type=file]{width:100%;min-height:42px;border:1px solid #30483c;background:#0c1514;color:#e5eee9;padding:10px;font:12px 'DM Sans',sans-serif}
+.quest-experience-form textarea{resize:vertical;min-height:100px}
+.quest-experience-form small{font:9px/1.6 var(--mono);color:#70897b}
+.quest-experience-card p{font-size:12px;line-height:1.7;color:#c4d7ca;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.quest-experience-photo{display:block;max-width:100%;max-height:420px;object-fit:contain;margin-top:10px;border:1px solid #30453a}
+.quest-experience-empty{padding:13px;border:1px dashed #30453a;color:#82998d;font-size:11px;line-height:1.7}
+@media(max-width:700px){.quest-experiences{padding:13px}.quest-experience-form{padding:12px}.quest-experience-photo{max-height:300px}}
