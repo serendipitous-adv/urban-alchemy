@@ -14,7 +14,7 @@ import { findMessageRecipient, listDirectMessages, listMessagePlayers, searchMes
 import { createGroupConversation, listMyGroupConversations, listGroupMessages, listGroupMembers, sendGroupMessage, joinGroupTypingPresence, subscribeToGroupMessages, type GroupConversation, type GroupMessage } from "./services/groupMessenger";
 import { followPlayer, unfollowPlayer, isFollowingPlayer, renderPlayerActionTrigger, listMyPlayerFollowers, listMyPlayerFollowing, type PlayerAssociation } from "./services/playerActions";
 import { fetchWorldMetrics, recordSiteVisit, type WorldMetrics } from "./services/worldMetrics";
-import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview, clearSelectedGuild } from "./services/guilds";
+import { renderGuildsTab, handleGuildsSubmit, handleGuildsAction, loadGuildDirectory, hasPendingGuildInvite, saveGuildDraftFromForm, openGuild, handleGuildImageUpload, setGuildSection, openGuildForumTopic, returnToGuildForumTopics, deleteGuildForumTopic, refreshGuildForumPosts, showGuildPreview, closeGuildPreview, renderGuildPreview, joinGuildFromPreview, clearSelectedGuild, resetGuildPlayerState } from "./services/guilds";
 import { listAccessibleForums, listForumTopics, listForumPosts, createStandaloneForum, createForumTopic, replyToForumTopic, editForumPost, deleteForumPost, type CommunicationForum, type ForumTopic, type ForumPost } from "./services/communications";
 import { listMyNotifications, markNotificationRead, markAllNotificationsRead, type PlatformNotification } from "./services/notifications";
 import { subscribeToForumTopicPosts, subscribeToMyNotifications, subscribeToDirectMessages, unsubscribeFromChannel } from "./services/realtime";
@@ -155,6 +155,8 @@ window.addEventListener("unhandledrejection", event => {
 });
 
 let platformStatus = "CONNECTING";
+let authTransitionInFlight = false;
+let localSignOutInProgress = false;
 let playerDisplayName = "PLAYER";
 let playerHandle = "";
 let playerId = "";
@@ -448,12 +450,104 @@ function startNotificationRealtime(): void {
   });
 }
 async function clearPlayerRealtime(): Promise<void> {
-  const channels = [notificationRealtimeChannel, messageRealtimeChannel].filter((channel): channel is RealtimeChannel => Boolean(channel));
+  stopMessengerTypingPresence();
+  const channels = [
+    notificationRealtimeChannel,
+    messageRealtimeChannel,
+    groupRealtimeChannel,
+    forumRealtimeChannel,
+  ].filter((channel): channel is RealtimeChannel => Boolean(channel));
   notificationRealtimeChannel = null;
   messageRealtimeChannel = null;
+  groupRealtimeChannel = null;
+  forumRealtimeChannel = null;
   await Promise.all(channels.map(channel => unsubscribeFromChannel(channel).catch(error => {
     console.warn("Urban Alchemy realtime cleanup:", error);
   })));
+}
+
+async function clearPlayerScopedState(): Promise<void> {
+  await clearPlayerRealtime();
+  clearSelectedGuild();
+  resetGuildPlayerState();
+  resetQuestWorkspace();
+
+  playerDisplayName = "PLAYER";
+  playerHandle = "";
+  playerId = "";
+  accountEmail = "";
+  pendingEmailChange = "";
+  identityKind = "";
+  currentPlayerProfile = null;
+  viewedPlayerProfile = null;
+  playerUpdates = [];
+  playerProfileLoading = false;
+  playerAssociations = null;
+  playerAssociationsLoading = false;
+  playerAssociationsError = "";
+  playerFeed = [];
+  playerFeedLoading = false;
+  playerFeedError = "";
+  discoverablePlayers = [];
+  playerDirectoryLoading = false;
+  playerDirectoryError = "";
+  viewedPlayerFollowing = false;
+  playerFollowActionLoading = false;
+  playerSessions = [];
+  sessionsLoading = false;
+  sessionsError = "";
+
+  directMessages = [];
+  messagePlayers = {};
+  activeMessagePlayerId = "";
+  groupConversations = [];
+  activeGroupId = "";
+  groupMessages = [];
+  groupPlayers = {};
+  typingComposerFocused = false;
+  remotePlayerTyping = false;
+
+  communicationsForums = [];
+  communicationsForumId = "";
+  communicationsTopics = [];
+  communicationsTopicId = "";
+  communicationsPosts = [];
+  communicationsAuthorProfiles = {};
+  communicationsNotifications = [];
+  communicationsError = "";
+  forumPostDialog = null;
+
+  notificationFeed = [];
+  activeAwardPrompt = null;
+  notificationSyncInFlight = false;
+  playerAchievementSnapshot = null;
+  hallOfFameLeaderboard = [];
+  hallOfFameError = "";
+  achievementLoadError = "";
+  instrumentTileOrders = [];
+
+  headerMenuOpen = null;
+  playerActionMenu = null;
+  playerActionConfirm = null;
+  if (playerPressTimer !== null) window.clearTimeout(playerPressTimer);
+  playerPressTimer = null;
+  playerLongPressTriggered = false;
+  signupOpen = false;
+  loginOpen = false;
+  profileEditOpen = false;
+  notice = "";
+  render();
+}
+
+async function rebootstrapAfterAuthTransition(): Promise<void> {
+  if (authTransitionInFlight || localSignOutInProgress) return;
+  authTransitionInFlight = true;
+  try {
+    await clearPlayerScopedState();
+    await applyPlatformState();
+  } finally {
+    authTransitionInFlight = false;
+  }
 }
 
 const moduleScreens: Record<ModuleId, { readout: string[]; inputs: string[] }> = {
@@ -1317,9 +1411,12 @@ async function applyPlatformState(): Promise<void> {
 }
 
 async function handleLogout(): Promise<void> {
+  if (authTransitionInFlight || localSignOutInProgress) return;
+  localSignOutInProgress = true;
+  authTransitionInFlight = true;
   try {
     await signOutCurrentSession();
-    playerSessions = [];
+    await clearPlayerScopedState();
     await applyPlatformState();
     commitRoute(null, "Overview", true);
     notice = "Signed out. A fresh guest identity is ready on this device.";
@@ -1327,6 +1424,9 @@ async function handleLogout(): Promise<void> {
   } catch (error) {
     rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Could not sign out.";
     render();
+  } finally {
+    authTransitionInFlight = false;
+    localSignOutInProgress = false;
   }
 }
 
@@ -2519,10 +2619,17 @@ void applyPlatformState().then(async () => {
   // already handles sessions restored from the email redirect URL.
   if (platformStatus !== "LOCAL PREVIEW") {
     const { data: { subscription } } = requireSupabase().auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        if (localSignOutInProgress || authTransitionInFlight) return;
+        queueMicrotask(() => { void rebootstrapAfterAuthTransition(); });
+        return;
+      }
       if ((event !== "SIGNED_IN" && event !== "USER_UPDATED") || !session) return;
+      if (authTransitionInFlight || localSignOutInProgress) return;
       queueMicrotask(() => {
-        if (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail) {
-          void applyPlatformState();
+        if (!authTransitionInFlight && !localSignOutInProgress
+          && (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail)) {
+          void rebootstrapAfterAuthTransition();
         }
       });
     });
