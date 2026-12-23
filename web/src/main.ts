@@ -2140,7 +2140,7 @@ app.addEventListener("click", (event: MouseEvent) => {
     const partyAction = target.dataset.questPartyAction;
     const partyQuestId = target.closest<HTMLElement>("[data-quest-party-quest]")?.dataset.questPartyQuest ?? "";
     void handleQuestPartyAction(partyAction, target).then(async () => {
-      if (partyQuestId && ["start","complete-success","complete-failure"].includes(partyAction)) {
+      if (partyQuestId && ["start","vote-success","vote-failure"].includes(partyAction)) {
         await loadQuestExperiences(partyQuestId);
       }
       notice = target.dataset.questPartyAction === "accept" ? "Player accepted into the room."
@@ -2148,8 +2148,8 @@ app.addEventListener("click", (event: MouseEvent) => {
         : target.dataset.questPartyAction === "start" ? "Quest session started."
         : target.dataset.questPartyAction === "leave" ? "You left or closed the room."
         : target.dataset.questPartyAction === "join" ? "Room request submitted."
-        : target.dataset.questPartyAction === "complete-success" ? "Quest attempt recorded as successful."
-        : target.dataset.questPartyAction === "complete-failure" ? "Quest attempt recorded as failed." : "";
+        : target.dataset.questPartyAction === "vote-success" || target.dataset.questPartyAction === "vote-failure" ? "Your vote has been recorded. The Quest outcome updates when the active party agrees."
+        : target.dataset.questPartyAction === "report-noncompletion" ? "Your private participation report has been submitted." : "";
       // Party actions stay in the Quest workspace; notices never promote Lobby navigation.
       noticeHomeAction = false;
       render();
