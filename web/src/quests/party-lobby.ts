@@ -12,10 +12,12 @@ type AttemptVote = { attempt_id:string; player_id:string; outcome:"success"|"fai
 type PartyState = { rooms:PartyRoom[]; members:PartyMember[]; messages:Record<string,PartyMessage[]>; names:Record<string,string>; avatars:Record<string,string>; attempts:QuestAttempt[]; attemptParticipants:AttemptParticipant[]; attemptVotes:AttemptVote[]; userId:string; loading:boolean; error:string };
 const states = new Map<string,PartyState>();
 const chatChannels = new Map<string,any>();
+let partySessionGeneration = 0;
 const esc = (value:unknown) => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const db = () => requireSupabase() as any;
 
 export async function loadQuestPartyLobby(questId:string):Promise<void>{
+  const generation=partySessionGeneration;
   const state=states.get(questId) ?? {rooms:[],members:[],messages:{},names:{},avatars:{},attempts:[],attemptParticipants:[],attemptVotes:[],userId:"",loading:false,error:""};
   states.set(questId,state); state.loading=true; state.error="";
   try{
@@ -23,21 +25,23 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
       db().auth.getUser(),
       db().from("ua_quest_party_rooms").select("*").eq("quest_id",questId).in("status",["waiting","started"]).order("room_type",{ascending:true}).order("created_at",{ascending:true})
     ]);
+    if(generation!==partySessionGeneration)return;
     if(roomError) throw roomError;
     state.userId=userData.user?.id??"";
     state.rooms=(rooms??[]) as PartyRoom[];
     const roomIds=state.rooms.map(r=>r.id);
     if(!chatChannels.has(questId)){
       const channel=db().channel("quest-party-chat:"+questId)
-        .on("postgres_changes",{event:"INSERT",schema:"public",table:"ua_quest_party_messages",filter:"quest_id=eq."+questId},()=>{void loadQuestPartyLobby(questId);})
-        .on("postgres_changes",{event:"*",schema:"public",table:"ua_quest_attempts",filter:"quest_id=eq."+questId},()=>{void loadQuestPartyLobby(questId);})
-        .on("postgres_changes",{event:"*",schema:"public",table:"ua_quest_attempt_votes"},()=>{void loadQuestPartyLobby(questId);})
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"ua_quest_party_messages",filter:"quest_id=eq."+questId},()=>{if(generation===partySessionGeneration)void loadQuestPartyLobby(questId);})
+        .on("postgres_changes",{event:"*",schema:"public",table:"ua_quest_attempts",filter:"quest_id=eq."+questId},()=>{if(generation===partySessionGeneration)void loadQuestPartyLobby(questId);})
+        .on("postgres_changes",{event:"*",schema:"public",table:"ua_quest_attempt_votes"},()=>{if(generation===partySessionGeneration)void loadQuestPartyLobby(questId);})
         .subscribe();
       chatChannels.set(questId,channel);
     }
     if(roomIds.length){
       const {data:members,error}=await db().from("ua_quest_party_members").select("*").in("room_id",roomIds);
       if(error) throw error;
+      if(generation!==partySessionGeneration)return;
       state.members=(members??[]) as PartyMember[];
     }else{
       state.members=[];
@@ -45,6 +49,7 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
     if(roomIds.length){
       const {data:attempts,error:attemptError}=await db().from("ua_quest_attempts").select("id,room_id,outcome").in("room_id",roomIds);
       if(attemptError) throw attemptError;
+      if(generation!==partySessionGeneration)return;
       state.attempts=(attempts??[]) as QuestAttempt[];
       const attemptIds=state.attempts.map(a=>a.id);
       if(attemptIds.length){
@@ -54,22 +59,33 @@ export async function loadQuestPartyLobby(questId:string):Promise<void>{
         ]);
         if(participantError) throw participantError;
         if(voteError) throw voteError;
+        if(generation!==partySessionGeneration)return;
         state.attemptParticipants=(participants??[]) as AttemptParticipant[];
         state.attemptVotes=(votes??[]) as AttemptVote[];
       }else{state.attemptParticipants=[];state.attemptVotes=[];}
     }else{state.attempts=[];state.attemptParticipants=[];state.attemptVotes=[];}
     const {data:messages,error:messageError}=await db().from("ua_quest_party_messages").select("id,room_id,sender_id,body,created_at").eq("quest_id",questId).is("room_id",null).order("created_at",{ascending:true}).limit(100);
     if(messageError) throw messageError;
+    if(generation!==partySessionGeneration)return;
     state.messages={lobby:(messages??[]) as PartyMessage[]};
     const ids=[...new Set([...state.rooms.map(r=>r.host_id),...state.members.map(m=>m.player_id),...state.attemptParticipants.map(p=>p.player_id),...(messages??[]).map((m:any)=>m.sender_id)].filter(Boolean))] as string[];
     state.names={}; state.avatars={};
     if(ids.length){
       const {data:profiles}=await db().from("profiles").select("id,display_name,avatar_path").in("id",ids);
+      if(generation!==partySessionGeneration)return;
       state.names=Object.fromEntries((profiles??[]).map((p:any)=>[p.id,p.display_name]));
       state.avatars=Object.fromEntries((profiles??[]).filter((p:any)=>p.avatar_path).map((p:any)=>[p.id,getPlayerAssetUrl(p.avatar_path)]));
     }
-  }catch(e){state.error=e instanceof Error?e.message:"Party rooms could not be loaded.";}
-  finally{state.loading=false;window.dispatchEvent(new Event("ua:quest-parties-updated"));}
+  }catch(e){if(generation===partySessionGeneration)state.error=e instanceof Error?e.message:"Party rooms could not be loaded.";}
+  finally{if(generation===partySessionGeneration){state.loading=false;window.dispatchEvent(new Event("ua:quest-parties-updated"));}}
+}
+
+export function resetQuestPartyPlayerState():void{
+  partySessionGeneration++;
+  states.clear();
+  const channels=[...chatChannels.values()];
+  chatChannels.clear();
+  for(const channel of channels)void db().removeChannel(channel).catch((error:unknown)=>console.warn("Quest party realtime cleanup:",error));
 }
 function memberCount(s:PartyState,roomId:string,status:"accepted"|"pending"):number{return s.members.filter(m=>m.room_id===roomId&&m.status===status).length;}
 function renderPartyAvatar(s:PartyState,playerId:string,name:string):string{
