@@ -238,6 +238,31 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
       };
+      ua_player_account_is_active: {
+        Args: { p_user_id: string };
+        Returns: boolean;
+      };
+      ua_is_active_player: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      ua_get_my_account_lifecycle: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          status: string;
+          deactivated_at: string | null;
+          reactivated_at: string | null;
+          can_reactivate: boolean;
+        }[];
+      };
+      ua_deactivate_my_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      ua_reactivate_my_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       ua_list_my_auth_sessions: {
         Args: Record<PropertyKey, never>;
         Returns: {

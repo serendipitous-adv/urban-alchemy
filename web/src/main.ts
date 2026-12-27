@@ -5,7 +5,7 @@ import { initializePlatform } from "./services/platform";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { getMyPreferences, saveMyPreferences } from "./services/preferences";
-import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, type PlayerSession } from "./services/auth";
+import { listMySessions, requestAccountEmailUpdate, requestEmailChangeConfirmation, requestLoginLink, signOutCurrentSession, signOutOtherSessions, deactivateMyAccount, reactivateMyAccount, type PlayerSession } from "./services/auth";
 import { updateMyProfile, type PlayerProfile } from "./services/profiles";
 import { renderLocationFields, normalizeLocation } from "./services/locations";
 import { getPublicPlayerProfile, listDiscoverablePlayers, listPlayerUpdates, listPlayerFeed, createPlayerUpdate, deletePlayerUpdate, uploadPlayerAssets, getPlayerAssetUrl, deletePlayerAssets, togglePlayerUpdateReaction, type PublicPlayerProfile, type PlayerUpdate } from "./services/playerProfiles";
@@ -155,6 +155,9 @@ window.addEventListener("unhandledrejection", event => {
 });
 
 let platformStatus = "CONNECTING";
+let accountDeactivated = false;
+let deactivatedSessionAvailable = false;
+let deactivatedEmail = "";
 let authTransitionInFlight = false;
 let localSignOutInProgress = false;
 let playerStateGeneration = 0;
@@ -948,7 +951,7 @@ function playerSectionContent(): string {
   if (selectedTab === "Devices") return devicesContent();
   if (selectedTab === "Privacy") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / PRIVACY</div><h2>Know what the platform keeps.</h2><p class="workspace-lead">Urban Alchemy uses account identity and profile information to maintain your player account and connect your participation across the platform.</p><div class="feature-list"><div class="feature-row"><span>01</span><p><strong>Account identity</strong><br/>Your player ID and account type keep your player identity consistent.</p></div><div class="feature-row"><span>02</span><p><strong>Profile information</strong><br/>Your display name, handle, and linked email are used to operate your account.</p></div><div class="feature-row"><span>03</span><p><strong>Participation</strong><br/>Progress and activity data may be stored as platform features are connected.</p></div></div><p class="identity-note">Privacy controls, personal-data export, and account deletion are not available in this interface yet.</p></section>`;
   if (identityKind !== "EMAIL-LINKED PLAYER") return "<section class='workspace-content panel'><div class='content-kicker'>PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2>" + (loginOpen ? loginPanel() : "") + (signupOpen && identityKind === "GUEST PLAYER" ? registrationPanel() : "") + (!loginOpen && !signupOpen ? "<div class='account-choice'><button class='registration-open' data-action='open-login'>SIGN IN <span>↗</span></button>" + (identityKind === "GUEST PLAYER" ? "<button class='registration-open' data-action='open-signup'>SIGN UP <span>↗</span></button>" : "") + "</div><p class='identity-note'>" + (identityKind === "GUEST PLAYER" ? "Sign Up secures this guest identity and keeps its progress. Sign In switches this browser to an existing account." : "Your guest session is unavailable, but you can still sign in to an existing player account.") + "</p>" : "") + "</section>";
-  if (identityKind === "EMAIL-LINKED PLAYER") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2><div class="registration-panel"><p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. Your current email remains active until the new address is verified. Follow the confirmation instructions Supabase sends.</p>${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}<form id="change-email-form" class="registration-form"><label for="account-new-email">NEW EMAIL ADDRESS</label><input id="account-new-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /><button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button></form></div></section>`;
+  if (identityKind === "EMAIL-LINKED PLAYER") return `<section class="workspace-content panel"><div class="content-kicker">PLAYER / ACCOUNT SETTINGS</div><h2>Keep your account reachable.</h2><div class="registration-panel"><p>Current email: <strong>${escapeHtml(accountEmail || "Unavailable")}</strong>. Your current email remains active until the new address is verified. Follow the confirmation instructions Supabase sends.</p>${pendingEmailChange ? `<p role="status">Confirmation requested for <strong>${escapeHtml(pendingEmailChange)}</strong>. Check that inbox and follow the confirmation link. Your player identity and progress will not change.</p>` : ""}<form id="change-email-form" class="registration-form"><label for="account-new-email">NEW EMAIL ADDRESS</label><input id="account-new-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /><button class="registration-submit" type="submit">SEND CONFIRMATION <span>↗</span></button></form></div><div class="registration-panel account-deactivation-panel"><span class="section-index">ACCOUNT / REVERSIBLE DEACTIVATION</span><h3>Step away without losing your place.</h3><p>Deactivation signs out your devices and suspends account access. Your original player identity, profile, contributions, messages, quests, achievements, and XP are retained. Sign in again with this email to reactivate the same player.</p><button type="button" class="registration-back" data-action="deactivate-account">DEACTIVATE ACCOUNT</button></div></section>`;
   return `<section class="workspace-content panel"><p class="workspace-lead">Account settings will appear when your player identity is available.</p></section>`;
 }
 
@@ -1471,15 +1474,23 @@ async function applyPlatformState(): Promise<void> {
   const previousIdentityKind = identityKind;
   const platform = await initializePlatform();
   platformStatus = platform.status;
+  accountDeactivated = platform.status === "ACCOUNT DEACTIVATED";
+  deactivatedSessionAvailable = platform.canReactivate;
   playerDisplayName = platform.profile?.display_name || "PLAYER";
   playerHandle = platform.profile?.handle || "";
   currentPlayerProfile = platform.profile as (PlayerProfile & { cover_path?: string | null }) | null;
-  if (platform.playerId) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
+  if (platform.playerId && !accountDeactivated) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
   playerId = platform.playerId ?? "";
   if (previousPlayerId !== playerId) await clearPlayerRealtime();
-  if (previousPlayerId !== playerId) await loadInstrumentTileOrders();
+  if (previousPlayerId !== playerId && !accountDeactivated) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
+  if (accountDeactivated) {
+    deactivatedEmail = accountEmail;
+    render();
+    return;
+  }
+  deactivatedEmail = "";
   if (previousIdentityKind !== identityKind) syncGuestSignInReminder(identityKind);
 
   if (playerId) {
@@ -1520,6 +1531,64 @@ async function handleLogout(): Promise<void> {
   } finally {
     authTransitionInFlight = false;
     localSignOutInProgress = false;
+  }
+}
+
+function deactivatedAccountPage(): string {
+  const recovery = deactivatedSessionAvailable
+    ? '<button type="button" class="registration-submit" data-action="reactivate-account">REACTIVATE MY PLAYER ACCOUNT ↗</button><p class="identity-note">You are signed in with the email linked to your original player identity.</p>'
+    : `<form id="login-email-form" class="registration-form"><label for="login-email">EMAIL LINKED TO YOUR PLAYER</label><input id="login-email" name="email" type="email" autocomplete="email" value="${escapeHtml(deactivatedEmail)}" placeholder="you@example.com" required /><button class="registration-submit" type="submit">SEND RECOVERY SIGN-IN LINK ↗</button></form>`;
+  return `<main class="workspace-content panel account-deactivated-screen"><span class="section-index">URBAN ALCHEMY / ACCOUNT RECOVERY</span><h1>Your account is deactivated.</h1><p class="workspace-lead">Your player identity and history are safe. Nothing has been deleted. To return, sign in with the email linked to this account, then reactivate it.</p>${notice ? `<p class="identity-note" role="status">${escapeHtml(notice)}</p>` : ""}<div class="registration-panel"><p>Original player identity: <strong>${escapeHtml(deactivatedEmail || "Email-linked account")}</strong></p>${recovery}</div></main>`;
+}
+
+async function handleDeactivateAccount(): Promise<void> {
+  if (authTransitionInFlight || localSignOutInProgress) return;
+  if (!window.confirm("Deactivate this Urban Alchemy account? Your player identity and history will be preserved. You can recover them later by signing in with this email.")) return;
+  const recoveryEmail = accountEmail;
+  authTransitionInFlight = true;
+  localSignOutInProgress = true;
+  try {
+    await deactivateMyAccount();
+    const { error } = await requireSupabase().auth.signOut({ scope: "global" });
+    if (error) console.warn("Account deactivated; global session revocation reported an error:", error);
+    await clearPlayerScopedState();
+    accountDeactivated = true;
+    deactivatedSessionAvailable = false;
+    deactivatedEmail = recoveryEmail;
+    platformStatus = "ACCOUNT DEACTIVATED";
+    activeModule = "player";
+    selectedTab = "Settings";
+    render();
+  } catch (error) {
+    rememberProblemError("APP ACTION", error);
+    notice = error instanceof Error ? error.message : "Account deactivation could not be completed.";
+    render();
+  } finally {
+    authTransitionInFlight = false;
+    localSignOutInProgress = false;
+  }
+}
+
+async function handleReactivateAccount(): Promise<void> {
+  if (!accountDeactivated || !deactivatedSessionAvailable || authTransitionInFlight) return;
+  authTransitionInFlight = true;
+  try {
+    await reactivateMyAccount();
+    accountDeactivated = false;
+    deactivatedSessionAvailable = false;
+    await clearPlayerScopedState();
+    await applyPlatformState();
+    activeModule = null;
+    selectedTab = "Overview";
+    notice = "Welcome back. Your original player identity and history have been restored.";
+    noticeHomeAction = false;
+    render();
+  } catch (error) {
+    rememberProblemError("APP ACTION", error);
+    notice = error instanceof Error ? error.message : "This player account could not be reactivated.";
+    render();
+  } finally {
+    authTransitionInFlight = false;
   }
 }
 
@@ -1705,7 +1774,8 @@ document.addEventListener("pointerup", event => {
 
 function render(): void {
   const immersivePlayer = false;
-  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : shell(activeModule ? workspace(activeModule) : lobby())) + forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup();
+  const mainMarkup = accountDeactivated ? deactivatedAccountPage() : shell(activeModule ? workspace(activeModule) : lobby());
+  app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : mainMarkup) + (accountDeactivated ? "" : forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup());
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
   // direct listeners avoid relying on delegated/capture event-path resolution
@@ -2504,6 +2574,8 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "open-login") { navigateToModule("player", "Settings"); loginOpen = true; signupOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "close-login") { loginOpen = false; notice = ""; render(); return; }
   if (target.dataset.action === "logout") { void handleLogout(); return; }
+  if (target.dataset.action === "deactivate-account") { void handleDeactivateAccount(); return; }
+  if (target.dataset.action === "reactivate-account") { void handleReactivateAccount(); return; }
   if (target.dataset.action === "signout-others") { void handleSignOutOthers(); return; }
   if (target.dataset.action === "refresh-sessions") { void refreshPlayerSessions(); return; }
   if (target.dataset.action === "edit-profile") { profileEditOpen = true; notice = ""; render(); return; }
@@ -2721,17 +2793,19 @@ void applyPlatformState().then(async () => {
       if (authTransitionInFlight || localSignOutInProgress) return;
       queueMicrotask(() => {
         if (!authTransitionInFlight && !localSignOutInProgress
-          && (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail)) {
+          && (accountDeactivated || session.user.id !== playerId || (session.user.email ?? "") !== accountEmail)) {
           void rebootstrapAfterAuthTransition();
         }
       });
     });
     window.addEventListener("pagehide", () => { void subscription.unsubscribe(); }, { once: true });
   }
-  try {
-    await recordSiteVisit();
-  } catch (error) {
-    console.warn("Urban Alchemy visitor metric:", error);
+  if (!accountDeactivated) {
+    try {
+      await recordSiteVisit();
+    } catch (error) {
+      console.warn("Urban Alchemy visitor metric:", error);
+    }
   }
   void refreshWorldMetrics();
 });
