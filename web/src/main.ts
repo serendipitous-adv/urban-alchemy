@@ -1482,7 +1482,7 @@ async function applyPlatformState(): Promise<void> {
   if (platform.playerId && !accountDeactivated) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
   playerId = platform.playerId ?? "";
   if (previousPlayerId !== playerId) await clearPlayerRealtime();
-  if (previousPlayerId !== playerId) await loadInstrumentTileOrders();
+  if (previousPlayerId !== playerId && !accountDeactivated) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
   identityKind = platform.identityKind ?? "";
   if (accountDeactivated) {
@@ -2800,10 +2800,12 @@ void applyPlatformState().then(async () => {
     });
     window.addEventListener("pagehide", () => { void subscription.unsubscribe(); }, { once: true });
   }
-  try {
-    await recordSiteVisit();
-  } catch (error) {
-    console.warn("Urban Alchemy visitor metric:", error);
+  if (!accountDeactivated) {
+    try {
+      await recordSiteVisit();
+    } catch (error) {
+      console.warn("Urban Alchemy visitor metric:", error);
+    }
   }
   void refreshWorldMetrics();
 });
