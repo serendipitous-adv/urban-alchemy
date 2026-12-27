@@ -8,6 +8,7 @@ export type PlatformBootstrap = {
   playerId: string | null;
   identityKind: "GUEST PLAYER" | "EMAIL-LINKED PLAYER" | null;
   email: string | null;
+  canReactivate: boolean;
 };
 
 let guestHeartbeatTimer: number | null = null;
@@ -75,6 +76,7 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
         playerId: user.id,
         identityKind,
         email: user.email ?? null,
+        canReactivate: false,
       };
     } catch (error) {
       console.error("Urban Alchemy profile setup:", error);
