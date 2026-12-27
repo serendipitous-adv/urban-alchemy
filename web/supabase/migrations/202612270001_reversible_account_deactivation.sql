@@ -54,7 +54,8 @@ create or replace function public.ua_get_my_account_lifecycle()
 returns table (
   status text,
   deactivated_at timestamptz,
-  reactivated_at timestamptz
+  reactivated_at timestamptz,
+  can_reactivate boolean
 )
 language plpgsql
 stable
@@ -72,9 +73,14 @@ begin
   select
     coalesce(l.status, 'active'),
     l.deactivated_at,
-    l.reactivated_at
+    l.reactivated_at,
+    coalesce(l.status = 'deactivated' and s.created_at > l.deactivated_at, false)
   from (select v_user_id as id) requested
-  left join public.ua_player_account_lifecycle l on l.user_id = requested.id;
+  left join public.ua_player_account_lifecycle l on l.user_id = requested.id
+  left join auth.sessions s
+    on s.id = nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'session_id', '')::uuid
+   and s.user_id = requested.id
+   and (s.not_after is null or s.not_after > now());
 end;
 $function$;
 
@@ -126,6 +132,8 @@ declare
   v_user_id uuid := auth.uid();
   v_is_anonymous boolean;
   v_email_confirmed_at timestamptz;
+  v_deactivated_at timestamptz;
+  v_session_created_at timestamptz;
 begin
   if v_user_id is null then
     raise exception 'Sign in with the email linked to your original player identity to recover it.';
@@ -140,16 +148,33 @@ begin
     raise exception 'A verified email-linked account is required to recover this player identity.';
   end if;
 
+  select l.deactivated_at
+    into v_deactivated_at
+  from public.ua_player_account_lifecycle l
+  where l.user_id = v_user_id
+    and l.status = 'deactivated';
+
+  if not found then
+    raise exception 'This player account is not currently deactivated.';
+  end if;
+
+  select s.created_at
+    into v_session_created_at
+  from auth.sessions s
+  where s.id = nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'session_id', '')::uuid
+    and s.user_id = v_user_id
+    and (s.not_after is null or s.not_after > now());
+
+  if v_session_created_at is null or v_session_created_at <= v_deactivated_at then
+    raise exception 'Sign in again with your verified email to recover this deactivated account.';
+  end if;
+
   update public.ua_player_account_lifecycle
   set status = 'active',
       reactivated_at = now(),
       updated_at = now()
   where user_id = v_user_id
     and status = 'deactivated';
-
-  if not found then
-    raise exception 'This player account is not currently deactivated.';
-  end if;
 
   return true;
 end;
@@ -191,6 +216,19 @@ begin
   end loop;
 end;
 $ua_active_account_policies$;
+
+-- Deactivated profiles are no longer discoverable by other players.
+drop policy if exists "Registered players discover registered profiles" on public.profiles;
+create policy "Registered players discover registered profiles"
+  on public.profiles
+  for select to authenticated
+  using (
+    public.ua_player_account_is_active(id)
+    and (
+      id = auth.uid()
+      or (public.ua_is_verified_player() and public.ua_is_registered_player(id))
+    )
+  );
 
 -- SECURITY DEFINER write RPCs bypass RLS. This trigger closes that alternate
 -- write path for authenticated callers while allowing trusted service-role
