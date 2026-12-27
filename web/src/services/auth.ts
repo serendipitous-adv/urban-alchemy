@@ -105,6 +105,32 @@ export async function signOutOtherSessions(): Promise<void> {
   if (error) throw error;
 }
 
+export type PlayerAccountLifecycle = {
+  status: "active" | "deactivated";
+  deactivated_at: string | null;
+  reactivated_at: string | null;
+};
+
+/** Read the caller's recoverable account state without exposing lifecycle rows. */
+export async function getMyAccountLifecycle(): Promise<PlayerAccountLifecycle> {
+  const { data, error } = await requireSupabase().rpc("ua_get_my_account_lifecycle");
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  return (row ?? { status: "active", deactivated_at: null, reactivated_at: null }) as PlayerAccountLifecycle;
+}
+
+/** Deactivate without deleting the auth identity, profile, or player history. */
+export async function deactivateMyAccount(): Promise<void> {
+  const { error } = await requireSupabase().rpc("ua_deactivate_my_account");
+  if (error) throw error;
+}
+
+/** Restore access to the same verified auth UUID after the player signs back in. */
+export async function reactivateMyAccount(): Promise<void> {
+  const { error } = await requireSupabase().rpc("ua_reactivate_my_account");
+  if (error) throw error;
+}
+
 /** Read the caller's session inventory through the narrowly scoped SQL function. */
 export async function listMySessions(): Promise<PlayerSession[]> {
   const { data, error } = await requireSupabase().rpc("ua_list_my_auth_sessions");
