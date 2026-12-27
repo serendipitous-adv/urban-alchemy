@@ -207,7 +207,10 @@ begin
      and not public.ua_is_active_player() then
     raise exception 'This player account is deactivated. Sign in and reactivate it to continue.';
   end if;
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $function$;
 
