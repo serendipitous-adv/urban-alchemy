@@ -1538,7 +1538,7 @@ function deactivatedAccountPage(): string {
   const recovery = deactivatedSessionAvailable
     ? '<button type="button" class="registration-submit" data-action="reactivate-account">REACTIVATE MY PLAYER ACCOUNT ↗</button><p class="identity-note">You are signed in with the email linked to your original player identity.</p>'
     : `<form id="login-email-form" class="registration-form"><label for="login-email">EMAIL LINKED TO YOUR PLAYER</label><input id="login-email" name="email" type="email" autocomplete="email" value="${escapeHtml(deactivatedEmail)}" placeholder="you@example.com" required /><button class="registration-submit" type="submit">SEND RECOVERY SIGN-IN LINK ↗</button></form>`;
-  return `<main class="workspace-content panel account-deactivated-screen"><span class="section-index">URBAN ALCHEMY / ACCOUNT RECOVERY</span><h1>Your account is deactivated.</h1><p class="workspace-lead">Your player identity and history are safe. Nothing has been deleted. To return, sign in with the email linked to this account, then reactivate it.</p><div class="registration-panel"><p>Original player identity: <strong>${escapeHtml(deactivatedEmail || "Email-linked account")}</strong></p>${recovery}</div></main>`;
+  return `<main class="workspace-content panel account-deactivated-screen"><span class="section-index">URBAN ALCHEMY / ACCOUNT RECOVERY</span><h1>Your account is deactivated.</h1><p class="workspace-lead">Your player identity and history are safe. Nothing has been deleted. To return, sign in with the email linked to this account, then reactivate it.</p>${notice ? `<p class="identity-note" role="status">${escapeHtml(notice)}</p>` : ""}<div class="registration-panel"><p>Original player identity: <strong>${escapeHtml(deactivatedEmail || "Email-linked account")}</strong></p>${recovery}</div></main>`;
 }
 
 async function handleDeactivateAccount(): Promise<void> {
@@ -2793,7 +2793,7 @@ void applyPlatformState().then(async () => {
       if (authTransitionInFlight || localSignOutInProgress) return;
       queueMicrotask(() => {
         if (!authTransitionInFlight && !localSignOutInProgress
-          && (session.user.id !== playerId || (session.user.email ?? "") !== accountEmail)) {
+          && (accountDeactivated || session.user.id !== playerId || (session.user.email ?? "") !== accountEmail)) {
           void rebootstrapAfterAuthTransition();
         }
       });
