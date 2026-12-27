@@ -252,6 +252,7 @@ export type Database = {
           status: string;
           deactivated_at: string | null;
           reactivated_at: string | null;
+          can_reactivate: boolean;
         }[];
       };
       ua_deactivate_my_account: {
