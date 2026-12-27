@@ -22,7 +22,7 @@ test("deactivation retains player history and gates authenticated reads and writ
 
 test("reactivation requires a verified email and a session created after deactivation", () => {
   assert.match(migration, /u\.email_confirmed_at is not null/);
-  assert.match(migration, /s\.created_at <= v_deactivated_at/);
+  assert.match(migration, /v_session_created_at <= v_deactivated_at/);
   assert.match(migration, /ua_reactivate_my_account/);
   assert.match(auth, /rpc\("ua_reactivate_my_account"\)/);
 });
