@@ -49,7 +49,7 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
         playerId: user.id,
         identityKind: "EMAIL-LINKED PLAYER",
         email: user.email ?? null,
-        canReactivate: true,
+        canReactivate: lifecycle.can_reactivate,
       };
     }
 
