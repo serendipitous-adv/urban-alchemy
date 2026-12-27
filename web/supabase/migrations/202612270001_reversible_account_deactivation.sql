@@ -3,15 +3,14 @@
 -- The original Supabase UUID and all player-owned records remain intact.
 
 create table if not exists public.ua_player_account_lifecycle (
-  user_id uuid primary key references auth.users(id) on delete cascade,
+  user_id uuid primary key references auth.users(id) on delete restrict,
   status text not null default 'active'
     check (status in ('active', 'deactivated')),
   deactivated_at timestamptz,
   reactivated_at timestamptz,
   updated_at timestamptz not null default now(),
   constraint ua_player_account_lifecycle_state_check check (
-    (status = 'active' and deactivated_at is null)
-    or (status = 'deactivated' and deactivated_at is not null)
+    status = 'active' or deactivated_at is not null
   )
 );
 
@@ -115,7 +114,7 @@ begin
   values (v_user_id, 'deactivated', v_deactivated_at, null, v_deactivated_at)
   on conflict (user_id) do update
     set status = 'deactivated',
-        deactivated_at = coalesce(public.ua_player_account_lifecycle.deactivated_at, excluded.deactivated_at),
+        deactivated_at = excluded.deactivated_at,
         updated_at = excluded.updated_at;
 
   return v_deactivated_at;
