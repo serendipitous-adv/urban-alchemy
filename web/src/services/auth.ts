@@ -109,6 +109,7 @@ export type PlayerAccountLifecycle = {
   status: "active" | "deactivated";
   deactivated_at: string | null;
   reactivated_at: string | null;
+  can_reactivate: boolean;
 };
 
 /** Read the caller's recoverable account state without exposing lifecycle rows. */
@@ -116,7 +117,7 @@ export async function getMyAccountLifecycle(): Promise<PlayerAccountLifecycle> {
   const { data, error } = await requireSupabase().rpc("ua_get_my_account_lifecycle");
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
-  return (row ?? { status: "active", deactivated_at: null, reactivated_at: null }) as PlayerAccountLifecycle;
+  return (row ?? { status: "active", deactivated_at: null, reactivated_at: null, can_reactivate: false }) as PlayerAccountLifecycle;
 }
 
 /** Deactivate without deleting the auth identity, profile, or player history. */
