@@ -1,9 +1,9 @@
 import { isSupabaseConfigured, requireSupabase } from "../lib/supabase";
-import { ensureGuestSession } from "./auth";
+import { ensureGuestSession, getMyAccountLifecycle } from "./auth";
 import { getMyProfile, type PlayerProfile } from "./profiles";
 
 export type PlatformBootstrap = {
-  status: "LOCAL PREVIEW" | "ONLINE" | "DATABASE SETUP REQUIRED" | "AUTH SETUP REQUIRED";
+  status: "LOCAL PREVIEW" | "ONLINE" | "DATABASE SETUP REQUIRED" | "AUTH SETUP REQUIRED" | "ACCOUNT DEACTIVATED";
   profile: PlayerProfile | null;
   playerId: string | null;
   identityKind: "GUEST PLAYER" | "EMAIL-LINKED PLAYER" | null;
@@ -25,7 +25,7 @@ async function touchGuestSession(): Promise<void> {
 
 export async function initializePlatform(): Promise<PlatformBootstrap> {
   if (!isSupabaseConfigured) {
-    return { status: "LOCAL PREVIEW", profile: null, playerId: null, identityKind: null, email: null };
+    return { status: "LOCAL PREVIEW", profile: null, playerId: null, identityKind: null, email: null, canReactivate: false };
   }
 
   try {
@@ -37,6 +37,20 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
     const { data: { user }, error: userError } = await requireSupabase().auth.getUser();
     if (userError) throw userError;
     if (!user) throw new Error("Supabase did not return a signed-in player.");
+
+    // A deactivated account retains its original Auth UUID and can only
+    // re-enter the platform through the explicit recovery action.
+    const lifecycle = await getMyAccountLifecycle();
+    if (lifecycle.status === "deactivated") {
+      return {
+        status: "ACCOUNT DEACTIVATED",
+        profile: null,
+        playerId: user.id,
+        identityKind: "EMAIL-LINKED PLAYER",
+        email: user.email ?? null,
+        canReactivate: true,
+      };
+    }
 
     // Guild membership and other protected actions require a confirmed email,
     // not merely a non-anonymous Supabase account. Keep this classification
@@ -64,10 +78,10 @@ export async function initializePlatform(): Promise<PlatformBootstrap> {
       };
     } catch (error) {
       console.error("Urban Alchemy profile setup:", error);
-      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind, email: user.email ?? null };
+      return { status: "DATABASE SETUP REQUIRED", profile: null, playerId: user.id, identityKind, email: user.email ?? null, canReactivate: false };
     }
   } catch (error) {
     console.error("Urban Alchemy authentication setup:", error);
-    return { status: "AUTH SETUP REQUIRED", profile: null, playerId: null, identityKind: null, email: null };
+    return { status: "AUTH SETUP REQUIRED", profile: null, playerId: null, identityKind: null, email: null, canReactivate: false };
   }
 }
