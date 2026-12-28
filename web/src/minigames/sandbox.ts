@@ -105,7 +105,7 @@ export function mountMiniGameSandbox(
     port = channel.port1;
     port.onmessage = handlePortMessage;
     port.start();
-    event.source.postMessage({ channel: CHANNEL, type: "connect" }, "*", [channel.port2]);
+    iframe.contentWindow?.postMessage({ channel: CHANNEL, type: "connect" }, "*", [channel.port2]);
   };
 
   window.addEventListener("message", handleBootstrap);
