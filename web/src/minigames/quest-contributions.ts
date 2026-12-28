@@ -2,6 +2,7 @@ import { requireSupabase } from "../lib/supabase";
 
 export type MiniGameManifest = {
   schema_version: 1;
+  quest_id: string;
   sdk_version: 1;
   id: string;
   title: string;
@@ -111,6 +112,7 @@ export function buildMiniGameSubmission(
     quest_id: questId,
     manifest: {
       schema_version: 1,
+      quest_id: questId,
       sdk_version: 1,
       id: normalizedSlug,
       title: normalizedTitle,
