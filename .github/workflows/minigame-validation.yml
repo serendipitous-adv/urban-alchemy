@@ -1,0 +1,30 @@
+name: Mini-Game Contribution Validation
+
+on:
+  pull_request:
+    paths:
+      - "web/minigames/games/**"
+      - "web/scripts/validate-minigames.mjs"
+      - ".github/workflows/minigame-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-mini-game:
+    name: Validate community mini-game package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out contribution and base history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate changed game packages
+        run: node web/scripts/validate-minigames.mjs --changed-only
+      - name: Run sandbox and submission contract tests
+        run: node --test web/scripts/minigame-sandbox.test.mjs
