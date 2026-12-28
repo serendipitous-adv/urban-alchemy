@@ -34,7 +34,7 @@ export type Database = {
           game_title: string; game_description: string; manifest: Json;
           status: "submitting" | "submitted" | "changes_requested" | "creator_approved" | "declined" | "merged" | "failed" | "archived";
           github_repository: string; github_pr_number: number | null; github_pr_url: string | null;
-          github_branch: string | null; head_sha: string | null; reviewed_by: string | null;
+          github_branch: string | null; head_sha: string | null; approved_head_sha: string | null; reviewed_by: string | null;
           reviewed_at: string | null; review_note: string | null; failure_reason: string | null;
           created_at: string; updated_at: string; merged_at: string | null;
         },
