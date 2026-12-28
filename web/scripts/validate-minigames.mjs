@@ -27,7 +27,8 @@ export function validateManifest(manifest, directoryName) {
   if (typeof manifest.description !== "string" || manifest.description.trim().length < 10 || manifest.description.length > 500) errors.push("description must contain 10–500 characters");
   if (manifest.entrypoint !== "game.js") errors.push('entrypoint must be "game.js"');
   if (!Array.isArray(manifest.instructions) || manifest.instructions.length < 1 || manifest.instructions.length > 12 || manifest.instructions.some(item => typeof item !== "string" || item.trim().length < 2 || item.length > 240)) errors.push("instructions must contain 1–12 short strings");
-  const allowed = new Set(["schema_version", "sdk_version", "id", "title", "description", "entrypoint", "instructions"]);
+  if (manifest.quest_id !== undefined && (typeof manifest.quest_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(manifest.quest_id))) errors.push("quest_id must be a UUID when present");
+  const allowed = new Set(["schema_version", "sdk_version", "quest_id", "id", "title", "description", "entrypoint", "instructions"]);
   for (const key of Object.keys(manifest)) if (!allowed.has(key)) errors.push(`unsupported manifest property: ${key}`);
   return errors;
 }
