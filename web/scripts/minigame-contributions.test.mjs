@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const ui = read("../src/minigames/quest-contribution-ui.ts");
+const service = read("../src/minigames/quest-contributions.ts");
+const migration = read("../supabase/migrations/202612280001_minigame_creator_review.sql");
+const edge = read("../supabase/functions/submit-minigame/index.ts");
+const pageBuilder = read("../src/quests/page-builder.ts");
+
+test("mini-game contribution controls are mounted inside the Quest contributions module", () => {
+  assert.match(pageBuilder, /renderQuestMiniGameContributions\(page\.id, own, currentUserId\)/);
+  assert.match(pageBuilder, /loadQuestMiniGameContributions\(page\.id\)/);
+});
+
+test("submission payload is bound to the Quest and validates the package before invoking the Edge Function", () => {
+  assert.match(service, /quest_id: questId/);
+  assert.match(service, /schema_version: 1/);
+  assert.match(service, /content_base64: encodeBase64Utf8/);
+  assert.match(service, /crypto\.randomUUID\(\)/);
+  assert.match(ui, /submitMiniGameForReview\(payload\)/);
+});
+
+test("creator review is server-authorized and binds approval to the exact submitted commit", () => {
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /v_creator_id is distinct from v_user_id/i);
+  assert.match(migration, /approved_head_sha = case when p_decision = 'approved' then v_submission\.head_sha else null end/i);
+  assert.match(migration, /grant execute on function public\.ua_review_minigame_submission/);
+  assert.match(ui, /data-quest-minigame-review="approved"/);
+});
+
+test("Edge Function restricts browser origin and requires an active verified player", () => {
+  assert.match(edge, /env\("APP_ORIGIN"\) \|\| "https:\/\/serendipitous-adv\.github\.io"/);
+  assert.match(edge, /ua_is_active_player/);
+  assert.match(edge, /ua_is_verified_player/);
+});
