@@ -161,10 +161,13 @@ Deno.serve(async (request) => {
     const appId = env("GITHUB_APP_ID");
     const privateKey = env("GITHUB_APP_PRIVATE_KEY").replace(/\\n/g, "\n");
     const installationId = env("GITHUB_APP_INSTALLATION_ID");
+    const githubToken = env("GITHUB_TOKEN");
     const repository = env("GITHUB_REPOSITORY");
     const baseBranch = "main";
-    if (![supabaseUrl, anonKey, serviceKey, appId, privateKey, installationId, repository].every(Boolean)) {
-      return jsonResponse(503, { error: "The mini-game contribution service is not configured yet." }, headers);
+    const hasGitHubAppCredentials = Boolean(appId && privateKey && installationId);
+    if (![supabaseUrl, anonKey, serviceKey, repository].every(Boolean) ||
+        (!hasGitHubAppCredentials && !githubToken)) {
+      return jsonResponse(503, { error: "The mini-game contribution service is not configured yet. Configure either GitHub App credentials or a repository-scoped GITHUB_TOKEN." }, headers);
     }
 
     const authorization = request.headers.get("authorization") ?? "";
@@ -235,7 +238,11 @@ Deno.serve(async (request) => {
     });
 
     try {
-      const token = await createInstallationToken(appId, privateKey, installationId);
+      // Prefer the GitHub App installation token when configured; a narrowly scoped
+      // fine-grained PAT is supported as a simpler setup fallback.
+      const token = hasGitHubAppCredentials
+        ? await createInstallationToken(appId, privateKey, installationId)
+        : githubToken;
       const [owner, repo] = repository.split("/");
       if (!owner || !repo || repository.split("/").length !== 2) throw new Error("GITHUB_REPOSITORY must use owner/name format.");
       // Never let a new contribution silently replace an existing game package.
