@@ -17,7 +17,7 @@ Example manifest:
 {
   "schema_version": 1,
   "sdk_version": 1,
-  "quest_id": "the-quest-uuid",
+  "quest_id": "00000000-0000-4000-8000-000000000000",
   "id": "first-light",
   "title": "First Light",
   "description": "A tiny cooperative pattern puzzle.",
