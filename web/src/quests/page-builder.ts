@@ -3,6 +3,7 @@ import type { Json } from "../lib/database.types";
 import { uploadPlayerAsset, getPlayerAssetUrl, preparePlayerImage } from "../services/playerProfiles";
 import { renderQuestPartyLobby } from "./party-lobby";
 import { loadQuestExperiences, renderQuestExperiences } from "./quest-experiences";
+import { loadQuestMiniGameContributions, renderQuestMiniGameContributions } from "../minigames/quest-contribution-ui";
 
 type QuestStatus = "draft" | "published" | "archived";
 type SuggestionStatus = "pending" | "approved" | "rejected";
@@ -185,7 +186,7 @@ export async function loadQuestPages(): Promise<void> {
     questCreators = nextCreators;
     if (activeQuest) activeQuest = pages.find(page => page.id === activeQuest!.id) ?? null;
     loaded = true;
-    if (activeQuest) await Promise.all([loadSideQuestSuggestions(activeQuest.id), loadQuestExperiences(activeQuest.id)]);
+    if (activeQuest) await Promise.all([loadSideQuestSuggestions(activeQuest.id), loadQuestExperiences(activeQuest.id), loadQuestMiniGameContributions(activeQuest.id)]);
   } catch (error) {
     if (generation !== questSessionGeneration) return;
     errorMessage = error instanceof Error ? error.message : "Quest pages could not be loaded.";
@@ -294,7 +295,7 @@ function renderQuestPage(page: QuestPage): string {
     } else if (module.key === "experiences") {
       body += renderQuestExperiences(page, moduleConfig.settings, currentUserId);
     } else if (module.key === "contributions") {
-      body += '<p class="quest-muted">Players can suggest improvements without directly changing the published Quest. The creator remains in control of accepted revisions.</p>';
+      body += renderQuestMiniGameContributions(page.id, own, currentUserId);
     }
     return `<article class="quest-page-module ${module.key === "parties" ? "quest-page-module-parties" : ""}"><div class="quest-module-number">${module.number}</div><div><h3>${module.title}</h3>${body}</div></article>`;
   };
@@ -358,7 +359,7 @@ export async function handleQuestPageAction(action: string, target: HTMLElement)
     const page = pages.find(item => item.id === target.dataset.questId);
     if (!page) return;
     activeQuest = page; editing = false; preview = false; editingSideQuestId = "";
-    await Promise.all([loadSideQuestSuggestions(page.id), loadQuestExperiences(page.id)]);
+    await Promise.all([loadSideQuestSuggestions(page.id), loadQuestExperiences(page.id), loadQuestMiniGameContributions(page.id)]);
     return;
   }
   if (action === "edit") { editing = true; return; }
