@@ -34,6 +34,11 @@ function wrapRsaPkcs1AsPkcs8(pkcs1: Uint8Array): Uint8Array {
   const body = new Uint8Array([0x02, 0x01, 0x00, ...algorithm, ...octet]);
   return new Uint8Array([0x30, ...derLength(body.length), ...body]);
 }
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
 function pemBytes(pem: string): Uint8Array {
   const isPkcs1 = pem.includes("-----BEGIN RSA PRIVATE KEY-----");
   const body = pem.replace(/-----BEGIN (?:RSA )?PRIVATE KEY-----|-----END (?:RSA )?PRIVATE KEY-----|\\s/g, "");
@@ -111,10 +116,10 @@ async function createInstallationToken(appId: string, privateKey: string, instal
   const now = Math.floor(Date.now() / 1000);
   const unsigned = `${encodeJson({ alg: "RS256", typ: "JWT" })}.${encodeJson({ iat: now - 30, exp: now + 540, iss: appId })}`;
   const key = await crypto.subtle.importKey(
-    "pkcs8", pemBytes(privateKey),
+    "pkcs8", toArrayBuffer(pemBytes(privateKey)),
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
   );
-  const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, encoder.encode(unsigned)));
+  const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, toArrayBuffer(encoder.encode(unsigned))));
   const jwt = `${unsigned}.${base64Url(signature)}`;
   const response = await fetch(`https://api.github.com/app/installations/${installationId}/access_tokens`, {
     method: "POST",
