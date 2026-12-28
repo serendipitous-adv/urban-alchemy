@@ -13,6 +13,7 @@ let submissions: QuestMiniGameSubmission[] = [];
 let loading = false;
 let loadError = "";
 let submitting = false;
+let canSubmit = false;
 let previewCleanup: (() => void) | null = null;
 const publishedGameCleanups = new Map<HTMLIFrameElement, () => void>();
 
@@ -25,7 +26,13 @@ export async function loadQuestMiniGameContributions(questId: string): Promise<v
   loading = true;
   loadError = "";
   try {
-    submissions = await listQuestMiniGameSubmissions(questId);
+    const [items, userResult] = await Promise.all([
+      listQuestMiniGameSubmissions(questId),
+      (await import("../lib/supabase")).requireSupabase().auth.getUser(),
+    ]);
+    submissions = items;
+    const user = userResult.data.user;
+    canSubmit = Boolean(user && !user.is_anonymous && user.email_confirmed_at);
   } catch (error) {
     loadError = error instanceof Error ? error.message : "Mini-game contributions could not be loaded.";
   } finally {
@@ -57,7 +64,7 @@ function renderSubmission(item: QuestMiniGameSubmission, own: boolean): string {
   const note = item.review_note
     ? `<p class="quest-minigame-review-note">${escapeHtml(item.review_note)}</p>`
     : "";
-  const review = own && ["submitted", "changes_requested", "creator_approved"].includes(item.status)
+  const review = own && !published && ["submitted", "changes_requested", "creator_approved"].includes(item.status)
     ? `<div class="quest-minigame-review-actions">
         <button type="button" class="quest-approve" data-quest-minigame-review="approved" data-submission-id="${item.id}">APPROVE</button>
         <button type="button" class="quest-secondary" data-quest-minigame-review="changes_requested" data-submission-id="${item.id}">REQUEST CHANGES</button>
@@ -102,7 +109,7 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
       <button type="button" class="quest-secondary" data-quest-minigame-play="${escapeHtml(game.manifest.id)}">PLAY ↗</button>
       <iframe class="quest-minigame-preview-frame" data-quest-minigame-frame title="${escapeHtml(game.manifest.title)}" hidden></iframe>
     </article>`).join("")}</div>` : '<p class="quest-muted">No published games for this Quest yet. Approved contributions appear here after maintainer publication.</p>';
-  const form = userId ? `<details class="quest-minigame-editor">
+  const form = userId && canSubmit ? `<details class="quest-minigame-editor">
     <summary><span>+</span><strong>MAKE A MINI-GAME</strong><small>Write a small game for this Quest</small></summary>
     <form id="quest-minigame-submit-form" data-quest-minigame-quest="${questId}">
       <label>GAME TITLE<input name="title" required minlength="2" maxlength="80" placeholder="A little game"></label>
