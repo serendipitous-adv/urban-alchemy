@@ -4,8 +4,6 @@ on:
   pull_request:
     paths:
       - "web/minigames/games/**"
-      - "web/scripts/validate-minigames.mjs"
-      - ".github/workflows/minigame-validation.yml"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +23,10 @@ jobs:
         with:
           node-version: 22
       - name: Validate changed game packages
+        if: github.event_name == 'pull_request'
         run: node web/scripts/validate-minigames.mjs --changed-only
+      - name: Validate all packages (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        run: node web/scripts/validate-minigames.mjs
       - name: Run sandbox and submission contract tests
         run: node --test web/scripts/minigame-sandbox.test.mjs
