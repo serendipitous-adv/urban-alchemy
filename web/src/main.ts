@@ -22,7 +22,7 @@ import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQues
 import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm, resetQuestPartyPlayerState } from "./quests/party-lobby";
 import { loadQuestExperiences, resetQuestExperienceState, submitQuestExperienceForm } from "./quests/quest-experiences";
 import { renderPlayerGuide } from "./services/playerGuide";
-import { handleQuestMiniGameReview, submitQuestMiniGameForm } from "./minigames/quest-contribution-ui";
+import { cleanupQuestMiniGamePreview, handleQuestMiniGameReview, previewQuestMiniGame, submitQuestMiniGameForm } from "./minigames/quest-contribution-ui";
 import "./minigames/quest-contributions.css";
 import { loadPlayerAchievementSnapshot, loadHallOfFameLeaderboard, type PlayerAchievementSnapshot, type HallOfFameEntry } from "./services/achievements";
 import "./quests/page-builder.css";
@@ -1775,6 +1775,7 @@ document.addEventListener("pointerup", event => {
 }, true);
 
 function render(): void {
+  cleanupQuestMiniGamePreview();
   const immersivePlayer = false;
   const mainMarkup = accountDeactivated ? deactivatedAccountPage() : shell(activeModule ? workspace(activeModule) : lobby());
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : mainMarkup) + (accountDeactivated ? "" : forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup());
@@ -2404,7 +2405,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-minigame-review], [data-quest-sidequest-toggle], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-notification-quest], [data-notification-href], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-minigame-review], [data-quest-minigame-preview], [data-quest-sidequest-toggle], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-notification-quest], [data-notification-href], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -2440,6 +2441,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "refresh-hall-of-fame") { void refreshHallOfFameLeaderboard(); return; }
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
   if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
+  if (target.hasAttribute("data-quest-minigame-preview")) { previewQuestMiniGame(target); return; }
   if (target.dataset.questMinigameReview) {
     void handleQuestMiniGameReview(target).then(() => {
       notice = target.dataset.questMinigameReview === "approved"
