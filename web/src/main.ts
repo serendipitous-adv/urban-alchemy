@@ -22,6 +22,8 @@ import { loadQuestPages, renderQuestWorkspace, handleQuestPageAction, submitQues
 import { handleQuestPartyAction, submitQuestPartyForm, submitQuestPartyChatForm, resetQuestPartyPlayerState } from "./quests/party-lobby";
 import { loadQuestExperiences, resetQuestExperienceState, submitQuestExperienceForm } from "./quests/quest-experiences";
 import { renderPlayerGuide } from "./services/playerGuide";
+import { cleanupQuestMiniGamePreview, handleQuestMiniGameReview, playPublishedQuestMiniGame, previewQuestMiniGame, submitQuestMiniGameForm } from "./minigames/quest-contribution-ui";
+import "./minigames/quest-contributions.css";
 import { loadPlayerAchievementSnapshot, loadHallOfFameLeaderboard, type PlayerAchievementSnapshot, type HallOfFameEntry } from "./services/achievements";
 import "./quests/page-builder.css";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -1773,6 +1775,7 @@ document.addEventListener("pointerup", event => {
 }, true);
 
 function render(): void {
+  cleanupQuestMiniGamePreview();
   const immersivePlayer = false;
   const mainMarkup = accountDeactivated ? deactivatedAccountPage() : shell(activeModule ? workspace(activeModule) : lobby());
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : mainMarkup) + (accountDeactivated ? "" : forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup());
@@ -2149,7 +2152,7 @@ document.addEventListener("submit", async (event: SubmitEvent) => {
 });
 
 app.addEventListener("submit", async (event: SubmitEvent) => {
-  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-sidequest-edit-form, #quest-experience-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], .quest-party-chat-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
+  const form = (event.target as HTMLElement).closest<HTMLFormElement>("#quest-sidequest-form, #quest-sidequest-edit-form, #quest-minigame-submit-form, #quest-experience-form, #quest-party-create-form, #quest-party-invite-form, form[id^='quest-party-location-form-'], .quest-party-chat-form, #register-email-form, #login-email-form, #edit-profile-form, #player-post-form, #change-email-form, #guild-create-form, #guild-edit-form, #guild-forum-access-form, #guild-forum-topic-form, #guild-forum-reply-form, #comms-forum-form, #comms-topic-form, #comms-reply-form, #message-new-form, #message-send-form, #group-new-form, #group-message-send-form");
   if (!form) return;
   event.preventDefault();
   if (form.matches(".quest-party-chat-form")) {
@@ -2166,6 +2169,22 @@ app.addEventListener("submit", async (event: SubmitEvent) => {
     try { await submitQuestPageForm(form, event.submitter as HTMLElement | null); notice = form.id === "quest-sidequest-form" ? "Side quest suggestion posted for creator review." : "Side quest updated."; }
     catch (error) { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Side quest could not be saved."; }
     render(); return;
+  }
+  if (form.id === "quest-minigame-submit-form") {
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    try {
+      await submitQuestMiniGameForm(form);
+      notice = "Mini-game submitted. The Quest creator can now review it.";
+      noticeHomeAction = false;
+    } catch (error) {
+      rememberProblemError("APP ACTION", error);
+      notice = error instanceof Error ? error.message : "Mini-game contribution could not be submitted.";
+      noticeHomeAction = false;
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+    render();
+    return;
   }
   if (form.id === "quest-experience-form") {
     try { await submitQuestExperienceForm(form); notice = "Your Quest experience has been shared."; noticeHomeAction = false; }
@@ -2386,7 +2405,7 @@ app.addEventListener("click", (event: MouseEvent) => {
   const playerConfirm = (event.target as HTMLElement).closest<HTMLElement>("[data-player-confirm]");
   if (playerConfirm?.dataset.playerConfirm === "cancel") { playerActionConfirm = null; render(); return; }
   if (playerConfirm?.dataset.playerConfirm === "confirm") { void confirmPlayerAction(); return; }
-  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-sidequest-toggle], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-notification-quest], [data-notification-href], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-player-actions], [data-player-action], [data-quest-action], [data-quest-review], [data-quest-minigame-review], [data-quest-minigame-preview], [data-quest-minigame-play], [data-quest-sidequest-toggle], [data-quest-party-action], [data-action], [data-module], [data-tab], [data-context-tab], [data-player-profile], [data-delete-player-update], [data-player-reaction], [data-guild-action], [data-guild-id], [data-guild-section], [data-guild-topic], [data-guild-topic-back], [data-open-forum], [data-comms-forum], [data-comms-topic], [data-comms-back], [data-message-thread], [data-group-thread], [data-messenger-back], [data-player-suggestion], [data-guild-context], [data-notification-forum], [data-notification-quest], [data-notification-href], [data-clear-notifications], [data-post-action], [data-guild-preview-close], [data-guild-preview-backdrop], [data-guild-preview-open], [data-guild-preview-join], [data-guild-home-join]");
   if (!target) {
     if (headerMenuOpen && !(event.target as HTMLElement).closest(".header-menu-anchor")) { headerMenuOpen = null; render(); }
     return;
@@ -2422,6 +2441,25 @@ app.addEventListener("click", (event: MouseEvent) => {
   if (target.dataset.action === "refresh-hall-of-fame") { void refreshHallOfFameLeaderboard(); return; }
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
   if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
+  if (target.hasAttribute("data-quest-minigame-preview")) { previewQuestMiniGame(target); return; }
+  if (target.hasAttribute("data-quest-minigame-play")) { try { playPublishedQuestMiniGame(target); } catch (error) { notice = error instanceof Error ? error.message : "This game could not be opened."; noticeHomeAction = false; render(); } return; }
+  if (target.dataset.questMinigameReview) {
+    void handleQuestMiniGameReview(target).then(() => {
+      notice = target.dataset.questMinigameReview === "approved"
+        ? "Mini-game approved. The approved commit is now recorded."
+        : target.dataset.questMinigameReview === "changes_requested"
+          ? "Changes requested from the contributor."
+          : "Mini-game contribution declined.";
+      noticeHomeAction = false;
+      render();
+    }).catch(error => {
+      rememberProblemError("APP ACTION", error);
+      notice = error instanceof Error ? error.message : "Mini-game review could not be saved.";
+      noticeHomeAction = false;
+      render();
+    });
+    return;
+  }
   if (target.dataset.questReview) { void Promise.resolve(handleQuestPageAction("review", target)).then(() => { notice = target.dataset.questReview === "approved" ? "Side quest approved and added to the page." : "Suggestion rejected."; render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Suggestion could not be reviewed."; render(); }); return; }
   if (target.dataset.playerActions) {
     if (playerLongPressTriggered) { playerLongPressTriggered = false; event.preventDefault(); return; }

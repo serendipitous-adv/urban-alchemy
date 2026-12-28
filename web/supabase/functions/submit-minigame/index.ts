@@ -146,7 +146,7 @@ function decodeBase64Utf8(value: string): string {
 
 Deno.serve(async (request) => {
   const env = (name: string) => Deno.env.get(name) ?? "";
-  const allowedOrigin = env("APP_ORIGIN");
+  const allowedOrigin = env("APP_ORIGIN") || "https://serendipitous-adv.github.io";
   const origin = request.headers.get("origin") ?? "";
   const headers = corsHeaders(origin, allowedOrigin);
 
@@ -192,7 +192,7 @@ Deno.serve(async (request) => {
     const files = payload?.files;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionId ?? "")) throw new Error("submission_id must be a UUID.");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(questId ?? "")) throw new Error("quest_id must be a UUID.");
-    if (!manifest || manifest.schema_version !== 1 || manifest.sdk_version !== 1 || !slugOk(manifest.id)) throw new Error("The game manifest is invalid or uses an unsupported version.");
+    if (!manifest || manifest.schema_version !== 1 || manifest.sdk_version !== 1 || !slugOk(manifest.id) || manifest.quest_id !== questId) throw new Error("The game manifest is invalid or uses an unsupported version.");
     if (typeof manifest.title !== "string" || manifest.title.trim().length < 2 || manifest.title.length > 80) throw new Error("Game title must contain 2–80 characters.");
     if (typeof manifest.description !== "string" || manifest.description.trim().length < 10 || manifest.description.length > 500) throw new Error("Game description must contain 10–500 characters.");
     if (manifest.entrypoint !== "game.js" || !Array.isArray(manifest.instructions) || manifest.instructions.length < 1 || manifest.instructions.length > 12 || manifest.instructions.some((line: unknown) => typeof line !== "string" || line.trim().length < 2 || line.length > 240)) throw new Error("The game instructions or entrypoint are invalid.");
@@ -221,7 +221,7 @@ Deno.serve(async (request) => {
     if (totalBytes > 1_500_000) throw new Error("The complete game package must be 1.5 MB or smaller.");
     const source = decodeBase64Utf8(packageFiles.get("game.js")!);
     if (forbiddenSource(source)) throw new Error("The game uses a browser capability that is not permitted in the v1 sandbox.");
-    const allowedManifestKeys = ["schema_version", "sdk_version", "id", "title", "description", "entrypoint", "instructions"];
+    const allowedManifestKeys = ["schema_version", "sdk_version", "quest_id", "id", "title", "description", "entrypoint", "instructions"];
     if (Object.keys(manifest).some(key => !allowedManifestKeys.includes(key))) throw new Error("The manifest contains an unsupported property.");
     packageFiles.set("manifest.json", base64Utf8(JSON.stringify(manifest, null, 2) + "\n"));
 

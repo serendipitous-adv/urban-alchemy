@@ -26,3 +26,9 @@ jobs:
           npm install
           npm test
           npm run build
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check the mini-game submission Edge Function
+        run: deno check web/supabase/functions/submit-minigame/index.ts
