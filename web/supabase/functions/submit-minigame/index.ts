@@ -115,10 +115,13 @@ function base64Utf8(value: string): string {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
 }
-function decodeBase64Utf8(value: string): string {
+function decodeBase64Bytes(value: string): Uint8Array {
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) throw new Error("A game file has invalid base64 encoding.");
   const binary = atob(value);
-  return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+function decodeBase64Utf8(value: string): string {
+  return new TextDecoder("utf-8", { fatal: true }).decode(decodeBase64Bytes(value));
 }
 
 Deno.serve(async (request) => {
@@ -157,7 +160,9 @@ Deno.serve(async (request) => {
     const verified = await supabaseRequest(supabaseUrl, anonKey, bearer, "/rest/v1/rpc/ua_is_verified_player", { method: "POST", body: "{}" });
     if (active !== true || verified !== true) return jsonResponse(403, { error: "An active, verified player account is required." }, headers);
 
-    const payload = await request.json();
+    const rawBody = await request.text();
+    if (encoder.encode(rawBody).byteLength > 2_200_000) throw new Error("The complete submission request must be 2.2 MB or smaller.");
+    const payload = JSON.parse(rawBody);
     const submissionId = payload?.submission_id;
     const questId = payload?.quest_id;
     const manifest = payload?.manifest;
@@ -180,8 +185,11 @@ Deno.serve(async (request) => {
       if (!file || typeof file.path !== "string" || typeof file.content_base64 !== "string") throw new Error("Each file needs a path and base64 content.");
       const pathAllowed = file.path === "game.js" || file.path === "README.md" || /^assets\/[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/.test(file.path);
       if (!pathAllowed || packageFiles.has(file.path)) throw new Error(`Unsupported or duplicate package path: ${file.path}`);
-      const content = decodeBase64Utf8(file.content_base64);
-      const size = encoder.encode(content).byteLength;
+      const bytes = decodeBase64Bytes(file.content_base64);
+      const size = bytes.byteLength;
+      if (file.path === "game.js" || file.path === "README.md") {
+        new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      }
       if (size > 500_000) throw new Error(`${file.path} exceeds the 500 KB file limit.`);
       totalBytes += size;
       packageFiles.set(file.path, file.content_base64);
