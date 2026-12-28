@@ -36,3 +36,11 @@
 .quest-minigame-preview-tools>button{justify-self:start}
 .quest-minigame-preview-frame{display:block;width:100%;height:220px;border:1px solid #385347;background:#101915;border-radius:2px}
 .quest-minigame-preview-frame[hidden]{display:none}
+
+.quest-minigame-published-list{display:grid;gap:10px;margin:10px 0 16px}
+.quest-minigame-published-game{padding:13px;border:1px solid #2d4638;background:#101c16}
+.quest-minigame-published-game h4{margin:0 0 5px;font:500 15px var(--display);color:#e1eee5}
+.quest-minigame-published-game p{margin:0 0 8px;color:#9cb1a3;font-size:12px;line-height:1.5}
+.quest-minigame-published-game ol{margin:8px 0 12px;padding-left:20px;color:#8fa99a;font-size:11px;line-height:1.6}
+.quest-minigame-published-game button{font-size:9px;padding:8px 11px}
+.quest-minigame-published-game iframe{margin-top:10px}
