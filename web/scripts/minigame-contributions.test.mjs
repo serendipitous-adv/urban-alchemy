@@ -15,10 +15,12 @@ test("mini-game contribution controls are mounted inside the Quest contributions
   assert.match(pageBuilder, /loadQuestMiniGameContributions\(page\.id\)/);
   assert.match(catalog, /manifest\.quest_id !== questId/);
   assert.match(catalog, /import\.meta\.glob/);
+  assert.match(catalog, /manifestPath\.replace/);
 });
 
 test("submission payload is bound to the Quest and validates the package before invoking the Edge Function", () => {
   assert.match(service, /quest_id: questId/);
+  assert.match(service, /quest_id: questId,/);
   assert.match(service, /schema_version: 1/);
   assert.match(service, /content_base64: encodeBase64Utf8/);
   assert.match(service, /crypto\.randomUUID\(\)/);
@@ -41,4 +43,5 @@ test("Edge Function restricts browser origin and requires an active verified pla
   assert.match(edge, /env\("APP_ORIGIN"\) \|\| "https:\/\/serendipitous-adv\.github\.io"/);
   assert.match(edge, /ua_is_active_player/);
   assert.match(edge, /ua_is_verified_player/);
+  assert.match(edge, /manifest\.quest_id !== questId/);
 });
