@@ -8,10 +8,13 @@ const service = read("../src/minigames/quest-contributions.ts");
 const migration = read("../supabase/migrations/202612280001_minigame_creator_review.sql");
 const edge = read("../supabase/functions/submit-minigame/index.ts");
 const pageBuilder = read("../src/quests/page-builder.ts");
+const catalog = read("../src/minigames/catalog.ts");
 
 test("mini-game contribution controls are mounted inside the Quest contributions module", () => {
   assert.match(pageBuilder, /renderQuestMiniGameContributions\(page\.id, own, currentUserId\)/);
   assert.match(pageBuilder, /loadQuestMiniGameContributions\(page\.id\)/);
+  assert.match(catalog, /manifest\.quest_id !== questId/);
+  assert.match(catalog, /import\.meta\.glob/);
 });
 
 test("submission payload is bound to the Quest and validates the package before invoking the Edge Function", () => {
@@ -22,6 +25,8 @@ test("submission payload is bound to the Quest and validates the package before 
   assert.match(ui, /submitMiniGameForReview\(payload\)/);
   assert.match(ui, /mountMiniGameSandbox\(iframe, source\.value/);
   assert.match(ui, /data-quest-minigame-preview/);
+  assert.match(ui, /data-quest-minigame-play/);
+  assert.match(ui, /mountMiniGameSandbox\(iframe, game\.source\)/);
 });
 
 test("creator review is server-authorized and binds approval to the exact submitted commit", () => {
