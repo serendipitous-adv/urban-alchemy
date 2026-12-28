@@ -218,6 +218,13 @@ Deno.serve(async (request) => {
       const token = await createInstallationToken(appId, privateKey, installationId);
       const [owner, repo] = repository.split("/");
       if (!owner || !repo || repository.split("/").length !== 2) throw new Error("GITHUB_REPOSITORY must use owner/name format.");
+      // Never let a new contribution silently replace an existing game package.
+      try {
+        await githubRequest(token, `/repos/${owner}/${repo}/contents/web/minigames/games/${manifest.id}?ref=${baseBranch}`);
+        throw new Error("That game ID is already in use. Choose a different game ID.");
+      } catch (error) {
+        if (!(error instanceof Error) || !error.message.startsWith("GitHub API 404:")) throw error;
+      }
       const baseRef = await githubRequest(token, `/repos/${owner}/${repo}/git/ref/heads/${baseBranch}`);
       const parentSha = baseRef.object.sha;
       const parentCommit = await githubRequest(token, `/repos/${owner}/${repo}/git/commits/${parentSha}`);
