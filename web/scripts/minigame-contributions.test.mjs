@@ -20,6 +20,8 @@ test("submission payload is bound to the Quest and validates the package before 
   assert.match(service, /content_base64: encodeBase64Utf8/);
   assert.match(service, /crypto\.randomUUID\(\)/);
   assert.match(ui, /submitMiniGameForReview\(payload\)/);
+  assert.match(ui, /mountMiniGameSandbox\(iframe, source\.value/);
+  assert.match(ui, /data-quest-minigame-preview/);
 });
 
 test("creator review is server-authorized and binds approval to the exact submitted commit", () => {
