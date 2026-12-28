@@ -21,10 +21,25 @@ function base64Url(bytes: Uint8Array): string {
 function encodeJson(value: unknown): string {
   return base64Url(encoder.encode(JSON.stringify(value)));
 }
+function derLength(length: number): Uint8Array {
+  if (length < 128) return Uint8Array.of(length);
+  const bytes: number[] = [];
+  let remaining = length;
+  while (remaining > 0) { bytes.unshift(remaining & 255); remaining >>>= 8; }
+  return Uint8Array.of(0x80 | bytes.length, ...bytes);
+}
+function wrapRsaPkcs1AsPkcs8(pkcs1: Uint8Array): Uint8Array {
+  const algorithm = Uint8Array.of(0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00);
+  const octet = new Uint8Array([0x04, ...derLength(pkcs1.length), ...pkcs1]);
+  const body = new Uint8Array([0x02, 0x01, 0x00, ...algorithm, ...octet]);
+  return new Uint8Array([0x30, ...derLength(body.length), ...body]);
+}
 function pemBytes(pem: string): Uint8Array {
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const isPkcs1 = pem.includes("-----BEGIN RSA PRIVATE KEY-----");
+  const body = pem.replace(/-----BEGIN (?:RSA )?PRIVATE KEY-----|-----END (?:RSA )?PRIVATE KEY-----|\\s/g, "");
   const binary = atob(body);
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  return isPkcs1 ? wrapRsaPkcs1AsPkcs8(bytes) : bytes;
 }
 function slugOk(value: unknown): value is string {
   return typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
