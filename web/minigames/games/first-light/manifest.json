@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "sdk_version": 1,
+  "id": "first-light",
+  "title": "First Light",
+  "description": "A tiny pattern-memory puzzle that demonstrates the Urban Alchemy mini-game package contract.",
+  "entrypoint": "game.js",
+  "instructions": [
+    "Study the four-symbol pattern.",
+    "Repeat the symbols in the same order.",
+    "Use Reset to try again."
+  ]
+}
