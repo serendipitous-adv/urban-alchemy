@@ -21,7 +21,7 @@ begin
   if v_user_id is null then
     raise exception 'Sign in to review this contribution.';
   end if;
-  if p_decision not in ('approved', 'changes_requested', 'declined') then
+  if p_decision is null or p_decision not in ('approved', 'changes_requested', 'declined') then
     raise exception 'Choose a valid review decision.';
   end if;
   if not public.ua_is_active_player() or not public.ua_is_verified_player() then
