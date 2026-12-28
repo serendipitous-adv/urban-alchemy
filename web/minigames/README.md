@@ -17,6 +17,7 @@ Example manifest:
 {
   "schema_version": 1,
   "sdk_version": 1,
+  "quest_id": "the-quest-uuid",
   "id": "first-light",
   "title": "First Light",
   "description": "A tiny cooperative pattern puzzle.",
@@ -25,7 +26,7 @@ Example manifest:
 }
 ```
 
-IDs use lowercase kebab-case. The entrypoint is always `game.js`. External dependencies, remote scripts, and external network requests are not part of v1.
+New Quest submissions include their Quest UUID in `quest_id`; it connects the published game back to its Quest. IDs use lowercase kebab-case. The entrypoint is always `game.js`. External dependencies, remote scripts, and external network requests are not part of v1.
 
 ## Runtime contract
 
