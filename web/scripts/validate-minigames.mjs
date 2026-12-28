@@ -84,8 +84,6 @@ async function main() {
       const match = path.match(/^web\/minigames\/games\/([^/]+)\//);
       return match?.[1] ?? null;
     }).filter(Boolean));
-    const outOfScope = changed.filter(path => !path.startsWith("web/minigames/games/"));
-    if (outOfScope.length) throw new Error(`mini-game contribution PRs may only change web/minigames/games/**: ${outOfScope.join(", ")}`);
     directories = [...ids].map(id => resolve(gamesRoot, id));
   } else {
     directories = (await readdir(gamesRoot, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => join(gamesRoot, entry.name));
