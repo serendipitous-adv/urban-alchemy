@@ -146,7 +146,7 @@ function decodeBase64Utf8(value: string): string {
 
 Deno.serve(async (request) => {
   const env = (name: string) => Deno.env.get(name) ?? "";
-  const allowedOrigin = env("APP_ORIGIN");
+  const allowedOrigin = env("APP_ORIGIN") || "https://serendipitous-adv.github.io";
   const origin = request.headers.get("origin") ?? "";
   const headers = corsHeaders(origin, allowedOrigin);
 
