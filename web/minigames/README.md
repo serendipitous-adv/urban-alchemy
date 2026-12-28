@@ -50,7 +50,7 @@ Static validation rejects known browser escape/network/storage APIs and enforces
 
 ## Player submission pipeline
 
-The Supabase Edge Function `submit-minigame` authenticates the current UA player, requires an active verified account, confirms that the target quest is published, validates the package, creates a bot-owned branch, and opens a draft PR using a GitHub App installation token. Players do not need a GitHub account or repository permissions; the PR and package metadata preserve the UA player UUID as contributor attribution.
+The Supabase Edge Function `submit-minigame` authenticates the current UA player, requires an active verified account, confirms that the target quest is published, validates the package, creates a bot-owned branch, and opens a draft PR using the configured GitHub App identity or repository-scoped deployment token. Players do not need a GitHub account or repository permissions; the PR and package metadata preserve the UA player UUID as contributor attribution.
 
 Quest creator approval and maintainer merge are separate gates. This initial foundation creates a draft PR and records its traceability; it does not automatically publish games, award XP, or treat a PR merge as quest completion.
 
