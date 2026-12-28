@@ -39,6 +39,8 @@ alter table public.ua_minigame_submissions enable row level security;
 revoke all on public.ua_minigame_submissions from public, anon, authenticated;
 grant select on public.ua_minigame_submissions to authenticated;
 
+drop policy if exists "Players can read their mini-game submissions" on public.ua_minigame_submissions;
+
 create policy "Players can read their mini-game submissions"
   on public.ua_minigame_submissions for select to authenticated
   using (
