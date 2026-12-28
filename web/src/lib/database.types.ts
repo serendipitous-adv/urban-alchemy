@@ -28,6 +28,19 @@ export type Database = {
         { id?: string; quest_id: string; submitted_by: string; name: string; description: string; body?: string; status?: "pending" | "approved" | "rejected"; reviewed_by?: string | null; reviewed_at?: string | null; created_at?: string },
         Record<string, never>
       >;
+      ua_minigame_submissions: Table<
+        {
+          id: string; quest_id: string; submitted_by: string; game_slug: string;
+          game_title: string; game_description: string; manifest: Json;
+          status: "submitting" | "submitted" | "changes_requested" | "creator_approved" | "declined" | "merged" | "failed" | "archived";
+          github_repository: string; github_pr_number: number | null; github_pr_url: string | null;
+          github_branch: string | null; head_sha: string | null; reviewed_by: string | null;
+          reviewed_at: string | null; review_note: string | null; failure_reason: string | null;
+          created_at: string; updated_at: string; merged_at: string | null;
+        },
+        Record<string, never>,
+        Record<string, never>
+      >;
       ua_quest_experiences: Table<
         { id: string; quest_id: string; attempt_id: string; author_id: string; story: string; photo_path: string | null; created_at: string },
         { id?: string; quest_id: string; attempt_id: string; author_id: string; story?: string; photo_path?: string | null; created_at?: string },
