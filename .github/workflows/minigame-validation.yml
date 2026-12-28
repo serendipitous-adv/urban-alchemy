@@ -3,7 +3,11 @@ name: Mini-Game Contribution Validation
 on:
   pull_request:
     paths:
-      - "web/minigames/games/**"
+      - "web/minigames/**"
+      - "web/src/minigames/**"
+      - "web/scripts/validate-minigames.mjs"
+      - "web/supabase/functions/submit-minigame/**"
+      - ".github/workflows/minigame-validation.yml"
   workflow_dispatch:
 
 permissions:
@@ -35,7 +39,12 @@ jobs:
           done <<< "$changed"
       - name: Validate changed game packages
         if: github.event_name == 'pull_request'
-        run: node web/scripts/validate-minigames.mjs --changed-only
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -q '^web/minigames/games/'; then
+            node web/scripts/validate-minigames.mjs --changed-only
+          else
+            echo "No game package files changed; skipping package validation."
+          fi
       - name: Validate all packages (manual run)
         if: github.event_name == 'workflow_dispatch'
         run: node web/scripts/validate-minigames.mjs
