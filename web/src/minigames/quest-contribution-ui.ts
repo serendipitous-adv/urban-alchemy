@@ -1,3 +1,4 @@
+import { mountMiniGameSandbox } from "./sandbox";
 import {
   buildMiniGameSubmission,
   listQuestMiniGameSubmissions,
@@ -11,6 +12,7 @@ let submissions: QuestMiniGameSubmission[] = [];
 let loading = false;
 let loadError = "";
 let submitting = false;
+let previewCleanup: (() => void) | null = null;
 
 const escapeHtml = (value: unknown): string => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -97,6 +99,7 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
       <label>WHAT IS IT ABOUT?<textarea name="description" required minlength="10" maxlength="500" rows="2" placeholder="Describe the game in a sentence."></textarea></label>
       <label>HOW DO YOU PLAY?<textarea name="instructions" required rows="2" placeholder="One instruction per line">Press Play to begin.</textarea></label>
       <label>GAME CODE <span class="quest-minigame-label-note">JavaScript · runs in a restricted preview sandbox</span><textarea name="source" class="quest-minigame-code" required spellcheck="false" autocapitalize="off" autocomplete="off">${escapeHtml(starter)}</textarea></label>
+      <div class="quest-minigame-preview-tools"><button type="button" class="quest-secondary" data-quest-minigame-preview>PREVIEW GAME</button><iframe class="quest-minigame-preview-frame" data-quest-minigame-frame title="Mini-game preview" hidden></iframe></div>
       <p class="quest-minigame-help">Keep it self-contained. No external libraries, network requests, or account access. Your contribution will be reviewed before it can be published.</p>
       <button class="quest-primary" type="submit" ${submitting ? "disabled" : ""}>SUBMIT FOR REVIEW ↗</button>
     </form>
@@ -106,6 +109,34 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
     ${loading ? '<p class="quest-muted">Loading contributions…</p>' : loadError ? `<p class="quest-error">${escapeHtml(loadError)}</p>` : list}
     ${form}
   </section>`;
+}
+
+export function previewQuestMiniGame(target: HTMLElement): void {
+  const form = target.closest<HTMLFormElement>("#quest-minigame-submit-form");
+  const iframe = form?.querySelector<HTMLIFrameElement>("[data-quest-minigame-frame]");
+  const source = form?.querySelector<HTMLTextAreaElement>('textarea[name="source"]');
+  if (!iframe || !source) return;
+  if (!iframe.hidden) {
+    previewCleanup?.();
+    previewCleanup = null;
+    iframe.hidden = true;
+    target.textContent = "PREVIEW GAME";
+    return;
+  }
+  previewCleanup?.();
+  iframe.hidden = false;
+  target.textContent = "HIDE PREVIEW";
+  previewCleanup = mountMiniGameSandbox(iframe, source.value, {
+    onError: message => {
+      const frame = iframe.closest(".quest-minigame-preview-tools");
+      if (frame) frame.dataset.previewError = message;
+    },
+  });
+}
+
+export function cleanupQuestMiniGamePreview(): void {
+  previewCleanup?.();
+  previewCleanup = null;
 }
 
 export async function handleQuestMiniGameReview(target: HTMLElement): Promise<void> {
