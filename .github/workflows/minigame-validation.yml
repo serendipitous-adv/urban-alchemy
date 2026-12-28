@@ -41,3 +41,9 @@ jobs:
         run: node web/scripts/validate-minigames.mjs
       - name: Run sandbox and submission contract tests
         run: node --test web/scripts/minigame-sandbox.test.mjs
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check the Supabase submission function
+        run: deno check web/supabase/functions/submit-minigame/index.ts
