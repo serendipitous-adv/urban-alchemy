@@ -1,110 +1,43 @@
-# Community Mini-Game Contribution Pipeline
+# Urban Alchemy Mini-Game Contribution Pipeline
 
-## Goal
+## Player flow
 
-Let a player contribute code to a published Quest without needing Git, a GitHub account, repository access, or a local development environment. Urban Alchemy authenticates the player, records their original UA UUID, validates a constrained game package, and opens a draft pull request through a GitHub App.
+1. Open a published Quest and find **Community contributions → Mini-games**.
+2. Expand **Make a mini-game**, enter its title, ID, description, and short instructions.
+3. Edit the starter JavaScript and use **Preview game**. Preview code runs in the scripts-only opaque-origin iframe; it does not receive Supabase credentials, player data, or network access.
+4. Submit for review. The server validates the package, records the permanent UA player UUID and Quest UUID, creates a bot-owned draft pull request, and returns its PR link.
+5. The Quest creator can approve, request changes, or decline. Approval records the exact Git commit SHA that was reviewed.
 
-This is the first infrastructure foundation. It is not yet a complete public creator-review UI or a public game catalog.
+Players do not need GitHub accounts or repository access. A changed version is submitted as a new contribution; the original record remains traceable.
 
-## Trust boundaries
+## Creator approval and maintainer publication
 
-1. **Player browser:** untrusted. It sends a manifest and package files to the Edge Function.
-2. **Supabase Edge Function:** authenticates the caller, requires `ua_is_active_player()` and `ua_is_verified_player()`, checks the target Quest is published, validates the package, and calls GitHub with a short-lived installation token.
-3. **GitHub repository:** source of truth for game source and review history.
-4. **Supabase submission table:** source of truth for UA player UUID, quest association, status, PR number/URL, branch, and commit SHA.
-5. **Sandbox:** executes contributed code in a scripts-only opaque-origin iframe. Its messages are untrusted requests, never authoritative progression events.
+Creator approval is a required content gate, not publication. The `approved_head_sha` column records the exact commit approved by the creator.
 
-## GitHub App setup
+Before merging a contribution, a maintainer must:
+- Confirm the PR belongs to the submission and its Quest.
+- Confirm the PR head SHA exactly matches `approved_head_sha` shown in the Quest contribution record.
+- Confirm the package validation workflow passed and review the code and assets.
+- Mark the draft PR ready and merge it to `main` only after those checks.
 
-Create a GitHub App and install it only on `serendipitous-adv/urban-alchemy`.
+Never merge a PR whose head has changed since creator approval. A new commit requires a fresh creator review.
 
-Required repository permissions:
-- Contents: Read and write
-- Pull requests: Read and write
-- Metadata: Read-only (implicit)
+After merge, the Pages build discovers packages with a matching `quest_id` in `manifest.json`. The published game appears in that Quest's Mini-games list and runs through the same sandbox. Publication does not award XP or complete a Quest.
 
-The App does not need Actions administration, workflow write, issues write, or organization administration. Generate a private key and note the App ID and installation ID.
+## Database migration
 
-Configure these Supabase Edge Function secrets:
+The original submission table is created by `202612270002_minigame_submissions.sql`.
 
-| Secret | Value |
-|---|---|
-| `SUPABASE_URL` | Existing project URL |
-| `SUPABASE_ANON_KEY` | Existing publishable/anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Existing service-role key; server-side only |
-| `GITHUB_APP_ID` | GitHub App ID |
-| `GITHUB_APP_PRIVATE_KEY` | GitHub App PEM private key (newlines may be escaped) |
-| `GITHUB_APP_INSTALLATION_ID` | Installation ID for the repository |
-| `GITHUB_REPOSITORY` | `serendipitous-adv/urban-alchemy` |
-| `APP_ORIGIN` | Exact deployed origin, e.g. `https://serendipitous-adv.github.io` |
+Creator review requires `202612280001_minigame_creator_review.sql`, which adds `approved_head_sha` and the creator-authorized `ua_review_minigame_submission` RPC. Apply that migration in the Supabase SQL Editor before enabling creator review.
 
-The function checks the browser Origin against `APP_ORIGIN`. If the app is deployed under a project path, the Origin is still the origin only (scheme + host), not the path.
+## Package format v1
 
-Deploy:
-```sh
-supabase functions deploy submit-minigame
-supabase secrets set SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... GITHUB_APP_ID=... GITHUB_APP_PRIVATE_KEY=... GITHUB_APP_INSTALLATION_ID=... GITHUB_REPOSITORY=serendipitous-adv/urban-alchemy APP_ORIGIN=https://serendipitous-adv.github.io
-```
+Each package contains `manifest.json` and `game.js`, with optional README and local assets. Submitted manifests include the originating Quest UUID as `quest_id`. IDs use lowercase kebab-case. The entrypoint is always `game.js`.
 
-Do not put any of these secrets in Vite variables, browser code, the repository, or a player-submitted package.
+The runtime bridge accepts only `game_started`, `game_progress`, and `game_completed` events. Those events are untrusted requests; they do not award XP or complete quests.
 
-## Submission request
+## Security and deployment
 
-The authenticated client invokes `submit-minigame` with:
+The Supabase Edge Function authenticates an active, verified player, validates the published Quest and package, and uses the configured repository-scoped GitHub identity to create a draft PR. GitHub Actions deploys the function from `web/supabase/functions/submit-minigame/`. The canonical GitHub Pages origin is the default allowed browser origin; `APP_ORIGIN` can override it if the app domain changes.
 
-```json
-{
-  "submission_id": "a client-generated UUID",
-  "quest_id": "published quest UUID",
-  "manifest": {
-    "schema_version": 1,
-    "sdk_version": 1,
-    "id": "first-light",
-    "title": "First Light",
-    "description": "A short description of the game.",
-    "entrypoint": "game.js",
-    "instructions": ["Read the instructions."]
-  },
-  "files": [
-    { "path": "game.js", "content_base64": "..." }
-  ]
-}
-```
-
-The Edge Function:
-- verifies the Supabase bearer session and confirmed email;
-- checks both active-account and verified-player RPCs;
-- checks that the Quest is published;
-- accepts only `game.js`, optional `README.md`, and files under `assets/`;
-- applies package size limits and a static prohibited-API scan;
-- creates a traceability row before writing to GitHub;
-- writes a branch under `minigames/<slug>-<submission-uuid>`;
-- opens a **draft** PR against `main`;
-- records the exact PR and commit in `ua_minigame_submissions`.
-
-The platform bot opens the PR. A player does not need a GitHub account. The PR body and database record retain the original UA player UUID.
-
-## Review and publication policy
-
-- PR creation is not approval.
-- Automated validation is not creator approval.
-- Quest creator approval is not maintainer merge authorization.
-- A PR must remain draft until the creator review UI and commit-bound approval mechanism are implemented.
-- A new commit invalidates approval of the previous commit.
-- Only authorized maintainers merge.
-- Publishing a game does not automatically award XP or complete a Quest.
-- Do not automatically execute code from a draft PR in the production origin.
-
-The next integration step is a creator review surface that binds approval to the PR head SHA and a protected required check. Then add a maintainer-controlled merge/publish workflow and a read-only published game catalog.
-
-## Package and sandbox
-
-See `web/minigames/README.md` for the v1 manifest and API. The sandbox helper sets `sandbox="allow-scripts"`, uses an opaque origin, disallows network connections through CSP, and accepts only bounded allowlisted events from the exact iframe window.
-
-Static checks are defense in depth, not a complete malware detector. The production runtime should be hosted on a dedicated origin and receive independent security review before broad public code execution.
-
-## Current limitations
-
-- No in-app game editor or submit button is wired yet; the Edge Function and typed client service are foundations for that UI.
-- GitHub App credentials and Supabase deployment secrets must be configured by a repository/project administrator.
-- Creator approval UI, commit-bound required check, maintainer merge flow, catalog publication, multiplayer, and progression integration remain future phases.
+Static validation is not a proof that arbitrary code is harmless. The sandbox is mandatory. Do not add `allow-same-origin`, `allow-top-navigation`, `allow-popups`, or external script access.
