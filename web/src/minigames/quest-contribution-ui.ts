@@ -1,4 +1,5 @@
 import { mountMiniGameSandbox } from "./sandbox";
+import { requireSupabase } from "../lib/supabase";
 import { listPublishedQuestMiniGames } from "./catalog";
 import {
   buildMiniGameSubmission,
@@ -28,7 +29,7 @@ export async function loadQuestMiniGameContributions(questId: string): Promise<v
   try {
     const [items, userResult] = await Promise.all([
       listQuestMiniGameSubmissions(questId),
-      (await import("../lib/supabase")).requireSupabase().auth.getUser(),
+      requireSupabase().auth.getUser(),
     ]);
     submissions = items;
     const user = userResult.data.user;
