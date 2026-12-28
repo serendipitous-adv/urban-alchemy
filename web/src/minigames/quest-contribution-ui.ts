@@ -140,7 +140,7 @@ export function previewQuestMiniGame(target: HTMLElement): void {
   target.textContent = "HIDE PREVIEW";
   previewCleanup = mountMiniGameSandbox(iframe, source.value, {
     onError: message => {
-      const frame = iframe.closest(".quest-minigame-preview-tools");
+      const frame = iframe.closest<HTMLElement>(".quest-minigame-preview-tools");
       if (frame) frame.dataset.previewError = message;
     },
   });
