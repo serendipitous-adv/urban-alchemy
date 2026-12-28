@@ -31,3 +31,8 @@
 .quest-minigame-label-note{color:#789487;font:9px var(--mono);letter-spacing:0}
 .quest-minigame-help{margin:0;color:#80988a;font-size:11px;line-height:1.5}
 @media(max-width:620px){.quest-minigame-console{padding:13px}.quest-minigame-submission-head{display:grid}.quest-minigame-status{white-space:normal}.quest-minigame-editor .quest-minigame-code{min-height:210px}}
+
+.quest-minigame-preview-tools{display:grid;gap:9px}
+.quest-minigame-preview-tools>button{justify-self:start}
+.quest-minigame-preview-frame{display:block;width:100%;height:220px;border:1px solid #385347;background:#101915;border-radius:2px}
+.quest-minigame-preview-frame[hidden]{display:none}
