@@ -1,0 +1,149 @@
+import {
+  buildMiniGameSubmission,
+  listQuestMiniGameSubmissions,
+  reviewQuestMiniGameSubmission,
+  submitMiniGameForReview,
+  type QuestMiniGameSubmission,
+} from "./quest-contributions";
+
+let activeQuestId = "";
+let submissions: QuestMiniGameSubmission[] = [];
+let loading = false;
+let loadError = "";
+let submitting = false;
+
+const escapeHtml = (value: unknown): string => String(value ?? "").replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[character]!));
+
+export async function loadQuestMiniGameContributions(questId: string): Promise<void> {
+  activeQuestId = questId;
+  loading = true;
+  loadError = "";
+  try {
+    submissions = await listQuestMiniGameSubmissions(questId);
+  } catch (error) {
+    loadError = error instanceof Error ? error.message : "Mini-game contributions could not be loaded.";
+  } finally {
+    loading = false;
+  }
+}
+
+function statusLabel(status: QuestMiniGameSubmission["status"]): string {
+  return ({
+    submitting: "SUBMITTING",
+    submitted: "AWAITING CREATOR REVIEW",
+    changes_requested: "CHANGES REQUESTED",
+    creator_approved: "CREATOR APPROVED",
+    declined: "DECLINED",
+    merged: "PUBLISHED",
+    failed: "SUBMISSION FAILED",
+    archived: "ARCHIVED",
+  })[status];
+}
+
+function renderSubmission(item: QuestMiniGameSubmission, own: boolean): string {
+  const link = item.github_pr_url
+    ? `<a class="quest-minigame-link" href="${escapeHtml(item.github_pr_url)}" target="_blank" rel="noopener noreferrer">VIEW CONTRIBUTION ↗</a>`
+    : "";
+  const approval = item.status === "creator_approved"
+    ? `<p class="quest-minigame-review-note">Approved commit: <code>${escapeHtml((item.approved_head_sha ?? "").slice(0, 12))}</code></p>`
+    : "";
+  const note = item.review_note
+    ? `<p class="quest-minigame-review-note">${escapeHtml(item.review_note)}</p>`
+    : "";
+  const review = own && ["submitted", "changes_requested", "creator_approved"].includes(item.status)
+    ? `<div class="quest-minigame-review-actions">
+        <button type="button" class="quest-approve" data-quest-minigame-review="approved" data-submission-id="${item.id}">APPROVE</button>
+        <button type="button" class="quest-secondary" data-quest-minigame-review="changes_requested" data-submission-id="${item.id}">REQUEST CHANGES</button>
+        <button type="button" class="quest-text-button" data-quest-minigame-review="declined" data-submission-id="${item.id}">DECLINE</button>
+      </div>`
+    : "";
+  return `<article class="quest-minigame-submission">
+    <div class="quest-minigame-submission-head"><div><h4>${escapeHtml(item.game_title)}</h4><p>${escapeHtml(item.game_description)}</p></div><span class="quest-minigame-status" data-status="${item.status}">${statusLabel(item.status)}</span></div>
+    <div class="quest-minigame-submission-meta"><code>${escapeHtml(item.game_slug)}</code>${item.github_pr_number ? `<span>PR #${item.github_pr_number}</span>` : ""}</div>
+    ${link}${approval}${note}${review}
+  </article>`;
+}
+
+export function renderQuestMiniGameContributions(questId: string, isCreator: boolean, userId: string): string {
+  if (activeQuestId !== questId && !loading) void loadQuestMiniGameContributions(questId);
+  const ownItems = submissions.filter(item => item.quest_id === questId);
+  const list = ownItems.length
+    ? ownItems.map(item => renderSubmission(item, isCreator)).join("")
+    : '<p class="quest-muted">No mini-game contributions yet.</p>';
+  const starter = `window.UA_MINIGAME.register({
+  mount(root, api) {
+    const heading = document.createElement("h2");
+    heading.textContent = "My first game";
+    const message = document.createElement("p");
+    message.textContent = "Make something small and playful.";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Play";
+    button.addEventListener("click", () => {
+      message.textContent = "You made it work!";
+      api.emit("game_progress", { action: "play" });
+    });
+    root.append(heading, message, button);
+    api.emit("game_started", {});
+  }
+});`;
+  const form = userId ? `<details class="quest-minigame-editor">
+    <summary><span>+</span><strong>MAKE A MINI-GAME</strong><small>Write a small game for this Quest</small></summary>
+    <form id="quest-minigame-submit-form" data-quest-minigame-quest="${questId}">
+      <label>GAME TITLE<input name="title" required minlength="2" maxlength="80" placeholder="A little game"></label>
+      <label>GAME ID<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="64" placeholder="a-little-game"></label>
+      <label>WHAT IS IT ABOUT?<textarea name="description" required minlength="10" maxlength="500" rows="2" placeholder="Describe the game in a sentence."></textarea></label>
+      <label>HOW DO YOU PLAY?<textarea name="instructions" required rows="2" placeholder="One instruction per line">Press Play to begin.</textarea></label>
+      <label>GAME CODE <span class="quest-minigame-label-note">JavaScript · runs in a restricted preview sandbox</span><textarea name="source" class="quest-minigame-code" required spellcheck="false" autocapitalize="off" autocomplete="off">${escapeHtml(starter)}</textarea></label>
+      <p class="quest-minigame-help">Keep it self-contained. No external libraries, network requests, or account access. Your contribution will be reviewed before it can be published.</p>
+      <button class="quest-primary" type="submit" ${submitting ? "disabled" : ""}>SUBMIT FOR REVIEW ↗</button>
+    </form>
+  </details>` : '<p class="quest-muted">Sign in with a verified email to submit a mini-game contribution.</p>';
+  return `<section class="quest-minigame-console">
+    <div class="quest-minigame-console-head"><div><span class="quest-config-heading">COMMUNITY CREATIONS</span><h3>Mini-games</h3><p>Small games made by players for this Quest.</p></div></div>
+    ${loading ? '<p class="quest-muted">Loading contributions…</p>' : loadError ? `<p class="quest-error">${escapeHtml(loadError)}</p>` : list}
+    ${form}
+  </section>`;
+}
+
+export async function handleQuestMiniGameReview(target: HTMLElement): Promise<void> {
+  const id = target.dataset.submissionId;
+  const decision = target.dataset.questMinigameReview as "approved" | "changes_requested" | "declined" | undefined;
+  if (!id || !decision) return;
+  let note = "";
+  if (decision !== "approved") {
+    const prompt = decision === "declined" ? "Optional reason for declining:" : "What should the contributor change?";
+    note = window.prompt(prompt) ?? "";
+    if (decision === "changes_requested" && !note.trim()) throw new Error("Add a short note explaining the requested changes.");
+  }
+  target.setAttribute("aria-busy", "true");
+  await reviewQuestMiniGameSubmission(id, decision, note);
+  await loadQuestMiniGameContributions(activeQuestId);
+}
+
+export async function submitQuestMiniGameForm(form: HTMLFormElement): Promise<void> {
+  if (submitting) throw new Error("A mini-game submission is already in progress.");
+  submitting = true;
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const original = button?.textContent ?? "SUBMIT FOR REVIEW ↗";
+  if (button) { button.disabled = true; button.textContent = "SUBMITTING…"; }
+  try {
+    const values = new FormData(form);
+    const instructions = String(values.get("instructions") ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+    const payload = buildMiniGameSubmission(
+      form.dataset.questMinigameQuest ?? "",
+      String(values.get("title") ?? ""),
+      String(values.get("slug") ?? ""),
+      String(values.get("description") ?? ""),
+      instructions,
+      String(values.get("source") ?? ""),
+    );
+    await submitMiniGameForReview(payload);
+    await loadQuestMiniGameContributions(payload.quest_id);
+  } finally {
+    submitting = false;
+    if (button) { button.disabled = false; button.textContent = original; }
+  }
+}
