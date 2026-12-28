@@ -37,6 +37,7 @@ test("creator review is server-authorized and binds approval to the exact submit
   assert.match(migration, /approved_head_sha = case when p_decision = 'approved' then v_submission\.head_sha else null end/i);
   assert.match(migration, /grant execute on function public\.ua_review_minigame_submission/);
   assert.match(ui, /data-quest-minigame-review="approved"/);
+  assert.match(ui, /!user\.is_anonymous && user\.email_confirmed_at/);
 });
 
 test("Edge Function restricts browser origin and requires an active verified player", () => {
