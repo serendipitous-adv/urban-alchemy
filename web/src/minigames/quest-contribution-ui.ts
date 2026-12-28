@@ -47,11 +47,12 @@ function statusLabel(status: QuestMiniGameSubmission["status"]): string {
 }
 
 function renderSubmission(item: QuestMiniGameSubmission, own: boolean): string {
+  const published = listPublishedQuestMiniGames(item.quest_id).some(game => game.manifest.id === item.game_slug);
   const link = item.github_pr_url
     ? `<a class="quest-minigame-link" href="${escapeHtml(item.github_pr_url)}" target="_blank" rel="noopener noreferrer">VIEW CONTRIBUTION ↗</a>`
     : "";
   const approval = item.status === "creator_approved"
-    ? `<p class="quest-minigame-review-note">Approved commit: <code>${escapeHtml((item.approved_head_sha ?? "").slice(0, 12))}</code></p>`
+    ? `<p class="quest-minigame-review-note">Approved commit: <code>${escapeHtml((item.approved_head_sha ?? ""))}</code></p>`
     : "";
   const note = item.review_note
     ? `<p class="quest-minigame-review-note">${escapeHtml(item.review_note)}</p>`
@@ -64,7 +65,7 @@ function renderSubmission(item: QuestMiniGameSubmission, own: boolean): string {
       </div>`
     : "";
   return `<article class="quest-minigame-submission">
-    <div class="quest-minigame-submission-head"><div><h4>${escapeHtml(item.game_title)}</h4><p>${escapeHtml(item.game_description)}</p></div><span class="quest-minigame-status" data-status="${item.status}">${statusLabel(item.status)}</span></div>
+    <div class="quest-minigame-submission-head"><div><h4>${escapeHtml(item.game_title)}</h4><p>${escapeHtml(item.game_description)}</p></div><span class="quest-minigame-status" data-status="${published ? "merged" : item.status}">${published ? "PUBLISHED" : statusLabel(item.status)}</span></div>
     <div class="quest-minigame-submission-meta"><code>${escapeHtml(item.game_slug)}</code>${item.github_pr_number ? `<span>PR #${item.github_pr_number}</span>` : ""}</div>
     ${link}${approval}${note}${review}
   </article>`;
