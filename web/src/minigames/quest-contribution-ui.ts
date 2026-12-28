@@ -1,4 +1,5 @@
 import { mountMiniGameSandbox } from "./sandbox";
+import { listPublishedQuestMiniGames } from "./catalog";
 import {
   buildMiniGameSubmission,
   listQuestMiniGameSubmissions,
@@ -13,6 +14,7 @@ let loading = false;
 let loadError = "";
 let submitting = false;
 let previewCleanup: (() => void) | null = null;
+const publishedGameCleanups = new Map<HTMLIFrameElement, () => void>();
 
 const escapeHtml = (value: unknown): string => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -71,6 +73,7 @@ function renderSubmission(item: QuestMiniGameSubmission, own: boolean): string {
 export function renderQuestMiniGameContributions(questId: string, isCreator: boolean, userId: string): string {
   if (activeQuestId !== questId && !loading) void loadQuestMiniGameContributions(questId);
   const ownItems = submissions.filter(item => item.quest_id === questId);
+  const publishedGames = listPublishedQuestMiniGames(questId);
   const list = ownItems.length
     ? ownItems.map(item => renderSubmission(item, isCreator)).join("")
     : '<p class="quest-muted">No mini-game contributions yet.</p>';
@@ -91,6 +94,13 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
     api.emit("game_started", {});
   }
 });`;
+  const publishedMarkup = publishedGames.length ? `<div class="quest-minigame-published-list">${publishedGames.map(game => `
+    <article class="quest-minigame-published-game" data-published-game="${escapeHtml(game.manifest.id)}">
+      <div><h4>${escapeHtml(game.manifest.title)}</h4><p>${escapeHtml(game.manifest.description)}</p></div>
+      <ol>${game.manifest.instructions.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ol>
+      <button type="button" class="quest-secondary" data-quest-minigame-play="${escapeHtml(game.manifest.id)}">PLAY ↗</button>
+      <iframe class="quest-minigame-preview-frame" data-quest-minigame-frame title="${escapeHtml(game.manifest.title)}" hidden></iframe>
+    </article>`).join("")}</div>` : '<p class="quest-muted">No published games for this Quest yet. Approved contributions appear here after maintainer publication.</p>';
   const form = userId ? `<details class="quest-minigame-editor">
     <summary><span>+</span><strong>MAKE A MINI-GAME</strong><small>Write a small game for this Quest</small></summary>
     <form id="quest-minigame-submit-form" data-quest-minigame-quest="${questId}">
@@ -106,6 +116,7 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
   </details>` : '<p class="quest-muted">Sign in with a verified email to submit a mini-game contribution.</p>';
   return `<section class="quest-minigame-console">
     <div class="quest-minigame-console-head"><div><span class="quest-config-heading">COMMUNITY CREATIONS</span><h3>Mini-games</h3><p>Small games made by players for this Quest.</p></div></div>
+    ${publishedMarkup}
     ${loading ? '<p class="quest-muted">Loading contributions…</p>' : loadError ? `<p class="quest-error">${escapeHtml(loadError)}</p>` : list}
     ${form}
   </section>`;
@@ -134,9 +145,30 @@ export function previewQuestMiniGame(target: HTMLElement): void {
   });
 }
 
+export function playPublishedQuestMiniGame(target: HTMLElement): void {
+  const gameId = target.dataset.questMinigamePlay;
+  const card = target.closest<HTMLElement>("[data-published-game]");
+  const iframe = card?.querySelector<HTMLIFrameElement>("[data-quest-minigame-frame]");
+  if (!gameId || !iframe) return;
+  const game = listPublishedQuestMiniGames(activeQuestId).find(item => item.manifest.id === gameId);
+  if (!game) throw new Error("This published mini-game is not available in the current build.");
+  if (!iframe.hidden) {
+    publishedGameCleanups.get(iframe)?.();
+    publishedGameCleanups.delete(iframe);
+    iframe.hidden = true;
+    target.textContent = "PLAY ↗";
+    return;
+  }
+  iframe.hidden = false;
+  target.textContent = "CLOSE GAME";
+  publishedGameCleanups.set(iframe, mountMiniGameSandbox(iframe, game.source));
+}
+
 export function cleanupQuestMiniGamePreview(): void {
   previewCleanup?.();
   previewCleanup = null;
+  for (const cleanup of publishedGameCleanups.values()) cleanup();
+  publishedGameCleanups.clear();
 }
 
 export async function handleQuestMiniGameReview(target: HTMLElement): Promise<void> {
