@@ -224,7 +224,7 @@ Deno.serve(async (request) => {
     const adminHeaders = { "Content-Type": "application/json", "Prefer": "return=minimal" };
     const submissionId = crypto.randomUUID();
     const gameId = crypto.randomUUID();
-    const gameSlug = `${manifest.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community-game"}-${gameId.replace(/-/g, "").replace(/-/g, "")}`;
+    const gameSlug = `${manifest.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community-game"}-${gameId.replace(/-/g, "")}`;
     const canonicalManifest = { ...manifest, id: gameSlug };
     packageFiles.set("manifest.json", base64Utf8(JSON.stringify(canonicalManifest, null, 2) + "\n"));
     await serviceRequest(supabaseUrl, serviceKey, "/rest/v1/ua_minigame_submissions", {
@@ -304,7 +304,7 @@ Deno.serve(async (request) => {
           }),
         });
       return jsonResponse(201, {
-        submission_id: submissionId, game_id: gameId, status: "submitted",
+        status: "submitted",
         pull_request_number: pr.number, pull_request_url: pr.html_url,
         branch, head_sha: commit.sha,
       }, headers);
