@@ -25,6 +25,7 @@ test("submission payload is bound to the Quest and validates the package before 
   assert.match(service, /schema_version: 1/);
   assert.match(service, /content_base64: encodeBase64Utf8/);
   assert.doesNotMatch(service, /crypto\.randomUUID\(\)/);
+  assert.doesNotMatch(service, /game_id/);
   assert.doesNotMatch(ui, /GAME ID|name="slug"/);
   assert.match(edge, /const gameId = crypto\.randomUUID\(\)/);
   assert.match(edge, /game_id: gameId/);
