@@ -114,7 +114,6 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
     <summary><span>+</span><strong>MAKE A MINI-GAME</strong><small>Write a small game for this Quest</small></summary>
     <form id="quest-minigame-submit-form" data-quest-minigame-quest="${questId}">
       <label>GAME TITLE<input name="title" required minlength="2" maxlength="80" placeholder="A little game"></label>
-      <label>GAME ID<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="64" placeholder="a-little-game"></label>
       <label>WHAT IS IT ABOUT?<textarea name="description" required minlength="10" maxlength="500" rows="2" placeholder="Describe the game in a sentence."></textarea></label>
       <label>HOW DO YOU PLAY?<textarea name="instructions" required rows="2" placeholder="One instruction per line">Press Play to begin.</textarea></label>
       <label>GAME CODE <span class="quest-minigame-label-note">JavaScript · runs in a restricted preview sandbox</span><textarea name="source" class="quest-minigame-code" required spellcheck="false" autocapitalize="off" autocomplete="off">${escapeHtml(starter)}</textarea></label>
@@ -207,7 +206,6 @@ export async function submitQuestMiniGameForm(form: HTMLFormElement): Promise<vo
     const payload = buildMiniGameSubmission(
       form.dataset.questMinigameQuest ?? "",
       String(values.get("title") ?? ""),
-      String(values.get("slug") ?? ""),
       String(values.get("description") ?? ""),
       instructions,
       String(values.get("source") ?? ""),
