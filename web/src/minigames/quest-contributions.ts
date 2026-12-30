@@ -19,7 +19,6 @@ export type MiniGameSubmissionRequest = {
 };
 export type MiniGameSubmissionResult = {
   submission_id: string;
-  game_id: string;
   status: "submitted";
   pull_request_number: number;
   pull_request_url: string;
@@ -28,7 +27,6 @@ export type MiniGameSubmissionResult = {
 };
 export type QuestMiniGameSubmission = {
   id: string;
-  game_id: string;
   quest_id: string;
   submitted_by: string;
   game_slug: string;
@@ -59,7 +57,7 @@ export async function submitMiniGameForReview(
 ): Promise<MiniGameSubmissionResult> {
   const { data, error } = await requireSupabase().functions.invoke("submit-minigame", { body: submission });
   if (error) throw error;
-  if (!data || typeof data.pull_request_url !== "string" || typeof data.head_sha !== "string" || typeof data.game_id !== "string") {
+  if (!data || typeof data.pull_request_url !== "string" || typeof data.head_sha !== "string") {
     throw new Error(data?.error ?? "The mini-game contribution service returned an incomplete response.");
   }
   return data as MiniGameSubmissionResult;
@@ -68,7 +66,7 @@ export async function submitMiniGameForReview(
 export async function listQuestMiniGameSubmissions(questId: string): Promise<QuestMiniGameSubmission[]> {
   const { data, error } = await requireSupabase()
     .from("ua_minigame_submissions")
-    .select("id,game_id,quest_id,submitted_by,game_slug,game_title,game_description,status,github_pr_number,github_pr_url,github_branch,head_sha,approved_head_sha,review_note,created_at")
+    .select("id,quest_id,submitted_by,game_slug,game_title,game_description,status,github_pr_number,github_pr_url,github_branch,head_sha,approved_head_sha,review_note,created_at")
     .eq("quest_id", questId)
     .order("created_at", { ascending: false });
   if (error) throw error;
