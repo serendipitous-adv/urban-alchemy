@@ -18,7 +18,6 @@ export type MiniGameSubmissionRequest = {
   files: MiniGameSubmissionFile[];
 };
 export type MiniGameSubmissionResult = {
-  submission_id: string;
   status: "submitted";
   pull_request_number: number;
   pull_request_url: string;
