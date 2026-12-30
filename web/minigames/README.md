@@ -26,7 +26,7 @@ Example manifest:
 }
 ```
 
-New Quest submissions include their Quest UUID in `quest_id`; it connects the published game back to its Quest. The backend generates a permanent UUID for each game and stores it in `ua_minigame_submissions.game_id`. It derives the manifest/package folder slug; players never provide a game ID. The entrypoint is always `game.js`. External dependencies, remote scripts, and external network requests are not part of v1.
+New Quest submissions include their Quest UUID in `quest_id`; it connects the published game back to its Quest. The submission service generates a permanent UUID for each game and stores it in `ua_minigame_submissions.game_id`. It derives the manifest/package folder slug; players never provide a game ID. The entrypoint is always `game.js`. External dependencies, remote scripts, and external network requests are not part of v1.
 
 ## Runtime contract
 
