@@ -224,7 +224,7 @@ Deno.serve(async (request) => {
     const adminHeaders = { "Content-Type": "application/json", "Prefer": "return=minimal" };
     const submissionId = crypto.randomUUID();
     const gameId = crypto.randomUUID();
-    const gameSlug = `${manifest.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community-game"}-${gameId.replace(/-/g, "").slice(0, 8)}`;
+    const gameSlug = `${manifest.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community-game"}-${gameId.replace(/-/g, "").replace(/-/g, "")}`;
     const canonicalManifest = { ...manifest, id: gameSlug };
     packageFiles.set("manifest.json", base64Utf8(JSON.stringify(canonicalManifest, null, 2) + "\n"));
     await serviceRequest(supabaseUrl, serviceKey, "/rest/v1/ua_minigame_submissions", {
@@ -248,7 +248,7 @@ Deno.serve(async (request) => {
       // Never let a new contribution silently replace an existing game package.
       try {
         await githubRequest(token, `/repos/${owner}/${repo}/contents/web/minigames/games/${gameSlug}?ref=${baseBranch}`);
-        throw new Error("That game ID is already in use. Choose a different game ID.");
+        throw new Error("A package with this generated identifier already exists. Please submit again.");
       } catch (error) {
         if (!(error instanceof Error) || !error.message.startsWith("GitHub API 404:")) throw error;
       }
