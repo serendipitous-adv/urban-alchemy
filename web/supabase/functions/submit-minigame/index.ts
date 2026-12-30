@@ -46,9 +46,6 @@ function pemBytes(pem: string): Uint8Array {
   const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
   return isPkcs1 ? wrapRsaPkcs1AsPkcs8(bytes) : bytes;
 }
-function slugOk(value: unknown): value is string {
-  return typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
-}
 function forbiddenSource(source: string): boolean {
   return [
     /\beval\s*\(/i, /\bnew\s+Function\s*\(/i,
