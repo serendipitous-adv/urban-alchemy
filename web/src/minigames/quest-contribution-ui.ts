@@ -74,7 +74,7 @@ function renderSubmission(item: QuestMiniGameSubmission, own: boolean): string {
     : "";
   return `<article class="quest-minigame-submission">
     <div class="quest-minigame-submission-head"><div><h4>${escapeHtml(item.game_title)}</h4><p>${escapeHtml(item.game_description)}</p></div><span class="quest-minigame-status" data-status="${published ? "merged" : item.status}">${published ? "PUBLISHED" : statusLabel(item.status)}</span></div>
-    <div class="quest-minigame-submission-meta"><code>${escapeHtml(item.game_slug)}</code>${item.github_pr_number ? `<span>PR #${item.github_pr_number}</span>` : ""}</div>
+    <div class="quest-minigame-submission-meta">${item.github_pr_number ? `<span>PR #${item.github_pr_number}</span>` : ""}</div>
     ${link}${approval}${note}${review}
   </article>`;
 }
