@@ -222,25 +222,19 @@ Deno.serve(async (request) => {
     const allowedManifestKeys = ["schema_version", "sdk_version", "quest_id", "title", "description", "entrypoint", "instructions"];
     if (Object.keys(manifest).some(key => !allowedManifestKeys.includes(key))) throw new Error("The manifest contains an unsupported property.");
     const adminHeaders = { "Content-Type": "application/json", "Prefer": "return=minimal" };
-    const createdRows = await serviceRequest(supabaseUrl, serviceKey, "/rest/v1/ua_minigame_submissions?select=id,game_id", {
-      method: "POST",
-      headers: { ...adminHeaders, "Prefer": "return=representation" },
-      body: JSON.stringify({
-        quest_id: questId, submitted_by: userId,
-        game_title: manifest.title.trim(), game_description: manifest.description.trim(),
-        status: "submitting", github_repository: repository,
-      }),
-    });
-    const created = Array.isArray(createdRows) ? createdRows[0] : null;
-    const submissionId = created?.id;
-    const gameId = created?.game_id;
-    if (!submissionId || !gameId) throw new Error("The backend could not allocate a permanent game identity.");
+    const submissionId = crypto.randomUUID();
+    const gameId = crypto.randomUUID();
     const gameSlug = `${manifest.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community-game"}-${gameId.replace(/-/g, "").slice(0, 8)}`;
     const canonicalManifest = { ...manifest, id: gameSlug };
     packageFiles.set("manifest.json", base64Utf8(JSON.stringify(canonicalManifest, null, 2) + "\n"));
-    await serviceRequest(supabaseUrl, serviceKey, `/rest/v1/ua_minigame_submissions?id=eq.${submissionId}`, {
-      method: "PATCH", headers: adminHeaders,
-      body: JSON.stringify({ game_slug: gameSlug, manifest: canonicalManifest }),
+    await serviceRequest(supabaseUrl, serviceKey, "/rest/v1/ua_minigame_submissions", {
+      method: "POST", headers: adminHeaders,
+      body: JSON.stringify({
+        id: submissionId, game_id: gameId, quest_id: questId, submitted_by: userId,
+        game_slug: gameSlug, game_title: manifest.title.trim(),
+        game_description: manifest.description.trim(), manifest: canonicalManifest,
+        status: "submitting", github_repository: repository,
+      }),
     });
 
     try {
