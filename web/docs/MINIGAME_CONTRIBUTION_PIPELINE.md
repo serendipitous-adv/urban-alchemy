@@ -32,7 +32,7 @@ Creator review requires `202612280001_minigame_creator_review.sql`, which adds `
 
 ## Package format v1
 
-Each package contains `manifest.json` and `game.js`, with optional README and local assets. Submitted manifests include the originating Quest UUID as `quest_id`. The backend generates a permanent UUID for each game and stores it in `ua_minigame_submissions.game_id`. It also derives a collision-resistant repository folder slug from the title and generated ID. The manifest `id` is an internal package locator, not a player input. The entrypoint is always `game.js`.
+Each package contains `manifest.json` and `game.js`, with optional README and local assets. Submitted manifests include the originating Quest UUID as `quest_id`. The submission service generates a permanent UUID for each game and stores it in `ua_minigame_submissions.game_id`. It also derives a collision-resistant repository folder slug from the title and generated ID. The manifest `id` is an internal package locator, not a player input. The entrypoint is always `game.js`.
 
 The runtime bridge accepts only `game_started`, `game_progress`, and `game_completed` events. Those events are untrusted requests; they do not award XP or complete quests.
 
