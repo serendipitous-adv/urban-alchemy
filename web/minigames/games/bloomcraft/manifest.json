@@ -3,12 +3,12 @@
   "sdk_version": 1,
   "id": "bloomcraft",
   "title": "Bloomcraft",
-  "description": "A focused botanical stencil-coloring studio. Color intricate floral line art with expressive materials, and customize the canvas background independently.",
+  "description": "An intricate woodland coloring studio: bring a layered wildflower bouquet and its forest setting to life with expressive materials and a configurable canvas.",
   "entrypoint": "game.js",
   "instructions": [
-    "Open the botanical mandala stencil.",
-    "Choose a material and color, then tap an enclosed region.",
-    "Change the canvas background at any time without changing your coloring.",
+    "Explore the detailed forest-and-bouquet stencil; every illustrated region can be colored.",
+    "Choose a material and color, then tap any enclosed shape.",
+    "Change the canvas background independently without changing your artwork.",
     "Your artwork and background choice save automatically."
   ]
 }
