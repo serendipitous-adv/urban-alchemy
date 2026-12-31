@@ -15,7 +15,7 @@ const MAX_MESSAGE_BYTES = 24_000;
 const ALLOWED_EVENTS = new Set(["game_started", "game_progress", "game_completed"]);
 
 function escapeScriptSource(source: string): string {
-  return JSON.stringify(source).replace(/</g, "\\u003c").replace(/\\u2028/g, "\\u2028").replace(/\\u2029/g, "\\u2029");
+  return JSON.stringify(source).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
 
 export function createMiniGameDocument(gameSource: string): string {
