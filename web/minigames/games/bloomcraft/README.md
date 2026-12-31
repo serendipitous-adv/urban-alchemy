@@ -1,24 +1,21 @@
 # Bloomcraft
 
-Bloomcraft is a touch-first procedural botanical illustration and coloring studio.
+Bloomcraft is a simple, touch-first botanical coloring app.
 
-## The composition engine
+## The bouquet collection
 
-Each canvas receives a deterministic random seed. The seed drives the arrangement and variation of layered landscape shapes, woodland trees and canopy, flower stems, individually shaped petals, flower hearts and seeds, leaves, ferns, mushrooms, butterflies, vines and ground details. Four scene families provide distinct starting worlds: enchanted woodland, wildflower meadow, glasshouse garden and tropical paradise. A density setting controls how elaborate the composition becomes; generating a variation creates a new seed.
+Five ready-to-color illustrations are included in the game: English Garden, Wildflower Gathering, Peony Reverie, Tulip Season and Orchard Blossom. Each bouquet is an inline SVG illustration with individually selectable petals, leaves, flower centers, wrapper panels and ribbon details. The artwork is bundled with the game; it does not depend on remote images, image-generation services, external libraries or network requests.
 
-The artwork is generated locally in the sandbox as inline SVG. It has no remote assets, scripts, dependencies or network calls. Each enclosed illustrated region is a separately selectable fill target. Seeded region IDs preserve a player's fills when the same composition is reopened.
+## Coloring
 
-## Studio features
+- Tap an outlined region to fill it.
+- Choose from 18 colors.
+- Change the paper background.
+- Undo the last coloring action or reset the page.
+- Progress is saved through the standard UA_MINIGAME state bridge.
 
-- Four procedural scene families and four density levels.
-- Multiple saved works with individual seeds, region fills, background choices and composition transforms.
-- Seven fill styles: watercolor, pastel, chalk, ink, metallic, glass and gradient.
-- Sixteen-color palette.
-- Eight configurable canvas backgrounds.
-- Composition editor to select, move and resize generated scene elements.
-- Regenerate a composition without changing other saved works.
-- Automatic save and gallery resume through the host game-state bridge.
+The interface is designed for touch screens and keeps the artwork central, with the color palette and essential controls close at hand.
 
 ## Runtime and security
 
-The game uses the standard UA_MINIGAME registration contract. It stores game state only through the supplied bridge and emits the standard game_started event. It does not access Supabase, authentication, browser storage, external services or network APIs.
+The game uses the standard UA_MINIGAME registration contract. It stores state only through the supplied bridge and emits the standard game_started event. It does not access Supabase, authentication, browser storage, external services or network APIs.
