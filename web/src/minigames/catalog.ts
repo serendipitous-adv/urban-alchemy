@@ -23,8 +23,8 @@ const covers = import.meta.glob<string>(
 export function listPublishedQuestMiniGames(questId: string): PublishedQuestMiniGame[] {
   return Object.entries(manifests).flatMap(([manifestPath, manifest]) => {
     if (manifest.quest_id !== questId) return [];
-    const source = sources[manifestPath.replace(/manifest\\.json$/, "game.js")];
-    const coverPath = manifestPath.replace(/manifest\\.json$/, "assets/cover.svg");
+    const source = sources[manifestPath.replace(/manifest\.json$/, "game.js")];
+    const coverPath = manifestPath.replace(/manifest\.json$/, "assets/cover.svg");
     const coverUrl = covers[coverPath];
     return typeof source === "string" ? [{ manifest, source, ...(coverUrl ? { coverUrl } : {}) }] : [];
   }).sort((a, b) => a.manifest.title.localeCompare(b.manifest.title));
