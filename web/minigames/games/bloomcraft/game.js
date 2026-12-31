@@ -14,7 +14,7 @@ const backgrounds=[
 ];
 const colors=[["Rose","#e58b9b"],["Coral","#e88768"],["Amber","#e5b35e"],["Lemon","#e8d985"],["Sage","#9fbd91"],["Jade","#58a998"],["Azure","#78a9d6"],["Iris","#aa91d5"],["Lilac","#d4a5d3"],["Ivory","#eee4cb"],["Ink","#45516e"],["Silver","#b8c4ce"]];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const id=()=>"work-"+Math.random().toString(36).slice(2,10), total=379;
+const id=()=>"work-"+Math.random().toString(36).slice(2,10), total=468;
 let state=api.getState(); if(!state||!Array.isArray(state.works))state={works:[],active:""};
 let active="",material="watercolor",color=0;
 const design=id=>designs.find(d=>d.id===id)||designs[0], work=id=>state.works.find(w=>w.id===id);
