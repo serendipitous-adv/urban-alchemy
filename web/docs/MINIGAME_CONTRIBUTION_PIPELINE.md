@@ -3,7 +3,7 @@
 ## Player flow
 
 1. Open a published Quest and find **Community contributions → Mini-games**.
-2. Expand **Make a mini-game**, enter its title, ID, description, and short instructions.
+2. Expand **Make a mini-game**, enter its title, description, and short instructions. The backend assigns and stores the permanent game ID; players never need to create one.
 3. Edit the starter JavaScript and use **Preview game**. Preview code runs in the scripts-only opaque-origin iframe; it does not receive Supabase credentials, player data, or network access.
 4. Submit for review. The server validates the package, records the permanent UA player UUID and Quest UUID, creates a bot-owned draft pull request, and returns its PR link.
 5. The Quest creator can approve, request changes, or decline. Approval records the exact Git commit SHA that was reviewed.
@@ -32,7 +32,7 @@ Creator review requires `202612280001_minigame_creator_review.sql`, which adds `
 
 ## Package format v1
 
-Each package contains `manifest.json` and `game.js`, with optional README and local assets. Submitted manifests include the originating Quest UUID as `quest_id`. IDs use lowercase kebab-case. The entrypoint is always `game.js`.
+Each package contains `manifest.json` and `game.js`, with optional README and local assets. Submitted manifests include the originating Quest UUID as `quest_id`. The submission service generates a permanent UUID for each game and stores it in `ua_minigame_submissions.game_id`. It also derives a collision-resistant repository folder slug from the title and generated ID. The manifest `id` is an internal package locator, not a player input. The entrypoint is always `game.js`.
 
 The runtime bridge accepts only `game_started`, `game_progress`, and `game_completed` events. Those events are untrusted requests; they do not award XP or complete quests.
 

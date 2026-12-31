@@ -13,13 +13,11 @@ export type MiniGameManifest = {
 
 export type MiniGameSubmissionFile = { path: string; content_base64: string };
 export type MiniGameSubmissionRequest = {
-  submission_id: string;
   quest_id: string;
-  manifest: MiniGameManifest;
+  manifest: Omit<MiniGameManifest, "id">;
   files: MiniGameSubmissionFile[];
 };
 export type MiniGameSubmissionResult = {
-  submission_id: string;
   status: "submitted";
   pull_request_number: number;
   pull_request_url: string;
@@ -90,17 +88,12 @@ export async function reviewQuestMiniGameSubmission(
 export function buildMiniGameSubmission(
   questId: string,
   title: string,
-  slug: string,
   description: string,
   instructions: string[],
   source: string,
 ): MiniGameSubmissionRequest {
   const normalizedTitle = title.trim();
-  const normalizedSlug = slug.trim().toLowerCase();
   const normalizedDescription = description.trim();
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
-    throw new Error("Use a game ID with lowercase letters, numbers, and hyphens.");
-  }
   if (normalizedTitle.length < 2 || normalizedTitle.length > 80) throw new Error("Game title must be 2–80 characters.");
   if (normalizedDescription.length < 10 || normalizedDescription.length > 500) throw new Error("Description must be 10–500 characters.");
   if (!instructions.length || instructions.length > 12 || instructions.some(line => line.trim().length < 2 || line.length > 240)) {
@@ -108,13 +101,11 @@ export function buildMiniGameSubmission(
   }
   if (!source.trim() || new TextEncoder().encode(source).length > 500_000) throw new Error("The game script must be between 1 byte and 500 KB.");
   return {
-    submission_id: crypto.randomUUID(),
     quest_id: questId,
     manifest: {
       schema_version: 1,
       quest_id: questId,
       sdk_version: 1,
-      id: normalizedSlug,
       title: normalizedTitle,
       description: normalizedDescription,
       entrypoint: "game.js",

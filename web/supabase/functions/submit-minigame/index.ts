@@ -46,9 +46,6 @@ function pemBytes(pem: string): Uint8Array {
   const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
   return isPkcs1 ? wrapRsaPkcs1AsPkcs8(bytes) : bytes;
 }
-function slugOk(value: unknown): value is string {
-  return typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
-}
 function forbiddenSource(source: string): boolean {
   return [
     /\beval\s*\(/i, /\bnew\s+Function\s*\(/i,
@@ -186,13 +183,11 @@ Deno.serve(async (request) => {
     const rawBody = await request.text();
     if (encoder.encode(rawBody).byteLength > 2_200_000) throw new Error("The complete submission request must be 2.2 MB or smaller.");
     const payload = JSON.parse(rawBody);
-    const submissionId = payload?.submission_id;
     const questId = payload?.quest_id;
     const manifest = payload?.manifest;
     const files = payload?.files;
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionId ?? "")) throw new Error("submission_id must be a UUID.");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(questId ?? "")) throw new Error("quest_id must be a UUID.");
-    if (!manifest || manifest.schema_version !== 1 || manifest.sdk_version !== 1 || !slugOk(manifest.id) || manifest.quest_id !== questId) throw new Error("The game manifest is invalid or uses an unsupported version.");
+    if (!manifest || manifest.schema_version !== 1 || manifest.sdk_version !== 1 || manifest.quest_id !== questId || Object.hasOwn(manifest, "id")) throw new Error("The game details are invalid or use an unsupported version.");
     if (typeof manifest.title !== "string" || manifest.title.trim().length < 2 || manifest.title.length > 80) throw new Error("Game title must contain 2–80 characters.");
     if (typeof manifest.description !== "string" || manifest.description.trim().length < 10 || manifest.description.length > 500) throw new Error("Game description must contain 10–500 characters.");
     if (manifest.entrypoint !== "game.js" || !Array.isArray(manifest.instructions) || manifest.instructions.length < 1 || manifest.instructions.length > 12 || manifest.instructions.some((line: unknown) => typeof line !== "string" || line.trim().length < 2 || line.length > 240)) throw new Error("The game instructions or entrypoint are invalid.");
@@ -221,18 +216,20 @@ Deno.serve(async (request) => {
     if (totalBytes > 1_500_000) throw new Error("The complete game package must be 1.5 MB or smaller.");
     const source = decodeBase64Utf8(packageFiles.get("game.js")!);
     if (forbiddenSource(source)) throw new Error("The game uses a browser capability that is not permitted in the v1 sandbox.");
-    const allowedManifestKeys = ["schema_version", "sdk_version", "quest_id", "id", "title", "description", "entrypoint", "instructions"];
+    const allowedManifestKeys = ["schema_version", "sdk_version", "quest_id", "title", "description", "entrypoint", "instructions"];
     if (Object.keys(manifest).some(key => !allowedManifestKeys.includes(key))) throw new Error("The manifest contains an unsupported property.");
-    packageFiles.set("manifest.json", base64Utf8(JSON.stringify(manifest, null, 2) + "\n"));
-
     const adminHeaders = { "Content-Type": "application/json", "Prefer": "return=minimal" };
+    const submissionId = crypto.randomUUID();
+    const gameId = crypto.randomUUID();
+    const gameSlug = `${manifest.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community-game"}-${gameId.replace(/-/g, "")}`;
+    const canonicalManifest = { ...manifest, id: gameSlug };
+    packageFiles.set("manifest.json", base64Utf8(JSON.stringify(canonicalManifest, null, 2) + "\n"));
     await serviceRequest(supabaseUrl, serviceKey, "/rest/v1/ua_minigame_submissions", {
-      method: "POST",
-      headers: adminHeaders,
+      method: "POST", headers: adminHeaders,
       body: JSON.stringify({
-        id: submissionId, quest_id: questId, submitted_by: userId,
-        game_slug: manifest.id, game_title: manifest.title.trim(),
-        game_description: manifest.description.trim(), manifest,
+        id: submissionId, game_id: gameId, quest_id: questId, submitted_by: userId,
+        game_slug: gameSlug, game_title: manifest.title.trim(),
+        game_description: manifest.description.trim(), manifest: canonicalManifest,
         status: "submitting", github_repository: repository,
       }),
     });
@@ -247,8 +244,8 @@ Deno.serve(async (request) => {
       if (!owner || !repo || repository.split("/").length !== 2) throw new Error("GITHUB_REPOSITORY must use owner/name format.");
       // Never let a new contribution silently replace an existing game package.
       try {
-        await githubRequest(token, `/repos/${owner}/${repo}/contents/web/minigames/games/${manifest.id}?ref=${baseBranch}`);
-        throw new Error("That game ID is already in use. Choose a different game ID.");
+        await githubRequest(token, `/repos/${owner}/${repo}/contents/web/minigames/games/${gameSlug}?ref=${baseBranch}`);
+        throw new Error("A package with this generated identifier already exists. Please submit again.");
       } catch (error) {
         if (!(error instanceof Error) || !error.message.startsWith("GitHub API 404:")) throw error;
       }
@@ -259,7 +256,7 @@ Deno.serve(async (request) => {
         const blob = await githubRequest(token, `/repos/${owner}/${repo}/git/blobs`, {
           method: "POST", body: JSON.stringify({ content, encoding: "base64" }),
         });
-        return { path: `web/minigames/games/${manifest.id}/${path}`, mode: "100644", type: "blob", sha: blob.sha };
+        return { path: `web/minigames/games/${gameSlug}/${path}`, mode: "100644", type: "blob", sha: blob.sha };
       }));
       const tree = await githubRequest(token, `/repos/${owner}/${repo}/git/trees`, {
         method: "POST", body: JSON.stringify({ base_tree: parentCommit.tree.sha, tree: blobs }),
@@ -271,7 +268,7 @@ Deno.serve(async (request) => {
           tree: tree.sha, parents: [parentSha],
         }),
       });
-      const branch = `minigames/${manifest.id}-${submissionId}`;
+      const branch = `minigames/${gameSlug}-${submissionId}`;
       await githubRequest(token, `/repos/${owner}/${repo}/git/refs`, {
         method: "POST", body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: commit.sha }),
       });
@@ -284,7 +281,7 @@ Deno.serve(async (request) => {
             "## Community mini-game contribution",
             "",
             `- **Quest:** ${questRows[0].title} (${questId})`,
-            `- **Game:** ${manifest.title} (${manifest.id})`,
+            `- **Game:** ${manifest.title} (${gameId})`,
             `- **Original UA player UUID:** ${userId}`,
             `- **Submission ID:** ${submissionId}`,
             `- **SDK version:** ${manifest.sdk_version}`,
@@ -304,7 +301,7 @@ Deno.serve(async (request) => {
           }),
         });
       return jsonResponse(201, {
-        submission_id: submissionId, status: "submitted",
+        status: "submitted",
         pull_request_number: pr.number, pull_request_url: pr.html_url,
         branch, head_sha: commit.sha,
       }, headers);
