@@ -17,6 +17,8 @@ let loadError = "";
 let submitting = false;
 let canSubmit = false;
 let previewCleanup: (() => void) | null = null;
+let activePreviewOverlay: HTMLElement | null = null;
+let activePreviewButton: HTMLButtonElement | null = null;
 let activePublishedCleanup: (() => void) | null = null;
 let activePlayOverlay: HTMLElement | null = null;
 
@@ -152,26 +154,42 @@ export function loadBloomcraftDemo(target: HTMLElement): void {
 }
 
 export function previewQuestMiniGame(target: HTMLElement): void {
-  const form = target.closest<HTMLFormElement>("#quest-minigame-submit-form");
-  const iframe = form?.querySelector<HTMLIFrameElement>("[data-quest-minigame-frame]");
-  const source = form?.querySelector<HTMLTextAreaElement>('textarea[name="source"]');
-  if (!iframe || !source) return;
-  if (!iframe.hidden) {
-    previewCleanup?.();
-    previewCleanup = null;
-    iframe.hidden = true;
-    target.textContent = "PREVIEW GAME";
+  if (activePreviewOverlay) {
+    closeQuestMiniGamePreview();
     return;
   }
-  previewCleanup?.();
-  iframe.hidden = false;
-  target.textContent = "HIDE PREVIEW";
+  const form = target.closest<HTMLFormElement>("#quest-minigame-submit-form");
+  const source = form?.querySelector<HTMLTextAreaElement>('textarea[name="source"]');
+  if (!source) return;
+  const overlay = document.createElement("section");
+  overlay.className = "quest-minigame-play-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Mini-game preview");
+  overlay.innerHTML = `<header class="quest-minigame-play-header"><button type="button" data-quest-minigame-preview-close aria-label="Close preview">← EDITOR</button><strong>GAME PREVIEW</strong><span>CREATOR TEST</span></header><iframe class="quest-minigame-play-frame" title="Mini-game preview"></iframe>`;
+  document.body.append(overlay);
+  activePreviewOverlay = overlay;
+  activePreviewButton = target as HTMLButtonElement;
+  activePreviewButton.textContent = "CLOSE PREVIEW";
+  overlay.querySelector<HTMLButtonElement>("[data-quest-minigame-preview-close]")?.addEventListener("click", closeQuestMiniGamePreview);
+  const iframe = overlay.querySelector<HTMLIFrameElement>("iframe");
+  if (!iframe) throw new Error("The preview surface could not be created.");
   previewCleanup = mountMiniGameSandbox(iframe, source.value, {
     onError: message => {
-      const frame = iframe.closest<HTMLElement>(".quest-minigame-preview-tools");
-      if (frame) frame.dataset.previewError = message;
+      const frame = overlay.querySelector<HTMLElement>(".quest-minigame-play-frame");
+      if (frame) frame.dataset.gameError = message;
     },
   });
+  overlay.querySelector<HTMLButtonElement>("[data-quest-minigame-preview-close]")?.focus();
+}
+
+export function closeQuestMiniGamePreview(): void {
+  previewCleanup?.();
+  previewCleanup = null;
+  activePreviewOverlay?.remove();
+  activePreviewOverlay = null;
+  if (activePreviewButton?.isConnected) activePreviewButton.textContent = "PREVIEW GAME";
+  activePreviewButton = null;
 }
 
 function readSavedGameState(gameId: string): unknown {
@@ -232,8 +250,7 @@ export function closePublishedQuestMiniGame(): void {
 }
 
 export function cleanupQuestMiniGamePreview(): void {
-  previewCleanup?.();
-  previewCleanup = null;
+  closeQuestMiniGamePreview();
   closePublishedQuestMiniGame();
 }
 
