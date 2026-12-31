@@ -38,7 +38,7 @@ function prepare(){
  const scale=Math.min(1,1200/source.naturalWidth,1500/source.naturalHeight);W=Math.max(1,Math.round(source.naturalWidth*scale));H=Math.max(1,Math.round(source.naturalHeight*scale));
  base=document.createElement("canvas");base.width=W;base.height=H;const ctx=base.getContext("2d",{willReadFrequently:true});ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);ctx.drawImage(source,0,0,W,H);
  const im=ctx.getImageData(0,0,W,H),d=im.data,N=W*H;lineMask=new Uint8Array(N);
- for(let p=0;p<N;p++){const k=p*4,gray=(d[k]*.299+d[k+1]*.587+d[k+2]*.114);lineMask[p]=(255-gray)>tolerance?1:0;}
+ for(let p=0;p<N;p++){const k=p*4,gray=(d[k]*.299+d[k+1]*.587+d[k+2]*.114);lineMask[p]=(255-gray)>(110-tolerance)?1:0;}
  // Dilate detected ink to bridge hairline breaks; this is the adjustable gap-closing pass.
  for(let z=0;z<gap;z++){const next=lineMask.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x;if(lineMask[p])continue;if(lineMask[p-1]||lineMask[p+1]||lineMask[p-W]||lineMask[p+W])next[p]=1;}lineMask=next;}
  labels=new Uint32Array(N);let id=0;const stack=new Int32Array(N);
