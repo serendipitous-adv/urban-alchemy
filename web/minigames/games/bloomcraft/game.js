@@ -38,8 +38,8 @@ function flower(w,kind,x,y,scale,key,rotation=0){
  blossom:{n:5,petal:"M0 4C-18-10-31-29-22-45C-12-61-2-48 0-34C7-54 22-54 28-38C36-18 15-4 0 4Z",inner:0},
  dahlia:{n:22,petal:"M0 7C-13-2-21-25-16-47C-11-66-1-68 2-47C8-69 19-66 23-46C28-23 13-2 0 7Z",inner:14}
  };
- const c=cfg[kind]||cfg.rose,tr="rotate("+rotation+") scale("+scale+")";
- let s='<g transform="translate('+x+" "+y+')">';
+ const c=cfg[kind]||cfg.rose;
+ let s='<g transform="translate('+x+" "+y+") rotate("+rotation+") scale("+scale+")"+'">';
  for(let i=0;i<c.n;i++){
   const a=i*360/c.n,sc=i%2?.92:1;
   s+=region(w,key+"-p"+i,c.petal,"rotate("+a+") scale("+sc+")",1.9);
@@ -58,7 +58,7 @@ function flower(w,kind,x,y,scale,key,rotation=0){
   for(let i=0;i<8;i++){const a=i*Math.PI/4;s+='<circle cx="'+(Math.cos(a)*8).toFixed(1)+'" cy="'+(Math.sin(a)*8).toFixed(1)+'" r="1.3" fill="'+outline+'"/>';}
  }
  s+="</g>";
- return '<g transform="'+tr+'">'+s+'</g>';
+ return s;
 }
 function fern(w,id,x,y,angle,scale){
  const tr="translate("+x+" "+y+") rotate("+angle+") scale("+scale+")";
