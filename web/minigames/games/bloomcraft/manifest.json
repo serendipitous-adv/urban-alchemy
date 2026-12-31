@@ -3,12 +3,12 @@
   "sdk_version": 1,
   "id": "bloomcraft",
   "title": "Bloomcraft",
-  "description": "A relaxing botanical coloring app with five preloaded bouquet illustrations. Tap petals, leaves and wrapping to color each design.",
+  "description": "An intricate botanical coloring studio with seven illustrated bouquet scenes, garden landscapes, detailed foliage and individually colorable regions.",
   "entrypoint": "game.js",
   "instructions": [
-    "Choose one of the five ready-made bouquets.",
-    "Tap any outlined petal, leaf or detail to fill it with the selected color.",
-    "Choose from the botanical color palette and change the paper background.",
-    "Undo your last fill or reset the page whenever you like. Your coloring progress saves automatically."
+    "Choose from seven preloaded botanical coloring scenes.",
+    "Tap outlined petals, leaves, branches, garden details or wrapping panels to fill them.",
+    "Choose from the 18-color palette and customize the paper background.",
+    "Undo fills or reset a page. Your progress saves automatically."
   ]
 }
