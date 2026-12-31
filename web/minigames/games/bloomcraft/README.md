@@ -1,12 +1,12 @@
 # Bloomcraft
 
-Bloomcraft is a simple, touch-first stencil coloring studio with intricate artwork.
+Bloomcraft is a touch-first coloring studio built around a richly layered woodland illustration.
 
-- The central experience is one detailed botanical mandala: layered flower petals, leaves, ornamental rings and small enclosed regions designed for coloring.
-- The stencil line art remains visually distinct from the canvas background.
-- Backgrounds can be changed independently using paper, blush, sage, sky, midnight, plum, sunset and ocean presets, or a custom color picker.
-- Background changes do not alter the user's region fills.
-- Seven fill materials are available: watercolor, chalk, pastel, gradients, metallic, glass-like color and ink.
-- The studio gallery saves multiple works in progress and resumes them with their individual coloring and background settings.
+- The central artwork is a wildflower bouquet set inside a forest: trees, canopy foliage, climbing vines, ferns, woodland blossoms, mushrooms, grasses and stones.
+- The bouquet sits in the foreground with large layered flowers, smaller blooms, buds, stems and individually colorable leaves.
+- Every illustrated region—including the forest setting and the flowers—is a separate fillable stencil region. There are no decorative mandala rings or uncolorable ornamental motifs.
+- Background presets and a custom color picker change the canvas independently of the artwork.
+- Seven expressive fill materials are available: watercolor, chalk, pastel, gradients, metallic, glass-like color and ink.
+- The gallery saves multiple works in progress and resumes each with its own region fills and background.
 
-The play surface stays deliberately minimal: artwork first, then material, color and background controls. No decorative filler copy or unrelated scene dressing.
+The play surface stays focused: artwork first, then material, color and background controls.
