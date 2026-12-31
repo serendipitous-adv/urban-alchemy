@@ -1,6 +1,6 @@
 window.UA_MINIGAME.register({mount(root,api){
 const designs=[
-{id:"botanical-mandala",title:"Botanical Mandala",sub:"Intricate floral line art with layered petals and ornamental detail",bg:"#f0e7d5",accent:"#53655c",scene:"mandala"}];
+{id:"forest-bouquet",title:"Wildwood Bouquet",sub:"A layered woodland scene with a richly detailed wildflower bouquet",bg:"#e8e1d0",accent:"#53655c",scene:"forest"}];
 const materials=["watercolor","chalk","pastel","gradient","metal","glass","ink"];
 const backgrounds=[
 {id:"paper",name:"Paper",fill:"#f0e7d5"},
@@ -14,7 +14,7 @@ const backgrounds=[
 ];
 const colors=[["Rose","#e58b9b"],["Coral","#e88768"],["Amber","#e5b35e"],["Lemon","#e8d985"],["Sage","#9fbd91"],["Jade","#58a998"],["Azure","#78a9d6"],["Iris","#aa91d5"],["Lilac","#d4a5d3"],["Ivory","#eee4cb"],["Ink","#45516e"],["Silver","#b8c4ce"]];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const id=()=>"work-"+Math.random().toString(36).slice(2,10), total=159;
+const id=()=>"work-"+Math.random().toString(36).slice(2,10), total=379;
 let state=api.getState(); if(!state||!Array.isArray(state.works))state={works:[],active:""};
 let active="",material="watercolor",color=0;
 const design=id=>designs.find(d=>d.id===id)||designs[0], work=id=>state.works.find(w=>w.id===id);
@@ -23,25 +23,42 @@ const timeLabel=ts=>{const mins=Math.max(0,Math.floor((Date.now()-Number(ts||Dat
 function save(){state.active=active;api.setState(state)}
 function create(d){return{id:id(),design:d.id,title:d.title,fills:{},background:"paper",customBackground:"",updatedAt:Date.now()}}
 function backgroundFill(w){if(w.customBackground)return w.customBackground;return (backgrounds.find(x=>x.id===(w.background||"paper"))||backgrounds[0]).fill}
-if(!state.works.length){state.works=designs.slice(0,3).map((d,i)=>{const w=create(d);if(i===0)w.fills={"f0-p0":"metal|2","f0-p1":"metal|2","f0-p2":"watercolor|0","f0-p3":"watercolor|0","f0-c":"gradient|9","leaf-0":"chalk|4"};if(i===1)w.fills={"f1-p0":"pastel|2","f1-p1":"pastel|2","f1-p2":"gradient|0","f1-p3":"gradient|0","f1-c":"metal|9","leaf-3":"watercolor|4","leaf-4":"watercolor|4","f2-p0":"chalk|7"};w.updatedAt=Date.now()-i*3600000;return w});save()}
+if(!state.works.length){state.works=[create(designs[0])];save()}
 function defs(w){const bg=backgrounds.find(x=>x.id===(w.background||"paper"));let s='<defs><linearGradient id="bgGlow"><stop stop-color="#35434b"/><stop offset="1" stop-color="#0c121d"/></linearGradient><linearGradient id="canvasGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+(bg?.a||"#f2c6a0")+'"/><stop offset="1" stop-color="'+(bg?.b||"#c67e83")+'"/></linearGradient>';colors.forEach((c,i)=>{s+='<linearGradient id="watercolor-'+i+'" x2="1" y2="1"><stop stop-color="'+c[1]+'" stop-opacity=".65"/><stop offset=".5" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[1]+'" stop-opacity=".7"/></linearGradient><linearGradient id="chalk-'+i+'" y2="1"><stop stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[1]+'" stop-opacity=".72"/></linearGradient><linearGradient id="pastel-'+i+'" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".4"/><stop offset=".3" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient><linearGradient id="gradient-'+i+'" x2="1" y2="1"><stop stop-color="'+c[1]+'"/><stop offset=".5" stop-color="#f5d8a0"/><stop offset="1" stop-color="'+c[1]+'" stop-opacity=".5"/></linearGradient><linearGradient id="metal-'+i+'" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".2" stop-color="'+c[1]+'"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset=".8" stop-color="'+c[1]+'"/><stop offset="1" stop-color="#29313b"/></linearGradient><linearGradient id="glass-'+i+'" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset=".3" stop-color="'+c[1]+'" stop-opacity=".8"/><stop offset="1" stop-color="'+c[1]+'" stop-opacity=".35"/></linearGradient><pattern id="ink-'+i+'" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="'+c[1]+'"/><path d="M-2 8L8-2M2 10L10 2" stroke="#18202b" stroke-opacity=".45"/></pattern><pattern id="chalkTexture-'+i+'" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="url(#chalk-'+i+')"/><path d="M2 5l4-1m3 8l5-2m-2-7l3 1" stroke="#fff" stroke-opacity=".2"/></pattern>'});return s+'</defs>'}
 function paint(w,p){const v=w.fills&&w.fills[p];if(!v)return null;const a=v.split("|"),m=materials.includes(a[0])?a[0]:"watercolor",n=Math.max(0,Math.min(11,Number(a[1])||0));return m==="chalk"?"url(#chalkTexture-"+n+")":m==="ink"?"url(#ink-"+n+")":"url(#"+m+"-"+n+")"}
 function lineColor(w){const hex=w.customBackground||(backgrounds.find(x=>x.id===(w.background||"paper"))||backgrounds[0]).fill;const m=/^#([0-9a-f]{6})$/i.exec(hex);if(!m)return "#35414b";const n=parseInt(m[1],16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*.299+g*.587+b*.114)>150?"#35414b":"#e7e2d6"}
 function region(w,p,d,t){const done=!!(w.fills&&w.fills[p]),line=lineColor(w);return '<path data-piece="'+p+'" d="'+d+'" transform="'+t+'" fill="'+(paint(w,p)||"transparent")+'" stroke="'+line+'" stroke-opacity="'+(done?".9":".82")+'" stroke-width="2.2" stroke-linejoin="round" class="art-piece '+(done?"is-filled":"")+'"/>'}
-function flower(w,n,x,y,scale,rotation){let s='<g transform="translate('+x+' '+y+') rotate('+rotation+') scale('+scale+')">',p="M0 0C-34-32-48-105 0-154C48-105 34-32 0 0Z",inner="M0 0C-25-22-34-68 0-100C34-68 25-22 0 0Z";for(let i=0;i<20;i++)s+=region(w,"f"+n+"-p"+i,p,"rotate("+(i*18)+")");for(let i=0;i<16;i++)s+=region(w,"f"+n+"-i"+i,inner,"rotate("+(i*22.5+11.25)+")");s+=region(w,"f"+n+"-c","M0-49C29-49 48-29 48 0C48 28 27 49 0 49C-28 49-48 28-48 0C-48-28-28-49 0-49Z","")+'<circle r="13" fill="#f4d99a" opacity=".7"/><circle r="4" fill="#fff0c5"/></g>';return s}
-function leaf(w,n,x,y,r,scale){return region(w,"leaf-"+n,"M0 0C-42-12-92-62-106-126C-46-126-7-82 0 0Z","translate("+x+" "+y+") rotate("+r+") scale("+scale+")")}
-function bud(w,n,x,y,scale,rotation){let s='<g transform="translate('+x+' '+y+') rotate('+rotation+') scale('+scale+')">',p="M0 0C-22-12-25-48 0-68C25-48 22-12 0 0Z";for(let i=0;i<4;i++)s+=region(w,"bud-"+n+"-p"+i,p,"rotate("+(i*90)+")");s+='<circle r="8" fill="#f0d69a"/></g>';return s}
+function flower(w,n,x,y,scale,rotation,petals=14,innerPetals=8){let s='<g transform="translate('+x+' '+y+') rotate('+rotation+') scale('+scale+')">',p="M0 4C-24-16-30-60 0-91C30-60 24-16 0 4Z",inner="M0 2C-16-13-19-43 0-65C19-43 16-13 0 2Z";for(let i=0;i<petals;i++)s+=region(w,"flower-"+n+"-petal-"+i,p,"rotate("+(i*360/petals)+")");for(let i=0;i<innerPetals;i++)s+=region(w,"flower-"+n+"-inner-"+i,inner,"rotate("+(i*360/innerPetals+180/petals)+")");s+=region(w,"flower-"+n+"-heart","M0-24C18-24 30-10 30 7C30 24 17 37 0 37C-17 37-30 24-30 7C-30-10-18-24 0-24Z","")+'</g>';return s}
+function leaf(w,n,x,y,r,scale){return region(w,"leaf-"+n,"M0 0C-17-28-67-52-103-112C-53-126-9-75 0 0Z","translate("+x+" "+y+") rotate("+r+") scale("+scale+")")}
+function bud(w,n,x,y,scale,rotation){let s='<g transform="translate('+x+' '+y+') rotate('+rotation+') scale('+scale+')">',p="M0 5C-27-12-27-52 0-78C27-52 27-12 0 5Z";for(let i=0;i<4;i++)s+=region(w,"bud-"+n+"-petal-"+i,p,"rotate("+(i*90)+")");s+=region(w,"bud-"+n+"-heart","M0-12C10-12 17-4 17 6C17 16 9 23 0 23C-9 23-17 16-17 6C-17-4-10-12 0-12Z","")+'</g>';return s}
 function art(w,mini){
-const d=design(w.design),line=lineColor(w);
-let s='<svg class="bloom-art-svg" viewBox="0 0 900 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(w.title)+' intricate floral stencil">'+defs(w)+'<rect data-canvas-bg width="900" height="1000" fill="'+backgroundFill(w)+'"/><rect x="24" y="24" width="852" height="952" rx="20" fill="none" stroke="'+line+'" stroke-opacity=".25" stroke-width="2"/>';
-s+='<g fill="none" stroke="'+line+'" stroke-width="2.4" opacity=".9"><circle cx="450" cy="500" r="420"/><circle cx="450" cy="500" r="395"/><circle cx="450" cy="500" r="250"/><circle cx="450" cy="500" r="225"/><circle cx="450" cy="500" r="115"/></g>';
-for(let i=0;i<32;i++){const a=i*Math.PI/16,x=450+Math.cos(a)*407,y=500+Math.sin(a)*407;s+='<g transform="translate('+x+' '+y+') rotate('+(i*11.25)+')" fill="none" stroke="'+line+'" stroke-width="2"><path d="M0-13Q17-38 0-58Q-17-38 0-13Z"/><circle cy="-34" r="3"/></g>'}
-for(let i=0;i<16;i++){const a=i*Math.PI/8,x=450+Math.cos(a)*305,y=500+Math.sin(a)*355;s+='<g transform="translate('+x+' '+y+') rotate('+(i*22.5)+')" fill="none" stroke="'+line+'" stroke-width="2.4"><path d="M0-48C32-25 32 25 0 48C-32 25-32-25 0-48Z"/><path d="M0-31Q18 0 0 31Q-18 0 0-31Z"/></g>'}
-s+='<g fill="none" stroke="'+line+'" stroke-width="3" stroke-linecap="round"><path d="M450 110v75m-18-18 18 18 18-18M450 815v75m-18-18 18 18 18-18M60 500h75m-18-18 18 18-18 18M765 500h75m-18-18 18 18-18 18"/></g>';
-s+=flower(w,0,450,440,1.02,-7)+flower(w,1,250,690,.62,8)+flower(w,2,650,690,.62,-9);
-[[360,790,-70,.9],[530,820,65,.95],[310,730,-110,.72],[600,735,115,.74],[390,890,-55,.72],[520,900,55,.72],[170,590,-115,.58],[730,590,115,.58],[350,550,-130,.48],[550,550,130,.48],[420,735,-35,.62],[500,750,40,.62],[250,820,-145,.55],[650,835,145,.55],[185,760,-125,.46],[715,770,125,.46],[305,900,-75,.5],[595,900,75,.5],[110,650,-130,.4],[790,650,130,.4],[360,620,-145,.42],[540,620,145,.42],[450,925,180,.45],[450,565,0,.36]].forEach((v,i)=>s+=leaf(w,i,...v));
-[[155,360,.58,-24],[745,360,.58,24],[165,820,.48,-20],[735,820,.48,20],[450,235,.48,0],[450,755,.42,0]].forEach((v,i)=>s+=bud(w,i,...v));
-s+='<g fill="none" stroke="'+line+'" stroke-width="2" opacity=".8"><path d="M180 280q-45-45-90 0q45 45 90 0M720 280q45-45 90 0q-45 45-90 0M180 720q-45-45-90 0q45 45 90 0M720 720q45-45 90 0q-45 45-90 0"/></g>';
+const line=lineColor(w);
+let s='<svg class="bloom-art-svg" viewBox="0 0 900 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(w.title)+' detailed colorable forest and wildflower bouquet">'+defs(w)+'<rect data-canvas-bg width="900" height="1000" fill="'+backgroundFill(w)+'"/>';
+// Distant woodland: trunks, split bark plates, and overlapping canopy leaves.
+const trunks=[[35,80,115,880],[235,20,300,900],[600,0,680,900],[790,70,860,900]];
+trunks.forEach((v,i)=>{const x=v[0],top=v[1],wide=v[2]-v[0];s+=region(w,"tree-trunk-"+i,"M0 0C"+(wide*.2)+" 90 "+(wide*.08)+" 180 "+(wide*.18)+" 280L"+(wide*.35)+" 460L"+(wide*.3)+" 700L"+wide+" 700L"+(wide*.8)+" 450L"+(wide*.95)+" 180L"+(wide*.72)+" 0Z","translate("+x+" "+top+")");});
+for(let g=0;g<8;g++){const cx=55+g*112,cy=95+(g%3)*28;for(let j=0;j<8;j++){const a=(j/8)*Math.PI*2,xx=cx+Math.cos(a)*48,yy=cy+Math.sin(a)*34;s+=region(w,"canopy-"+g+"-"+j,"M0 0C-18-27-13-60 10-72C38-51 31-17 0 0Z","translate("+xx+" "+yy+") rotate("+(j*45+g*11)+") scale("+(0.75+(j%3)*.13)+")");}}
+ // Layered fern fans; every leaflet is its own colorable region.
+for(let f=0;f<6;f++){const x=35+f*160,y=690+(f%2)*42,rot=(f%2?1:-1)*18;s+=region(w,"fern-stem-"+f,"M0 0Q-8-95 0-210Q8-95 0 0Z","translate("+x+" "+y+") rotate("+rot+")");for(let j=0;j<10;j++){const side=j%2?1:-1,yy=-22-j*18;s+=region(w,"fern-"+f+"-leaf-"+j,"M0 0Q"+(side*40)+" -12 "+(side*58)+" -43Q"+(side*23)+" -47 0 0Z","translate("+(x+side*(j*2))+" "+(y+yy)+") rotate("+(side*(18+j*3))+")");}}
+ // Climbing woodland vines and their individually fillable leaves.
+for(let v=0;v<4;v++){const x=90+v*220,y=270+(v%2)*90;s+=region(w,"vine-stem-"+v,"M0 0C65-90-45-150 22-260C65-320-20-360 10-430L22-430C-4-345 78-315 38-252C-28-145 80-90 10 0Z","translate("+x+" "+y+")");for(let j=0;j<8;j++){const side=j%2?1:-1;s+=region(w,"vine-"+v+"-leaf-"+j,"M0 0C-20-24-18-52 8-66C35-49 29-18 0 0Z","translate("+(x+side*(18+j*5))+" "+(y-35-j*43)+") rotate("+(side*(25+j*7))+") scale(.72)");}}
+ // Understory blossoms behind the main arrangement.
+for(let i=0;i<3;i++){const x=110+i*335,y=500+(i%2)*55;s+=flower(w,"woodland-"+i,x,y,.42,i*21,10,6);}
+ // Main bouquet stems and foliage, layered in front of the forest.
+for(let i=0;i<6;i++){const x=310+i*55;s+=region(w,"bouquet-stem-"+i,"M0 0C-8-95 8-190 0-310L10-310C18-185 2-95 10 0Z","translate("+x+" 950) rotate("+(i-2.5)*3+")");}
+for(let i=0;i<30;i++){const x=190+(i%10)*57,y=720+Math.floor(i/10)*68,rot=-145+(i%5)*68;s+=leaf(w,"bouquet-"+i,x,y,rot,.72+(i%3)*.12);}
+ // Four prominent flowers, each with layered individually colorable petals.
+s+=flower(w,"hero-a",300,470,.92,-12,14,8);
+s+=flower(w,"hero-b",570,430,1.02,8,14,8);
+s+=flower(w,"hero-c",430,610,.76,-5,14,8);
+ // Smaller blooms, buds, and clustered wildflowers around the bouquet.
+for(let i=0;i<4;i++){const x=180+i*180,y=590+(i%2)*80;s+=flower(w,"small-"+i,x,y,.38,i*17,10,6);}
+[[140,640,.55,-25],[740,650,.55,25],[225,330,.48,-18],[680,320,.48,18],[380,300,.42,-8],[515,285,.42,12]].forEach((v,i)=>s+=bud(w,i,...v));
+ // Woodland mushrooms: caps, stems and spots are all fillable.
+for(let i=0;i<4;i++){const x=90+i*220,y=830+(i%2)*38;s+=region(w,"mushroom-stem-"+i,"M-12 0Q-15-38-9-65L10-65Q16-35 13 0Z","translate("+x+" "+y+")");s+=region(w,"mushroom-cap-"+i,"M-54 0C-45-55 40-55 54 0Z","translate("+x+" "+(y-62)+")");for(let j=0;j<2;j++)s+=region(w,"mushroom-spot-"+i+"-"+j,"M-8-5C-2-15 8-15 12-5C8 4-3 4-8-5Z","translate("+(x-20+j*35)+" "+(y-82)+")");}
+ // Foreground grasses, seed heads and stones complete the forest floor.
+for(let i=0;i<20;i++){const x=25+i*44,y=965-(i%4)*12,side=i%2?1:-1;s+=region(w,"grass-"+i,"M0 0Q"+(side*20)+" -42 "+(side*8)+" -82Q"+(side*34)+" -46 0 0Z","translate("+x+" "+y+") rotate("+(side*12)+")");}
+for(let i=0;i<8;i++){const x=45+i*115,y=965;s+=region(w,"forest-stone-"+i,"M-34 0Q-30-28-8-24Q12-40 34-12Q38 0 20 7L-22 7Z","translate("+x+" "+y+")");}
 return s+'</svg>'
 }
 function thumb(d){return '<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="68" fill="'+d.bg+'"/>'+Array.from({length:12},(_,i)=>'<ellipse cx="70" cy="40" rx="13" ry="28" transform="rotate('+(i*30)+' 70 70)" fill="'+d.accent+'" fill-opacity=".7" stroke="#f2dfb8" stroke-opacity=".5"/>').join("")+'<circle cx="70" cy="70" r="16" fill="#e8c987"/></svg>'}
