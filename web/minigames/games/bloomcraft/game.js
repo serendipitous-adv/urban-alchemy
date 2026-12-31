@@ -23,8 +23,7 @@ function detail(d,tr="",sw=1.25,opacity=1){return '<path d="'+d+'" transform="'+
 function leaf(w,id,x,y,angle,scale,shape=0){
  const d=shape%3===0?"M0 0C-20-28-65-58-105-35C-91 4-37 28 0 0Z":shape%3===1?"M0 0C-12-40-48-72-86-63C-88-22-40 12 0 0Z":"M0 0C-32-17-76-18-104 10C-76 42-28 32 0 0Z";
  const tr="translate("+x+" "+y+") rotate("+angle+") scale("+scale+")";
- let s=region(w,id,d,tr,2.1);
- s+=detail("M-99 -28Q-48 -17 0 0",tr,1.25,.85);
+ let s=region(w,id,d,tr,2.1)+detail("M-99 -28Q-48 -17 0 0",tr,1.25,.85);
  for(let i=0;i<4;i++)s+=detail("M"+(-75+i*17)+" "+(-22+i*4)+"Q"+(-62+i*15)+" "+(-37+i*5)+" "+(-54+i*14)+" "+(-43+i*5),tr,1,.65);
  return s;
 }
@@ -65,8 +64,7 @@ function fern(w,id,x,y,angle,scale){
  const tr="translate("+x+" "+y+") rotate("+angle+") scale("+scale+")";
  let s=region(w,id+"-stem","M0 0Q18-105 2-235L8-236Q29-105 5 0Z",tr,1.8);
  for(let i=0;i<11;i++){
-  const yy=-16-i*19,side=i%2?1:-1;
-  const d="M0 0Q"+(side*26)+" -9 "+(side*54)+" -36Q"+(side*29)+" -50 0 0Z";
+  const yy=-16-i*19,side=i%2?1:-1,d="M0 0Q"+(side*26)+" -9 "+(side*54)+" -36Q"+(side*29)+" -50 0 0Z";
   s+=region(w,id+"-leaf-"+i,d,"translate("+x+" "+(y+yy*scale)+") rotate("+angle+") scale("+scale+")",1.5);
   s+=detail("M0 0L"+(side*48)+" -34","translate("+x+" "+(y+yy*scale)+") rotate("+angle+") scale("+scale+")",.8,.8);
  }
@@ -84,10 +82,7 @@ function branch(w,id,x,y,angle,scale){
 }
 function butterfly(w,id,x,y,scale){
  const tr="translate("+x+" "+y+") scale("+scale+")";
- let s=region(w,id+"-wingL","M0 0C-17-39-72-57-82-25C-90 4-43 31 0 0Z",tr);
- s+=region(w,id+"-wingR","M0 0C17-39 72-57 82-25C90 4 43 31 0 0Z",tr);
- s+=ellipse(w,id+"-body",0,0,4,23);
- s+=detail("M0 -18Q-19 -43 -27 -38M0 -18Q19 -43 27 -38",tr,1.4);
+ let s=region(w,id+"-wingL","M0 0C-17-39-72-57-82-25C-90 4-43 31 0 0Z",tr)+region(w,id+"-wingR","M0 0C17-39 72-57 82-25C90 4 43 31 0 0Z",tr)+ellipse(w,id+"-body",0,0,4,23)+detail("M0 -18Q-19 -43 -27 -38M0 -18Q19 -43 27 -38",tr,1.4);
  for(let i=0;i<3;i++){s+=ellipse(w,id+"-spotL",-22-i*13,-12+i*8,4,6);s+=ellipse(w,id+"-spotR",22+i*13,-12+i*8,4,6);}
  return s;
 }
@@ -96,9 +91,7 @@ function mushroom(w,id,x,y,scale){
  return region(w,id+"-stem","M-13 0Q-18-34-8-68L8-68Q18-34 13 0Z",tr)+region(w,id+"-cap","M-58-65C-47-119 45-119 58-65Q0-48-58-65Z",tr)+detail("M-47 -64Q0 -82 47 -64",tr)+[0,1,2,3].map(i=>ellipse(w,id+"-spot"+i,-32+i*21,-85,4,5)).join("");
 }
 function landscape(w,kind){
- let s="";
- // Distant canopy and a quiet forest clearing: separate fillable foliage masses.
- s+=region(w,"sky","M0 0H900V430Q720 380 570 422Q350 360 0 445Z");
+ let s=region(w,"sky","M0 0H900V430Q720 380 570 422Q350 360 0 445Z");
  for(let i=0;i<8;i++){
   const x=i*130-30,y=95+(i%3)*28,sc=.9+(i%3)*.15;
   s+=region(w,"canopy-"+i,"M0 0C-45-30-52-83-20-105C-7-147 45-140 55-101C99-90 90-35 53-20Q23 16 0 0Z","translate("+x+" "+y+") scale("+sc+")",2);
@@ -106,7 +99,6 @@ function landscape(w,kind){
  }
  s+=region(w,"distant-hill","M0 405Q140 335 270 390Q390 320 510 380Q700 315 900 390V720H0Z");
  s+=region(w,"clearing","M0 555Q170 485 330 560Q510 475 670 545Q790 500 900 550V1120H0Z");
- // Tree trunks and branches frame the bouquet without obscuring it.
  for(let side=0;side<2;side++){
   const x=side?820:65,flip=side?-1:1;
   s+=region(w,"forest-trunk-"+side,"M-37 650Q-12 430 -24 225L-11 0L24 0Q12 245 19 420Q30 550 43 650Z","translate("+x+" 0) scale("+flip+" 1)",2.7);
@@ -116,11 +108,7 @@ function landscape(w,kind){
    s+=region(w,"forest-leaf-"+side+"-"+j,"M0 0C-28-29-27-63 0-76C27-63 28-29 0 0Z","translate("+lx+" "+ly+") rotate("+(flip*(j*17-30))+") scale(.9)",1.8);
   }
  }
- // A few distant flowers and understory clusters.
- for(let i=0;i<9;i++){
-  const x=55+i*98,y=635+(i%3)*31;
-  s+=flower(w,i%2?"daisy":"cosmos",x,y,.25,"meadow-flower-"+i,i*11);
- }
+ for(let i=0;i<9;i++){const x=55+i*98,y=635+(i%3)*31;s+=flower(w,i%2?"daisy":"cosmos",x,y,.25,"meadow-flower-"+i,i*11);}
  for(let i=0;i<3;i++)s+=mushroom(w,"forest-mush-"+i,105+i*315,700+(i%2)*25,.7);
  for(let i=0;i<2;i++)s+=butterfly(w,"forest-butterfly-"+i,175+i*535,260+i*90,.45);
  return s;
@@ -128,12 +116,9 @@ function landscape(w,kind){
 function bouquet(w,kind){
  let s="",positions=kind==="tulip"?[[245,380,1.02],[450,285,1.08],[660,385,.98],[340,535,.82],[560,540,.86],[130,465,.62],[770,480,.65]]:kind==="wild"?[[220,390,.9],[405,300,1],[600,390,.94],[310,540,.8],[520,535,.82],[125,500,.6],[755,495,.62],[465,470,.7]]:kind==="wood"?[[245,395,.9],[450,300,1],[660,400,.92],[345,545,.78],[560,550,.8],[140,490,.6],[760,490,.6]]:[[235,390,1],[450,285,1.13],[665,395,.98],[340,545,.84],[565,545,.86],[130,485,.64],[770,490,.66]];
  let types=kind==="wild"?["daisy","cosmos","poppy","daisy","cosmos","poppy","daisy","cosmos"]:kind==="tulip"?["tulip","tulip","tulip","tulip","tulip","blossom","blossom"]:kind==="blossom"?["blossom","blossom","blossom","blossom","blossom","blossom","blossom"]:kind==="peony"?["peony","peony","peony","peony","peony","rose","rose"]:kind==="dahlia"?["dahlia","dahlia","dahlia","cosmos","dahlia","daisy","cosmos"]:kind==="wood"?["rose","daisy","cosmos","rose","daisy","blossom","daisy"]:["rose","rose","rose","peony","rose","cosmos","daisy"];
- // Stems first, so all flowers sit naturally in front of their stems.
  positions.forEach((p,i)=>{const endX=p[0],endY=p[1]+75;s+=region(w,"stem-"+i,"M0 0Q"+((endX-450)*.12)+" -190 "+(endX-450)+" -"+(1120-endY)+"L"+((endX-450)+5)+" -"+(1120-endY)+"Q8 -180 6 0Z","translate(450 1010)",1.8)});
- // Dense, individually colorable leaves with midribs and fine vein work.
  const foliage=[[295,735,-38,1.05],[360,810,28,.95],[535,765,-20,1.05],[615,830,35,1],[245,620,-48,.85],[675,625,42,.86],[390,650,155,.82],[520,640,25,.82],[320,485,-38,.72],[585,485,38,.72],[185,790,-28,.92],[715,790,28,.92],[410,455,165,.68],[520,440,10,.7],[280,880,-25,.75],[635,880,25,.75],[450,735,165,.78],[470,835,12,.8]];
  foliage.forEach((a,i)=>s+=leaf(w,"bouquet-leaf-"+i,a[0],a[1],a[2],a[3],i));
- // Ferns and fine filler sprigs give the bouquet an abundant, botanical silhouette.
  s+=fern(w,"fern-left",220,875,-24,.82)+fern(w,"fern-right",685,875,25,.82)+fern(w,"fern-center",475,790,8,.6);
  for(let i=0;i<5;i++){
   const x=275+i*87,y=580+(i%2)*80;
@@ -141,27 +126,19 @@ function bouquet(w,kind){
   for(let j=0;j<5;j++)s+=ellipse(w,"filler-bud-"+i+"-"+j,x-12+(j%2)*24,y-25-j*17,5,7);
  }
  positions.forEach((p,i)=>s+=flower(w,types[i]||"rose",p[0],p[1],p[2],"bouquet-bloom-"+i,i*9-18));
- // Small buds, a trailing branch and butterfly add fine detail.
  s+=branch(w,"blossom-spray-left",170,570,-34,.9)+branch(w,"blossom-spray-right",735,590,35,.88);
  s+=butterfly(w,"bouquet-butterfly",725,315,.5);
- // A folded florist-paper wrap, with separately colorable panels and ribbon.
  s+=region(w,"wrap-back","M215 755Q450 825 685 755L590 1040Q450 1090 310 1040Z");
- s+=region(w,"wrap-left","M215 755Q335 815 450 835L310 1040Z");
- s+=region(w,"wrap-right","M685 755Q565 815 450 835L590 1040Z");
- for(let i=0;i<9;i++){
-  const x=240+i*52;
-  s+=region(w,"wrap-pleat-"+i,"M"+x+" 790L"+(450+(x-450)*.31)+" 1028L"+(459+(x-450)*.31)+" 1028L"+(x+12)+" 790Z", "",1.35);
- }
+ s+=region(w,"wrap-left","M215 755Q335 815 450 835L310 1040Z")+region(w,"wrap-right","M685 755Q565 815 450 835L590 1040Z");
+ for(let i=0;i<9;i++){const x=240+i*52;s+=region(w,"wrap-pleat-"+i,"M"+x+" 790L"+(450+(x-450)*.31)+" 1028L"+(459+(x-450)*.31)+" 1028L"+(x+12)+" 790Z","",1.35);}
  s+=detail("M250 785Q450 865 650 785M290 900Q450 975 610 900M330 1005Q450 1050 570 1005","",2);
- s+=region(w,"ribbon-loop-left","M435 914C388 861 315 868 327 920C336 957 395 957 445 930Z");
- s+=region(w,"ribbon-loop-right","M465 914C512 861 585 868 573 920C564 957 505 957 455 930Z");
+ s+=region(w,"ribbon-loop-left","M435 914C388 861 315 868 327 920C336 957 395 957 445 930Z")+region(w,"ribbon-loop-right","M465 914C512 861 585 868 573 920C564 957 505 957 455 930Z");
  s+=region(w,"ribbon-tail-left","M438 927L397 1010L452 970Z")+region(w,"ribbon-tail-right","M462 927L503 1010L448 970Z")+ellipse(w,"ribbon-knot",450,920,22,19);
  return s;
 }
 function art(w){
  const book=books.find(b=>b.id===w.id)||books[0];
- let s='<svg class="art-svg" viewBox="0 0 900 1120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(book.name)+' intricate botanical coloring illustration">';
- s+='<rect width="900" height="1120" fill="'+(w.paper||papers[0][1])+'"/>';
+ let s='<svg class="art-svg" viewBox="0 0 900 1120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(book.name)+' intricate botanical coloring illustration"><rect width="900" height="1120" fill="'+(w.paper||papers[0][1])+'"/>';
  s+='<g opacity=".28" fill="none" stroke="'+outline+'" stroke-width="1"><path d="M28 30H872V1090H28Z"/><path d="M42 44H858V1076H42Z"/></g>';
  s+=landscape(w,book.kind)+bouquet(w,book.kind);
  s+='<text x="450" y="1100" text-anchor="middle" font-family="Georgia,serif" font-size="16" letter-spacing="4" fill="'+outline+'">'+esc(book.name.toUpperCase())+'</text></svg>';
