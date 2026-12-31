@@ -3,12 +3,12 @@
   "sdk_version": 1,
   "id": "bloomcraft",
   "title": "Bloomcraft",
-  "description": "An intricate botanical coloring studio with seven illustrated bouquet scenes, garden landscapes, detailed foliage and individually colorable regions.",
+  "description": "A touch-first stencil coloring studio with automatic enclosed-region detection, paint-bucket fills, adjustable line and gap detection, custom stencil uploads, undo, paper colors and PNG export.",
   "entrypoint": "game.js",
   "instructions": [
-    "Choose from seven preloaded botanical coloring scenes.",
-    "Tap outlined petals, leaves, branches, garden details or wrapping panels to fill them.",
-    "Choose from the 18-color palette and customize the paper background.",
-    "Undo fills or reset a page. Your progress saves automatically."
+    "Upload a PNG, JPG or WEBP stencil, or try the built-in sample.",
+    "Tap inside any enclosed space to fill it like a classic paint bucket.",
+    "Adjust line sensitivity and gap closing if an outline is faint or broken.",
+    "Choose colors, change paper, undo fills and save your finished image as PNG."
   ]
 }
