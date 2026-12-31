@@ -1,4 +1,5 @@
 import { mountMiniGameSandbox } from "./sandbox";
+import bloomcraftSource from "../../minigames/games/bloomcraft/game.js?raw";
 import { requireSupabase } from "../lib/supabase";
 import { listPublishedQuestMiniGames } from "./catalog";
 import {
@@ -117,7 +118,7 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
       <label>WHAT IS IT ABOUT?<textarea name="description" required minlength="10" maxlength="500" rows="2" placeholder="Describe the game in a sentence."></textarea></label>
       <label>HOW DO YOU PLAY?<textarea name="instructions" required rows="2" placeholder="One instruction per line">Press Play to begin.</textarea></label>
       <label>GAME CODE <span class="quest-minigame-label-note">JavaScript · runs in a restricted preview sandbox</span><textarea name="source" class="quest-minigame-code" required spellcheck="false" autocapitalize="off" autocomplete="off">${escapeHtml(starter)}</textarea></label>
-      <div class="quest-minigame-preview-tools"><button type="button" class="quest-secondary" data-quest-minigame-preview>PREVIEW GAME</button><iframe class="quest-minigame-preview-frame" data-quest-minigame-frame title="Mini-game preview" hidden></iframe></div>
+      <div class="quest-minigame-preview-tools"><button type="button" class="quest-secondary" data-quest-minigame-load-bloomcraft>LOAD BLOOMCRAFT DEMO</button><button type="button" class="quest-secondary" data-quest-minigame-preview>PREVIEW GAME</button><iframe class="quest-minigame-preview-frame" data-quest-minigame-frame title="Mini-game preview" hidden></iframe></div>
       <p class="quest-minigame-help">Keep it self-contained. No external libraries, network requests, or account access. Your contribution will be reviewed before it can be published.</p>
       <button class="quest-primary" type="submit" ${submitting ? "disabled" : ""}>SUBMIT FOR REVIEW ↗</button>
     </form>
@@ -128,6 +129,21 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
     ${loading ? '<p class="quest-muted">Loading contributions…</p>' : loadError ? `<p class="quest-error">${escapeHtml(loadError)}</p>` : list}
     ${form}
   </section>`;
+}
+
+export function loadBloomcraftDemo(target: HTMLElement): void {
+  const form = target.closest<HTMLFormElement>("#quest-minigame-submit-form");
+  if (!form) return;
+  const title = form.querySelector<HTMLInputElement>('input[name="title"]');
+  const description = form.querySelector<HTMLTextAreaElement>('textarea[name="description"]');
+  const instructions = form.querySelector<HTMLTextAreaElement>('textarea[name="instructions"]');
+  const source = form.querySelector<HTMLTextAreaElement>('textarea[name="source"]');
+  if (!title || !description || !instructions || !source) return;
+  title.value = "Bloomcraft";
+  description.value = "A playful botanical collage studio for layering flower stencils, bold patterns, handmade textures and psychedelic color into one-of-a-kind gardens.";
+  instructions.value = "Choose a flower stencil or upload your own image.\nChoose a bold pattern, then apply it to a bloom.\nDrag, resize, rotate, recolor and layer your flowers.\nSave an editable project or export your collage as a PNG.";
+  source.value = bloomcraftSource;
+  target.textContent = "BLOOMCRAFT LOADED";
 }
 
 export function previewQuestMiniGame(target: HTMLElement): void {
