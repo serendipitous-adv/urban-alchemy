@@ -3,13 +3,12 @@
   "sdk_version": 1,
   "id": "bloomcraft",
   "title": "Bloomcraft",
-  "description": "A procedural botanical illustration studio. Generate unique woodland, meadow, glasshouse and tropical compositions, rearrange their elements, and color every enclosed region with expressive materials.",
+  "description": "A relaxing botanical coloring app with five preloaded bouquet illustrations. Tap petals, leaves and wrapping to color each design.",
   "entrypoint": "game.js",
   "instructions": [
-    "Choose a world to generate a new illustrated composition.",
-    "Tap any enclosed region to color it. Choose from watercolor, pastel, chalk, ink, metallic, glass and gradient fills.",
-    "Change the canvas background and illustration detail level at any time.",
-    "Select a botanical element and use the arrows and size controls to rearrange your composition.",
-    "Generate a new variation to create a fresh composition. Your saved works and coloring progress remain in your gallery."
+    "Choose one of the five ready-made bouquets.",
+    "Tap any outlined petal, leaf or detail to fill it with the selected color.",
+    "Choose from the botanical color palette and change the paper background.",
+    "Undo your last fill or reset the page whenever you like. Your coloring progress saves automatically."
   ]
 }
