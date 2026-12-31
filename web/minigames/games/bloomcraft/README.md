@@ -1,11 +1,11 @@
 # Bloomcraft
 
-A mobile-friendly flower collage playground combining handmade cut-paper aesthetics with vivid psychedelic botanical art.
+Bloomcraft is a botanical art-and-puzzle studio, designed for touch-first play.
 
-- Preset flower and foliage stencil library.
-- Upload personal stencil images and pattern images.
-- Drag, rotate, flip, duplicate, recolor, layer and adjust opacity.
-- Add notes, scatter a surprise garden and change paper color.
-- Save an editable project file or export a PNG.
+- A central visual studio holds every work in progress and completed piece.
+- Each composition is built from dozens of independently addressable botanical regions.
+- Players explore the image as a tactile, large-format puzzle, then apply expressive materials.
+- Materials include watercolor, chalk, pastel, ink, gradients, metallic finishes and glass-like color.
+- Projects save through the Urban Alchemy mini-game state bridge and resume from the studio gallery.
 
-The editor opens compactly: canvas first, with tool categories revealed on demand.
+The game opens to the artwork gallery. Opening a piece enters an immersive workspace with a large canvas, compact material rail, piece count and progress. The host persists state outside the sandbox; the game itself receives only the narrow state API.
