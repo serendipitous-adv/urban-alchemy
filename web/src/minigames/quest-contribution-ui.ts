@@ -17,7 +17,8 @@ let loadError = "";
 let submitting = false;
 let canSubmit = false;
 let previewCleanup: (() => void) | null = null;
-const publishedGameCleanups = new Map<HTMLIFrameElement, () => void>();
+let activePublishedCleanup: (() => void) | null = null;
+let activePlayOverlay: HTMLElement | null = null;
 
 const escapeHtml = (value: unknown): string => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -104,13 +105,17 @@ export function renderQuestMiniGameContributions(questId: string, isCreator: boo
     api.emit("game_started", {});
   }
 });`;
-  const publishedMarkup = publishedGames.length ? `<div class="quest-minigame-published-list">${publishedGames.map(game => `
-    <article class="quest-minigame-published-game" data-published-game="${escapeHtml(game.manifest.id)}">
-      <div><h4>${escapeHtml(game.manifest.title)}</h4><p>${escapeHtml(game.manifest.description)}</p></div>
-      <ol>${game.manifest.instructions.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ol>
-      <button type="button" class="quest-secondary" data-quest-minigame-play="${escapeHtml(game.manifest.id)}">PLAY ↗</button>
-      <iframe class="quest-minigame-preview-frame" data-quest-minigame-frame title="${escapeHtml(game.manifest.title)}" hidden></iframe>
-    </article>`).join("")}</div>` : '<p class="quest-muted">No published games for this Quest yet. Approved contributions appear here after maintainer publication.</p>';
+  const publishedMarkup = publishedGames.length ? `<div class="quest-minigame-published-list">${publishedGames.map(game => {
+    const cover = game.coverUrl
+      ? `<img class="quest-minigame-cover" src="${escapeHtml(game.coverUrl)}" alt="" loading="lazy">`
+      : '<div class="quest-minigame-cover quest-minigame-cover-fallback" aria-hidden="true">✳</div>';
+    return `<article class="quest-minigame-published-game" data-published-game="${escapeHtml(game.manifest.id)}">
+      <button type="button" class="quest-minigame-launch" data-quest-minigame-play="${escapeHtml(game.manifest.id)}" aria-label="Play ${escapeHtml(game.manifest.title)}">
+        ${cover}
+        <span class="quest-minigame-launch-copy"><strong>${escapeHtml(game.manifest.title)}</strong><small>${escapeHtml(game.manifest.description)}</small><em>OPEN GAME ↗</em></span>
+      </button>
+    </article>`;
+  }).join("")}</div>` : '<p class="quest-muted">No published games for this Quest yet. Approved contributions appear here after maintainer publication.</p>';
   const form = userId && canSubmit ? `<details class="quest-minigame-editor">
     <summary><span>+</span><strong>MAKE A MINI-GAME</strong><small>Write a small game for this Quest</small></summary>
     <form id="quest-minigame-submit-form" data-quest-minigame-quest="${questId}">
@@ -140,8 +145,8 @@ export function loadBloomcraftDemo(target: HTMLElement): void {
   const source = form.querySelector<HTMLTextAreaElement>('textarea[name="source"]');
   if (!title || !description || !instructions || !source) return;
   title.value = "Bloomcraft";
-  description.value = "A playful botanical collage studio for layering flower stencils, bold patterns, handmade textures and psychedelic color into one-of-a-kind gardens.";
-  instructions.value = "Choose a flower stencil or upload your own image.\nChoose a bold pattern, then apply it to a bloom.\nDrag, resize, rotate, recolor and layer your flowers.\nSave an editable project or export your collage as a PNG.";
+  description.value = "An immersive botanical art-and-puzzle studio. Assemble intricate floral compositions, then bring every piece to life with expressive materials.";
+  instructions.value = "Choose a botanical artwork from your studio.\nExplore its intricate regions like a thousand-piece puzzle.\nApply watercolor, chalk, pastel, ink, gradients and more.\nYour works in progress are saved in your visual gallery.";
   source.value = bloomcraftSource;
   target.textContent = "BLOOMCRAFT LOADED";
 }
@@ -169,30 +174,67 @@ export function previewQuestMiniGame(target: HTMLElement): void {
   });
 }
 
+function readSavedGameState(gameId: string): unknown {
+  try {
+    const raw = window.localStorage.getItem("ua-minigame-state:" + gameId);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveGameState(gameId: string, state: unknown): void {
+  try {
+    const encoded = JSON.stringify(state);
+    if (encoded.length <= 18000) window.localStorage.setItem("ua-minigame-state:" + gameId, encoded);
+  } catch {
+    // The game remains playable if local persistence is unavailable.
+  }
+}
+
 export function playPublishedQuestMiniGame(target: HTMLElement): void {
   const gameId = target.dataset.questMinigamePlay;
-  const card = target.closest<HTMLElement>("[data-published-game]");
-  const iframe = card?.querySelector<HTMLIFrameElement>("[data-quest-minigame-frame]");
-  if (!gameId || !iframe) return;
+  if (!gameId) return;
   const game = listPublishedQuestMiniGames(activeQuestId).find(item => item.manifest.id === gameId);
   if (!game) throw new Error("This published mini-game is not available in the current build.");
-  if (!iframe.hidden) {
-    publishedGameCleanups.get(iframe)?.();
-    publishedGameCleanups.delete(iframe);
-    iframe.hidden = true;
-    target.textContent = "PLAY ↗";
-    return;
-  }
-  iframe.hidden = false;
-  target.textContent = "CLOSE GAME";
-  publishedGameCleanups.set(iframe, mountMiniGameSandbox(iframe, game.source));
+  closePublishedQuestMiniGame();
+  const overlay = document.createElement("section");
+  overlay.className = "quest-minigame-play-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", game.manifest.title);
+  overlay.innerHTML = `<header class="quest-minigame-play-header"><button type="button" data-quest-minigame-close aria-label="Close game">← QUEST</button><strong>${escapeHtml(game.manifest.title)}</strong><span>PLAY SPACE</span></header><iframe class="quest-minigame-play-frame" title="${escapeHtml(game.manifest.title)}"></iframe>`;
+  document.body.append(overlay);
+  activePlayOverlay = overlay;
+  overlay.querySelector<HTMLButtonElement>("[data-quest-minigame-close]")?.addEventListener("click", closePublishedQuestMiniGame);
+  const iframe = overlay.querySelector<HTMLIFrameElement>("iframe");
+  if (!iframe) throw new Error("The game surface could not be created.");
+  activePublishedCleanup = mountMiniGameSandbox(iframe, game.source, {
+    initialState: readSavedGameState(gameId),
+    onEvent: event => {
+      if (event.name === "game_progress" && Object.prototype.hasOwnProperty.call(event.payload, "state")) {
+        saveGameState(gameId, event.payload.state);
+      }
+    },
+    onError: message => {
+      const frame = overlay.querySelector<HTMLElement>(".quest-minigame-play-frame");
+      if (frame) frame.dataset.gameError = message;
+    },
+  });
+  overlay.querySelector<HTMLButtonElement>("[data-quest-minigame-close]")?.focus();
+}
+
+export function closePublishedQuestMiniGame(): void {
+  activePublishedCleanup?.();
+  activePublishedCleanup = null;
+  activePlayOverlay?.remove();
+  activePlayOverlay = null;
 }
 
 export function cleanupQuestMiniGamePreview(): void {
   previewCleanup?.();
   previewCleanup = null;
-  for (const cleanup of publishedGameCleanups.values()) cleanup();
-  publishedGameCleanups.clear();
+  closePublishedQuestMiniGame();
 }
 
 export async function handleQuestMiniGameReview(target: HTMLElement): Promise<void> {

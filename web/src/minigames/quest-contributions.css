@@ -1,4 +1,4 @@
-/* Quest mini-game contributions: compact, restrained, and native to the Quest console. */
+/* Quest mini-games: compact cards; the actual game owns the full viewport. */
 .quest-minigame-console{margin:24px 0;padding:18px;border:1px solid #31483b;background:linear-gradient(150deg,#14231c,#0d1713);min-width:0}
 .quest-minigame-console-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .quest-minigame-console-head h3{margin:5px 0;font:500 20px var(--display);color:#e4f0e7}
@@ -30,17 +30,25 @@
 .quest-minigame-editor .quest-minigame-code{min-height:250px;resize:vertical;font:11px/1.55 ui-monospace,monospace;white-space:pre;tab-size:2}
 .quest-minigame-label-note{color:#789487;font:9px var(--mono);letter-spacing:0}
 .quest-minigame-help{margin:0;color:#80988a;font-size:11px;line-height:1.5}
-@media(max-width:620px){.quest-minigame-console{padding:13px}.quest-minigame-submission-head{display:grid}.quest-minigame-status{white-space:normal}.quest-minigame-editor .quest-minigame-code{min-height:210px}}
-
 .quest-minigame-preview-tools{display:grid;gap:9px}
 .quest-minigame-preview-tools>button{justify-self:start}
 .quest-minigame-preview-frame{display:block;width:100%;height:220px;border:1px solid #385347;background:#101915;border-radius:2px}
 .quest-minigame-preview-frame[hidden]{display:none}
-
-.quest-minigame-published-list{display:grid;gap:10px;margin:10px 0 16px}
-.quest-minigame-published-game{padding:13px;border:1px solid #2d4638;background:#101c16}
-.quest-minigame-published-game h4{margin:0 0 5px;font:500 15px var(--display);color:#e1eee5}
-.quest-minigame-published-game p{margin:0 0 8px;color:#9cb1a3;font-size:12px;line-height:1.5}
-.quest-minigame-published-game ol{margin:8px 0 12px;padding-left:20px;color:#8fa99a;font-size:11px;line-height:1.6}
-.quest-minigame-published-game button{font-size:9px;padding:8px 11px}
-.quest-minigame-published-game iframe{margin-top:10px}
+.quest-minigame-published-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin:10px 0 16px}
+.quest-minigame-published-game{min-width:0;border:1px solid #2d4638;background:#101c16;overflow:hidden}
+.quest-minigame-launch{display:grid;grid-template-columns:112px minmax(0,1fr);gap:13px;align-items:stretch;width:100%;padding:0;border:0;text-align:left;background:transparent;color:inherit}
+.quest-minigame-cover{display:block;width:112px;height:112px;object-fit:cover;background:#17221f}
+.quest-minigame-cover-fallback{display:grid;place-items:center;color:#d6c18b;font-size:34px;background:radial-gradient(circle at 50% 45%,#455c4c,#142019 70%)}
+.quest-minigame-launch-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;padding:10px 10px 10px 0;gap:6px}
+.quest-minigame-launch-copy strong{font:500 16px var(--display);color:#e5efe8}
+.quest-minigame-launch-copy small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#9cb1a3;font-size:11px;line-height:1.4}
+.quest-minigame-launch-copy em{margin-top:3px;color:#c8dfcd;font:9px var(--mono);font-style:normal;letter-spacing:.8px}
+.quest-minigame-launch:focus-visible{outline:2px solid #a8d4b5;outline-offset:-3px}
+.quest-minigame-play-overlay{position:fixed;z-index:10000;inset:0;display:flex;flex-direction:column;background:#080d13;color:#edf2ec;overscroll-behavior:contain}
+.quest-minigame-play-header{display:flex;flex:none;align-items:center;gap:12px;min-height:48px;padding:0 13px;border-bottom:1px solid #26352e;background:#101914}
+.quest-minigame-play-header button{border:1px solid #40584a;background:#17231c;color:#dcebe0;border-radius:2px;padding:8px 10px;font:9px var(--mono);letter-spacing:.6px}
+.quest-minigame-play-header strong{flex:1;text-align:center;font:500 14px var(--display)}
+.quest-minigame-play-header span{color:#779182;font:8px var(--mono);letter-spacing:.8px}
+.quest-minigame-play-frame{display:block;flex:1;width:100%;height:0;min-height:0;border:0;background:#0b1018}
+.quest-minigame-play-frame[data-game-error]::after{content:attr(data-game-error)}
+@media(max-width:620px){.quest-minigame-console{padding:13px}.quest-minigame-submission-head{display:grid}.quest-minigame-status{white-space:normal}.quest-minigame-launch{grid-template-columns:100px minmax(0,1fr)}.quest-minigame-cover{width:100px;height:100px}.quest-minigame-play-header{min-height:44px;padding:0 8px}.quest-minigame-play-header span{display:none}}
