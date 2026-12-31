@@ -48,16 +48,16 @@ const trunks=[
 trunks.forEach((v,i)=>s+=add("tree-trunk-"+i,v[0],v[1]));
 // Bark ribbons give the trunks natural structure without cluttering the foreground.
 [
-["M0 0Q16 120 8 260L18 410","translate(72 35)"],
-["M0 0Q-8 135 6 260L-3 390","translate(247 30)"],
-["M0 0Q-15 125-5 255L-12 405","translate(675 45)"],
-["M0 0Q14 120 5 250L15 390","translate(848 30)"]
+["M0 0Q16 120 8 260L18 410L8 410Q-2 260-10 0Z","translate(72 35)"],
+["M0 0Q-8 135 6 260L-3 390L-14 390Q-5 260-12 0Z","translate(247 30)"],
+["M0 0Q-15 125-5 255L-12 405L-23 405Q-18 255-12 0Z","translate(675 45)"],
+["M0 0Q14 120 5 250L15 390L4 390Q-5 250-11 0Z","translate(848 30)"]
 ].forEach((v,i)=>s+=add("bark-detail-"+i,v[0],v[1]));
 // Branches and individually colorable leaves form an overhead canopy.
 [
-["M0 0Q120 75 220 5Q285-38 350 8","translate(20 145)"],
-["M0 0Q-70 65-125 15Q-190-35-260 5","translate(880 160)"],
-["M0 0Q90-65 165-25Q220 10 285-35","translate(260 95)"]
+["M0 0Q120 75 220 5Q285-38 350 8Q285-12 220 28Q110 98 0 12Z","translate(20 145)"],
+["M0 0Q-70 65-125 15Q-190-35-260 5Q-190-62-125-4Q-65 40 0-12Z","translate(880 160)"],
+["M0 0Q90-65 165-25Q220 10 285-35Q215-8 165-4Q85-40 0 12Z","translate(260 95)"]
 ].forEach((v,i)=>s+=add("canopy-branch-"+i,v[0],v[1]));
 const canopy=[
 [70,90,-32],[125,112,22],[185,75,-8],[255,98,32],[330,60,-24],[405,90,16],[500,70,-18],[575,100,28],[650,65,-24],[730,95,18],[805,75,-12],[865,120,32],
@@ -76,7 +76,7 @@ shrub.forEach((v,i)=>s+=add("shrub-leaf-"+i,"M0 0C-38-15-52-52-28-76C5-81 34-43 
 // Ferns rise from the forest floor; fronds are distinct broad shapes, not tangled scribbles.
 for(let f=0;f<4;f++){
 const x=[65,165,735,840][f], y=[850,885,865,845][f], dir=f<2?1:-1;
-s+=add("fern-spine-"+f,"M0 0Q"+(dir*28)+"-105 0-225","translate("+x+" "+y+")");
+s+=add("fern-spine-"+f,"M0 0Q"+(dir*28)+"-105 0-225L"+(dir*9)+"-225Q"+(dir*8)+"-105 -10 0Z","translate("+x+" "+y+")");
 for(let j=0;j<7;j++){
 const yy=-22-j*27, side=(j%2?1:-1)*dir;
 s+=add("fern-frond-"+f+"-"+j,"M0 0Q"+(side*34)+"-8 "+(side*62)+"-38Q"+(side*35)+"-52 0 0Z","translate("+(x+side*j*2)+" "+(y+yy)+")");
@@ -84,12 +84,12 @@ s+=add("fern-frond-"+f+"-"+j,"M0 0Q"+(side*34)+"-8 "+(side*62)+"-38Q"+(side*35)+
 }
 // Bouquet stems: six elegant, separated arcs converge into a tied arrangement.
 [
-["M0 0Q-18-145 18-320","translate(285 925)"],
-["M0 0Q22-170-8-390","translate(390 925)"],
-["M0 0Q-5-165 22-440","translate(485 925)"],
-["M0 0Q-22-160 8-370","translate(575 925)"],
-["M0 0Q25-135-12-300","translate(665 925)"],
-["M0 0Q-8-120 15-250","translate(735 925)"]
+["M0 0Q-18-145 18-320L25-320Q-8-145 10 0Z","translate(285 925)"],
+["M0 0Q22-170-8-390L0-390Q34-170 10 0Z","translate(390 925)"],
+["M0 0Q-5-165 22-440L30-440Q5-165 10 0Z","translate(485 925)"],
+["M0 0Q-22-160 8-370L16-370Q-5-160 10 0Z","translate(575 925)"],
+["M0 0Q25-135-12-300L-4-300Q35-135 10 0Z","translate(665 925)"],
+["M0 0Q-8-120 15-250L22-250Q0-120 10 0Z","translate(735 925)"]
 ].forEach((v,i)=>s+=add("bouquet-stem-"+i,v[0],v[1]));
 // Large, naturally varied leaves alternate along the stems.
 const leaves=[
@@ -153,7 +153,7 @@ s+='</g>';
 // Ground cover: calm grasses, seed heads and stones frame the composition.
 for(let i=0;i<12;i++){
 const x=25+i*78, side=i%2?1:-1;
-s+=add("grass-blade-"+i,"M0 0Q"+(side*18)+"-35 "+(side*7)+"-76Q"+(side*31)+"-40 0 0Z","translate("+x+" 985+")");
+s+=add("grass-blade-"+i,"M0 0Q"+(side*18)+"-35 "+(side*7)+"-76Q"+(side*31)+"-40 0 0Z","translate("+x+" 985)"");
 }
 for(let i=0;i<6;i++){
 const x=55+i*150;
