@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const ui = read("../src/minigames/quest-contribution-ui.ts");
+const sandbox = read("../src/minigames/sandbox.ts");
 const service = read("../src/minigames/quest-contributions.ts");
 const migration = read("../supabase/migrations/202612280001_minigame_creator_review.sql");
 const identityMigration = read("../supabase/migrations/202612300001_minigame_backend_game_ids.sql");
@@ -35,7 +36,11 @@ test("submission payload is bound to the Quest and validates the package before 
   assert.match(ui, /mountMiniGameSandbox\(iframe, source\.value/);
   assert.match(ui, /data-quest-minigame-preview/);
   assert.match(ui, /data-quest-minigame-play/);
-  assert.match(ui, /mountMiniGameSandbox\(iframe, game\.source,/);\n  assert.match(ui, /initialState: readSavedGameState\(gameId\)/);\n  assert.match(ui, /saveGameState\(gameId, event\.payload\.state\)/);\n  assert.match(sandbox, /getState\(\)/);\n  assert.match(sandbox, /setState\(nextState\)/);
+  assert.match(ui, /mountMiniGameSandbox\(iframe, game\.source,/);
+  assert.match(ui, /initialState: readSavedGameState\(gameId\)/);
+  assert.match(ui, /saveGameState\(gameId, event\.payload\.state\)/);
+  assert.match(sandbox, /getState\(\)/);
+  assert.match(sandbox, /setState\(nextState\)/);
 });
 
 test("creator review is server-authorized and binds approval to the exact submitted commit", () => {
