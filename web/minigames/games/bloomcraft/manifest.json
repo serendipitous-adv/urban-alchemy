@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "sdk_version": 1,
+  "id": "bloomcraft",
+  "title": "Bloomcraft",
+  "description": "A playful botanical collage studio for layering flower stencils, bold patterns, handmade textures and psychedelic color into one-of-a-kind gardens.",
+  "entrypoint": "game.js",
+  "instructions": [
+    "Choose a flower stencil or upload your own image.",
+    "Choose a bold pattern, then apply it to a bloom.",
+    "Drag, resize, rotate, recolor and layer your flowers.",
+    "Save an editable project or export your collage as a PNG."
+  ]
+}
