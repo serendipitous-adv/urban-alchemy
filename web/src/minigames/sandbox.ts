@@ -7,25 +7,28 @@ export type MiniGameSandboxOptions = {
   onEvent?: (event: MiniGameEvent) => void;
   onReady?: () => void;
   onError?: (message: string) => void;
+  initialState?: unknown;
 };
 
 const CHANNEL = "ua-minigame-v1";
-const MAX_MESSAGE_BYTES = 4096;
+const MAX_MESSAGE_BYTES = 24_000;
 const ALLOWED_EVENTS = new Set(["game_started", "game_progress", "game_completed"]);
 
 function escapeScriptSource(source: string): string {
-  return JSON.stringify(source).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return JSON.stringify(source).replace(/</g, "\\u003c").replace(/\\u2028/g, "\\u2028").replace(/\\u2029/g, "\\u2029");
 }
 
 export function createMiniGameDocument(gameSource: string): string {
   const encodedSource = escapeScriptSource(gameSource);
   const bootstrap = `(async () => {
     let send = null;
+    let savedState = null;
     const connected = new Promise(resolve => {
       const receive = event => {
         if (event.source !== parent || event.data?.channel !== "${CHANNEL}" || event.data?.type !== "connect" || !event.ports?.[0]) return;
         window.removeEventListener("message", receive);
         const port = event.ports[0];
+        savedState = event.data.state ?? null;
         send = (type, detail = {}) => port.postMessage({ channel: "${CHANNEL}", type, ...detail });
         resolve();
       };
@@ -39,6 +42,17 @@ export function createMiniGameDocument(gameSource: string): string {
       emit(name, payload = {}) {
         if (typeof name !== "string" || !/^[a-z_]{1,40}$/.test(name)) return;
         send("event", { name, payload });
+      },
+      getState() {
+        return savedState;
+      },
+      setState(nextState) {
+        let encoded;
+        try { encoded = JSON.stringify(nextState); } catch { return false; }
+        if (typeof encoded !== "string" || new TextEncoder().encode(encoded).byteLength > 18000) return false;
+        savedState = JSON.parse(encoded);
+        send("event", { name: "game_progress", payload: { state: savedState } });
+        return true;
       }
     });
     window.UA_MINIGAME = Object.freeze({
@@ -64,14 +78,10 @@ export function createMiniGameDocument(gameSource: string): string {
     }
   })();`;
   const csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; navigate-to 'none'";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:16px;font:16px system-ui;color:#e8eee9;background:#101915}button,input{font:inherit;margin:4px;padding:8px}button{cursor:pointer}</style></head><body><main id="ua-game-root"></main><script>${bootstrap}</script></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;font:16px system-ui;color:#e8eee9;background:#0b1018}button,input{font:inherit}button{cursor:pointer}</style></head><body><main id="ua-game-root"></main><script>${bootstrap}</script></body></html>`;
 }
 
-/**
- * Mount untrusted game code in a scripts-only opaque-origin iframe.
- * The game receives a private MessagePort through a bootstrap handshake; arbitrary
- * window messages are never treated as game events. Events remain non-authoritative.
- */
+/** Mount untrusted game code in a scripts-only opaque-origin iframe. */
 export function mountMiniGameSandbox(
   iframe: HTMLIFrameElement,
   gameSource: string,
@@ -79,7 +89,7 @@ export function mountMiniGameSandbox(
 ): () => void {
   iframe.setAttribute("sandbox", "allow-scripts");
   iframe.referrerPolicy = "no-referrer";
-  iframe.title = iframe.title || "Urban Alchemy mini-game preview";
+  iframe.title = iframe.title || "Urban Alchemy mini-game";
 
   let port: MessagePort | null = null;
   const handlePortMessage = (event: MessageEvent) => {
@@ -105,7 +115,7 @@ export function mountMiniGameSandbox(
     port = channel.port1;
     port.onmessage = handlePortMessage;
     port.start();
-    iframe.contentWindow?.postMessage({ channel: CHANNEL, type: "connect" }, "*", [channel.port2]);
+    iframe.contentWindow?.postMessage({ channel: CHANNEL, type: "connect", state: options.initialState ?? null }, "*", [channel.port2]);
   };
 
   window.addEventListener("message", handleBootstrap);
