@@ -206,6 +206,7 @@ export function playPublishedQuestMiniGame(target: HTMLElement): void {
   overlay.innerHTML = `<header class="quest-minigame-play-header"><button type="button" data-quest-minigame-close aria-label="Close game">← QUEST</button><strong>${escapeHtml(game.manifest.title)}</strong><span>PLAY SPACE</span></header><iframe class="quest-minigame-play-frame" title="${escapeHtml(game.manifest.title)}"></iframe>`;
   document.body.append(overlay);
   activePlayOverlay = overlay;
+  overlay.querySelector<HTMLButtonElement>("[data-quest-minigame-close]")?.addEventListener("click", closePublishedQuestMiniGame);
   const iframe = overlay.querySelector<HTMLIFrameElement>("iframe");
   if (!iframe) throw new Error("The game surface could not be created.");
   activePublishedCleanup = mountMiniGameSandbox(iframe, game.source, {
