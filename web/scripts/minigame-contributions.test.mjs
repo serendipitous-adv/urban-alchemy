@@ -35,6 +35,9 @@ test("submission payload is bound to the Quest and validates the package before 
   assert.match(ui, /submitMiniGameForReview\(payload\)/);
   assert.match(ui, /mountMiniGameSandbox\(iframe, source\.value/);
   assert.match(ui, /data-quest-minigame-preview/);
+  assert.match(ui, /activePreviewOverlay/);
+  assert.match(ui, /quest-minigame-preview-close/);
+  assert.match(ui, /mountMiniGameSandbox\\(iframe, source\\.value/);
   assert.match(ui, /data-quest-minigame-play/);
   assert.match(ui, /mountMiniGameSandbox\(iframe, game\.source,/);
   assert.match(ui, /initialState: readSavedGameState\(gameId\)/);
