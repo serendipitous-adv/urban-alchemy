@@ -3,12 +3,12 @@
   "sdk_version": 1,
   "id": "bloomcraft",
   "title": "Bloomcraft",
-  "description": "An immersive botanical art studio with six elaborate scenes, 156 colorable regions per composition, and expressive material and color previews.",
+  "description": "A focused botanical stencil-coloring studio. Color intricate floral line art with expressive materials, and customize the canvas background independently.",
   "entrypoint": "game.js",
   "instructions": [
-    "Choose one of six richly detailed botanical scenes.",
-    "Select a material and preview named colors in the palette.",
-    "Tap the regions of the composition to build your artwork.",
-    "Return to your studio gallery to resume saved pieces."
+    "Open the botanical mandala stencil.",
+    "Choose a material and color, then tap an enclosed region.",
+    "Change the canvas background at any time without changing your coloring.",
+    "Your artwork and background choice save automatically."
   ]
 }
