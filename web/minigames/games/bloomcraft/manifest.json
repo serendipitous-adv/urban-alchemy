@@ -3,12 +3,13 @@
   "sdk_version": 1,
   "id": "bloomcraft",
   "title": "Bloomcraft",
-  "description": "An intricate woodland coloring studio: bring a layered wildflower bouquet and its forest setting to life with expressive materials and a configurable canvas.",
+  "description": "A procedural botanical illustration studio. Generate unique woodland, meadow, glasshouse and tropical compositions, rearrange their elements, and color every enclosed region with expressive materials.",
   "entrypoint": "game.js",
   "instructions": [
-    "Explore the detailed forest-and-bouquet stencil; every illustrated region can be colored.",
-    "Choose a material and color, then tap any enclosed shape.",
-    "Change the canvas background independently without changing your artwork.",
-    "Your artwork and background choice save automatically."
+    "Choose a world to generate a new illustrated composition.",
+    "Tap any enclosed region to color it. Choose from watercolor, pastel, chalk, ink, metallic, glass and gradient fills.",
+    "Change the canvas background and illustration detail level at any time.",
+    "Select a botanical element and use the arrows and size controls to rearrange your composition.",
+    "Generate a new variation to create a fresh composition. Your saved works and coloring progress remain in your gallery."
   ]
 }
