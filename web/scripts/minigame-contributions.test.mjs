@@ -35,7 +35,7 @@ test("submission payload is bound to the Quest and validates the package before 
   assert.match(ui, /mountMiniGameSandbox\(iframe, source\.value/);
   assert.match(ui, /data-quest-minigame-preview/);
   assert.match(ui, /data-quest-minigame-play/);
-  assert.match(ui, /mountMiniGameSandbox\(iframe, game\.source\)/);
+  assert.match(ui, /mountMiniGameSandbox\(iframe, game\.source,/);\n  assert.match(ui, /initialState: readSavedGameState\(gameId\)/);\n  assert.match(ui, /saveGameState\(gameId, event\.payload\.state\)/);\n  assert.match(sandbox, /getState\(\)/);\n  assert.match(sandbox, /setState\(nextState\)/);
 });
 
 test("creator review is server-authorized and binds approval to the exact submitted commit", () => {
