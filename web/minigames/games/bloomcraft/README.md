@@ -1,11 +1,12 @@
 # Bloomcraft
 
-Bloomcraft is a botanical art-and-puzzle studio, designed for touch-first play.
+Bloomcraft is a touch-first botanical art-and-puzzle studio.
 
-- A central visual studio holds every work in progress and completed piece.
-- Each composition is built from dozens of independently addressable botanical regions.
-- Players explore the image as a tactile, large-format puzzle, then apply expressive materials.
-- Materials include watercolor, chalk, pastel, ink, gradients, metallic finishes and glass-like color.
-- Projects save through the Urban Alchemy mini-game state bridge and resume from the studio gallery.
+- The visual studio gallery shows works in progress and completed compositions.
+- Six distinct scenes provide different settings: moon garden, glasshouse, wildflower meadow, orchid cathedral, tidal garden and ember conservatory.
+- Each composition has 156 individually colorable regions, including layered petals, leaves and small blooms.
+- The palette shows named color swatches and a live preview of the selected color.
+- Seven finishes include watercolor, chalk, pastel, gradients, metallic, glass-like color and ink.
+- Progress saves through the Urban Alchemy mini-game state bridge and resumes from the gallery.
 
-The game opens to the artwork gallery. Opening a piece enters an immersive workspace with a large canvas, compact material rail, piece count and progress. The host persists state outside the sandbox; the game itself receives only the narrow state API.
+The play screen keeps the artwork central and the material/color controls compact. Instructions and labels are limited to actions or useful progress information; decorative filler copy is avoided.
