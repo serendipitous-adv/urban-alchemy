@@ -52,7 +52,7 @@ export async function listBloomcraftCanvases(): Promise<BloomcraftCanvas[]> {
   ]);
   if (error) throw error;
   if (sessionError) throw sessionError;
-  const ownSessions = new Map((sessions ?? []).map((row: any) => [row.canvas_id, row as BloomcraftSession]));
+  const ownSessions = new Map<string, BloomcraftSession>((sessions ?? []).map((row: any) => [row.canvas_id as string, row as BloomcraftSession] as [string, BloomcraftSession]));
   return (canvases ?? []).map((row: any) => ({ ...row, image_url: publicUrl(row.image_path), session: ownSessions.get(row.id) ?? null })) as BloomcraftCanvas[];
 }
 
