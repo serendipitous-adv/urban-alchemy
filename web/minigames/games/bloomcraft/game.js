@@ -19,22 +19,22 @@ function quantize(data,k){
  return {bins,centers};
 }
 function segment(img,k){
- const scale=Math.min(1,420/Math.max(img.naturalHeight,img.naturalWidth));const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+ const scale=Math.min(1,480/Math.max(img.naturalHeight,img.naturalWidth)),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),n=w*h;
  const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
- const original=ctx.getImageData(0,0,w,h),{bins,centers}=quantize(original,k),n=w*h,labels=new Int32Array(n);labels.fill(-1);
- const regions=[],queue=new Int32Array(n),minSize=Math.max(5,Math.round(n*.00012));
- for(let start=0;start<n;start++){if(labels[start]!==-1)continue;const id=regions.length,bin=bins[start];let head=0,tail=0;queue[tail++]=start;labels[start]=id;let sumX=0,sumY=0,count=0;const pixels=[];
-  while(head<tail){const p=queue[head++],x=p%w,y=(p/w)|0;pixels.push(p);sumX+=x;sumY+=y;count++;
-   const neighbors=[x?p-1:-1,x<w-1?p+1:-1,y?p-w:-1,y<h-1?p+w:-1];
-   for(const q of neighbors)if(q>=0&&labels[q]===-1&&bins[q]===bin){labels[q]=id;queue[tail++]=q;}
-  }
-  regions.push({id,bin,count,cx:sumX/count,cy:sumY/count,pixels});
+ const original=ctx.getImageData(0,0,w,h),px=original.data,{centers}=quantize(original,k);
+ const target=Math.max(96,Math.min(720,k*12)),step=Math.max(5,Math.sqrt(n/target)),seeds=[];
+ for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w;x+=step){let bx=Math.round(x),by=Math.round(y),best=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.max(1,Math.min(w-2,bx+dx)),yy=Math.max(1,Math.min(h-2,by+dy)),p=(yy*w+xx)*4,g=Math.abs(px[p-4]-px[p+4])+Math.abs(px[p-w*4]-px[p+w*4])+Math.abs(px[p-3]-px[p+5])+Math.abs(px[p-w*4+1]-px[p+w*4+1]);if(g<best){best=g;bx=xx;by=yy;}}const p=(by*w+bx)*4;seeds.push({x:bx,y:by,r:px[p],g:px[p+1],b:px[p+2]});}
+ const labels=new Int32Array(n),dist=new Float32Array(n),compact=18,spatialWeight=compact*compact/(step*step);
+ for(let iter=0;iter<6;iter++){dist.fill(Infinity);labels.fill(-1);for(let si=0;si<seeds.length;si++){const s=seeds[si],xmin=Math.max(0,Math.floor(s.x-2*step)),xmax=Math.min(w-1,Math.ceil(s.x+2*step)),ymin=Math.max(0,Math.floor(s.y-2*step)),ymax=Math.min(h-1,Math.ceil(s.y+2*step));for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){const i=y*w+x,p=i*4,dr=px[p]-s.r,dg=px[p+1]-s.g,db=px[p+2]-s.b,dx=x-s.x,dy=y-s.y,d=dr*dr+dg*dg+db*db+spatialWeight*(dx*dx+dy*dy);if(d<dist[i]){dist[i]=d;labels[i]=si;}}}
+  const sums=seeds.map(()=>[0,0,0,0,0,0]);for(let i=0;i<n;i++){const si=labels[i];if(si<0)continue;const p=i*4,t=sums[si];t[0]+=i%w;t[1]+=(i/w)|0;t[2]+=px[p];t[3]+=px[p+1];t[4]+=px[p+2];t[5]++;}for(let si=0;si<seeds.length;si++){const t=sums[si];if(t[5])seeds[si]={x:t[0]/t[5],y:t[1]/t[5],r:t[2]/t[5],g:t[3]/t[5],b:t[4]/t[5]};}
  }
- for(const r of regions){if(r.count>=minSize)continue;const counts=new Map();for(const p of r.pixels){const x=p%w,y=(p/w)|0,neighbors=[x?p-1:-1,x<w-1?p+1:-1,y?p-w:-1,y<h-1?p+w:-1];for(const q of neighbors){if(q<0)continue;const id=labels[q];if(id!==r.id)counts.set(id,(counts.get(id)||0)+1);}}let best=r.id,bestCount=0;for(const [id,count] of counts)if(count>bestCount){best=id;bestCount=count;}if(best!==r.id)for(const p of r.pixels)labels[p]=best;}
- const used=new Map();for(let i=0;i<n;i++){const old=labels[i];if(!used.has(old))used.set(old,used.size);}
- const remap=new Int32Array(regions.length);for(const [old,id] of used)remap[old]=id;for(let i=0;i<n;i++)labels[i]=remap[labels[i]];
- const finalRegions=Array.from({length:used.size},(_,id)=>({id,bin:0,count:0,cx:0,cy:0}));for(let i=0;i<n;i++){const r=finalRegions[labels[i]],x=i%w,y=(i/w)|0;r.count++;r.cx+=x;r.cy+=y;}for(const r of finalRegions){r.cx/=r.count;r.cy/=r.count;const idx=Math.round(r.cy)*w+Math.round(r.cx);r.bin=bins[idx];}
- return {w,h,labels,regions:finalRegions,centers,original:original.data};
+ const connected=new Int32Array(n);connected.fill(-1);const queue=new Int32Array(n),regions=[];
+ for(let start=0;start<n;start++){if(connected[start]>=0)continue;const id=regions.length,seed=labels[start];let head=0,tail=0,sumR=0,sumG=0,sumB=0,sumX=0,sumY=0;queue[tail++]=start;connected[start]=id;while(head<tail){const p=queue[head++],x=p%w,y=(p/w)|0,q=p*4;sumR+=px[q];sumG+=px[q+1];sumB+=px[q+2];sumX+=x;sumY+=y;const ns=[x?p-1:-1,x<w-1?p+1:-1,y?p-w:-1,y<h-1?p+w:-1];for(const z of ns)if(z>=0&&connected[z]<0&&labels[z]===seed){connected[z]=id;queue[tail++]=z;}}regions.push({id,count:tail,cx:sumX/tail,cy:sumY/tail,r:sumR/tail,g:sumG/tail,b:sumB/tail});}
+ const minSize=Math.max(4,Math.round(n*.000055)),members=regions.map(()=>[]);for(let i=0;i<n;i++)members[connected[i]].push(i);
+ for(const region of regions){if(region.count>=minSize)continue;let best=-1,bestCost=Infinity;for(const i of members[region.id]){const x=i%w,y=(i/w)|0,ns=[x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1];for(const z of ns)if(z>=0&&connected[z]!==region.id){const other=regions[connected[z]],dr=region.r-other.r,dg=region.g-other.g,db=region.b-other.b,cost=dr*dr+dg*dg+db*db;if(cost<bestCost){bestCost=cost;best=other.id;}}}if(best>=0)for(const i of members[region.id])connected[i]=best;}
+ const remap=new Map();for(let i=0;i<n;i++)if(!remap.has(connected[i]))remap.set(connected[i],remap.size);const finalLabels=new Int32Array(n);for(let i=0;i<n;i++)finalLabels[i]=remap.get(connected[i]);
+ const finalRegions=Array.from({length:remap.size},(_,id)=>({id,count:0,cx:0,cy:0,r:0,g:0,b:0,bin:0}));for(let i=0;i<n;i++){const r=finalRegions[finalLabels[i]],p=i*4;r.count++;r.cx+=i%w;r.cy+=(i/w)|0;r.r+=px[p];r.g+=px[p+1];r.b+=px[p+2];}for(const r of finalRegions){r.cx/=r.count;r.cy/=r.count;r.r/=r.count;r.g/=r.count;r.b/=r.count;r.bin=nearest(r.r,r.g,r.b,centers);}
+ return {w,h,labels:finalLabels,regions:finalRegions,centers,original:px};
 }
 function makeWork(img,data,name,complexity){
  busy=true;showLoading("Preparing your artwork…");setTimeout(()=>{
