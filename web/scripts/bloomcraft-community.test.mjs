@@ -59,4 +59,7 @@ test("Bloomcraft keeps its 100-color segmentation and removes promotional filler
   assert.doesNotMatch(game, /paletteUse|Keep all 100 sampled palette slots represented/);
   assert.match(game, /Community canvases/);
   assert.doesNotMatch(game, /Every image can become a masterpiece|YOUR PERSONAL COLORING STUDIO|Finding the natural color regions/);
+  assert.match(game, /nearestCoherentColor/);
+  assert.match(game, /delta>58/);
+  assert.match(game, /if\(chroma<22\)return fallback/);
 });
