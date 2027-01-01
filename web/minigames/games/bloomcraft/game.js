@@ -3,13 +3,13 @@ window.UA_MINIGAME.register({mount(root,api){
 const $=s=>root.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const saved=api.getState()||{};
-let sourceImage=null,sourceName="",work=null,selected=0,zoom=1,panX=0,panY=0,drag=null,pinch=null,undo=[],busy=false,pulseTimer=0,canvasId="",saveTimer=0;
+let sourceImage=null,sourceName="",work=null,selected=0,zoom=1,panX=0,panY=0,drag=null,pinch=null,undo=[],busy=false,pulseTimer=0,canvasId="",saveChain=Promise.resolve();
 
 function emitProgress(){
  const fills=work?.fills||{};
  api.setState({version:3,canvasId,name:sourceName,fills,complexity:work?.complexity||100});
  if(!canvasId||!work)return;
- api.request("bloomcraft_save",{canvasId,complexity:work.complexity,regionCount:work.regions.length,paletteCount:work.centers.length,fills}).catch(()=>{});
+ saveChain=saveChain.then(()=>api.request("bloomcraft_save",{canvasId,complexity:work.complexity,regionCount:work.regions.length,paletteCount:work.centers.length,fills})).catch(()=>{});
 }
 function imageFromData(data){return new Promise((resolve,reject)=>{const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=reject;img.src=data;});}
 function readFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});}
@@ -80,6 +80,7 @@ function makeWork(img,data,name,complexity=100,canvas=null,existingFills={}){
 function showLoading(msg){root.innerHTML='<div class="loading"><div class="flower">✿</div><h2>'+esc(msg)+'</h2></div>';}
 function showError(msg){root.innerHTML='<div class="loading"><h2>Something went wrong</h2><p>'+esc(msg)+'</p><button class="primary" data-home>Back to gallery</button></div>';root.querySelector("[data-home]").onclick=gallery;}
 function renderGallery(canvases){
+ canvases=Array.isArray(canvases)?canvases:[];
  const list=$(".canvas-grid");
  if(!list)return;
  if(!canvases.length){list.innerHTML='<p class="empty-library">No community canvases yet.</p>';return;}
