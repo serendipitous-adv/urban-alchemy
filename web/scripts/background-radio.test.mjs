@@ -11,6 +11,7 @@ const chillhopMigration = await readFile(new URL("supabase/migrations/2027010100
 const programMigration = await readFile(new URL("supabase/migrations/202701010003_seed_background_radio_program.sql", root), "utf8");
 const expandedMigration = await readFile(new URL("supabase/migrations/202701010004_expand_background_radio_interludes.sql", root), "utf8");
 const catalogMigration = await readFile(new URL("supabase/migrations/202701010005_expand_background_radio_catalog.sql", root), "utf8");
+const largeCatalogMigration = await readFile(new URL("supabase/migrations/202701010006_expand_background_radio_to_50_tracks.sql", root), "utf8");
 const sourceResolver = await readFile(new URL("supabase/functions/background-radio-track-source/index.ts", root), "utf8");
 
 test("Background Radio is a Field Console instrument with an accessible speaker toggle", () => {
@@ -84,4 +85,16 @@ test("Background Radio expands to sixteen verified CC0 tracks with a restricted 
   assert.match(sourceResolver, /public-domain-lofi/);
   assert.match(service, /background-radio-track-source/);
   assert.match(service, /functions\.invoke/);
+});
+
+
+test("Background Radio adds 50-plus CC0 tracks and verifies individual source pages", () => {
+  assert.equal((largeCatalogMigration.match(/\('music',/g) ?? []).length, 51);
+  assert.match(largeCatalogMigration, /holiznacc0\/nature-spirit/);
+  assert.match(largeCatalogMigration, /holiznacc0\/winter-lofi/);
+  assert.match(largeCatalogMigration, /on conflict \(source_url\)/i);
+  assert.match(sourceResolver, /CC0 1[.]0 Universal/);
+  assert.match(sourceResolver, /startsWith\("\/music\/holiznacc0\/"\)/);
+  assert.match(service, /nextDjThreshold/);
+  assert.match(service, /Spread short DJ interludes evenly/);
 });
