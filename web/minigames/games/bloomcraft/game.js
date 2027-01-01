@@ -9,10 +9,9 @@ function emitProgress(){
  const fills=work?.fills||{};
  api.setState({version:3,canvasId,name:sourceName,fills,complexity:work?.complexity||100});
  if(!canvasId||!work)return;
- clearTimeout(saveTimer);
- saveTimer=setTimeout(()=>api.request("bloomcraft_save",{canvasId,complexity:work.complexity,regionCount:work.regions.length,paletteCount:work.centers.length,fills}).catch(()=>{}),450);
+ api.request("bloomcraft_save",{canvasId,complexity:work.complexity,regionCount:work.regions.length,paletteCount:work.centers.length,fills}).catch(()=>{});
 }
-function imageFromData(data){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=data;});}
+function imageFromData(data){return new Promise((resolve,reject)=>{const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=reject;img.src=data;});}
 function readFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});}
 function resizeDataUrl(img,maxSide=256,quality=.42){const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));c.getContext("2d").drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",quality);}
 function rgbToLab(r,g,b){let R=r/255,G=g/255,B=b/255;R=R<=.04045?R/12.92:((R+.055)/1.055)**2.4;G=G<=.04045?G/12.92:((G+.055)/1.055)**2.4;B=B<=.04045?B/12.92:((B+.055)/1.055)**2.4;const x=(R*.4124564+G*.3575761+B*.1804375)/.95047,y=(R*.2126729+G*.7151522+B*.072175)/1,z=(R*.0193339+G*.119192+B*.9503041)/1.08883;const f=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;const fx=f(x),fy=f(y),fz=f(z);return [116*fy-16,500*(fx-fy),200*(fy-fz)];}
@@ -78,7 +77,7 @@ function makeWork(img,data,name,complexity=100,canvas=null,existingFills={}){
  finally{busy=false;}
  },20);
 }
-function showLoading(msg){root.innerHTML='<div class="loading"><div class="flower">✿</div><h2>'+esc(msg)+'</h2><p>Finding the natural color regions in your image.</p></div>';}
+function showLoading(msg){root.innerHTML='<div class="loading"><div class="flower">✿</div><h2>'+esc(msg)+'</h2></div>';}
 function showError(msg){root.innerHTML='<div class="loading"><h2>Something went wrong</h2><p>'+esc(msg)+'</p><button class="primary" data-home>Back to gallery</button></div>';root.querySelector("[data-home]").onclick=gallery;}
 function renderGallery(canvases){
  const list=$(".canvas-grid");
