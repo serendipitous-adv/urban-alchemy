@@ -40,7 +40,8 @@ test("the game gallery exposes every community canvas and each canvas progress",
   assert.match(game, /if\(\$\("\[data-share\]"\)\?\.checked\)/);
   assert.doesNotMatch(game, /data-mode|displayMode|sepia\(\.72\)/);
   assert.match(game, /selected=right\?\?live\.filter/);
-  assert.doesNotMatch(game, /bloomcraft-tap-pulse|showTapRadius/);\n  assert.match(game, /Math\.min\(work\.w,work\.h\)\*\.0065\/zoom/);
+  assert.doesNotMatch(game, /bloomcraft-tap-pulse|showTapRadius/);
+  assert.match(game, /Math\.min\(work\.w,work\.h\)\*\.0065\/zoom/);
   assert.match(service, /createSignedUrl/);
   assert.match(ui, /onRequest: async \(name, payload\)/);
 });
