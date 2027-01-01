@@ -10,6 +10,8 @@ const migration = await readFile(new URL("supabase/migrations/202701010001_backg
 const chillhopMigration = await readFile(new URL("supabase/migrations/202701010002_background_radio_chillhop_only.sql", root), "utf8");
 const programMigration = await readFile(new URL("supabase/migrations/202701010003_seed_background_radio_program.sql", root), "utf8");
 const expandedMigration = await readFile(new URL("supabase/migrations/202701010004_expand_background_radio_interludes.sql", root), "utf8");
+const catalogMigration = await readFile(new URL("supabase/migrations/202701010005_expand_background_radio_catalog.sql", root), "utf8");
+const sourceResolver = await readFile(new URL("supabase/functions/background-radio-track-source/index.ts", root), "utf8");
 
 test("Background Radio is a Field Console instrument with an accessible speaker toggle", () => {
   assert.match(main, /data-ua-radio-toggle/);
@@ -69,4 +71,17 @@ test("the station seed includes its original CC0 rotation and the forward migrat
   assert.equal((expandedMigration.match(/\(\x27dj\x27,/g) ?? []).length, 3);
   assert.match(expandedMigration, /rights_verified_at/);
   assert.match(expandedMigration, /Original spoken interlude written for Urban Alchemy Background Radio/);
+});
+
+
+test("Background Radio expands to sixteen verified CC0 tracks with a restricted FMA source resolver", () => {
+  assert.equal((catalogMigration.match(/\('music',/g) ?? []).length, 12);
+  assert.match(catalogMigration, /audio_url is null and source_url is not null/);
+  assert.match(catalogMigration, /license_code/);
+  assert.match(catalogMigration, /rights_verified_at/);
+  assert.match(sourceResolver, /freemusicarchive\.org/);
+  assert.match(sourceResolver, /files\.freemusicarchive\.org/);
+  assert.match(sourceResolver, /public-domain-lofi/);
+  assert.match(service, /background-radio-track-source/);
+  assert.match(service, /functions\.invoke/);
 });
