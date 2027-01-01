@@ -1,6 +1,7 @@
 import { mountMiniGameSandbox } from "./sandbox";
 import bloomcraftSource from "../../minigames/games/bloomcraft/game.js?raw";
 import { requireSupabase } from "../lib/supabase";
+import { listBloomcraftCanvases, loadBloomcraftSession, publishBloomcraftCanvas, saveBloomcraftSession } from "./bloomcraft-community";
 import { listPublishedQuestMiniGames } from "./catalog";
 import {
   buildMiniGameSubmission,
@@ -229,6 +230,28 @@ export function playPublishedQuestMiniGame(target: HTMLElement): void {
   if (!iframe) throw new Error("The game surface could not be created.");
   activePublishedCleanup = mountMiniGameSandbox(iframe, game.source, {
     initialState: readSavedGameState(gameId),
+    onRequest: async (name, payload) => {
+      if (gameId !== "bloomcraft") throw new Error("This game does not have community storage enabled.");
+      if (name === "bloomcraft_list") return await listBloomcraftCanvases();
+      if (name === "bloomcraft_load") {
+        const canvasId = String(payload.canvasId ?? "");
+        const canvas = (await listBloomcraftCanvases()).find(item => item.id === canvasId);
+        if (!canvas) throw new Error("This canvas is no longer available.");
+        return { canvas, session: await loadBloomcraftSession(canvasId) };
+      }
+      if (name === "bloomcraft_publish") {
+        const file = payload.file;
+        if (!(file instanceof File) || file.size > 18 * 1024 * 1024) throw new Error("Choose an image smaller than 18 MB.");
+        return await publishBloomcraftCanvas(file, String(payload.title ?? file.name), Number(payload.width), Number(payload.height));
+      }
+      if (name === "bloomcraft_save") {
+        const fills = payload.fills;
+        if (!fills || typeof fills !== "object" || Array.isArray(fills) || Object.keys(fills).length > 20000) throw new Error("Invalid canvas progress.");
+        await saveBloomcraftSession({ canvasId: String(payload.canvasId ?? ""), complexity: Number(payload.complexity), regionCount: Number(payload.regionCount), paletteCount: Number(payload.paletteCount), fills: fills as Record<string, number> });
+        return { saved: true };
+      }
+      throw new Error("Unsupported Bloomcraft request.");
+    },
     onEvent: event => {
       if (event.name === "game_progress" && Object.prototype.hasOwnProperty.call(event.payload, "state")) {
         saveGameState(gameId, event.payload.state);
