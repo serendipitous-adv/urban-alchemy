@@ -2420,3 +2420,11 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .quest-experience-photo{display:block;max-width:100%;max-height:420px;object-fit:contain;margin-top:10px;border:1px solid #30453a}
 .quest-experience-empty{padding:13px;border:1px dashed #30453a;color:#82998d;font-size:11px;line-height:1.7}
 @media(max-width:700px){.quest-experiences{padding:13px}.quest-experience-form{padding:12px}.quest-experience-photo{max-height:300px}}
+
+/* Background Radio: a quiet global instrument, never a blocking player. */
+.ua-radio-toggle{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;padding:0;border:1px solid transparent;background:transparent;color:#789487;border-radius:50%;transition:color .2s,border-color .2s,background .2s;position:relative}
+.ua-radio-toggle svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.ua-radio-toggle:hover,.ua-radio-toggle:focus-visible{color:#c2ddca;border-color:#385747;background:#14221c}
+.ua-radio-toggle[aria-pressed="true"]{color:#b7e0c2;border-color:#52765e;background:#15251c;box-shadow:0 0 13px #86c69a20}
+.ua-radio-toggle[aria-pressed="true"]:after{content:"";position:absolute;right:2px;bottom:2px;width:5px;height:5px;border-radius:50%;background:#9bd6b8;box-shadow:0 0 7px #9bd6b8}
+@media(max-width:700px){.ua-radio-toggle{width:30px;height:30px;flex-basis:30px}.ua-radio-toggle svg{width:16px;height:16px}}

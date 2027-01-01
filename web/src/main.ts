@@ -2,6 +2,7 @@ import "./styles.css";
 import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
+import { getRadioState, preloadBackgroundRadio, toggleBackgroundRadio } from "./services/backgroundRadio";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { getMyPreferences, saveMyPreferences } from "./services/preferences";
@@ -47,6 +48,7 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root not found");
 
 initializeLobbySprite();
+void preloadBackgroundRadio();
 
 type AppRoute = { module: ModuleId | null; tab: string; compose: boolean };
 function parseAppRoute(): AppRoute {
@@ -735,6 +737,7 @@ function shell(content: string): string {
       </a>
       <div class="topbar-right">
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
+        <button type="button" class="ua-radio-toggle" data-ua-radio-toggle aria-label="${getRadioState().playing ? "Turn background radio off" : "Turn background radio on"}" aria-pressed="${getRadioState().playing}" title="${getRadioState().playing ? "Background Radio · On" : "Background Radio · Off"}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"></path></svg></button>
 
         <div class="header-menu-anchor">
           <button class="icon-button notification-trigger ${headerMenuOpen === "notifications" ? "is-open" : ""}" data-action="notifications" aria-label="Notifications" aria-expanded="${headerMenuOpen === "notifications"}" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
@@ -2891,4 +2894,25 @@ async function checkForDeploymentUpdate(): Promise<void> {
 window.setInterval(() => { void checkForDeploymentUpdate(); }, 60_000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) void checkForDeploymentUpdate();
+});
+
+
+// Background Radio lives outside module rendering. Its audio element survives
+// Lobby/workspace navigation and is started only by an explicit player gesture.
+app.addEventListener("click", event => {
+  const trigger = (event.target as HTMLElement).closest<HTMLElement>("[data-ua-radio-toggle]");
+  if (!trigger) return;
+  event.preventDefault();
+  void toggleBackgroundRadio();
+});
+
+window.addEventListener("ua:radio-state", event => {
+  const state = (event as CustomEvent<{ playing: boolean; title: string; kind: string | null; error: string }>).detail;
+  document.querySelectorAll<HTMLButtonElement>("[data-ua-radio-toggle]").forEach(button => {
+    button.setAttribute("aria-pressed", String(state.playing));
+    button.setAttribute("aria-label", state.playing ? "Turn background radio off" : "Turn background radio on");
+    button.title = state.playing
+      ? "Background Radio · On · " + state.title
+      : state.error || "Background Radio · Off";
+  });
 });
