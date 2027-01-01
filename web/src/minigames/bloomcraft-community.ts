@@ -63,7 +63,7 @@ export async function publishBloomcraftCanvas(file: File, title: string, width: 
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 12000 || height > 12000) {
     throw new Error("The image dimensions are not supported.");
   }
-  const client = requireSupabase();
+  const client = requireSupabase() as any;
   const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
   const path = user.id + "/" + crypto.randomUUID() + "." + ext;
   const { error: uploadError } = await client.storage.from(BUCKET).upload(path, file, {
@@ -74,10 +74,7 @@ export async function publishBloomcraftCanvas(file: File, title: string, width: 
     creator_id: user.id, title: title.trim().slice(0, 100) || file.name.slice(0, 100),
     image_path: path, mime_type: file.type, byte_size: file.size, width, height,
   }).select("id,creator_id,title,image_path,mime_type,byte_size,width,height,created_at").single();
-  if (error) {
-    await client.storage.from(BUCKET).remove([path]);
-    throw error;
-  }
+  if (error) throw error;
   return { ...data, image_url: publicUrl(path), session: null } as BloomcraftCanvas;
 }
 
