@@ -32,7 +32,7 @@ test("each player has an independent persistent canvas session", () => {
 
 test("the game gallery exposes every community canvas and each canvas progress", () => {
   assert.match(game, /bloomcraft_list/);
-  assert.match(game, /data-canvas-id/);
+  assert.match(game, /data-canvas-preview/);
   assert.match(game, /progress_percent/);
   assert.match(game, /bloomcraft_load/);
   assert.match(game, /bloomcraft_publish/);
