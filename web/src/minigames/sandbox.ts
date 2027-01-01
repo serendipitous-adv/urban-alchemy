@@ -4,7 +4,9 @@ export type MiniGameEvent = {
 };
 
 export type MiniGameSandboxOptions = {
-  onEvent?: (event: MiniGameEvent) => void;\n  onRequest?: (name: string, payload: Record<string, unknown>) => Promise<unknown>;
+  onEvent?: (event: MiniGameEvent) => void;
+  onRequest?: (name: string, payload: Record<string, unknown>) => Promise<unknown>;
+  onRequest?: (name: string, payload: Record<string, unknown>) => Promise<unknown>;
   onReady?: () => void;
   onError?: (message: string) => void;
   initialState?: unknown;
@@ -30,6 +32,8 @@ export function createMiniGameDocument(gameSource: string): string {
         const port = event.ports[0];
         savedState = event.data.state ?? null;
         send = (type, detail = {}) => port.postMessage({ channel: "${CHANNEL}", type, ...detail });
+        port.onmessage = event => { const data = event.data; if (data?.channel !== "${CHANNEL}" || data.type !== "response") return; const pending = pendingRequests.get(String(data.requestId)); if (!pending) return; pendingRequests.delete(String(data.requestId)); if (data.ok) pending.resolve(data.result); else pending.reject(new Error(String(data.error || "Game request failed."))); };
+        port.start();
         resolve();
       };
       window.addEventListener("message", receive);
@@ -38,6 +42,8 @@ export function createMiniGameDocument(gameSource: string): string {
     await connected;
 
     let game = null;
+    const pendingRequests = new Map();
+    let requestSequence = 0;
     const api = Object.freeze({
       emit(name, payload = {}) {
         if (typeof name !== "string" || !/^[a-z_]{1,40}$/.test(name)) return;
@@ -45,6 +51,11 @@ export function createMiniGameDocument(gameSource: string): string {
       },
       getState() {
         return savedState;
+      },
+      request(name, payload = {}) {
+        if (typeof name !== "string" || !/^[a-z_]{1,40}$/.test(name)) return Promise.reject(new Error("Unsupported game request."));
+        const requestId = String(++requestSequence);
+        return new Promise((resolve, reject) => { pendingRequests.set(requestId, { resolve, reject }); send("request", { requestId, name, payload }); });
       },
       setState(nextState) {
         let encoded;
@@ -98,12 +109,38 @@ export function mountMiniGameSandbox(
     let encoded = "";
     try { encoded = JSON.stringify(data); } catch { return; }
     if (new TextEncoder().encode(encoded).byteLength > MAX_MESSAGE_BYTES) return;
-    if (data.type === "response") {\n      const pending = pendingRequests.get(String(data.requestId));\n      if (!pending) return;\n      pendingRequests.delete(String(data.requestId));\n      if (data.ok) pending.resolve(data.result); else pending.reject(new Error(String(data.error || "Game request failed.")));\n      return;\n    }\n    if (data.type === "ready") { options.onReady?.(); return; }
+    if (data.type === "response") {
+      const pending = pendingRequests.get(String(data.requestId));
+      if (!pending) return;
+      pendingRequests.delete(String(data.requestId));
+      if (data.ok) pending.resolve(data.result); else pending.reject(new Error(String(data.error || "Game request failed.")));
+      return;
+    }
+    if (data.type === "response") { return; }
+    if (data.type === "ready") { options.onReady?.(); return; }
     if (data.type === "error") {
       options.onError?.(typeof data.message === "string" ? data.message.slice(0, 240) : "The game failed.");
       return;
     }
-    if (data.type === "request") {\n      if (typeof data.requestId !== "string" || typeof data.name !== "string" || !/^[a-z_]{1,40}$/.test(data.name)) return;\n      const payload = data.payload;\n      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;\n      void Promise.resolve(options.onRequest?.(data.name, payload as Record<string, unknown>))\n        .then(result => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: true, result }))\n        .catch(error => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: false, error: error instanceof Error ? error.message.slice(0, 240) : "Game request failed." }));\n      return;\n    }\n    if (data.type !== "event" || !ALLOWED_EVENTS.has(data.name)) return;
+    if (data.type === "request") {
+      if (typeof data.requestId !== "string" || typeof data.name !== "string" || !/^[a-z_]{1,40}$/.test(data.name)) return;
+      const payload = data.payload;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
+      void Promise.resolve(options.onRequest?.(data.name, payload as Record<string, unknown>))
+        .then(result => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: true, result }))
+        .catch(error => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: false, error: error instanceof Error ? error.message.slice(0, 240) : "Game request failed." }));
+      return;
+    }
+    if (data.type === "request") {
+      if (typeof data.requestId !== "string" || typeof data.name !== "string" || !/^[a-z_]{1,40}$/.test(data.name)) return;
+      const payload = data.payload;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
+      void Promise.resolve(options.onRequest?.(data.name, payload as Record<string, unknown>))
+        .then(result => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: true, result }))
+        .catch(error => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: false, error: error instanceof Error ? error.message.slice(0, 240) : "Game request failed." }));
+      return;
+    }
+    if (data.type !== "event" || !ALLOWED_EVENTS.has(data.name)) return;
     const payload = data.payload;
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
     options.onEvent?.({ name: data.name, payload: payload as Record<string, unknown> });
