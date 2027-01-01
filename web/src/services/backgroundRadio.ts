@@ -101,7 +101,14 @@ function playCurrent(): void {
     failedItems = 0;
     lastError = "";
     publishState();
-  }).catch(() => skipFailedItem(generation));
+  }).catch(error => {
+    if (generation !== playbackGeneration) return;
+    if (error instanceof DOMException && error.name === "NotAllowedError") {
+      stopWithError("Tap the speaker again to allow audio playback.");
+      return;
+    }
+    skipFailedItem(generation);
+  });
 }
 
 export async function preloadBackgroundRadio(): Promise<void> {
@@ -123,12 +130,14 @@ export async function toggleBackgroundRadio(): Promise<RadioState> {
   }
 
   lastError = "";
+  // Never await the playlist inside the tap handler: mobile browsers can revoke
+  // transient user activation across an await, causing HTMLAudioElement.play() to fail.
+  if (!program.length) {
+    if (!loading) void preloadBackgroundRadio();
+    stopWithError(loading ? "The station is preparing. Tap the speaker again in a moment." : "The station is being prepared. Check back soon.");
+    return getRadioState();
+  }
   try {
-    if (!program.length) program = await loadProgram();
-    if (!program.length) {
-      stopWithError("The station is being prepared. Check back soon.");
-      return getRadioState();
-    }
     if (!audio) {
       audio = new Audio();
       audio.preload = "auto";
