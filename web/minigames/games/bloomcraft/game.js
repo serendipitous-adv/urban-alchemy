@@ -10,13 +10,13 @@ function imageFromData(data){return new Promise((resolve,reject)=>{const img=new
 function readFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});}
 function resizeDataUrl(img,maxSide=256,quality=.42){const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));c.getContext("2d").drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",quality);}
 function rgbToLab(r,g,b){let R=r/255,G=g/255,B=b/255;R=R<=.04045?R/12.92:((R+.055)/1.055)**2.4;G=G<=.04045?G/12.92:((G+.055)/1.055)**2.4;B=B<=.04045?B/12.92:((B+.055)/1.055)**2.4;const x=(R*.4124564+G*.3575761+B*.1804375)/.95047,y=(R*.2126729+G*.7151522+B*.072175)/1,z=(R*.0193339+G*.119192+B*.9503041)/1.08883;const f=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;const fx=f(x),fy=f(y),fz=f(z);return [116*fy-16,500*(fx-fy),200*(fy-fz)];}
-function nearest(r,g,b,centers){const lab=rgbToLab(r,g,b);let best=0,dist=Infinity;for(let i=0;i<centers.length;i++){const c=rgbToLab(centers[i][0],centers[i][1],centers[i][2]),d=(lab[0]-c[0])**2+(lab[1]-c[1])**2+(lab[2]-c[2])**2;if(d<dist){dist=d;best=i;}}return best;}
+function nearestLab(lab,centers){let best=0,dist=Infinity;for(let i=0;i<centers.length;i++){const c=centers[i],d=(lab[0]-c[0])**2+(lab[1]-c[1])**2+(lab[2]-c[2])**2;if(d<dist){dist=d;best=i;}}return best;}\nfunction nearest(r,g,b,centers){return nearestLab(rgbToLab(r,g,b),centers.map(c=>rgbToLab(c[0],c[1],c[2])));}
 function quantize(data,k){
  const px=data.data,n=data.width*data.height,centers=[],step=Math.max(1,Math.floor(n/5000));
  for(let i=0;i<n&&centers.length<k;i+=step){const p=i*4;if(px[p+3]<32)continue;const c=[px[p],px[p+1],px[p+2]];if(centers.every(q=>(q[0]-c[0])**2+(q[1]-c[1])**2+(q[2]-c[2])**2>2500))centers.push(c);}
  while(centers.length<k)centers.push(centers[centers.length%Math.max(1,centers.length)]||[128,128,128]);
- for(let iter=0;iter<9;iter++){const sums=Array.from({length:k},()=>[0,0,0,0]);for(let i=0;i<n;i++){const p=i*4,j=nearest(px[p],px[p+1],px[p+2],centers),s=sums[j];s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2];s[3]++;}for(let j=0;j<k;j++)if(sums[j][3])centers[j]=sums[j].slice(0,3).map(v=>v/sums[j][3]);}
- const bins=new Uint8Array(n);for(let i=0;i<n;i++){const p=i*4;bins[i]=nearest(px[p],px[p+1],px[p+2],centers);}
+ for(let iter=0;iter<9;iter++){const sums=Array.from({length:k},()=>[0,0,0,0]),labs=centers.map(c=>rgbToLab(c[0],c[1],c[2]));for(let i=0;i<n;i++){const p=i*4,j=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs),s=sums[j];s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2];s[3]++;}for(let j=0;j<k;j++)if(sums[j][3])centers[j]=sums[j].slice(0,3).map(v=>v/sums[j][3]);}
+ const bins=new Uint8Array(n),labs=centers.map(c=>rgbToLab(c[0],c[1],c[2]));for(let i=0;i<n;i++){const p=i*4;bins[i]=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs);}
  return {bins,centers};
 }
 function segment(img,k){
