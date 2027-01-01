@@ -27,21 +27,20 @@ function quantize(data,k){
   for(let i=0;i<sample.length;i++){const q=sampleLabs[i],d=(q[0]-lab[0])**2+(q[1]-lab[1])**2+(q[2]-lab[2])**2;if(d<nearestDist[i])nearestDist[i]=d;}
   let farthest=-1;chosen=0;for(let i=0;i<nearestDist.length;i++)if(nearestDist[i]>farthest){farthest=nearestDist[i];chosen=i;}
  }
- const pixelLabs=new Array(n);for(let i=0;i<n;i++){const p=i*4;pixelLabs[i]=rgbToLab(px[p],px[p+1],px[p+2]);}
- let assignments=new Uint8Array(n),errors=new Float32Array(n);
- for(let iter=0;iter<10;iter++){
+ // Refine centers on the bounded sample, not every full-resolution pixel.
+ // This keeps 100-color processing practical on mobile devices.
+ for(let iter=0;iter<12;iter++){
   const labs=centers.map(c=>rgbToLab(c[0],c[1],c[2])),sums=Array.from({length:k},()=>[0,0,0,0]);
-  for(let i=0;i<n;i++){const j=nearestLab(pixelLabs[i],labs),q=px[i*4],s=sums[j];assignments[i]=j;const p=i*4;s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2];s[3]++;}
+  for(let i=0;i<sample.length;i++){const j=nearestLab(sampleLabs[i],labs),c=sample[i],s=sums[j];s[0]+=c[0];s[1]+=c[1];s[2]+=c[2];s[3]++;}
   for(let j=0;j<k;j++)if(sums[j][3])centers[j]=sums[j].slice(0,3).map(v=>v/sums[j][3]);
   else{
-   // Re-seed empty clusters from the least represented/highest-error pixels.
-   let pick=0,worst=-1;const current=centers.map(c=>rgbToLab(c[0],c[1],c[2]));
-   for(let i=0;i<n;i++){const dLab=pixelLabs[i],d=nearestLab(dLab,current);const c=current[d],err=(dLab[0]-c[0])**2+(dLab[1]-c[1])**2+(dLab[2]-c[2])**2;if(err>worst){worst=err;pick=i;}}
-   const p=pick*4;centers[j]=[px[p],px[p+1],px[p+2]];
+   const current=centers.map(c=>rgbToLab(c[0],c[1],c[2]));let pick=0,worst=-1;
+   for(let i=0;i<sample.length;i++){const lab=sampleLabs[i],nearest=current[nearestLab(lab,current)],err=(lab[0]-nearest[0])**2+(lab[1]-nearest[1])**2+(lab[2]-nearest[2])**2;if(err>worst){worst=err;pick=i;}}
+   centers[j]=sample[pick].slice();
   }
  }
  const labs=centers.map(c=>rgbToLab(c[0],c[1],c[2])),bins=new Uint8Array(n);
- for(let i=0;i<n;i++)bins[i]=nearestLab(pixelLabs[i],labs);
+ for(let i=0;i<n;i++){const p=i*4;bins[i]=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs);}
  return {bins,centers};
 }
 function segment(img,k){
