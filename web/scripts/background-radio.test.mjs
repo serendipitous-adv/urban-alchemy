@@ -28,7 +28,7 @@ test("radio playback reads only active, rights-verified music and scripted DJ in
   assert.match(service, /\.not\("rights_verified_at", "is", null\)/);
   assert.match(service, /startsWith\("https:\/\//);
   assert.match(service, /speechSynthesis\.speak/);
-  assert.match(service, /utterance\.volume = 0\.5/);
+  assert.match(service, /utterance\.volume = 0\.25/);
   assert.match(service, /audio\.addEventListener\("ended"/);
   assert.match(service, /script_text/);
   assert.match(service, /program_category: "chillhop" \| "dj_interlude"/);
@@ -58,4 +58,12 @@ test("the station seed includes its original CC0 rotation and the forward migrat
   assert.equal((programMigration.match(/'music',/g) ?? []).length, 4);
   assert.match(programMigration, /CC0 1\.0 Universal/);
   assert.match(programMigration, /on conflict \(source_url\)/i);
+  assert.match(expandedMigration, /A Little Perspective/);
+  assert.match(expandedMigration, /The Space Between/);
+  assert.match(expandedMigration, /The Living World/);
+  assert.match(expandedMigration, /A Wider View/);
+  assert.match(expandedMigration, /The Unfinished/);
+  assert.match(expandedMigration, /Attention Is a Door/);
+  assert.equal((expandedMigration.match(/\(\x27dj\x27,/g) ?? []).length, 3);
+  assert.match(expandedMigration, /utterance/);
 });
