@@ -4,7 +4,7 @@ export type RadioProgramItem = {
   id: string;
   kind: "music" | "dj";
   title: string;
-  program_category: "chillhop" | "childhood" | "dj_interlude";
+  program_category: "chillhop" | "dj_interlude";
   creator_name: string | null;
   audio_url: string;
   sort_order: number;

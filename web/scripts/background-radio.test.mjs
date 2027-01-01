@@ -7,6 +7,7 @@ const main = await readFile(new URL("src/main.ts", root), "utf8");
 const service = await readFile(new URL("src/services/backgroundRadio.ts", root), "utf8");
 const css = await readFile(new URL("src/styles.css", root), "utf8");
 const migration = await readFile(new URL("supabase/migrations/202701010001_background_radio.sql", root), "utf8");
+const chillhopMigration = await readFile(new URL("supabase/migrations/202701010002_background_radio_chillhop_only.sql", root), "utf8");
 
 test("Background Radio is a persistent shell control with an accessible microphone toggle", () => {
   assert.match(main, /data-ua-radio-toggle/);
@@ -22,6 +23,8 @@ test("radio playback reads only active, rights-verified HTTPS audio from the bac
   assert.match(service, /\.not\("rights_verified_at", "is", null\)/);
   assert.match(service, /startsWith\("https:\/\/"\)/);
   assert.match(service, /audio\.addEventListener\("ended"/);
+  assert.match(service, /program_category: "chillhop" \| "dj_interlude"/);
+  assert.doesNotMatch(service, /childhood/);
 });
 
 test("radio catalog cannot be modified by browser roles and requires rights proof before activation", () => {
@@ -29,4 +32,11 @@ test("radio catalog cannot be modified by browser roles and requires rights proo
   assert.match(migration, /grant select on public\.ua_radio_program_items to anon, authenticated/i);
   assert.match(migration, /rights_verified_at is not null/i);
   assert.match(migration, /license_code in \('public_domain','cc0','cc_by','cc_by_sa','direct_permission','original'\)/i);
+});
+
+test("the station accepts chill-hop music and DJ interludes only", () => {
+    assert.match(chillhopMigration, /program_category in \('chillhop',\s*'dj_interlude'\)/i);
+  assert.match(chillhopMigration, /kind = 'music' and program_category = 'chillhop'/i);
+  assert.match(chillhopMigration, /kind = 'dj' and program_category = 'dj_interlude'/i);
+  assert.doesNotMatch(chillhopMigration, /childhood/);
 });
