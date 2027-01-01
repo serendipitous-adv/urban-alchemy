@@ -115,7 +115,7 @@ function playCurrent(): void {
     const utterance = new SpeechSynthesisUtterance(item.script_text ?? "");
     utterance.rate = 0.9;
     utterance.pitch = 0.94;
-    utterance.volume = 0.5;
+    utterance.volume = 0.25;
     utterance.lang = navigator.language || "en-US";
     currentUtterance = utterance;
     utterance.onstart = () => {
