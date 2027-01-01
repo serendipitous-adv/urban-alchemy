@@ -63,6 +63,11 @@ test("Bloomcraft keeps its 100-color segmentation and removes promotional filler
   assert.match(game, /nearestCoherentColor/);
   assert.match(game, /delta>58/);
   assert.match(game, /if\(chroma<22\)return fallback/);
+  assert.match(game, /sourceScale=Math\.min\(sourceImage\.naturalWidth\/w,sourceImage\.naturalHeight\/h\)/);
+  assert.match(game, /Math\.min\(4,2560\/Math\.max\(w,h\),sourceScale\)/);
+  assert.match(game, /ctx\.drawImage\(sourceImage,0,0,outW,outH\)/);
+  assert.match(game, /ctx\.imageSmoothingEnabled=false/);
+  assert.match(game, /ctx\.drawImage\(mask,0,0,outW,outH\)/);
 });
 
 test("community gallery tiles open the selected submitted canvas directly", () => {
