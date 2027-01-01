@@ -79,9 +79,8 @@ export async function publishBloomcraftCanvas(file: File, title: string, width: 
     image_path: path, mime_type: file.type, byte_size: file.size, width, height,
   }).select("id,creator_id,title,image_path,mime_type,byte_size,width,height,created_at").single();
   if (error) throw error;
-  const { data: signed, error: urlError } = await client.storage.from(BUCKET).createSignedUrl(path, 3600);
-  if (urlError) throw urlError;
-  return { ...data, image_url: signed.signedUrl, session: null } as BloomcraftCanvas;
+  const { data: publicImage } = client.storage.from(BUCKET).getPublicUrl(path);
+  return { ...data, image_url: publicImage.publicUrl, session: null } as BloomcraftCanvas;
 }
 
 export async function loadBloomcraftSession(canvasId: string): Promise<BloomcraftSession | null> {
