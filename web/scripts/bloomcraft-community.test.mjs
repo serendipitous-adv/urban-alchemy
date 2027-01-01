@@ -74,7 +74,7 @@ test("community canvas previews load remote artwork and require an explicit Add 
   assert.doesNotMatch(game, /data-canvas-id/);
 });
 
-\ntest("community gallery uses image-only tiles with title overlays and grayscale until the player's session starts", () => {
+test("community gallery uses image-only tiles with title overlays and grayscale until the player's session starts", () => {
   assert.match(game, /canvas-unstarted/);
   assert.match(game, /canvas-started/);
   assert.match(game, /canvas-card-title/);
