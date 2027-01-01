@@ -31,3 +31,8 @@ The first engine pass uses color quantization and connected-component segmentati
 The current engine uses an SLIC-style superpixel pass: compact seeds are moved toward low-gradient pixels, pixels are assigned using source-color and spatial distance, disconnected islands are split into 4-connected regions, and only tiny fragments are merged toward the closest adjacent source-color region. The palette remains derived from the imported artwork. This is intended to improve spatial coherence over flat color connected-components while keeping processing local in the browser.
 
 This is not semantic object recognition and does not guarantee that every petal, leaf, or overlapping object is segmented as a person would. Visual acceptance against representative floral, foliage, portrait, landscape, and AI-illustration fixtures remains required before calling the engine production-quality.
+
+
+## High-resolution zoom rendering
+
+The segmentation and tile-label grid stays compact for responsive mobile processing, while the studio renders the original source image beneath a separately scaled tile mask. The display canvas is sized up to the source image's available resolution (capped at 4× the segmentation grid and 2560 px on its longest side). Tile-mask scaling uses nearest-neighbor sampling to keep region edges defined; the original artwork uses smooth sampling so its fine detail is retained. This improves zoom clarity without changing saved fills, region IDs, palette assignment, or touch-coordinate mapping.

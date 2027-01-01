@@ -117,17 +117,47 @@ function gallery(){
  api.request("bloomcraft_list",{}).then(renderGallery).catch(error=>{const list=$(".canvas-grid");if(list)list.innerHTML='<p class="empty-library">'+esc(error instanceof Error?error.message:"Community canvases could not be loaded.")+'</p>';});
 }
 function renderCanvas(reveal=null){
- const canvas=$(".artwork"),ctx=canvas.getContext("2d"),w=work.w,h=work.h;canvas.width=w;canvas.height=h;
- const out=ctx.createImageData(w,h),data=out.data,base=work.original,filled=work.fills;
- const targetColors=work.centers.map(c=>c.map(v=>Math.round(v)));
- for(let i=0;i<work.labels.length;i++){const id=work.labels[i],region=work.regions[id],p=i*4,fill=filled[id],c=fill!==undefined?work.centers[fill]:null;
-  if(fill!==undefined){data[p]=base[p];data[p+1]=base[p+1];data[p+2]=base[p+2];data[p+3]=255;}
-  else{const gray=Math.round(base[p]*.299+base[p+1]*.587+base[p+2]*.114);const active=region.bin===selected;data[p]=Math.min(255,gray+(active?62:26));data[p+1]=Math.min(255,gray+(active?42:26));data[p+2]=Math.min(255,gray+(active?8:26));data[p+3]=255;}
+ const canvas=$(".artwork"),ctx=canvas.getContext("2d"),w=work.w,h=work.h;
+ // Keep the segmentation grid compact, but render the visible artwork at close
+ // to its source resolution so zooming does not magnify the 640px work image.
+ const sourceScale=Math.min(sourceImage.naturalWidth/w,sourceImage.naturalHeight/h);
+ const renderScale=Math.max(1,Math.min(4,2560/Math.max(w,h),sourceScale));
+ const outW=Math.round(w*renderScale),outH=Math.round(h*renderScale),scaleX=outW/w,scaleY=outH/h;
+ const mask=document.createElement("canvas");mask.width=w;mask.height=h;
+ const maskCtx=mask.getContext("2d"),out=maskCtx.createImageData(w,h),data=out.data,base=work.original,filled=work.fills;
+ for(let i=0;i<work.labels.length;i++){
+  const id=work.labels[i],region=work.regions[id],p=i*4;
+  if(filled[id]!==undefined){data[p+3]=0;continue;}
+  const gray=Math.round(base[p]*.299+base[p+1]*.587+base[p+2]*.114),active=region.bin===selected;
+  data[p]=Math.min(255,gray+(active?62:26));
+  data[p+1]=Math.min(255,gray+(active?42:26));
+  data[p+2]=Math.min(255,gray+(active?8:26));
+  data[p+3]=255;
  }
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,id=work.labels[i];if(work.labels[i-1]!==id||work.labels[i+1]!==id||work.labels[i-w]!==id||work.labels[i+w]!==id){const p=i*4,active=work.regions[id].bin===selected&&work.fills[id]===undefined;data[p]=active?226:Math.round(data[p]*.58);data[p+1]=active?190:Math.round(data[p+1]*.58);data[p+2]=active?111:Math.round(data[p+2]*.58);}}
- ctx.putImageData(out,0,0);
- ctx.save();ctx.font="bold "+Math.max(8,Math.min(12,w/34))+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
- for(const r of work.regions){if(r.count<Math.max(75,w*h*.0009)||work.fills[r.id]!==undefined)continue;const number=String(r.bin+1);ctx.fillStyle="rgba(28,35,31,.68)";ctx.fillText(number,r.cx,r.cy);}
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x,id=work.labels[i];
+  if(work.labels[i-1]!==id||work.labels[i+1]!==id||work.labels[i-w]!==id||work.labels[i+w]!==id){
+   const p=i*4,active=work.regions[id].bin===selected&&filled[id]===undefined;
+   data[p]=active?226:Math.round(data[p]*.58);
+   data[p+1]=active?190:Math.round(data[p+1]*.58);
+   data[p+2]=active?111:Math.round(data[p+2]*.58);
+  }
+ }
+ maskCtx.putImageData(out,0,0);
+ canvas.width=outW;canvas.height=outH;
+ ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(sourceImage,0,0,outW,outH);
+ // Nearest-neighbor mask scaling keeps tile edges crisp while the original
+ // source image underneath retains its photographic/illustrative detail.
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(mask,0,0,outW,outH);
+ ctx.save();ctx.scale(scaleX,scaleY);
+ ctx.font="bold "+Math.max(8,Math.min(12,w/34))+"px system-ui";
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ for(const r of work.regions){
+  if(r.count<Math.max(75,w*h*.0009)||filled[r.id]!==undefined)continue;
+  ctx.fillStyle="rgba(28,35,31,.68)";ctx.fillText(String(r.bin+1),r.cx,r.cy);
+ }
  ctx.restore();
 }
 function hex(s){return [parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];}
