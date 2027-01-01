@@ -7,7 +7,7 @@ let sourceImage=null,sourceName="",work=null,selected=0,zoom=1,panX=0,panY=0,dra
 
 function emitProgress(){
  const fills=work?.fills||{};
- api.setState({version:3,canvasId,name:sourceName,fills,complexity:work?.complexity||100});
+ api.setState({version:3,canvasId,name:sourceName,source:work?.source||"",fills,complexity:work?.complexity||100});
  if(!canvasId||!work)return;
  saveChain=saveChain.then(()=>api.request("bloomcraft_save",{canvasId,complexity:work.complexity,regionCount:work.regions.length,paletteCount:work.centers.length,fills})).catch(()=>{});
 }
