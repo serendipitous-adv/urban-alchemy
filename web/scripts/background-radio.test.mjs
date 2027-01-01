@@ -93,7 +93,7 @@ test("Background Radio adds 50-plus CC0 tracks and verifies individual source pa
   assert.match(largeCatalogMigration, /holiznacc0\/nature-spirit/);
   assert.match(largeCatalogMigration, /holiznacc0\/winter-lofi/);
   assert.match(largeCatalogMigration, /on conflict \(source_url\)/i);
-  assert.match(sourceResolver, /CC0 1[.]0 Universal/);
+  assert.match(sourceResolver, /CC0 1[.]0 rights/);
   assert.match(sourceResolver, /startsWith\("\/music\/holiznacc0\/"\)/);
   assert.match(service, /nextDjThreshold/);
   assert.match(service, /Spread short DJ interludes evenly/);
