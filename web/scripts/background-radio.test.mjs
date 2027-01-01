@@ -65,5 +65,6 @@ test("the station seed includes its original CC0 rotation and the forward migrat
   assert.match(expandedMigration, /The Unfinished/);
   assert.match(expandedMigration, /Attention Is a Door/);
   assert.equal((expandedMigration.match(/\(\x27dj\x27,/g) ?? []).length, 3);
-  assert.match(expandedMigration, /utterance/);
+  assert.match(expandedMigration, /rights_verified_at/);
+  assert.match(expandedMigration, /Original spoken interlude written for Urban Alchemy Background Radio/);
 });
