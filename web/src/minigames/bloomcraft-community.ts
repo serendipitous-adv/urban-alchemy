@@ -39,10 +39,6 @@ async function currentPlayer() {
   return data.user;
 }
 
-function publicUrl(path: string): string {
-  return requireSupabase().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-}
-
 export async function listBloomcraftCanvases(): Promise<BloomcraftCanvas[]> {
   await currentPlayer();
   const client = requireSupabase() as any;
