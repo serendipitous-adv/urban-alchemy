@@ -73,18 +73,19 @@ function segment(img,k){
   regions.push({id,count:tail,cx:sumX/tail,cy:sumY/tail,r:sumR/tail,g:sumG/tail,b:sumB/tail});
  }
  // Merge only very small fragments into the neighbor with the closest source color.
- const minSize=Math.max(4,Math.round(n*.000055));
+ const minSize=Math.max(4,Math.round(n*.000055)),members=regions.map(()=>[]);
+ for(let i=0;i<n;i++)members[connected[i]].push(i);
  for(const region of regions){
   if(region.count>=minSize)continue;
   let best=-1,bestCost=Infinity;
-  for(let i=0;i<n;i++)if(connected[i]===region.id){
+  for(const i of members[region.id]){
    const x=i%w,y=(i/w)|0,ns=[x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1];
    for(const z of ns)if(z>=0&&connected[z]!==region.id){
     const other=regions[connected[z]],dr=region.r-other.r,dg=region.g-other.g,db=region.b-other.b,cost=dr*dr+dg*dg+db*db;
     if(cost<bestCost){bestCost=cost;best=other.id;}
    }
   }
-  if(best>=0)for(let i=0;i<n;i++)if(connected[i]===region.id)connected[i]=best;
+  if(best>=0)for(const i of members[region.id])connected[i]=best;
  }
  const remap=new Map();for(let i=0;i<n;i++)if(!remap.has(connected[i]))remap.set(connected[i],remap.size);
  const finalLabels=new Int32Array(n);for(let i=0;i<n;i++)finalLabels[i]=remap.get(connected[i]);
