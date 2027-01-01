@@ -6,7 +6,8 @@ export type RadioProgramItem = {
   title: string;
   program_category: "chillhop" | "dj_interlude";
   creator_name: string | null;
-  audio_url: string;
+  audio_url: string | null;
+  script_text: string | null;
   sort_order: number;
   license_code: string;
   license_url: string | null;
@@ -30,6 +31,7 @@ let lastError = "";
 let loading: Promise<RadioProgramItem[]> | null = null;
 let failedItems = 0;
 let playbackGeneration = 0;
+let currentUtterance: SpeechSynthesisUtterance | null = null;
 
 export function getRadioState(): RadioState {
   return { playing, title: currentTitle, kind: currentKind, error: lastError };
@@ -47,13 +49,15 @@ async function loadProgram(): Promise<RadioProgramItem[]> {
     const client = requireSupabase() as any;
     const { data, error } = await client
       .from("ua_radio_program_items")
-      .select("id,kind,title,program_category,creator_name,audio_url,sort_order,license_code,license_url,source_url")
+      .select("id,kind,title,program_category,creator_name,audio_url,script_text,sort_order,license_code,license_url,source_url")
       .eq("is_active", true)
       .not("rights_verified_at", "is", null)
       .order("sort_order", { ascending: true });
     if (error) throw error;
     return (data ?? []).filter((item: RadioProgramItem) =>
-      typeof item.audio_url === "string" && item.audio_url.startsWith("https://")
+      item.kind === "dj"
+        ? typeof item.script_text === "string" && item.script_text.trim().length > 0
+        : typeof item.audio_url === "string" && item.audio_url.startsWith("https://")
     ) as RadioProgramItem[];
   })();
   try {
@@ -63,9 +67,17 @@ async function loadProgram(): Promise<RadioProgramItem[]> {
   }
 }
 
+function cancelSpeech(): void {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  currentUtterance = null;
+}
+
 function stopWithError(message: string): void {
   playbackGeneration++;
   audio?.pause();
+  cancelSpeech();
   playing = false;
   currentTitle = "";
   currentKind = null;
@@ -84,7 +96,7 @@ function skipFailedItem(generation: number): void {
 }
 
 function playCurrent(): void {
-  if (!audio || !program.length) return;
+  if (!program.length) return;
   currentIndex = (currentIndex + 1) % program.length;
   const item = program[currentIndex];
   const generation = ++playbackGeneration;
@@ -92,10 +104,45 @@ function playCurrent(): void {
   currentKind = item.kind;
   playing = true;
   lastError = "";
+  publishState();
+
+  if (item.kind === "dj") {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      skipFailedItem(generation);
+      return;
+    }
+    audio?.pause();
+    const utterance = new SpeechSynthesisUtterance(item.script_text ?? "");
+    utterance.rate = 0.9;
+    utterance.pitch = 0.94;
+    utterance.volume = 0.72;
+    utterance.lang = navigator.language || "en-US";
+    currentUtterance = utterance;
+    utterance.onstart = () => {
+      if (generation !== playbackGeneration) return;
+      failedItems = 0;
+      publishState();
+    };
+    utterance.onend = () => {
+      if (generation !== playbackGeneration) return;
+      currentUtterance = null;
+      playCurrent();
+    };
+    utterance.onerror = () => {
+      if (generation === playbackGeneration) skipFailedItem(generation);
+    };
+    window.speechSynthesis.speak(utterance);
+    return;
+  }
+
+  if (!audio || !item.audio_url) {
+    skipFailedItem(generation);
+    return;
+  }
+  cancelSpeech();
   audio.src = item.audio_url;
   audio.load();
   audio.onerror = () => skipFailedItem(generation);
-  publishState();
   void audio.play().then(() => {
     if (generation !== playbackGeneration) return;
     failedItems = 0;
@@ -114,6 +161,10 @@ function playCurrent(): void {
 export async function preloadBackgroundRadio(): Promise<void> {
   try {
     program = await loadProgram();
+    if (!program.length) {
+      lastError = "The station playlist is empty.";
+      publishState();
+    }
   } catch {
     lastError = "The station catalog is temporarily unavailable.";
     publishState();
@@ -124,6 +175,7 @@ export async function toggleBackgroundRadio(): Promise<RadioState> {
   if (playing) {
     playbackGeneration++;
     audio?.pause();
+    cancelSpeech();
     playing = false;
     publishState();
     return getRadioState();
