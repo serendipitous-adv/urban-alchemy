@@ -55,11 +55,25 @@ async function loadProgram(): Promise<RadioProgramItem[]> {
       .not("rights_verified_at", "is", null)
       .order("sort_order", { ascending: true });
     if (error) throw error;
-    return (data ?? []).filter((item: RadioProgramItem) =>
+    const resolvedItems = await Promise.all((data ?? []).map(async (item: RadioProgramItem) => {
+      if (item.kind === "music" && !item.audio_url && item.source_url) {
+        const { data: source, error: sourceError } = await client.functions.invoke(
+          "background-radio-track-source",
+          { body: { source_url: item.source_url } }
+        );
+        if (sourceError || typeof source?.audio_url !== "string" || !source.audio_url.startsWith("https://")) {
+          return null;
+        }
+        return { ...item, audio_url: source.audio_url };
+      }
+      return item;
+    }));
+
+    return resolvedItems.filter((item): item is RadioProgramItem => !!item && (
       item.kind === "dj"
         ? typeof item.script_text === "string" && item.script_text.trim().length > 0
         : typeof item.audio_url === "string" && item.audio_url.startsWith("https://")
-    ) as RadioProgramItem[];
+    ));
   })();
   try {
     return await loading;
