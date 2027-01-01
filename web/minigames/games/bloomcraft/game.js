@@ -13,12 +13,35 @@ function rgbToLab(r,g,b){let R=r/255,G=g/255,B=b/255;R=R<=.04045?R/12.92:((R+.05
 function nearestLab(lab,centers){let best=0,dist=Infinity;for(let i=0;i<centers.length;i++){const c=centers[i],d=(lab[0]-c[0])**2+(lab[1]-c[1])**2+(lab[2]-c[2])**2;if(d<dist){dist=d;best=i;}}return best;}
 function nearest(r,g,b,centers){return nearestLab(rgbToLab(r,g,b),centers.map(c=>rgbToLab(c[0],c[1],c[2])));}
 function quantize(data,k){
- const px=data.data,n=data.width*data.height,centers=[],step=Math.max(1,Math.floor(n/5000));
- for(let i=0;i<n&&centers.length<k;i+=step){const p=i*4;if(px[p+3]<32)continue;const c=[px[p],px[p+1],px[p+2]];if(centers.every(q=>(q[0]-c[0])**2+(q[1]-c[1])**2+(q[2]-c[2])**2>2500))centers.push(c);}
- while(centers.length<k)centers.push(centers[centers.length%Math.max(1,centers.length)]||[128,128,128]);
- for(let iter=0;iter<9;iter++){const sums=Array.from({length:k},()=>[0,0,0,0]),labs=centers.map(c=>rgbToLab(c[0],c[1],c[2]));for(let i=0;i<n;i++){const p=i*4,j=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs),s=sums[j];s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2];s[3]++;}for(let j=0;j<k;j++)if(sums[j][3])centers[j]=sums[j].slice(0,3).map(v=>v/sums[j][3]);}
- let bins=new Uint8Array(n),labs=centers.map(c=>rgbToLab(c[0],c[1],c[2]));for(let i=0;i<n;i++){const p=i*4;bins[i]=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs);}
- // Drop empty clusters: duplicate/near-duplicate seeds must never become dead palette swatches.
+ const px=data.data,n=data.width*data.height,centers=[],sample=[];
+ // Build a deterministic, perceptually-spread seed set. The old RGB-threshold
+ // initializer could stop early, then pad the palette with copies of color 1.
+ const stride=Math.max(1,Math.floor(n/12000));
+ for(let i=0;i<n;i+=stride){const p=i*4;if(px[p+3]<32)continue;sample.push([px[p],px[p+1],px[p+2]]);}
+ if(!sample.length)sample.push([128,128,128]);
+ const sampleLabs=sample.map(c=>rgbToLab(c[0],c[1],c[2]));
+ const nearestDist=new Float64Array(sample.length);nearestDist.fill(Infinity);
+ let chosen=0;
+ for(let j=0;j<k;j++){
+  const c=sample[chosen];centers.push(c.slice());const lab=sampleLabs[chosen];
+  for(let i=0;i<sample.length;i++){const q=sampleLabs[i],d=(q[0]-lab[0])**2+(q[1]-lab[1])**2+(q[2]-lab[2])**2;if(d<nearestDist[i])nearestDist[i]=d;}
+  let farthest=-1;chosen=0;for(let i=0;i<nearestDist.length;i++)if(nearestDist[i]>farthest){farthest=nearestDist[i];chosen=i;}
+ }
+ const pixelLabs=new Array(n);for(let i=0;i<n;i++){const p=i*4;pixelLabs[i]=rgbToLab(px[p],px[p+1],px[p+2]);}
+ let assignments=new Uint8Array(n),errors=new Float32Array(n);
+ for(let iter=0;iter<10;iter++){
+  const labs=centers.map(c=>rgbToLab(c[0],c[1],c[2])),sums=Array.from({length:k},()=>[0,0,0,0]);
+  for(let i=0;i<n;i++){const j=nearestLab(pixelLabs[i],labs),q=px[i*4],s=sums[j];assignments[i]=j;const p=i*4;s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2];s[3]++;}
+  for(let j=0;j<k;j++)if(sums[j][3])centers[j]=sums[j].slice(0,3).map(v=>v/sums[j][3]);
+  else{
+   // Re-seed empty clusters from the least represented/highest-error pixels.
+   let pick=0,worst=-1;const current=centers.map(c=>rgbToLab(c[0],c[1],c[2]));
+   for(let i=0;i<n;i++){const dLab=pixelLabs[i],d=nearestLab(dLab,current);const c=current[d],err=(dLab[0]-c[0])**2+(dLab[1]-c[1])**2+(dLab[2]-c[2])**2;if(err>worst){worst=err;pick=i;}}
+   const p=pick*4;centers[j]=[px[p],px[p+1],px[p+2]];
+  }
+ }
+ const labs=centers.map(c=>rgbToLab(c[0],c[1],c[2])),bins=new Uint8Array(n);
+ for(let i=0;i<n;i++)bins[i]=nearestLab(pixelLabs[i],labs);
  return {bins,centers};
 }
 function segment(img,k){
