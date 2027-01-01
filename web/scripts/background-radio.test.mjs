@@ -9,6 +9,7 @@ const css = await readFile(new URL("src/styles.css", root), "utf8");
 const migration = await readFile(new URL("supabase/migrations/202701010001_background_radio.sql", root), "utf8");
 const chillhopMigration = await readFile(new URL("supabase/migrations/202701010002_background_radio_chillhop_only.sql", root), "utf8");
 const programMigration = await readFile(new URL("supabase/migrations/202701010003_seed_background_radio_program.sql", root), "utf8");
+const expandedMigration = await readFile(new URL("supabase/migrations/202701010004_expand_background_radio_interludes.sql", root), "utf8");
 
 test("Background Radio is a Field Console instrument with an accessible speaker toggle", () => {
   assert.match(main, /data-ua-radio-toggle/);
@@ -48,7 +49,7 @@ test("the station accepts chill-hop music and DJ interludes only", () => {
   assert.doesNotMatch(chillhopMigration, /childhood/);
 });
 
-test("the station ships with four CC0 chill-hop tracks and three original DJ interludes", () => {
+test("the station seed includes its original CC0 rotation and the forward migration expands refined DJ interludes", () => {
   assert.match(programMigration, /Peaceful Drift/);
   assert.match(programMigration, /Theta Frequency/);
   assert.match(programMigration, /Before Everything/);
