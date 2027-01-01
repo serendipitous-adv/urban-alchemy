@@ -83,7 +83,7 @@ test("community canvas previews load remote artwork and require an explicit Add 
 });
 
 test("a player's most recent community canvas resumes and newly submitted canvases open directly", () => {
-  assert.match(game, /if\(saved\.canvasId\)\{openCommunityCanvas\(saved\.canvasId\)\}/);
+  assert.match(game, /if\(saved\.canvasId\)\{openCommunityCanvas\(saved\.canvasId\);\}/);
   assert.match(game, /makeWork\(img,data,title,100,canvas,\{\}\)/);
   assert.match(game, /bloomcraft_load/);
 });
