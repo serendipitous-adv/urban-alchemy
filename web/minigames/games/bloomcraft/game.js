@@ -66,9 +66,7 @@ function segment(img,k){
  for(const region of regions){if(region.count>=minSize)continue;let best=-1,bestCost=Infinity;for(const i of members[region.id]){const x=i%w,y=(i/w)|0,ns=[x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1];for(const z of ns)if(z>=0&&connected[z]!==region.id){const other=regions[connected[z]];if(other.count<minSize)continue;const dr=region.r-other.r,dg=region.g-other.g,db=region.b-other.b,cost=dr*dr+dg*dg+db*db;if(cost<bestCost){bestCost=cost;best=other.id;}}}if(best>=0)for(const i of members[region.id])connected[i]=best;}
  const remap=new Map();for(let i=0;i<n;i++)if(!remap.has(connected[i]))remap.set(connected[i],remap.size);const finalLabels=new Int32Array(n);for(let i=0;i<n;i++)finalLabels[i]=remap.get(connected[i]);
  const finalRegions=Array.from({length:remap.size},(_,id)=>({id,count:0,cx:0,cy:0,r:0,g:0,b:0,bin:0}));for(let i=0;i<n;i++){const r=finalRegions[finalLabels[i]],p=i*4;r.count++;r.cx+=i%w;r.cy+=(i/w)|0;r.r+=px[p];r.g+=px[p+1];r.b+=px[p+2];}for(const r of finalRegions){r.cx/=r.count;r.cy/=r.count;r.r/=r.count;r.g/=r.count;r.b/=r.count;r.bin=nearest(r.r,r.g,r.b,centers);}
- // Keep all 100 sampled palette slots represented by at least one coherent region where the image supports it.
- const paletteUse=new Uint32Array(centers.length);for(const r of finalRegions)paletteUse[r.bin]++;for(let color=0;color<centers.length;color++){if(paletteUse[color])continue;let choice=-1,best=-1;for(let i=0;i<finalRegions.length;i++){const r=finalRegions[i];if(paletteUse[r.bin]<=1)continue;const c=centers[color],lab=rgbToLab(r.r,r.g,r.b),cl=rgbToLab(c[0],c[1],c[2]),distance=(lab[0]-cl[0])**2+(lab[1]-cl[1])**2+(lab[2]-cl[2])**2;if(distance>best){best=distance;choice=i;}}if(choice>=0){paletteUse[finalRegions[choice].bin]--;finalRegions[choice].bin=color;paletteUse[color]++;}}
- return {w,h,labels:finalLabels,regions:finalRegions,centers,original:px};
+  return {w,h,labels:finalLabels,regions:finalRegions,centers,original:px};
 }
 function makeWork(img,data,name,complexity=100,canvas=null,existingFills={}){
  busy=true;showLoading("Preparing artwork…");setTimeout(()=>{
