@@ -84,11 +84,15 @@ async function loadProgram(): Promise<RadioProgramItem[]> {
 
 function prepareNextRotation(items: RadioProgramItem[]): RadioProgramItem[] {
   const shuffledMusic = items.filter(item => item.kind === "music");
-  const musicSlots = items.map((item, index) => item.kind === "music" ? index : -1).filter(index => index >= 0);
+  const shuffledDj = items.filter(item => item.kind === "dj");
 
   for (let index = shuffledMusic.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [shuffledMusic[index], shuffledMusic[swapIndex]] = [shuffledMusic[swapIndex], shuffledMusic[index]];
+  }
+  for (let index = shuffledDj.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffledDj[index], shuffledDj[swapIndex]] = [shuffledDj[swapIndex], shuffledDj[index]];
   }
 
   // Avoid repeating the last song at the boundary between complete rotations.
@@ -96,10 +100,17 @@ function prepareNextRotation(items: RadioProgramItem[]): RadioProgramItem[] {
     [shuffledMusic[0], shuffledMusic[1]] = [shuffledMusic[1], shuffledMusic[0]];
   }
 
-  const nextRotation = [...items];
-  musicSlots.forEach((slot, index) => {
-    nextRotation[slot] = shuffledMusic[index];
+  // Spread short DJ interludes evenly through a large music library.
+  const nextRotation: RadioProgramItem[] = [];
+  let djIndex = 0;
+  shuffledMusic.forEach((track, index) => {
+    nextRotation.push(track);
+    const nextDjThreshold = Math.round((djIndex + 1) * shuffledMusic.length / (shuffledDj.length + 1));
+    if (djIndex < shuffledDj.length && index + 1 >= nextDjThreshold) {
+      nextRotation.push(shuffledDj[djIndex++]);
+    }
   });
+  while (djIndex < shuffledDj.length) nextRotation.push(shuffledDj[djIndex++]);
   return nextRotation;
 }
 
