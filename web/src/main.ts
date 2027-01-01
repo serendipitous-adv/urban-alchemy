@@ -2,7 +2,7 @@ import "./styles.css";
 import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
-import { getRadioState, toggleBackgroundRadio } from "./services/backgroundRadio";
+import { getRadioState, preloadBackgroundRadio, toggleBackgroundRadio } from "./services/backgroundRadio";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { getMyPreferences, saveMyPreferences } from "./services/preferences";
@@ -48,6 +48,7 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root not found");
 
 initializeLobbySprite();
+void preloadBackgroundRadio();
 
 type AppRoute = { module: ModuleId | null; tab: string; compose: boolean };
 function parseAppRoute(): AppRoute {
