@@ -23,7 +23,7 @@ function segment(img,k){
  const scale=Math.min(1,640/Math.max(img.naturalHeight,img.naturalWidth)),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),n=w*h;
  const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
  const original=ctx.getImageData(0,0,w,h),px=original.data,{centers}=quantize(original,k);
- const target=Math.max(420,Math.round(420+complexity*2.4)),step=Math.max(5.5,Math.sqrt(n/target)),seeds=[];
+ const target=Math.max(420,Math.round(420+k*2.4)),step=Math.max(5.5,Math.sqrt(n/target)),seeds=[];
  for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w;x+=step){let bx=Math.round(x),by=Math.round(y),best=Infinity;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.max(1,Math.min(w-2,bx+dx)),yy=Math.max(1,Math.min(h-2,by+dy)),p=(yy*w+xx)*4,g=Math.abs(px[p-4]-px[p+4])+Math.abs(px[p-w*4]-px[p+w*4])+Math.abs(px[p-3]-px[p+5])+Math.abs(px[p-w*4+1]-px[p+w*4+1]);if(g<best){best=g;bx=xx;by=yy;}}const p=(by*w+bx)*4;seeds.push({x:bx,y:by,r:px[p],g:px[p+1],b:px[p+2]});}
  if(!seeds.length){const x=Math.floor((w-1)/2),y=Math.floor((h-1)/2),p=(y*w+x)*4;seeds.push({x,y,r:px[p],g:px[p+1],b:px[p+2]});}
  const labels=new Int32Array(n),dist=new Float32Array(n),compact=18,spatialWeight=compact*compact/(step*step);
