@@ -6,6 +6,7 @@ create table if not exists public.ua_radio_program_items (
   id uuid primary key default gen_random_uuid(),
   kind text not null check (kind in ('music','dj')),
   title text not null check (char_length(trim(title)) between 1 and 160),
+  program_category text not null check (program_category in ('chillhop','childhood','dj_interlude')),
   creator_name text,
   audio_url text not null check (audio_url ~ '^https://'),
   sort_order integer not null,
@@ -18,6 +19,10 @@ create table if not exists public.ua_radio_program_items (
   rights_verified_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint ua_radio_program_category_kind check (
+    (kind = 'dj' and program_category = 'dj_interlude')
+    or (kind = 'music' and program_category in ('chillhop','childhood'))
+  ),
   constraint ua_radio_rights_proof check (
     not is_active or (
       rights_verified_at is not null
