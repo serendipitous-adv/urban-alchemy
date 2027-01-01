@@ -8,6 +8,7 @@ const service = await readFile(new URL("src/services/backgroundRadio.ts", root),
 const css = await readFile(new URL("src/styles.css", root), "utf8");
 const migration = await readFile(new URL("supabase/migrations/202701010001_background_radio.sql", root), "utf8");
 const chillhopMigration = await readFile(new URL("supabase/migrations/202701010002_background_radio_chillhop_only.sql", root), "utf8");
+const programMigration = await readFile(new URL("supabase/migrations/202701010003_seed_background_radio_program.sql", root), "utf8");
 
 test("Background Radio is a Field Console instrument with an accessible speaker toggle", () => {
   assert.match(main, /data-ua-radio-toggle/);
@@ -20,12 +21,14 @@ test("Background Radio is a Field Console instrument with an accessible speaker 
   assert.match(css, /\.ua-radio-instrument/);
 });
 
-test("radio playback reads only active, rights-verified HTTPS audio from the backend", () => {
+test("radio playback reads only active, rights-verified music and scripted DJ interludes", () => {
   assert.match(service, /ua_radio_program_items/);
   assert.match(service, /\.eq\("is_active", true\)/);
   assert.match(service, /\.not\("rights_verified_at", "is", null\)/);
-  assert.match(service, /startsWith\("https:\/\/"\)/);
+  assert.match(service, /startsWith\("https:\/\//);
+  assert.match(service, /speechSynthesis\.speak/);
   assert.match(service, /audio\.addEventListener\("ended"/);
+  assert.match(service, /script_text/);
   assert.match(service, /program_category: "chillhop" \| "dj_interlude"/);
   assert.doesNotMatch(service, /childhood/);
 });
@@ -38,8 +41,19 @@ test("radio catalog cannot be modified by browser roles and requires rights proo
 });
 
 test("the station accepts chill-hop music and DJ interludes only", () => {
-    assert.match(chillhopMigration, /program_category in \('chillhop',\s*'dj_interlude'\)/i);
+  assert.match(chillhopMigration, /program_category in \('chillhop',\s*'dj_interlude'\)/i);
   assert.match(chillhopMigration, /kind = 'music' and program_category = 'chillhop'/i);
   assert.match(chillhopMigration, /kind = 'dj' and program_category = 'dj_interlude'/i);
   assert.doesNotMatch(chillhopMigration, /childhood/);
+});
+
+test("the station ships with four CC0 chill-hop tracks and three original DJ interludes", () => {
+  assert.match(programMigration, /Peaceful Drift/);
+  assert.match(programMigration, /Theta Frequency/);
+  assert.match(programMigration, /Before Everything/);
+  assert.match(programMigration, /Fractured/);
+  assert.equal((programMigration.match(/'dj',/g) ?? []).length, 3);
+  assert.equal((programMigration.match(/'music',/g) ?? []).length, 4);
+  assert.match(programMigration, /CC0 1\.0 Universal/);
+  assert.match(programMigration, /on conflict \(source_url\)/i);
 });
