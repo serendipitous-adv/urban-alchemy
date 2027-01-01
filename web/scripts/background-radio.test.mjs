@@ -17,7 +17,7 @@ test("Background Radio is a Field Console instrument with an accessible speaker 
   assert.match(main, /aria-pressed=/);
   assert.match(main, /toggleBackgroundRadio/);
   assert.match(main, /ua:radio-state/);
-  assert.match(css, /\.ua-radio-toggle/);
+  assert.match(css, /\.ua-radio-instrument/);
 });
 
 test("radio playback reads only active, rights-verified HTTPS audio from the backend", () => {
