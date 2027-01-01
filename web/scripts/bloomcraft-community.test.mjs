@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+const [migration, service, ui, sandbox, game] = await Promise.all([
+  read("../supabase/migrations/202701010001_bloomcraft_community_canvases.sql"),
+  read("../src/minigames/bloomcraft-community.ts"),
+  read("../src/minigames/quest-contribution-ui.ts"),
+  read("../src/minigames/sandbox.ts"),
+  read("../minigames/games/bloomcraft/game.js"),
+]);
+
+test("community canvases are immediately visible and source artwork is stored separately", () => {
+  assert.match(migration, /create table if not exists public\.ua_bloomcraft_canvases/i);
+  assert.match(migration, /create policy "Bloomcraft canvases are public"/);
+  assert.match(migration, /create policy "Verified players upload Bloomcraft canvases"/);
+  assert.match(migration, /bloomcraft-canvases/);
+  assert.match(service, /storage\.from\(BUCKET\)\.upload/);
+  assert.match(service, /ua_bloomcraft_canvases/);
+  assert.doesNotMatch(migration, /approval|moderation/i);
+});
+
+test("each player has an independent persistent canvas session", () => {
+  assert.match(migration, /unique\(canvas_id, player_id\)/);
+  assert.match(migration, /player_id = auth\.uid\(\)/);
+  assert.match(migration, /fills jsonb not null/);
+  assert.match(service, /onConflict: "canvas_id,player_id"/);
+  assert.match(service, /ua_bloomcraft_sessions/);
+  assert.match(game, /bloomcraft_save/);
+});
+
+test("the game gallery exposes every community canvas and each canvas progress", () => {
+  assert.match(game, /bloomcraft_list/);
+  assert.match(game, /data-canvas-id/);
+  assert.match(game, /progress_percent/);
+  assert.match(game, /bloomcraft_load/);
+  assert.match(game, /bloomcraft_publish/);
+  assert.match(ui, /onRequest: async \(name, payload\)/);
+});
+
+test("sandbox request bridge remains bounded and does not grant game code network access", () => {
+  assert.match(sandbox, /MAX_MESSAGE_BYTES/);
+  assert.match(sandbox, /onRequest\?/);
+  assert.match(sandbox, /setAttribute\("sandbox",\s*"allow-scripts"\)/);
+  assert.match(sandbox, /connect-src 'none'/);
+  assert.doesNotMatch(sandbox, /allow-same-origin/);
+});
+
+test("Bloomcraft keeps its 100-color segmentation and removes promotional filler", () => {
+  assert.match(game, /segment\(img,100\)/);
+  assert.match(game, /Community canvases/);
+  assert.doesNotMatch(game, /Every image can become a masterpiece|YOUR PERSONAL COLORING STUDIO|Finding the natural color regions/);
+});
