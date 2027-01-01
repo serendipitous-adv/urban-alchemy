@@ -48,6 +48,8 @@ jobs:
       - name: Validate all packages (manual run)
         if: github.event_name == 'workflow_dispatch'
         run: node web/scripts/validate-minigames.mjs
+      - name: Check mini-game JavaScript syntax
+        run: find web/minigames/games -name game.js -print0 | xargs -0 -n1 node --check
       - name: Run sandbox and submission contract tests
         run: node --test web/scripts/minigame-sandbox.test.mjs
       - name: Set up Deno
