@@ -104,6 +104,15 @@ function playCurrent(): void {
   }).catch(() => skipFailedItem(generation));
 }
 
+export async function preloadBackgroundRadio(): Promise<void> {
+  try {
+    program = await loadProgram();
+  } catch {
+    lastError = "The station catalog is temporarily unavailable.";
+    publishState();
+  }
+}
+
 export async function toggleBackgroundRadio(): Promise<RadioState> {
   if (playing) {
     playbackGeneration++;
