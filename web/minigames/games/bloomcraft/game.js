@@ -121,8 +121,8 @@ function renderCanvas(reveal=null){
  // Keep the segmentation grid compact, but render the visible artwork at close
  // to its source resolution so zooming does not magnify the 640px work image.
  const sourceScale=Math.min(sourceImage.naturalWidth/w,sourceImage.naturalHeight/h);
- const renderScale=Math.max(1,Math.floor(Math.min(4,2560/Math.max(w,h),sourceScale)));
- const outW=w*renderScale,outH=h*renderScale;
+ const renderScale=Math.max(1,Math.min(4,2560/Math.max(w,h),sourceScale));
+ const outW=Math.round(w*renderScale),outH=Math.round(h*renderScale),scaleX=outW/w,scaleY=outH/h;
  const mask=document.createElement("canvas");mask.width=w;mask.height=h;
  const maskCtx=mask.getContext("2d"),out=maskCtx.createImageData(w,h),data=out.data,base=work.original,filled=work.fills;
  for(let i=0;i<work.labels.length;i++){
@@ -151,7 +151,7 @@ function renderCanvas(reveal=null){
  // source image underneath retains its photographic/illustrative detail.
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(mask,0,0,outW,outH);
- ctx.save();ctx.scale(renderScale,renderScale);
+ ctx.save();ctx.scale(scaleX,scaleY);
  ctx.font="bold "+Math.max(8,Math.min(12,w/34))+"px system-ui";
  ctx.textAlign="center";ctx.textBaseline="middle";
  for(const r of work.regions){
