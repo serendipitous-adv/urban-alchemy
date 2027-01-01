@@ -77,10 +77,13 @@ test("community gallery tiles open the selected submitted canvas directly", () =
   assert.doesNotMatch(game, /data-canvas-preview|previewCommunityCanvas|data-add-community/);
 });
 
-test("community gallery uses image-only tiles with title overlays and grayscale until the player's session starts", () => {
+test("community gallery uses full-width banner cards and shows color as soon as a player has saved any fills", () => {
   assert.match(game, /canvas-unstarted/);
   assert.match(game, /canvas-started/);
   assert.match(game, /canvas-card-title/);
+  assert.match(game, /Object\.keys\(fills\)\.length>0/);
+  assert.match(game, /grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(game, /aspect-ratio:16\/5/);
   assert.match(game, /filter:grayscale\(1\)/);
   assert.doesNotMatch(game, /data-canvas-preview|canvas-card-info|canvas-card-progress|VIEW CANVAS|ADD TO COMMUNITY/);
 });
