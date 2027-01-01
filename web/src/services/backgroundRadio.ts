@@ -32,6 +32,7 @@ let loading: Promise<RadioProgramItem[]> | null = null;
 let failedItems = 0;
 let playbackGeneration = 0;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
+let lastMusicItemId: string | null = null;
 
 export function getRadioState(): RadioState {
   return { playing, title: currentTitle, kind: currentKind, error: lastError };
@@ -54,17 +55,63 @@ async function loadProgram(): Promise<RadioProgramItem[]> {
       .not("rights_verified_at", "is", null)
       .order("sort_order", { ascending: true });
     if (error) throw error;
-    return (data ?? []).filter((item: RadioProgramItem) =>
+    const resolvedItems = await Promise.all((data ?? []).map(async (item: RadioProgramItem) => {
+      if (item.kind === "music" && !item.audio_url && item.source_url) {
+        const { data: source, error: sourceError } = await client.functions.invoke(
+          "background-radio-track-source",
+          { body: { source_url: item.source_url } }
+        );
+        if (sourceError || typeof source?.audio_url !== "string" || !source.audio_url.startsWith("https://")) {
+          return null;
+        }
+        return { ...item, audio_url: source.audio_url };
+      }
+      return item;
+    }));
+
+    return resolvedItems.filter((item): item is RadioProgramItem => !!item && (
       item.kind === "dj"
         ? typeof item.script_text === "string" && item.script_text.trim().length > 0
         : typeof item.audio_url === "string" && item.audio_url.startsWith("https://")
-    ) as RadioProgramItem[];
+    ));
   })();
   try {
     return await loading;
   } finally {
     loading = null;
   }
+}
+
+function prepareNextRotation(items: RadioProgramItem[]): RadioProgramItem[] {
+  const shuffledMusic = items.filter(item => item.kind === "music");
+  const shuffledDj = items.filter(item => item.kind === "dj");
+
+  for (let index = shuffledMusic.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffledMusic[index], shuffledMusic[swapIndex]] = [shuffledMusic[swapIndex], shuffledMusic[index]];
+  }
+  for (let index = shuffledDj.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffledDj[index], shuffledDj[swapIndex]] = [shuffledDj[swapIndex], shuffledDj[index]];
+  }
+
+  // Avoid repeating the last song at the boundary between complete rotations.
+  if (shuffledMusic.length > 1 && shuffledMusic[0].id === lastMusicItemId) {
+    [shuffledMusic[0], shuffledMusic[1]] = [shuffledMusic[1], shuffledMusic[0]];
+  }
+
+  // Spread short DJ interludes evenly through a large music library.
+  const nextRotation: RadioProgramItem[] = [];
+  let djIndex = 0;
+  shuffledMusic.forEach((track, index) => {
+    nextRotation.push(track);
+    const nextDjThreshold = Math.round((djIndex + 1) * shuffledMusic.length / (shuffledDj.length + 1));
+    if (djIndex < shuffledDj.length && index + 1 >= nextDjThreshold) {
+      nextRotation.push(shuffledDj[djIndex++]);
+    }
+  });
+  while (djIndex < shuffledDj.length) nextRotation.push(shuffledDj[djIndex++]);
+  return nextRotation;
 }
 
 function cancelSpeech(): void {
@@ -97,8 +144,13 @@ function skipFailedItem(generation: number): void {
 
 function playCurrent(): void {
   if (!program.length) return;
-  currentIndex = (currentIndex + 1) % program.length;
+  if (currentIndex >= program.length - 1) {
+    program = prepareNextRotation(program);
+    currentIndex = -1;
+  }
+  currentIndex++;
   const item = program[currentIndex];
+  if (item.kind === "music") lastMusicItemId = item.id;
   const generation = ++playbackGeneration;
   currentTitle = item.title;
   currentKind = item.kind;
@@ -115,7 +167,7 @@ function playCurrent(): void {
     const utterance = new SpeechSynthesisUtterance(item.script_text ?? "");
     utterance.rate = 0.9;
     utterance.pitch = 0.94;
-    utterance.volume = 0.5;
+    utterance.volume = 0.25;
     utterance.lang = navigator.language || "en-US";
     currentUtterance = utterance;
     utterance.onstart = () => {
@@ -160,7 +212,7 @@ function playCurrent(): void {
 
 export async function preloadBackgroundRadio(): Promise<void> {
   try {
-    program = await loadProgram();
+    program = prepareNextRotation(await loadProgram());
     if (!program.length) {
       lastError = "The station playlist is empty.";
       publishState();

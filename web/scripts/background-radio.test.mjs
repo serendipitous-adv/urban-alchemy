@@ -9,6 +9,10 @@ const css = await readFile(new URL("src/styles.css", root), "utf8");
 const migration = await readFile(new URL("supabase/migrations/202701010001_background_radio.sql", root), "utf8");
 const chillhopMigration = await readFile(new URL("supabase/migrations/202701010002_background_radio_chillhop_only.sql", root), "utf8");
 const programMigration = await readFile(new URL("supabase/migrations/202701010003_seed_background_radio_program.sql", root), "utf8");
+const expandedMigration = await readFile(new URL("supabase/migrations/202701010004_expand_background_radio_interludes.sql", root), "utf8");
+const catalogMigration = await readFile(new URL("supabase/migrations/202701010005_expand_background_radio_catalog.sql", root), "utf8");
+const largeCatalogMigration = await readFile(new URL("supabase/migrations/202701010006_expand_background_radio_to_50_tracks.sql", root), "utf8");
+const sourceResolver = await readFile(new URL("supabase/functions/background-radio-track-source/index.ts", root), "utf8");
 
 test("Background Radio is a Field Console instrument with an accessible speaker toggle", () => {
   assert.match(main, /data-ua-radio-toggle/);
@@ -27,8 +31,10 @@ test("radio playback reads only active, rights-verified music and scripted DJ in
   assert.match(service, /\.not\("rights_verified_at", "is", null\)/);
   assert.match(service, /startsWith\("https:\/\//);
   assert.match(service, /speechSynthesis\.speak/);
-  assert.match(service, /utterance\.volume = 0\.5/);
+  assert.match(service, /utterance\.volume = 0\.25/);
   assert.match(service, /audio\.addEventListener\("ended"/);
+  assert.match(service, /prepareNextRotation/);
+  assert.match(service, /Avoid repeating the last song/);
   assert.match(service, /script_text/);
   assert.match(service, /program_category: "chillhop" \| "dj_interlude"/);
   assert.doesNotMatch(service, /childhood/);
@@ -48,7 +54,7 @@ test("the station accepts chill-hop music and DJ interludes only", () => {
   assert.doesNotMatch(chillhopMigration, /childhood/);
 });
 
-test("the station ships with four CC0 chill-hop tracks and three original DJ interludes", () => {
+test("the station seed includes its original CC0 rotation and the forward migration expands refined DJ interludes", () => {
   assert.match(programMigration, /Peaceful Drift/);
   assert.match(programMigration, /Theta Frequency/);
   assert.match(programMigration, /Before Everything/);
@@ -57,4 +63,38 @@ test("the station ships with four CC0 chill-hop tracks and three original DJ int
   assert.equal((programMigration.match(/'music',/g) ?? []).length, 4);
   assert.match(programMigration, /CC0 1\.0 Universal/);
   assert.match(programMigration, /on conflict \(source_url\)/i);
+  assert.match(expandedMigration, /A Little Perspective/);
+  assert.match(expandedMigration, /The Space Between/);
+  assert.match(expandedMigration, /The Living World/);
+  assert.match(expandedMigration, /A Wider View/);
+  assert.match(expandedMigration, /The Unfinished/);
+  assert.match(expandedMigration, /Attention Is a Door/);
+  assert.equal((expandedMigration.match(/\(\x27dj\x27,/g) ?? []).length, 3);
+  assert.match(expandedMigration, /rights_verified_at/);
+  assert.match(expandedMigration, /Original spoken interlude written for Urban Alchemy Background Radio/);
+});
+
+
+test("Background Radio expands to sixteen verified CC0 tracks with a restricted FMA source resolver", () => {
+  assert.equal((catalogMigration.match(/\('music',/g) ?? []).length, 12);
+  assert.match(catalogMigration, /audio_url is null and source_url is not null/);
+  assert.match(catalogMigration, /license_code/);
+  assert.match(catalogMigration, /rights_verified_at/);
+  assert.match(sourceResolver, /freemusicarchive\.org/);
+  assert.match(sourceResolver, /files\.freemusicarchive\.org/);
+  assert.match(sourceResolver, /holiznacc0/);
+  assert.match(service, /background-radio-track-source/);
+  assert.match(service, /functions\.invoke/);
+});
+
+
+test("Background Radio adds 50-plus CC0 tracks and verifies individual source pages", () => {
+  assert.equal((largeCatalogMigration.match(/\('music',/g) ?? []).length, 51);
+  assert.match(largeCatalogMigration, /holiznacc0\/nature-spirit/);
+  assert.match(largeCatalogMigration, /holiznacc0\/winter-lofi/);
+  assert.match(largeCatalogMigration, /on conflict \(source_url\)/i);
+  assert.match(sourceResolver, /CC0 1[.]0 rights/);
+  assert.match(sourceResolver, /startsWith\("\/music\/holiznacc0\/"\)/);
+  assert.match(service, /nextDjThreshold/);
+  assert.match(service, /Spread short DJ interludes evenly/);
 });
