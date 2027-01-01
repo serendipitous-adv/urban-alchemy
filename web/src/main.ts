@@ -2899,7 +2899,7 @@ document.addEventListener("visibilitychange", () => {
 
 // Background Radio lives outside module rendering. Its audio element survives
 // Lobby/workspace navigation and is started only by an explicit player gesture.
-document.addEventListener("click", event => {
+app.addEventListener("click", event => {
   const trigger = (event.target as HTMLElement).closest<HTMLElement>("[data-ua-radio-toggle]");
   if (!trigger) return;
   event.preventDefault();
