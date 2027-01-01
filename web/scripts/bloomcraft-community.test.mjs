@@ -38,9 +38,9 @@ test("the game gallery exposes every community canvas and each canvas progress",
   assert.match(game, /bloomcraft_publish/);
   assert.match(game, /data-share/);
   assert.match(game, /if\(\$\("\[data-share\]"\)\?\.checked\)/);
-  assert.match(game, /displayMode==="day"\?"night":displayMode==="night"\?"sepia":"day"/);
+  assert.doesNotMatch(game, /data-mode|displayMode|sepia\(\.72\)/);
   assert.match(game, /selected=right\?\?live\.filter/);
-  assert.doesNotMatch(game, /bloomcraft-tap-pulse|showTapRadius/);
+  assert.doesNotMatch(game, /bloomcraft-tap-pulse|showTapRadius/);\n  assert.match(game, /Math\.min\(work\.w,work\.h\)\*\.0065\/zoom/);
   assert.match(service, /createSignedUrl/);
   assert.match(ui, /onRequest: async \(name, payload\)/);
 });
