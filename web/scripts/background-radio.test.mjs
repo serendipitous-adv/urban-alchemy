@@ -30,6 +30,8 @@ test("radio playback reads only active, rights-verified music and scripted DJ in
   assert.match(service, /speechSynthesis\.speak/);
   assert.match(service, /utterance\.volume = 0\.25/);
   assert.match(service, /audio\.addEventListener\("ended"/);
+  assert.match(service, /prepareNextRotation/);
+  assert.match(service, /Avoid repeating the last song/);
   assert.match(service, /script_text/);
   assert.match(service, /program_category: "chillhop" \| "dj_interlude"/);
   assert.doesNotMatch(service, /childhood/);
