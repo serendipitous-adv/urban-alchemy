@@ -4,6 +4,7 @@ export type RadioProgramItem = {
   id: string;
   kind: "music" | "dj";
   title: string;
+  program_category: "chillhop" | "childhood" | "dj_interlude";
   creator_name: string | null;
   audio_url: string;
   sort_order: number;
@@ -45,7 +46,7 @@ async function loadProgram(): Promise<RadioProgramItem[]> {
     const client = requireSupabase() as any;
     const { data, error } = await client
       .from("ua_radio_program_items")
-      .select("id,kind,title,creator_name,audio_url,sort_order,license_code,license_url,source_url")
+      .select("id,kind,title,program_category,creator_name,audio_url,sort_order,license_code,license_url,source_url")
       .eq("is_active", true)
       .not("rights_verified_at", "is", null)
       .order("sort_order", { ascending: true });
