@@ -23,15 +23,14 @@ function segment(img,k){
  const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
  const original=ctx.getImageData(0,0,w,h),{bins,centers}=quantize(original,k),n=w*h,labels=new Int32Array(n);labels.fill(-1);
  const regions=[],queue=new Int32Array(n),minSize=Math.max(5,Math.round(n*.00012));
- for(let start=0;start<n;start++){if(labels[start]!==-1)continue;const id=regions.length,bin=bins[start];let head=0,tail=0;queue[tail++]=start;labels[start]=id;let sumX=0,sumY=0,count=0;
-  while(head<tail){const p=queue[head++],x=p%w,y=(p/w)|0;sumX+=x;sumY+=y;count++;
-   const neighbors=[x? p-1:-1,x<w-1?p+1:-1,y?p-w:-1,y<h-1?p+w:-1];
+ for(let start=0;start<n;start++){if(labels[start]!==-1)continue;const id=regions.length,bin=bins[start];let head=0,tail=0;queue[tail++]=start;labels[start]=id;let sumX=0,sumY=0,count=0;const pixels=[];
+  while(head<tail){const p=queue[head++],x=p%w,y=(p/w)|0;pixels.push(p);sumX+=x;sumY+=y;count++;
+   const neighbors=[x?p-1:-1,x<w-1?p+1:-1,y?p-w:-1,y<h-1?p+w:-1];
    for(const q of neighbors)if(q>=0&&labels[q]===-1&&bins[q]===bin){labels[q]=id;queue[tail++]=q;}
   }
-  regions.push({id,bin,count,cx:sumX/count,cy:sumY/count});
+  regions.push({id,bin,count,cx:sumX/count,cy:sumY/count,pixels});
  }
- const small=regions.filter(r=>r.count<minSize);
- for(const r of small){const p=Math.round(r.cy)*w+Math.round(r.cx),counts=new Map();for(let y=Math.max(0,Math.floor(r.cy)-3);y<=Math.min(h-1,Math.floor(r.cy)+3);y++)for(let x=Math.max(0,Math.floor(r.cx)-3);x<=Math.min(w-1,Math.floor(r.cx)+3);x++){const id=labels[y*w+x];if(id!==r.id)counts.set(id,(counts.get(id)||0)+1);}let best=r.id,bestCount=0;for(const [id,count] of counts)if(count>bestCount){best=id;bestCount=count;}if(best!==r.id)for(let i=0;i<n;i++)if(labels[i]===r.id)labels[i]=best;}
+ for(const r of regions){if(r.count>=minSize)continue;const counts=new Map();for(const p of r.pixels){const x=p%w,y=(p/w)|0,neighbors=[x?p-1:-1,x<w-1?p+1:-1,y?p-w:-1,y<h-1?p+w:-1];for(const q of neighbors){if(q<0)continue;const id=labels[q];if(id!==r.id)counts.set(id,(counts.get(id)||0)+1);}}let best=r.id,bestCount=0;for(const [id,count] of counts)if(count>bestCount){best=id;bestCount=count;}if(best!==r.id)for(const p of r.pixels)labels[p]=best;}
  const used=new Map();for(let i=0;i<n;i++){const old=labels[i];if(!used.has(old))used.set(old,used.size);}
  const remap=new Int32Array(regions.length);for(const [old,id] of used)remap[old]=id;for(let i=0;i<n;i++)labels[i]=remap[labels[i]];
  const finalRegions=Array.from({length:used.size},(_,id)=>({id,bin:0,count:0,cx:0,cy:0}));for(let i=0;i<n;i++){const r=finalRegions[labels[i]],x=i%w,y=(i/w)|0;r.count++;r.cx+=x;r.cy+=y;}for(const r of finalRegions){r.cx/=r.count;r.cy/=r.count;const idx=Math.round(r.cy)*w+Math.round(r.cx);r.bin=bins[idx];}
@@ -39,7 +38,7 @@ function segment(img,k){
 }
 function makeWork(img,data,name,complexity){
  busy=true;showLoading("Preparing your artwork…");setTimeout(()=>{
- try{const result=segment(img,complexity);work={...result,fills:{},complexity,source:data};sourceImage=img;sourceName=name;selected=0;undo=[];zoom=1;panX=panY=0;renderStudio();emitProgress();}
+ try{const result=segment(img,complexity);const compact=resizeDataUrl(img,180,.38);work={...result,fills:{},complexity,source:compact.length<14000?compact:""};sourceImage=img;sourceName=name;selected=0;undo=[];zoom=1;panX=panY=0;renderStudio();emitProgress();}
  catch(e){showError("This image could not be processed. Try another image.");}
  finally{busy=false;}
  },20);
@@ -56,9 +55,9 @@ function renderCanvas(){
  const targetColors=work.centers.map(c=>c.map(v=>Math.round(v)));
  for(let i=0;i<work.labels.length;i++){const id=work.labels[i],region=work.regions[id],p=i*4,fill=filled[id],c=fill!==undefined?palettes[fill]:null;
   if(c){const rgb=hex(c);data[p]=rgb[0];data[p+1]=rgb[1];data[p+2]=rgb[2];data[p+3]=255;}
-  else{const gray=Math.round(base[p]*.299+base[p+1]*.587+base[p+2]*.114);data[p]=Math.min(255,gray+26);data[p+1]=Math.min(255,gray+26);data[p+2]=Math.min(255,gray+26);data[p+3]=255;}
+  else{const gray=Math.round(base[p]*.299+base[p+1]*.587+base[p+2]*.114);const active=region.bin===selected;data[p]=Math.min(255,gray+(active?62:26));data[p+1]=Math.min(255,gray+(active?42:26));data[p+2]=Math.min(255,gray+(active?8:26));data[p+3]=255;}
  }
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,id=work.labels[i];if(work.labels[i-1]!==id||work.labels[i+1]!==id||work.labels[i-w]!==id||work.labels[i+w]!==id){const p=i*4;data[p]=Math.round(data[p]*.58);data[p+1]=Math.round(data[p+1]*.58);data[p+2]=Math.round(data[p+2]*.58);}}
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,id=work.labels[i];if(work.labels[i-1]!==id||work.labels[i+1]!==id||work.labels[i-w]!==id||work.labels[i+w]!==id){const p=i*4,active=work.regions[id].bin===selected&&work.fills[id]===undefined;data[p]=active?226:Math.round(data[p]*.58);data[p+1]=active?190:Math.round(data[p+1]*.58);data[p+2]=active?111:Math.round(data[p+2]*.58);}}
  ctx.putImageData(out,0,0);
  ctx.save();ctx.font="bold "+Math.max(8,Math.min(12,w/34))+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
  for(const r of work.regions){if(r.count<Math.max(75,w*h*.0009)||work.fills[r.id]!==undefined)continue;const number=String(r.bin+1);ctx.fillStyle="rgba(28,35,31,.68)";ctx.fillText(number,r.cx,r.cy);}
@@ -70,7 +69,7 @@ function renderStudio(){
  root.innerHTML='<div class="studio"><header class="topbar"><button class="icon-btn" data-home aria-label="Gallery">‹</button><div class="title"><strong>'+esc(sourceName||"My artwork")+'</strong><small>COLOR BY NUMBER</small></div><button class="icon-btn" data-undo aria-label="Undo">↶</button><button class="icon-btn" data-reset aria-label="Reset">↻</button></header><div class="progress"><div class="progress-track"><i class="progress-fill"></i></div><span class="progress-copy">0%</span></div><main class="stage"><div class="canvas-viewport"><canvas class="artwork"></canvas></div><div class="zoom-controls"><button data-zoom-out>−</button><button data-zoom-in>＋</button><button data-zoom-reset>⤢</button></div></main><footer class="palette-dock"><div class="palette-head"><span>PALETTE</span><span class="piece-copy"></span></div><div class="swatches"></div><div class="hint">CHOOSE A NUMBER · TAP MATCHING REGIONS</div></footer></div>';
  renderCanvas();updateHud();const sw=$(".swatches");sw.innerHTML=work.centers.map((c,i)=>{const color=rgbHex(c);const left=work.regions.filter(r=>r.bin===i&&work.fills[r.id]===undefined).length;return '<button class="swatch '+(i===selected?"active":"")+'" data-color="'+i+'" style="--swatch:'+color+'" title="Color '+(i+1)+' · '+left+' regions"><i></i><b>'+(i+1)+'</b></button>';}).join("");
  sw.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{selected=Number(b.dataset.color);sw.querySelectorAll(".swatch").forEach(x=>x.classList.toggle("active",x===b));$(".hint").textContent="COLOR "+(selected+1)+" SELECTED · TAP A MATCHING REGION";});
- $(".artwork").onclick=e=>{const rect=e.currentTarget.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)/rect.width*work.w),y=Math.floor((e.clientY-rect.top)/rect.height*work.h);if(x<0||y<0||x>=work.w||y>=work.h)return;const id=work.labels[y*work.w+x];if(work.fills[id]!==undefined)return;undo.push({...work.fills});if(undo.length>40)undo.shift();work.fills[id]=selected;renderCanvas();updateHud();emitProgress();};
+ $(".artwork").onclick=e=>{const rect=e.currentTarget.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)/rect.width*work.w),y=Math.floor((e.clientY-rect.top)/rect.height*work.h);if(x<0||y<0||x>=work.w||y>=work.h)return;const id=work.labels[y*work.w+x];if(work.fills[id]!==undefined)return;if(work.regions[id].bin!==selected){$(".hint").textContent="THIS AREA NEEDS COLOR "+(work.regions[id].bin+1)+" — SELECT THAT NUMBER";return;}undo.push({...work.fills});if(undo.length>40)undo.shift();work.fills[id]=selected;renderCanvas();updateHud();const remaining=work.regions.some(r=>r.bin===selected&&work.fills[r.id]===undefined);if(!remaining){const next=work.centers.findIndex((_,i)=>work.regions.some(r=>r.bin===i&&work.fills[r.id]===undefined));if(next>=0){selected=next;sw.querySelectorAll(".swatch").forEach(x=>x.classList.toggle("active",Number(x.dataset.color)===selected));}}emitProgress();};
  $("[data-home]").onclick=gallery;$("[data-undo]").onclick=()=>{if(undo.length){work.fills=undo.pop();renderCanvas();updateHud();emitProgress();}};
  $("[data-reset]").onclick=()=>{undo.push({...work.fills});work.fills={};renderCanvas();updateHud();emitProgress();};
  $("[data-zoom-in]").onclick=()=>setZoom(zoom*1.22);$("[data-zoom-out]").onclick=()=>setZoom(zoom/1.22);$("[data-zoom-reset]").onclick=()=>{zoom=1;panX=panY=0;applyZoom();};
