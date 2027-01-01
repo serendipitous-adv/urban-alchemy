@@ -25,7 +25,7 @@ Deno.serve(async (request: Request) => {
   if (
     sourceUrl.protocol !== "https:" ||
     sourceUrl.hostname !== "freemusicarchive.org" ||
-    !sourceUrl.pathname.startsWith("/music/holiznacc0/public-domain-lofi/")
+    !sourceUrl.pathname.startsWith("/music/holiznacc0/")
   ) {
     return Response.json({ error: "Track source is not in the approved catalog." }, { status: 400, headers: corsHeaders });
   }
@@ -40,6 +40,9 @@ Deno.serve(async (request: Request) => {
     }
 
     const html = await response.text();
+    if (!/CC0 1[.]0 Universal/i.test(html)) {
+      return Response.json({ error: "The individual track page does not confirm CC0 1.0 rights." }, { status: 403, headers: corsHeaders });
+    }
     const match = html.match(/fileUrl\s*["']?\s*[:=]\s*["']([^"']+)/i);
     if (!match?.[1]) {
       return Response.json({ error: "The source did not provide a playable audio file." }, { status: 502, headers: corsHeaders });
