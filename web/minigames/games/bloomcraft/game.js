@@ -17,9 +17,8 @@ function quantize(data,k){
  for(let i=0;i<n&&centers.length<k;i+=step){const p=i*4;if(px[p+3]<32)continue;const c=[px[p],px[p+1],px[p+2]];if(centers.every(q=>(q[0]-c[0])**2+(q[1]-c[1])**2+(q[2]-c[2])**2>2500))centers.push(c);}
  while(centers.length<k)centers.push(centers[centers.length%Math.max(1,centers.length)]||[128,128,128]);
  for(let iter=0;iter<9;iter++){const sums=Array.from({length:k},()=>[0,0,0,0]),labs=centers.map(c=>rgbToLab(c[0],c[1],c[2]));for(let i=0;i<n;i++){const p=i*4,j=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs),s=sums[j];s[0]+=px[p];s[1]+=px[p+1];s[2]+=px[p+2];s[3]++;}for(let j=0;j<k;j++)if(sums[j][3])centers[j]=sums[j].slice(0,3).map(v=>v/sums[j][3]);}
- let bins=new Uint8Array(n),labs=centers.map(c=>rgbToLab(c[0],c[1],c[2]));const usage=new Uint32Array(k);for(let i=0;i<n;i++){const p=i*4,j=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs);bins[i]=j;usage[j]++;}
+ let bins=new Uint8Array(n),labs=centers.map(c=>rgbToLab(c[0],c[1],c[2]));for(let i=0;i<n;i++){const p=i*4;bins[i]=nearestLab(rgbToLab(px[p],px[p+1],px[p+2]),labs);}
  // Drop empty clusters: duplicate/near-duplicate seeds must never become dead palette swatches.
- const keep=centers.map((c,i)=>usage[i]?i:-1).filter(i=>i>=0);
  return {bins,centers};
 }
 function segment(img,k){
