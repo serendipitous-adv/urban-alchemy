@@ -64,3 +64,12 @@ test("Bloomcraft keeps its 100-color segmentation and removes promotional filler
   assert.match(game, /delta>58/);
   assert.match(game, /if\(chroma<22\)return fallback/);
 });
+
+test("community canvas previews load remote artwork and require an explicit Add to Community action", () => {
+  assert.match(sandbox, /img-src https: data: blob:/);
+  assert.match(game, /data-canvas-preview/);
+  assert.match(game, /previewCommunityCanvas/);
+  assert.match(game, /data-add-community/);
+  assert.match(game, /openCommunityCanvas\(item\.id\)/);
+  assert.doesNotMatch(game, /data-canvas-id/);
+});
