@@ -17,6 +17,23 @@ function resizeDataUrl(img,maxSide=256,quality=.42){const scale=Math.min(1,maxSi
 function rgbToLab(r,g,b){let R=r/255,G=g/255,B=b/255;R=R<=.04045?R/12.92:((R+.055)/1.055)**2.4;G=G<=.04045?G/12.92:((G+.055)/1.055)**2.4;B=B<=.04045?B/12.92:((B+.055)/1.055)**2.4;const x=(R*.4124564+G*.3575761+B*.1804375)/.95047,y=(R*.2126729+G*.7151522+B*.072175)/1,z=(R*.0193339+G*.119192+B*.9503041)/1.08883;const f=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;const fx=f(x),fy=f(y),fz=f(z);return [116*fy-16,500*(fx-fy),200*(fy-fz)];}
 function nearestLab(lab,centers){let best=0,dist=Infinity;for(let i=0;i<centers.length;i++){const c=centers[i],d=(lab[0]-c[0])**2+(lab[1]-c[1])**2+(lab[2]-c[2])**2;if(d<dist){dist=d;best=i;}}return best;}
 function nearest(r,g,b,centers){return nearestLab(rgbToLab(r,g,b),centers.map(c=>rgbToLab(c[0],c[1],c[2])));}
+function nearestCoherentColor(lab,centerLabs){
+ const fallback=nearestLab(lab,centerLabs),chroma=Math.hypot(lab[1],lab[2]);
+ // Keep neutral highlights and shadows flexible; constrain only clearly chromatic regions.
+ if(chroma<22)return fallback;
+ const hue=Math.atan2(lab[2],lab[1])*180/Math.PI;
+ let best=-1,bestDistance=Infinity;
+ for(let i=0;i<centerLabs.length;i++){
+  const c=centerLabs[i],centerChroma=Math.hypot(c[1],c[2]);
+  if(centerChroma<18)continue;
+  const centerHue=Math.atan2(c[2],c[1])*180/Math.PI;
+  const delta=Math.abs(((hue-centerHue+540)%360)-180);
+  if(delta>58)continue;
+  const d=(lab[0]-c[0])**2+(lab[1]-c[1])**2+(lab[2]-c[2])**2;
+  if(d<bestDistance){bestDistance=d;best=i;}
+ }
+ return best>=0?best:fallback;
+}
 function quantize(data,k){
  const px=data.data,n=data.width*data.height,centers=[],sample=[];
  // Build a deterministic, perceptually-spread seed set. The old RGB-threshold
@@ -65,7 +82,7 @@ function segment(img,k){
  const minSize=Math.max(80,Math.round(n*.00022)),members=regions.map(()=>[]);for(let i=0;i<n;i++)members[connected[i]].push(i);
  for(const region of regions){if(region.count>=minSize)continue;let best=-1,bestCost=Infinity;for(const i of members[region.id]){const x=i%w,y=(i/w)|0,ns=[x?i-1:-1,x<w-1?i+1:-1,y?i-w:-1,y<h-1?i+w:-1];for(const z of ns)if(z>=0&&connected[z]!==region.id){const other=regions[connected[z]];if(other.count<minSize)continue;const dr=region.r-other.r,dg=region.g-other.g,db=region.b-other.b,cost=dr*dr+dg*dg+db*db;if(cost<bestCost){bestCost=cost;best=other.id;}}}if(best>=0)for(const i of members[region.id])connected[i]=best;}
  const remap=new Map();for(let i=0;i<n;i++)if(!remap.has(connected[i]))remap.set(connected[i],remap.size);const finalLabels=new Int32Array(n);for(let i=0;i<n;i++)finalLabels[i]=remap.get(connected[i]);
- const finalRegions=Array.from({length:remap.size},(_,id)=>({id,count:0,cx:0,cy:0,r:0,g:0,b:0,bin:0}));for(let i=0;i<n;i++){const r=finalRegions[finalLabels[i]],p=i*4;r.count++;r.cx+=i%w;r.cy+=(i/w)|0;r.r+=px[p];r.g+=px[p+1];r.b+=px[p+2];}for(const r of finalRegions){r.cx/=r.count;r.cy/=r.count;r.r/=r.count;r.g/=r.count;r.b/=r.count;r.bin=nearest(r.r,r.g,r.b,centers);}
+ const finalRegions=Array.from({length:remap.size},(_,id)=>({id,count:0,cx:0,cy:0,r:0,g:0,b:0,bin:0}));for(let i=0;i<n;i++){const r=finalRegions[finalLabels[i]],p=i*4;r.count++;r.cx+=i%w;r.cy+=(i/w)|0;r.r+=px[p];r.g+=px[p+1];r.b+=px[p+2];}for(const r of finalRegions){r.cx/=r.count;r.cy/=r.count;r.r/=r.count;r.g/=r.count;r.b/=r.count;r.bin=nearestCoherentColor(rgbToLab(r.r,r.g,r.b),centers.map(c=>rgbToLab(c[0],c[1],c[2])));}
   return {w,h,labels:finalLabels,regions:finalRegions,centers,original:px};
 }
 function makeWork(img,data,name,complexity=100,canvas=null,existingFills={}){
