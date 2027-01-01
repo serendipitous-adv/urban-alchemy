@@ -1,4 +1,5 @@
 // Resolves an approved Free Music Archive track page to its current CDN MP3 URL.
+// Deployment is automated by .github/workflows/deploy-background-radio-function.yml.
 // The source is deliberately allowlisted to the artist and album curated for this station.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
