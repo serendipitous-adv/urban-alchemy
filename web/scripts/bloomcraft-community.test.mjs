@@ -42,7 +42,8 @@ test("the game gallery exposes every community canvas and each canvas progress",
   assert.match(game, /selected=right\?\?live\.filter/);
   assert.doesNotMatch(game, /bloomcraft-tap-pulse|showTapRadius/);
   assert.match(game, /Math\.min\(work\.w,work\.h\)\*\.0065\/zoom/);
-  assert.match(service, /createSignedUrl/);
+  assert.match(service, /getPublicUrl/);
+  assert.doesNotMatch(service, /createSignedUrl/);
   assert.match(ui, /onRequest: async \(name, payload\)/);
 });
 
