@@ -45,7 +45,7 @@ function publicUrl(path: string): string {
 
 export async function listBloomcraftCanvases(): Promise<BloomcraftCanvas[]> {
   await currentPlayer();
-  const client = requireSupabase();
+  const client = requireSupabase() as any;
   const [{ data: canvases, error }, { data: sessions, error: sessionError }] = await Promise.all([
     client.from("ua_bloomcraft_canvases").select("id,creator_id,title,image_path,mime_type,byte_size,width,height,created_at").order("created_at", { ascending: false }).limit(100),
     client.from("ua_bloomcraft_sessions").select("id,canvas_id,player_id,engine_version,complexity,region_count,palette_count,fills,completed_regions,progress_percent,last_played_at,completed_at"),
@@ -83,7 +83,7 @@ export async function publishBloomcraftCanvas(file: File, title: string, width: 
 
 export async function loadBloomcraftSession(canvasId: string): Promise<BloomcraftSession | null> {
   await currentPlayer();
-  const { data, error } = await requireSupabase().from("ua_bloomcraft_sessions")
+  const { data, error } = await (requireSupabase() as any).from("ua_bloomcraft_sessions")
     .select("id,canvas_id,player_id,engine_version,complexity,region_count,palette_count,fills,completed_regions,progress_percent,last_played_at,completed_at")
     .eq("canvas_id", canvasId).maybeSingle();
   if (error) throw error;
@@ -95,7 +95,7 @@ export async function saveBloomcraftSession(input: {
 }): Promise<void> {
   const user = await currentPlayer();
   const completed = Object.keys(input.fills).length;
-  const { error } = await requireSupabase().from("ua_bloomcraft_sessions").upsert({
+  const { error } = await (requireSupabase() as any).from("ua_bloomcraft_sessions").upsert({
     canvas_id: input.canvasId, player_id: user.id, engine_version: 1,
     complexity: input.complexity, region_count: input.regionCount,
     palette_count: input.paletteCount, fills: input.fills,
