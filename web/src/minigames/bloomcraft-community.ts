@@ -49,11 +49,13 @@ export async function listBloomcraftCanvases(): Promise<BloomcraftCanvas[]> {
   if (error) throw error;
   if (sessionError) throw sessionError;
   const ownSessions = new Map<string, BloomcraftSession>((sessions ?? []).map((row: any) => [row.canvas_id as string, row as BloomcraftSession] as [string, BloomcraftSession]));
-  const urls = await Promise.all((canvases ?? []).map(async (row: any) => {
-    const { data: signed, error: urlError } = await client.storage.from(BUCKET).createSignedUrl(row.image_path, 3600);
-    if (urlError) throw urlError;
-    return [row.id, signed.signedUrl] as const;
-  }));
+  // This bucket is intentionally public (see the migration). Use stable public
+  // object URLs rather than expiring signed URLs: community cards and canvas
+  // sessions can remain open longer than the old one-hour token lifetime.
+  const urls = (canvases ?? []).map((row: any) => {
+    const { data } = client.storage.from(BUCKET).getPublicUrl(row.image_path);
+    return [row.id, data.publicUrl] as const;
+  });
   const imageUrls = new Map(urls);
   return (canvases ?? []).map((row: any) => ({ ...row, image_url: imageUrls.get(row.id) ?? "", session: ownSessions.get(row.id) ?? null })) as BloomcraftCanvas[];
 }
