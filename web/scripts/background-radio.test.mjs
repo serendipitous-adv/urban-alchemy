@@ -82,7 +82,7 @@ test("Background Radio expands to sixteen verified CC0 tracks with a restricted 
   assert.match(catalogMigration, /rights_verified_at/);
   assert.match(sourceResolver, /freemusicarchive\.org/);
   assert.match(sourceResolver, /files\.freemusicarchive\.org/);
-  assert.match(sourceResolver, /public-domain-lofi/);
+  assert.match(sourceResolver, /holiznacc0/);
   assert.match(service, /background-radio-track-source/);
   assert.match(service, /functions\.invoke/);
 });
