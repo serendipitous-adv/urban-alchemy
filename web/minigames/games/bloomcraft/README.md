@@ -24,3 +24,10 @@ This is image segmentation, not a line-art or stencil detector. The source image
 ## Current engine limits
 
 The first engine pass uses color quantization and connected-component segmentation. It is deterministic and works with photographs and generated images, but it does not yet understand semantic objects (for example, that several differently colored petals belong to one flower). Fine detail is limited by the mobile working resolution and complexity setting. Future iterations can add semantic segmentation, smarter region merging, and improved palette grouping without changing the gameplay surface.
+
+
+## Boundary-aware segmentation
+
+The current engine uses an SLIC-style superpixel pass: compact seeds are moved toward low-gradient pixels, pixels are assigned using source-color and spatial distance, disconnected islands are split into 4-connected regions, and only tiny fragments are merged toward the closest adjacent source-color region. The palette remains derived from the imported artwork. This is intended to improve spatial coherence over flat color connected-components while keeping processing local in the browser.
+
+This is not semantic object recognition and does not guarantee that every petal, leaf, or overlapping object is segmented as a person would. Visual acceptance against representative floral, foliage, portrait, landscape, and AI-illustration fixtures remains required before calling the engine production-quality.
