@@ -32,8 +32,10 @@ test("each player has an independent persistent canvas session", () => {
 
 test("the game gallery exposes every community canvas and each canvas progress", () => {
   assert.match(game, /bloomcraft_list/);
-  assert.match(game, /data-canvas-preview/);
+  assert.match(game, /data-canvas-id/);
   assert.match(game, /progress_percent/);
+  assert.match(game, /canvas-card-image grayscale/);
+  assert.match(game, /canvas-card-title/);
   assert.match(game, /bloomcraft_load/);
   assert.match(game, /bloomcraft_publish/);
   assert.match(game, /data-share/);
@@ -65,11 +67,18 @@ test("Bloomcraft keeps its 100-color segmentation and removes promotional filler
   assert.match(game, /if\(chroma<22\)return fallback/);
 });
 
-test("community canvas previews load remote artwork and require an explicit Add to Community action", () => {
+test("community gallery uses grayscale source-image tiles until the current player starts coloring", () => {
   assert.match(sandbox, /img-src https: data: blob:/);
-  assert.match(game, /data-canvas-preview/);
-  assert.match(game, /previewCommunityCanvas/);
-  assert.match(game, /data-add-community/);
-  assert.match(game, /openCommunityCanvas\(item\.id\)/);
-  assert.doesNotMatch(game, /data-canvas-id/);
+  assert.match(game, /canvas-card-image grayscale/);
+  assert.match(game, /completed_regions/);
+  assert.match(game, /canvas-card-title/);
+  assert.match(game, /openCommunityCanvas\(button\.dataset\.canvasId\)/);
+  assert.doesNotMatch(game, /canvas-preview|canvas-card-info|VIEW CANVAS/);
+});
+
+test("finishing a canvas shows a small Hooray prompt and Okay returns to the gallery after saving", () => {
+  assert.match(game, /game_completed/);
+  assert.match(game, /Hooray!/);
+  assert.match(game, /data-completion-okay/);
+  assert.match(game, /await saveChain;gallery\(\)/);
 });
