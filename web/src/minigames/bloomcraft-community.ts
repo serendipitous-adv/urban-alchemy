@@ -53,7 +53,13 @@ export async function listBloomcraftCanvases(): Promise<BloomcraftCanvas[]> {
   if (error) throw error;
   if (sessionError) throw sessionError;
   const ownSessions = new Map<string, BloomcraftSession>((sessions ?? []).map((row: any) => [row.canvas_id as string, row as BloomcraftSession] as [string, BloomcraftSession]));
-  return (canvases ?? []).map((row: any) => ({ ...row, image_url: publicUrl(row.image_path), session: ownSessions.get(row.id) ?? null })) as BloomcraftCanvas[];
+  const urls = await Promise.all((canvases ?? []).map(async (row: any) => {
+    const { data: signed, error: urlError } = await client.storage.from(BUCKET).createSignedUrl(row.image_path, 3600);
+    if (urlError) throw urlError;
+    return [row.id, signed.signedUrl] as const;
+  }));
+  const imageUrls = new Map(urls);
+  return (canvases ?? []).map((row: any) => ({ ...row, image_url: imageUrls.get(row.id) ?? "", session: ownSessions.get(row.id) ?? null })) as BloomcraftCanvas[];
 }
 
 export async function publishBloomcraftCanvas(file: File, title: string, width: number, height: number): Promise<BloomcraftCanvas> {
