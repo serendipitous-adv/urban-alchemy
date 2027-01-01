@@ -12,7 +12,7 @@ export type MiniGameSandboxOptions = {
 };
 
 const CHANNEL = "ua-minigame-v1";
-const MAX_MESSAGE_BYTES = 24_000;
+const MAX_MESSAGE_BYTES = 1_000_000;
 const ALLOWED_EVENTS = new Set(["game_started", "game_progress", "game_completed"]);
 
 function escapeScriptSource(source: string): string {
@@ -118,7 +118,8 @@ export function mountMiniGameSandbox(
       if (typeof data.requestId !== "string" || typeof data.name !== "string" || !/^[a-z_]{1,40}$/.test(data.name)) return;
       const payload = data.payload;
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
-      void Promise.resolve(options.onRequest?.(data.name, payload as Record<string, unknown>))
+      if (!options.onRequest) { port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: false, error: "This game service is unavailable in preview." }); return; }
+      void Promise.resolve(options.onRequest(data.name, payload as Record<string, unknown>))
         .then(result => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: true, result }))
         .catch(error => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: false, error: error instanceof Error ? error.message.slice(0, 240) : "Game request failed." }));
       return;
