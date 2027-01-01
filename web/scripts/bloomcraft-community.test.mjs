@@ -73,3 +73,24 @@ test("community canvas previews load remote artwork and require an explicit Add 
   assert.match(game, /openCommunityCanvas\(item\.id\)/);
   assert.doesNotMatch(game, /data-canvas-id/);
 });
+
+\ntest("community gallery uses image-only tiles with title overlays and grayscale until the player's session starts", () => {
+  assert.match(game, /canvas-unstarted/);
+  assert.match(game, /canvas-started/);
+  assert.match(game, /canvas-card-title/);
+  assert.match(game, /filter:grayscale\(1\)/);
+  assert.doesNotMatch(game, /data-canvas-preview|canvas-card-info|canvas-card-progress|VIEW CANVAS|ADD TO COMMUNITY/);
+});
+
+test("a player's most recent community canvas resumes and newly submitted canvases open directly", () => {
+  assert.match(game, /if\(saved\.canvasId\)\{openCommunityCanvas\(saved\.canvasId\)\}/);
+  assert.match(game, /makeWork\(img,data,title,100,canvas,\{\}\)/);
+  assert.match(game, /bloomcraft_load/);
+});
+
+test("finishing all regions displays a compact Hooray prompt with one Okay action", () => {
+  assert.match(game, /showCompletionPrompt\(\)/);
+  assert.match(game, /Hooray!/);
+  assert.match(game, /data-completion-ok/);
+  assert.match(game, /previousDone<work\.regions\.length/);
+});
