@@ -6,7 +6,6 @@ export type MiniGameEvent = {
 export type MiniGameSandboxOptions = {
   onEvent?: (event: MiniGameEvent) => void;
   onRequest?: (name: string, payload: Record<string, unknown>) => Promise<unknown>;
-  onRequest?: (name: string, payload: Record<string, unknown>) => Promise<unknown>;
   onReady?: () => void;
   onError?: (message: string) => void;
   initialState?: unknown;
@@ -109,14 +108,7 @@ export function mountMiniGameSandbox(
     let encoded = "";
     try { encoded = JSON.stringify(data); } catch { return; }
     if (new TextEncoder().encode(encoded).byteLength > MAX_MESSAGE_BYTES) return;
-    if (data.type === "response") {
-      const pending = pendingRequests.get(String(data.requestId));
-      if (!pending) return;
-      pendingRequests.delete(String(data.requestId));
-      if (data.ok) pending.resolve(data.result); else pending.reject(new Error(String(data.error || "Game request failed.")));
-      return;
-    }
-    if (data.type === "response") { return; }
+
     if (data.type === "ready") { options.onReady?.(); return; }
     if (data.type === "error") {
       options.onError?.(typeof data.message === "string" ? data.message.slice(0, 240) : "The game failed.");
