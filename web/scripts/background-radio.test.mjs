@@ -27,6 +27,7 @@ test("radio playback reads only active, rights-verified music and scripted DJ in
   assert.match(service, /\.not\("rights_verified_at", "is", null\)/);
   assert.match(service, /startsWith\("https:\/\//);
   assert.match(service, /speechSynthesis\.speak/);
+  assert.match(service, /utterance\.volume = 0\.5/);
   assert.match(service, /audio\.addEventListener\("ended"/);
   assert.match(service, /script_text/);
   assert.match(service, /program_category: "chillhop" \| "dj_interlude"/);
