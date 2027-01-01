@@ -9,12 +9,15 @@ const css = await readFile(new URL("src/styles.css", root), "utf8");
 const migration = await readFile(new URL("supabase/migrations/202701010001_background_radio.sql", root), "utf8");
 const chillhopMigration = await readFile(new URL("supabase/migrations/202701010002_background_radio_chillhop_only.sql", root), "utf8");
 
-test("Background Radio is a persistent shell control with an accessible microphone toggle", () => {
+test("Background Radio is a Field Console instrument with an accessible speaker toggle", () => {
   assert.match(main, /data-ua-radio-toggle/);
+  assert.match(main, /ua-radio-instrument/);
+  assert.match(main, /Background Radio/);
+  assert.doesNotMatch(main.slice(main.indexOf("function shell("), main.indexOf("function lobby(")), /data-ua-radio-toggle/);
   assert.match(main, /aria-pressed=/);
   assert.match(main, /toggleBackgroundRadio/);
   assert.match(main, /ua:radio-state/);
-  assert.match(css, /\.ua-radio-toggle/);
+  assert.match(css, /\.ua-radio-instrument/);
 });
 
 test("radio playback reads only active, rights-verified HTTPS audio from the backend", () => {

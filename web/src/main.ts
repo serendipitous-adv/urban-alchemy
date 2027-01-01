@@ -737,7 +737,6 @@ function shell(content: string): string {
       </a>
       <div class="topbar-right">
         <span class="connection"><i></i> ${escapeHtml(platformStatus)}</span>
-        <button type="button" class="ua-radio-toggle" data-ua-radio-toggle aria-label="${getRadioState().playing ? "Turn background radio off" : "Turn background radio on"}" aria-pressed="${getRadioState().playing}" title="${getRadioState().playing ? "Background Radio · On" : "Background Radio · Off"}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"></path></svg></button>
 
         <div class="header-menu-anchor">
           <button class="icon-button notification-trigger ${headerMenuOpen === "notifications" ? "is-open" : ""}" data-action="notifications" aria-label="Notifications" aria-expanded="${headerMenuOpen === "notifications"}" title="Notifications">♧${unreadNotifications().length ? `<b class="notification-count">${unreadNotifications().length > 99 ? "99+" : unreadNotifications().length}</b>` : ""}</button>
@@ -778,7 +777,8 @@ function lobby(): string {
       <span class="tile-arrow" aria-hidden="true">· · ·</span>
     </button>
     <button class="instrument-control" data-module="hall-of-fame" data-tile-key="lobby" data-tile-id="hall-of-fame" style="--tile-index:${modules.length}"><span class="instrument-control-index">${String(modules.length + 1).padStart(2,"0")}</span><span class="tile-icon">${moduleById("hall-of-fame").icon}</span><span class="tile-copy"><strong>Hall of Fame</strong></span><span class="tile-arrow">↗</span></button>
-    ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot}"><span class="instrument-control-index">${String(modules.length + slot + 1).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}`;
+    ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot}"><span class="instrument-control-index">${String(modules.length + slot + 1).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}
+    <button class="instrument-control ua-radio-instrument" type="button" data-ua-radio-toggle aria-label="${getRadioState().playing ? "Turn Background Radio off" : "Turn Background Radio on"}" aria-pressed="${getRadioState().playing}" title="${getRadioState().error || (getRadioState().playing ? "Background Radio · On · " + getRadioState().title : "Background Radio · Off")}" style="--tile-index:${modules.length + 3}"><span class="instrument-control-index">${String(modules.length + 4).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span class="tile-copy"><strong>Background Radio</strong><small class="ua-radio-instrument-status">${getRadioState().playing ? "ON AIR" : getRadioState().error ? "CHECK STATION" : "OFF"}</small></span><span class="tile-arrow" aria-hidden="true">${getRadioState().playing ? "Ⅱ" : "♪"}</span></button>`;
   const facts = modules.map(item => `<span class="telemetry-fact"><b>${item.name.toUpperCase()}</b><small>${item.description}</small></span>`).join("");
   const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
   return `
@@ -2914,5 +2914,9 @@ window.addEventListener("ua:radio-state", event => {
     button.title = state.playing
       ? "Background Radio · On · " + state.title
       : state.error || "Background Radio · Off";
+    const status = button.querySelector<HTMLElement>(".ua-radio-instrument-status");
+    if (status) status.textContent = state.playing ? "ON AIR" : state.error ? "CHECK STATION" : "OFF";
+    const arrow = button.querySelector<HTMLElement>(".tile-arrow");
+    if (arrow) arrow.textContent = state.playing ? "Ⅱ" : "♪";
   });
 });
