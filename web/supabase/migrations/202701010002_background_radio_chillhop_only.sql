@@ -1,5 +1,5 @@
--- Remove the accidental childhood category. The original migration has
--- already shipped, so apply this as a forward-only constraint update.
+-- Restrict the station to its intended music and spoken-interlude lanes.
+-- The original migration has shipped, so apply this forward-only update.
 
 alter table public.ua_radio_program_items
   drop constraint if exists ua_radio_program_items_program_category_check,
