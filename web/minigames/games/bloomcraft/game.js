@@ -86,7 +86,7 @@ function segment(img,k){
   return {w,h,labels:finalLabels,regions:finalRegions,centers,original:px};
 }
 function makeWork(img,data,name,complexity=100,canvas=null,existingFills={}){
- busy=true;showLoading("Preparing artwork…");setTimeout(()=>{
+ completionPromptShown=false;busy=true;showLoading("Preparing artwork…");setTimeout(()=>{
  try{const result=segment(img,complexity);const compact=canvas? "":resizeDataUrl(img,180,.38);work={...result,fills:existingFills&&typeof existingFills==="object"?existingFills:{},complexity,source:compact.length<14000?compact:""};sourceImage=img;sourceName=name;canvasId=canvas?.id||"";selected=0;undo=[];zoom=1;panX=panY=0;renderStudio();emitProgress();}
  catch(e){showError("This image could not be processed. Try another image.");}
  finally{busy=false;}
