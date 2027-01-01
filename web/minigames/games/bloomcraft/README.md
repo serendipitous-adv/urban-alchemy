@@ -1,21 +1,26 @@
 # Bloomcraft
 
-Bloomcraft is a simple, touch-first botanical coloring app.
+Bloomcraft is a custom, mobile-first image-to-coloring game. Its gameplay follows familiar relaxing color-by-number conventions: choose a numbered color, tap matching regions, watch the original artwork emerge, and track completion.
 
-## The bouquet collection
+## Image-to-coloring engine
 
-Five ready-to-color illustrations are included in the game: English Garden, Wildflower Gathering, Peony Reverie, Tulip Season and Orchard Blossom. Each bouquet is an inline SVG illustration with individually selectable petals, leaves, flower centers, wrapper panels and ribbon details. The artwork is bundled with the game; it does not depend on remote images, image-generation services, external libraries or network requests.
+Players can import PNG, JPEG, and WebP images, including AI-generated artwork. The browser processes the image locally:
 
-## Coloring
+1. Resize to a mobile-friendly working resolution.
+2. Quantize pixels into a configurable set of representative colors using iterative clustering.
+3. Find connected components within each color group.
+4. Merge tiny fragments into neighboring regions.
+5. Build a region map and numbered palette from the original image.
 
-- Tap an outlined region to fill it.
-- Choose from 18 colors.
-- Change the paper background.
-- Undo the last coloring action or reset the page.
-- Progress is saved through the standard UA_MINIGAME state bridge.
+This is image segmentation, not a line-art or stencil detector. The source image does not need outlines or closed shapes. The game renders unfilled regions as a softened monochrome version of the original and reveals selected palette colors as regions are completed.
 
-The interface is designed for touch screens and keeps the artwork central, with the color palette and essential controls close at hand.
+## Gameplay
 
-## Runtime and security
+- Tap a palette swatch, then tap regions in the artwork.
+- Zoom, pan, undo, reset, and view progress.
+- Image segmentation runs locally in the game iframe; no image is uploaded to a remote service.
+- The saved game state bridge stores a compact source preview and region fills when they fit its 18 KB state limit. Larger originals remain available during the current play session and can be re-imported after reopening.
 
-The game uses the standard UA_MINIGAME registration contract. It stores state only through the supplied bridge and emits the standard game_started event. It does not access Supabase, authentication, browser storage, external services or network APIs.
+## Current engine limits
+
+The first engine pass uses color quantization and connected-component segmentation. It is deterministic and works with photographs and generated images, but it does not yet understand semantic objects (for example, that several differently colored petals belong to one flower). Fine detail is limited by the mobile working resolution and complexity setting. Future iterations can add semantic segmentation, smarter region merging, and improved palette grouping without changing the gameplay surface.

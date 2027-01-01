@@ -3,12 +3,12 @@
   "sdk_version": 1,
   "id": "bloomcraft",
   "title": "Bloomcraft",
-  "description": "An intricate botanical coloring studio with seven illustrated bouquet scenes, garden landscapes, detailed foliage and individually colorable regions.",
+  "description": "A Zen Color-style image coloring studio that turns uploaded photographs, illustrations, and AI-generated artwork into color-by-number puzzles with on-device segmentation.",
   "entrypoint": "game.js",
   "instructions": [
-    "Choose from seven preloaded botanical coloring scenes.",
-    "Tap outlined petals, leaves, branches, garden details or wrapping panels to fill them.",
-    "Choose from the 18-color palette and customize the paper background.",
-    "Undo fills or reset a page. Your progress saves automatically."
+    "Upload a PNG, JPG, or WebP image, including AI-generated artwork.",
+    "Bloomcraft automatically finds color regions and builds a numbered palette.",
+    "Choose a palette color and tap matching regions to reveal the artwork.",
+    "Zoom, pan, undo, reset, and track your coloring progress."
   ]
 }
