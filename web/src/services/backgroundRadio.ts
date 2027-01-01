@@ -29,6 +29,7 @@ let currentKind: RadioState["kind"] = null;
 let lastError = "";
 let loading: Promise<RadioProgramItem[]> | null = null;
 let failedItems = 0;
+let playbackGeneration = 0;
 
 export function getRadioState(): RadioState {
   return { playing, title: currentTitle, kind: currentKind, error: lastError };
@@ -63,6 +64,7 @@ async function loadProgram(): Promise<RadioProgramItem[]> {
 }
 
 function stopWithError(message: string): void {
+  playbackGeneration++;
   audio?.pause();
   playing = false;
   currentTitle = "";
@@ -71,31 +73,40 @@ function stopWithError(message: string): void {
   publishState();
 }
 
+function skipFailedItem(generation: number): void {
+  if (generation !== playbackGeneration) return;
+  failedItems++;
+  if (failedItems >= program.length) {
+    stopWithError("The station audio is temporarily unavailable.");
+    return;
+  }
+  playCurrent();
+}
+
 function playCurrent(): void {
   if (!audio || !program.length) return;
   currentIndex = (currentIndex + 1) % program.length;
   const item = program[currentIndex];
+  const generation = ++playbackGeneration;
   currentTitle = item.title;
   currentKind = item.kind;
+  playing = true;
+  lastError = "";
   audio.src = item.audio_url;
   audio.load();
+  audio.onerror = () => skipFailedItem(generation);
+  publishState();
   void audio.play().then(() => {
-    playing = true;
-    lastError = "";
+    if (generation !== playbackGeneration) return;
     failedItems = 0;
+    lastError = "";
     publishState();
-  }).catch(() => {
-    failedItems++;
-    if (failedItems >= program.length) {
-      stopWithError("The station could not load its audio. Try again when your connection is stable.");
-      return;
-    }
-    playCurrent();
-  });
+  }).catch(() => skipFailedItem(generation));
 }
 
 export async function toggleBackgroundRadio(): Promise<RadioState> {
   if (playing) {
+    playbackGeneration++;
     audio?.pause();
     playing = false;
     publishState();
@@ -114,14 +125,6 @@ export async function toggleBackgroundRadio(): Promise<RadioState> {
       audio.preload = "auto";
       audio.volume = 0.28;
       audio.addEventListener("ended", playCurrent);
-      audio.addEventListener("error", () => {
-        failedItems++;
-        if (failedItems >= program.length) {
-          stopWithError("The station audio is temporarily unavailable.");
-        } else {
-          playCurrent();
-        }
-      });
     }
     failedItems = 0;
     playCurrent();
