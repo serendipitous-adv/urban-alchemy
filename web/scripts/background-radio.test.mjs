@@ -35,7 +35,7 @@ test("radio catalog cannot be modified by browser roles and requires rights proo
 });
 
 test("the station accepts chill-hop music and DJ interludes only", () => {
-  assert.match(chillhopMigration, /program_category in \('chillhop','dj_interlude'\)/i);
+    assert.match(chillhopMigration, /program_category in \('chillhop',\s*'dj_interlude'\)/i);
   assert.match(chillhopMigration, /kind = 'music' and program_category = 'chillhop'/i);
   assert.match(chillhopMigration, /kind = 'dj' and program_category = 'dj_interlude'/i);
   assert.doesNotMatch(chillhopMigration, /childhood/);
