@@ -6,13 +6,13 @@ Bloomcraft is a custom, mobile-first image-to-coloring game. Its gameplay follow
 
 Players can import PNG, JPEG, and WebP images, including AI-generated artwork. The browser processes the image locally:
 
-1. Resize to a mobile-friendly working resolution.
-2. Quantize pixels into a configurable set of representative colors using iterative clustering.
-3. Find connected components within each color group.
-4. Merge tiny fragments into neighboring regions.
-5. Build a region map and numbered palette from the original image.
+1. Build a source-derived palette using iterative color clustering and perceptual CIE Lab distance for color assignment.
+2. Create a boundary-aware SLIC-style superpixel field at a higher working resolution.
+3. Refine seeds toward low-gradient pixels and assign pixels using source color and spatial proximity.
+4. Split disconnected islands into 4-connected regions.
+5. Merge undersized fragments into the closest adjacent region while preserving stronger boundaries.
 
-This is image segmentation, not a line-art or stencil detector. The source image does not need outlines or closed shapes. The game renders unfilled regions as a softened monochrome version of the original and reveals selected palette colors as regions are completed.
+The working image is now up to 640 pixels on its longest side and the default target is approximately 540 spatially coherent regions rather than roughly 1,500 tiny pieces. This deliberately favors larger, more readable coloring areas. The result remains image segmentation, not semantic object recognition.
 
 ## Gameplay
 
