@@ -123,15 +123,6 @@ export function mountMiniGameSandbox(
         .catch(error => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: false, error: error instanceof Error ? error.message.slice(0, 240) : "Game request failed." }));
       return;
     }
-    if (data.type === "request") {
-      if (typeof data.requestId !== "string" || typeof data.name !== "string" || !/^[a-z_]{1,40}$/.test(data.name)) return;
-      const payload = data.payload;
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
-      void Promise.resolve(options.onRequest?.(data.name, payload as Record<string, unknown>))
-        .then(result => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: true, result }))
-        .catch(error => port?.postMessage({ channel: CHANNEL, type: "response", requestId: data.requestId, ok: false, error: error instanceof Error ? error.message.slice(0, 240) : "Game request failed." }));
-      return;
-    }
     if (data.type !== "event" || !ALLOWED_EVENTS.has(data.name)) return;
     const payload = data.payload;
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
