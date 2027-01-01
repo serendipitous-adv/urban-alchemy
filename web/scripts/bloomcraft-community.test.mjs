@@ -82,6 +82,11 @@ test("community gallery uses full-width banner cards and shows color as soon as 
   assert.match(game, /canvas-started/);
   assert.match(game, /canvas-card-title/);
   assert.match(game, /Object\.keys\(fills\)\.length>0/);
+  assert.match(game, /async function renderGalleryPreview\(item,image\)/);
+  assert.match(game, /segment\(img,Number\(item\.session\?\.complexity\)\|\|100\)/);
+  assert.match(game, /if\(fills\[id\]!==undefined\)\{data\[p\+3\]=0;continue;\}/);
+  assert.match(game, /canvas-progress-pending/);
+  assert.match(game, /image\.src=preview\.toDataURL/);
   assert.match(game, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(game, /aspect-ratio:16\/5/);
   assert.match(game, /filter:grayscale\(1\)/);
