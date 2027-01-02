@@ -52,7 +52,10 @@ export function chooseGlasshouseCharacterDecision(
   profile: GlasshouseCharacterProfile,
   context: GlasshousePolicyContext
 ): GlasshouseCharacterDecision {
-  const temperamentBias: Record<GlasshouseCharacterProfile["temperament"], number> = { methodical: 3, dry: 11, warm: 17, grandiose: 23, skeptical: 29, diplomatic: 7, blunt: 31, curious: 13, wary: 19 };
+  const temperamentBias: Record<GlasshouseCharacterProfile["temperament"], number> = {
+    methodical: 3, dry: 11, warm: 17, grandiose: 23, skeptical: 29,
+    diplomatic: 7, blunt: 31, curious: 13, wary: 19
+  };
   const roll = (stableRoll(context) + profile.riskTolerance * 7 + temperamentBias[profile.temperament]) % 100;
   const targetSeat = context.otherSeatCount > 0
     ? (context.seat + 1 + (roll % context.otherSeatCount)) % (context.otherSeatCount + 1)
@@ -62,12 +65,17 @@ export function chooseGlasshouseCharacterDecision(
     return { intent: "share_clue", moment: "proposal", targetSeat: null, shareClue: true };
   }
   if (context.allegiance === "infiltrator") {
-    if (roll < 42) return { intent: "challenge", moment: "disagreement", targetSeat, shareClue: false };
-    if (roll < 72) return { intent: "deflect", moment: "deflection", targetSeat, shareClue: false };
+    const challengeThreshold = profile.objective === "disrupt" ? 52 : 38 + profile.riskTolerance * 2;
+    const deflectThreshold = profile.objective === "observe" ? 82 : 72;
+    if (roll < challengeThreshold) return { intent: "challenge", moment: "disagreement", targetSeat, shareClue: false };
+    if (roll < deflectThreshold) return { intent: "deflect", moment: "deflection", targetSeat, shareClue: false };
     return { intent: "ally", moment: "alliance", targetSeat, shareClue: false };
   }
-  if (roll < 38) return { intent: "ask", moment: "uncertainty", targetSeat, shareClue: false };
-  if (roll < 64) return { intent: "propose", moment: "proposal", targetSeat: null, shareClue: false };
-  if (roll < 84) return { intent: "ally", moment: "alliance", targetSeat, shareClue: false };
+  const askThreshold = profile.temperament === "curious" ? 48 : 38;
+  const proposalThreshold = profile.objective === "lead" ? 72 : 64;
+  const allianceThreshold = profile.objective === "connect" || profile.temperament === "diplomatic" || profile.temperament === "warm" ? 94 : 84;
+  if (roll < askThreshold) return { intent: "ask", moment: "uncertainty", targetSeat, shareClue: false };
+  if (roll < proposalThreshold) return { intent: "propose", moment: "proposal", targetSeat: null, shareClue: false };
+  if (roll < allianceThreshold) return { intent: "ally", moment: "alliance", targetSeat, shareClue: false };
   return { intent: "challenge", moment: "suspicion", targetSeat, shareClue: false };
 }
