@@ -287,7 +287,7 @@ let activeAwardPrompt: PlatformNotification | null = null;
 let instrumentTileOrders: Record<string, string[]> = {};
 let instrumentTileOrderSaveInFlight = false;
 
-type NavigationState = { uaNavigation: "route"; module: ModuleId | null; tab: string; compose?: boolean };
+type NavigationState = { uaNavigation: "route" | "radio-console"; module: ModuleId | null; tab: string; compose?: boolean };
 function routeUrl(module: ModuleId | null, tab = "Overview", compose = false): string {
   const base = module ? `#/${module}/${encodeURIComponent(tab)}` : "#/";
   return compose && module === "communications" ? `${base}?compose=1` : base;
