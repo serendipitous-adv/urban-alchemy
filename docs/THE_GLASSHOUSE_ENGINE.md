@@ -10,7 +10,7 @@ The graphics engine is a later, separate presentation layer. It must not own gam
 
 ## Current implementation milestone
 
-The TypeScript rules module at web/src/minigames/glasshouse-engine.ts provides the first deterministic rules foundation:
+The TypeScript rules module at `web/src/minigames/glasshouse-engine.ts` provides the first deterministic rules foundation:
 
 - Validates human and crew counts.
 - Assigns the correct number of infiltrators.
@@ -20,11 +20,17 @@ The TypeScript rules module at web/src/minigames/glasshouse-engine.ts provides t
 - Gives additional Operators truthful exclusion clues.
 - Gives each infiltrator a false exact clue.
 - Exhaustively checks all 125 possible sequences to ensure the complete loyal clue set identifies exactly one solution.
-- Verifies that no individual clue reveals the entire solution.
+- Verifies that no individual clue reveals the entire sequence.
 - Resolves plurality submissions, ties, abstentions, and group victory.
 - Produces reproducible scenarios from integer seeds.
 
-The current module is a rules-engine foundation, not yet the complete playable game. It does not yet implement chat, scripted character behavior, persistent multiplayer sessions, or the graphics layer.
+The authored dialogue module at `web/src/minigames/glasshouse-dialogue.ts` adds a deterministic voice-and-context layer. It contains five distinct voices and scripted lines for briefing, uncertainty, proposals, disagreement, suspicion, deflection, alliances, commitments, success, failure, accusations, and endings. Dialogue selection is seeded and repeatable. It does not change rules, actions, hidden information, or outcomes.
+
+This remains a foundation milestone, not yet the complete playable game. It does not yet implement chat transport, autonomous character decision policies, persistent multiplayer sessions, or the graphics layer.
+
+## Dialogue direction
+
+The default comedic register is deadpan: procedural language, understated reactions, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Humor must never obscure an instruction, clue, deadline, valid action, or resolution. Mechanical messages should remain explicit; character dialogue may react to them but cannot replace them.
 
 ## Scenario rules
 
@@ -51,7 +57,7 @@ Operators win the group game after at least three of four gates open. Infiltrato
 
 ## Required next milestones
 
-1. Build a complete deterministic scripted-character policy and authored contextual dialogue library.
+1. Build deterministic character decision policies and expand the authored contextual dialogue library.
 2. Implement the chat-first playable client and solo sessions.
 3. Implement secure shared multiplayer sessions so human players use the same action contract as simulated players.
 4. Add persistence, reconnect handling, deadlines, scoring, final accusations, and complete session replay.
