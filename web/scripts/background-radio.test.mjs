@@ -117,6 +117,14 @@ test("Background Radio exposes compact previous, play/pause, and next controls",
 });
 
 
+test("radio transport buttons clear touch focus after activation and do not retain a pressed appearance", () => {
+  assert.match(main, /\(previous \|\| playback \|\| next\)\?\.blur\(\)/);
+  assert.match(css, /-webkit-tap-highlight-color:transparent/);
+  assert.match(css, /button:focus:not\(:focus-visible\)/);
+  assert.match(css, /button:active:not\(:disabled\)/);
+  assert.doesNotMatch(css, /button\[data-ua-radio-playback\]\{color:/);
+});
+
 test("radio transport controls are contained within the same console tile as the speaker toggle", () => {
   const radioTile = main.slice(main.indexOf('<div class="ua-radio-tile"'), main.indexOf('const facts = modules.map'));
   assert.match(radioTile, /data-ua-radio-toggle/);

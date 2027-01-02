@@ -2442,11 +2442,12 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .ua-radio-tile{display:grid;grid-template-rows:auto auto;gap:5px;min-width:0;align-self:stretch}
 .ua-radio-tile .ua-radio-instrument{width:100%;min-height:58px}
 .ua-radio-transport{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0 3px 3px}
-.ua-radio-transport button{display:grid;place-items:center;min-width:0;min-height:23px;padding:2px 4px;border:1px solid #2b4437;border-radius:3px;background:#101b17;color:#a9c9b2;font:9px var(--mono);line-height:1;cursor:pointer;touch-action:manipulation}
+.ua-radio-transport button{display:grid;place-items:center;min-width:0;min-height:23px;padding:2px 4px;border:1px solid #2b4437;border-radius:3px;background:#101b17;color:#a9c9b2;font:9px var(--mono);line-height:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .ua-radio-transport button:hover:not(:disabled){border-color:#6a9877;background:#1a3023;color:#e0f0e3}
 .ua-radio-transport button:focus-visible{outline:1px solid #9bc9a8;outline-offset:2px}
+.ua-radio-transport button:focus:not(:focus-visible){outline:none}
+.ua-radio-transport button:active:not(:disabled){background:#101b17;border-color:#2b4437;color:#a9c9b2}
 .ua-radio-transport button:disabled{opacity:.35;cursor:default}
-.ua-radio-transport button[data-ua-radio-playback]{color:#d2ead7;border-color:#456c50}
 .ua-radio-tile .ua-radio-instrument[aria-pressed="true"]{border-color:#547c60}
 @media(max-width:700px){.ua-radio-tile{gap:4px}.ua-radio-tile .ua-radio-instrument{min-height:54px}.ua-radio-transport button{min-height:25px;font-size:9px}}
 
