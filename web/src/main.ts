@@ -2910,6 +2910,8 @@ app.addEventListener("click", event => {
   if (previous || playback || next) {
     event.preventDefault();
     event.stopPropagation();
+    // Touch browsers can retain focus after a tap, leaving the control looking pressed.
+    (previous || playback || next)?.blur();
     if (previous) skipBackgroundRadio("previous");
     else if (next) skipBackgroundRadio("next");
     else if (getRadioState().paused) resumeBackgroundRadio();
