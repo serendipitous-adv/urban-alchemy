@@ -87,10 +87,10 @@ test("session rejects invalid player counts and duplicate player identities", ()
 
 test("simulated characters use distinct deterministic voices and contextual dialogue", () => {
   const session = sessionApi.createGlasshouseSession(84, [{ id: "human-1", name: "Player" }]);
-  sessionApi.runGlasshouseCharacters(session);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "I have a theory about the evidence." });
   const botMessages = session.messages.filter(message => message.kind === "public" && message.from !== "human-1");
   assert.ok(botMessages.length >= 1 && botMessages.length <= 2, "a player action should invite one or two characters, not a chorus");
-  assert.equal(new Set(botMessages.map(message => message.from)).size, 5);
+  assert.equal(new Set(botMessages.map(message => message.from)).size, botMessages.length);
   assert.ok(botMessages.every(message => message.text.length > 30));
   const firstPass = botMessages.map(message => message.text);
   sessionApi.runGlasshouseCharacters(session);
@@ -99,7 +99,7 @@ test("simulated characters use distinct deterministic voices and contextual dial
 
 test("character dialogue preserves explicit clue facts when volunteering information", () => {
   const session = sessionApi.createGlasshouseSession(102, [{ id: "human-1", name: "Player" }]);
-  sessionApi.runGlasshouseCharacters(session);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "Let's compare our clues." });
   const clueMessages = session.messages.filter(message => message.kind === "public" && /exact clue:|exclusion clue:/i.test(message.text));
   assert.ok(clueMessages.length > 0);
 });
