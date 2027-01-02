@@ -125,9 +125,9 @@ export function getGlasshousePlayerView(session: GlasshouseSession, playerId: st
   const privateMessages = session.messages.filter(message =>
     message.kind !== "private" || message.from === playerId || message.to === playerId);
   return {
-    sessionId: session.id, player, role: operation.scenario.players[player.seat].allegiance,
+    sessionId: session.id, player, role: session.defectedBots.includes(playerId) ? "operator" : operation.scenario.players[player.seat].allegiance,
     clue: operation.scenario.players[player.seat].clue,
-    infiltratorSolution: operation.scenario.players[player.seat].allegiance === "infiltrator" ? [...operation.scenario.solution] : null,
+    infiltratorSolution: operation.scenario.players[player.seat].allegiance === "infiltrator" && !session.defectedBots.includes(playerId) ? [...operation.scenario.solution] : null,
     operation: session.currentOperation, submissions: { ...operation.submissions },
     messages: privateMessages, openedGates: session.operations.filter(item => item.outcome === "opened").length,
     finished: session.finished, winner: session.winner
