@@ -3,6 +3,8 @@ import {
   resolveGlasshouseOperation, glasshouseGroupWinner,
   type GlasshouseScenario, type GlasshouseSymbol, type GlasshouseClue
 } from "./glasshouse-engine";
+import { selectGlasshouseDialogue } from "./glasshouse-dialogue";
+import { GLASSHOUSE_CHARACTER_PROFILES, chooseGlasshouseCharacterDecision } from "./glasshouse-character-policy";
 
 export type GlasshouseSeat = { id: string; name: string; human: boolean; seat: number };
 export type GlasshouseMessage = { id: number; from: string; to: string | null; text: string; operation: number; kind: "public" | "private" | "system" };
@@ -24,6 +26,7 @@ export type GlasshouseSession = {
   finished: boolean;
   winner: "operators" | "infiltrators" | null;
   nextMessageId: number;
+  characterResponses: Record<string, number>;
 };
 export type GlasshousePlayerView = {
   sessionId: string;
@@ -103,7 +106,7 @@ export function createGlasshouseSession(seed: number, humans: Array<{ id: string
   }));
   const session: GlasshouseSession = {
     version: 1, id: `glasshouse-${(seed >>> 0).toString(36)}`, seed, seats, operations,
-    currentOperation: 0, messages: [], finished: false, winner: null, nextMessageId: 1
+    currentOperation: 0, messages: [], finished: false, winner: null, nextMessageId: 1, characterResponses: {}
   };
   appendMessage(session, "system", null, "The Glasshouse is open. There are no clocks and no deadlines. Discuss, share clues, and submit when ready.", "system");
   return session;
@@ -137,12 +140,14 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
       if (target.id === player.id) throw new Error("You cannot send a private message to yourself.");
       appendMessage(session, player.id, target.id, text, "private");
     } else appendMessage(session, player.id, null, text, "public");
+    runGlasshouseCharacters(session);
     return session;
   }
   if (!validSequence(action.sequence)) throw new Error("Choose exactly three valid symbols.");
   if (current(session).submissions[player.id]) throw new Error("You have already submitted for this operation.");
   current(session).submissions[player.id] = [...action.sequence];
   appendMessage(session, player.id, null, "I have submitted my sequence.", "system");
+  runGlasshouseCharacters(session);
   commitGlasshouseCharacters(session);
   resolveIfComplete(session);
   return session;
@@ -165,17 +170,50 @@ function botAlternative(solution: readonly GlasshouseSymbol[], seed: number, sea
 export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseSession {
   if (session.finished || current(session).resolved) return session;
   const operation = current(session);
+  const humanIds = new Set(session.seats.filter(seat => seat.human).map(seat => seat.id));
   for (const bot of session.seats.filter(seat => !seat.human)) {
     if (operation.submissions[bot.id]) continue;
+    const trigger = [...session.messages].reverse().find(message =>
+      humanIds.has(message.from) &&
+      (message.kind !== "private" || message.to === bot.id));
+    const eventId = trigger?.id ?? 0;
+    if (session.characterResponses[bot.id] === eventId) continue;
+    session.characterResponses[bot.id] = eventId;
     const player = operation.scenario.players[bot.seat];
-    const publicAlreadyShared = session.messages.some(message => message.operation === session.currentOperation && message.from === bot.id && message.kind === "public");
-    if (!publicAlreadyShared) {
-      const clue = player.clue;
-      const line = clue.kind === "exact"
-        ? `${bot.name}: I have an exact reading for position ${clue.position + 1}: ${clue.symbol}. I would be delighted if reality cooperated.`
-        : `${bot.name}: Position ${clue.position + 1} is not ${clue.symbol}. I realise this is not glamorous information, but neither is plumbing.`;
-      appendMessage(session, bot.id, null, line, "public");
-    }
+    const profile = GLASSHOUSE_CHARACTER_PROFILES[bot.seat % GLASSHOUSE_CHARACTER_PROFILES.length];
+    const publicMessageCount = session.messages.filter(message =>
+      message.operation === session.currentOperation && message.kind === "public").length;
+    const hasSharedClue = session.messages.some(message =>
+      message.operation === session.currentOperation && message.from === bot.id &&
+      /My (exact|exclusion) clue:/i.test(message.text));
+    const decision = chooseGlasshouseCharacterDecision(profile, {
+      seed: session.seed,
+      operation: session.currentOperation,
+      seat: bot.seat,
+      role: player.role,
+      allegiance: player.allegiance,
+      clue: player.clue,
+      publicMessageCount,
+      otherSeatCount: session.seats.length - 1,
+      hasSharedClue
+    });
+    const target = decision.targetSeat === null ? undefined : session.seats.find(seat => seat.seat === decision.targetSeat)?.name;
+    const line = selectGlasshouseDialogue({
+      moment: decision.moment,
+      voice: profile.voice,
+      role: player.role,
+      speaker: bot.name,
+      target,
+      operation: session.currentOperation,
+      seed: session.seed + bot.seat * 97 + publicMessageCount + eventId
+    });
+    const clue = player.clue;
+    const fact = decision.shareClue
+      ? (clue.kind === "exact"
+        ? ` My exact clue: position ${clue.position + 1} is ${clue.symbol}.`
+        : ` My exclusion clue: position ${clue.position + 1} is not ${clue.symbol}.`)
+      : "";
+    appendMessage(session, bot.id, null, `${bot.name}: ${line}${fact}`, "public");
   }
   return session;
 }
