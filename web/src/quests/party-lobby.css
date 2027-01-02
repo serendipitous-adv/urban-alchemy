@@ -1,27 +1,27 @@
-.quest-party-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#294238;color:#c0ecd2;border:1px solid #557b68;font:600 15px var(--display);}
+.quest-party-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#3c3c3c;color:#e1e1e1;border:1px solid #727272;font:600 15px var(--display);}
 .quest-party-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;}
-.quest-party-avatar-open{border-style:dashed;background:#14211d;color:#9bd6b8;}
+.quest-party-avatar-open{border-style:dashed;background:#14211d;color:#c7c7c7;}
 .quest-party-request-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .quest-party-request-row .quest-party-avatar{width:30px;height:30px;flex-basis:30px;font-size:12px;}
 
 /* Party lobby hierarchy and lightweight public chat. */
-.quest-party-auto-section{padding:14px;border:1px solid #668c74;border-radius:8px;background:linear-gradient(145deg,#14271c,#0a1510)}
-.quest-party-auto-section>.quest-party-section-head strong{color:#d4eed9}
+.quest-party-auto-section{padding:14px;border:1px solid #828282;border-radius:8px;background:linear-gradient(145deg,#222222,#0a1510)}
+.quest-party-auto-section>.quest-party-section-head strong{color:#e7e7e7}
 .quest-party-section-intro{margin:0;color:var(--telemetry-muted);font-size:11px;line-height:1.55}
 .quest-party-custom-section{padding-top:4px;border-top:1px solid var(--telemetry-divider)}
 .quest-party-chat{display:grid;gap:9px;margin-top:16px;padding-top:13px;border-top:1px solid var(--telemetry-divider)}
 .quest-party-chat-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .quest-party-chat-head strong{color:var(--telemetry-label);font:9px var(--mono);letter-spacing:1px}
-.quest-party-chat-head span{color:#83ad91;font:8px var(--mono);letter-spacing:.5px}
-.quest-party-chat-messages{display:grid;gap:9px;max-height:220px;overflow-y:auto;padding:10px;border:1px solid #293e32;border-radius:5px;background:#07100c}
+.quest-party-chat-head span{color:#a2a2a2;font:8px var(--mono);letter-spacing:.5px}
+.quest-party-chat-messages{display:grid;gap:9px;max-height:220px;overflow-y:auto;padding:10px;border:1px solid #393939;border-radius:5px;background:#07100c}
 .quest-party-chat-message{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .quest-party-chat-message .quest-party-avatar{width:28px;height:28px;flex-basis:28px;font-size:11px}
 .quest-party-chat-message>div{min-width:0;display:grid;gap:3px}
-.quest-party-chat-message strong{color:#c5ddcb;font-size:10px}
-.quest-party-chat-message p{margin:0;color:#d6e2d8;font-size:11px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.quest-party-chat-message strong{color:#d7d7d7;font-size:10px}
+.quest-party-chat-message p{margin:0;color:#dfdfdf;font-size:11px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
 .quest-party-chat-form{display:flex;gap:7px}
 .quest-party-chat-form input{flex:1;min-width:0;padding:11px;border:1px solid var(--telemetry-divider);border-radius:4px;color:var(--telemetry-value);background:#07100d;font:12px var(--display)}
-.quest-party-chat-form button{padding:0 14px;border:1px solid #668675;border-radius:4px;color:#e4f0e7;background:#173324;font:9px var(--mono);letter-spacing:.6px}
+.quest-party-chat-form button{padding:0 14px;border:1px solid #7e7e7e;border-radius:4px;color:#ededed;background:#2c2c2c;font:9px var(--mono);letter-spacing:.6px}
 @media(max-width:600px){.quest-party-chat-form button{padding-inline:11px}.quest-party-chat-messages{max-height:190px}}
 
 
@@ -31,10 +31,10 @@
   gap:11px;
   margin:20px -2px 0;
   padding:15px;
-  border:1px solid #4b8176;
+  border:1px solid #757575;
   border-radius:8px;
   background:linear-gradient(145deg,rgba(19,48,43,.98),rgba(7,19,16,.98));
-  box-shadow:inset 0 1px 0 rgba(178,229,207,.08),0 5px 18px rgba(0,0,0,.2);
+  box-shadow:inset 0 1px 0 rgba(217,217,217,0.08),0 5px 18px rgba(0,0,0,.2);
 }
 .quest-party-chat::before{
   content:"";
@@ -43,18 +43,18 @@
   left:15px;
   width:54px;
   height:2px;
-  background:#9bd9c0;
-  box-shadow:0 0 10px rgba(125,220,183,.55);
+  background:#cacaca;
+  box-shadow:0 0 10px rgba(197,197,197,0.55);
 }
 .quest-party-chat-head{
   padding-bottom:10px;
-  border-bottom:1px solid rgba(119,174,151,.25);
+  border-bottom:1px solid rgba(161,161,161,0.25);
 }
 .quest-party-chat-head strong{
   display:flex;
   align-items:center;
   gap:7px;
-  color:#d8f3e4;
+  color:#ececec;
   font:600 10px var(--mono);
   letter-spacing:1.3px;
 }
@@ -63,15 +63,15 @@
   width:7px;
   height:7px;
   border-radius:50%;
-  background:#8bd8ae;
-  box-shadow:0 0 8px rgba(139,216,174,.65);
+  background:#c5c5c5;
+  box-shadow:0 0 8px rgba(197,197,197,0.65);
 }
 .quest-party-chat-head span{
   padding:4px 7px;
-  border:1px solid rgba(131,190,161,.35);
+  border:1px solid rgba(175,175,175,0.35);
   border-radius:3px;
-  color:#a9d9bd;
-  background:rgba(104,164,130,.1);
+  color:#cdcdcd;
+  background:rgba(149,149,149,0.1);
   font-size:8px;
 }
 .quest-party-chat-messages{
@@ -79,25 +79,25 @@
   min-height:76px;
   max-height:240px;
   padding:11px;
-  border:1px solid rgba(99,144,122,.28);
+  border:1px solid rgba(133,133,133,0.28);
   border-radius:5px;
   background:rgba(3,11,8,.68);
 }
 .quest-party-chat-message{
   padding:7px 8px;
-  border-left:2px solid rgba(112,174,143,.5);
+  border-left:2px solid rgba(159,159,159,0.5);
   border-radius:0 4px 4px 0;
-  background:rgba(37,66,52,.22);
+  background:rgba(59,59,59,0.22);
 }
 .quest-party-chat-message .quest-party-avatar{
   width:26px;
   height:26px;
   flex-basis:26px;
-  border-color:#527a67;
+  border-color:#707070;
   font-size:10px;
 }
 .quest-party-chat-message strong{
-  color:#bce4cb;
+  color:#dadada;
   font-size:10px;
 }
 .quest-party-chat-message p{
@@ -108,7 +108,7 @@
 .quest-party-chat-form{
   gap:8px;
   padding:5px;
-  border:1px solid rgba(102,157,129,.38);
+  border:1px solid rgba(143,143,143,0.38);
   border-radius:5px;
   background:rgba(2,10,7,.55);
 }
@@ -119,17 +119,17 @@
   background:transparent;
 }
 .quest-party-chat-form input:focus{
-  box-shadow:inset 0 -1px 0 #8ac9a5;
+  box-shadow:inset 0 -1px 0 #b9b9b9;
 }
 .quest-party-chat-form button{
   min-height:36px;
   padding:0 15px;
-  border-color:#67977a;
-  color:#e6f5eb;
-  background:linear-gradient(180deg,#28533a,#173725);
+  border-color:#8b8b8b;
+  color:#f1f1f1;
+  background:linear-gradient(180deg,#484848,#2f2f2f);
 }
 .quest-party-chat-form button:hover{
-  background:linear-gradient(180deg,#356a49,#204832);
+  background:linear-gradient(180deg,#5c5c5c,#3e3e3e);
 }
 @media(max-width:600px){
   .quest-party-chat{margin-top:16px;padding:12px;}
@@ -153,11 +153,11 @@
 .quest-party-chat-compose{display:flex;gap:7px;min-width:0}
 .quest-party-chat-compose input{width:100%;min-width:0;box-sizing:border-box}
 .quest-party-chat-compose button{flex:0 0 auto}
-.quest-party-chat-room-name{color:#83ad91;font-weight:400}
+.quest-party-chat-room-name{color:#a2a2a2;font-weight:400}
 .quest-party-custom-list{border:1px solid var(--telemetry-divider);border-radius:6px;padding:0;overflow:hidden}
 .quest-party-custom-list>.quest-party-section-head{list-style:none;cursor:pointer;padding:12px 13px;margin:0;background:#101d17}
 .quest-party-custom-list>.quest-party-section-head::-webkit-details-marker{display:none}
-.quest-party-custom-list>.quest-party-section-head::after{content:"＋";margin-left:auto;color:#a9dabb}
+.quest-party-custom-list>.quest-party-section-head::after{content:"＋";margin-left:auto;color:#cdcdcd}
 .quest-party-custom-list[open]>.quest-party-section-head::after{content:"−"}
 .quest-party-custom-list-content{display:grid;gap:9px;padding:10px}
 @media(max-width:600px){.quest-party-room{padding:11px}.quest-party-room-head{gap:8px}.quest-party-capacity{align-items:flex-start;flex-direction:column;gap:5px}.quest-party-chat-head{align-items:flex-start;flex-wrap:wrap}.quest-party-chat-compose{align-items:stretch}.quest-party-chat-compose button{padding-inline:10px}}
@@ -165,9 +165,9 @@
 
 /* Keep party creation compact until a player explicitly opens it. */
 .quest-party-create-collapsible{border:1px solid var(--telemetry-divider);border-radius:6px;overflow:hidden}
-.quest-party-create-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;padding:13px 14px;color:#d9eee0;background:linear-gradient(180deg,#203d2b,#14291d);font:600 10px var(--mono);letter-spacing:1px}
+.quest-party-create-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;padding:13px 14px;color:#e9e9e9;background:linear-gradient(180deg,#363636,#242424);font:600 10px var(--mono);letter-spacing:1px}
 .quest-party-create-trigger::-webkit-details-marker{display:none}
-.quest-party-create-trigger::after{content:"＋";color:#a9dabb;font-size:15px}
+.quest-party-create-trigger::after{content:"＋";color:#cdcdcd;font-size:15px}
 .quest-party-create-collapsible[open]>.quest-party-create-trigger::after{content:"−"}
 .quest-party-create-content{display:grid;gap:12px;padding:14px;border-top:1px solid var(--telemetry-divider)}
 
@@ -177,12 +177,12 @@
 .quest-party-chat-compose{display:flex;align-items:stretch;gap:8px;min-width:0}
 .quest-party-chat-compose input{
   display:block;flex:1 1 0%;width:auto;min-width:0;min-height:46px;
-  box-sizing:border-box;padding:11px 12px;border:1px solid rgba(120,171,143,.42);
+  box-sizing:border-box;padding:11px 12px;border:1px solid rgba(158,158,158,0.42);
   border-radius:4px;color:#e6f1e9;background:#07100d;
   font:14px var(--display);line-height:1.4;cursor:text;appearance:none;
 }
-.quest-party-chat-compose input::placeholder{color:#82998d;opacity:1}
-.quest-party-chat-compose input:focus{outline:0;border-color:#9bd6b8;box-shadow:0 0 0 2px rgba(155,214,184,.15),inset 0 -1px 0 #9bd6b8}
+.quest-party-chat-compose input::placeholder{color:#939393;opacity:1}
+.quest-party-chat-compose input:focus{outline:0;border-color:#c7c7c7;box-shadow:0 0 0 2px rgba(199,199,199,0.15),inset 0 -1px 0 #c7c7c7}
 .quest-party-chat-compose button{flex:0 0 auto;min-width:62px;min-height:46px;padding:0 14px}
-.quest-party-chat-hint{display:block;padding:0 2px;color:#8da99a;font:9px/1.45 var(--mono);letter-spacing:.15px}
+.quest-party-chat-hint{display:block;padding:0 2px;color:#a2a2a2;font:9px/1.45 var(--mono);letter-spacing:.15px}
 @media(max-width:600px){.quest-party-chat-compose{align-items:stretch}.quest-party-chat-compose input{font-size:16px}.quest-party-chat-compose button{min-width:60px;padding-inline:10px}}
