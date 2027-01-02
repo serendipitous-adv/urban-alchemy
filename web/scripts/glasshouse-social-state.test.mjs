@@ -44,3 +44,11 @@ test("double-agent offer can only be accepted by its named recipient", () => {
   assert.equal(state.doubleAgent, "defected");
   assert.equal(state.offeredTo, null);
 });
+
+test("characters detect when one speaker reverses a specific clue claim", () => {
+  let state = social.createGlasshouseSocialProfile(seats, "bot-b");
+  state = social.observeGlasshouseMessage(state, { id: 5, from: "human-a", to: null, text: "My exact clue: position 2 is ◆.", operation: 0, kind: "public" }, "bot-b");
+  state = social.observeGlasshouseMessage(state, { id: 6, from: "human-a", to: null, text: "My exclusion clue: position 2 is not ◆.", operation: 0, kind: "public" }, "bot-b");
+  assert.equal(state.suspicion["human-a"], 2);
+  assert.equal(state.trust["human-a"], 0);
+});
