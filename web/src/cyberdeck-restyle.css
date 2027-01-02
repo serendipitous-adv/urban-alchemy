@@ -2320,3 +2320,24 @@ body.ua-tile-reordering * {
     font-size: 12px;
   }
 }
+
+/* IMMERSIVE BACKGROUND RADIO — monochrome glass and live audio-reactive field. */
+.ua-radio-console{max-width:1120px;margin-inline:auto}
+.ua-radio-deck{display:grid;gap:12px;padding:clamp(10px,2vw,18px);border:1px solid #34383d;background:linear-gradient(145deg,#101215,#050607 58%,#15181b);box-shadow:0 22px 60px #000b,inset 0 1px 0 #ffffff12}
+.ua-radio-visual-stage{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(270px,48vw,510px);border:1px solid #30363c;background:radial-gradient(ellipse at 50% 55%,#1a2027 0,#090c10 47%,#030405 100%);box-shadow:inset 0 0 70px #000,inset 0 1px 0 #ffffff12}
+#ua-radio-visualizer{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ua-radio-visual-overlay{position:absolute;inset:auto 0 0;display:grid;gap:8px;padding:clamp(18px,4vw,34px);background:linear-gradient(0deg,#030405ed,transparent);pointer-events:none}
+.ua-radio-kicker,.ua-radio-track-state{font:9px/1.4 var(--mono,monospace);letter-spacing:1.7px;color:#aab7c4}
+.ua-radio-track-title{max-width:80%;font:500 clamp(18px,3vw,30px)/1.2 var(--sans,system-ui,sans-serif);letter-spacing:.04em;color:#f0f3f6;text-shadow:0 2px 18px #000}
+.ua-radio-track-state{color:#8dbbe8}
+.ua-radio-instrument-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ua-radio-instrument-grid>.instrument-control{min-width:0;min-height:78px;display:grid;grid-template-columns:28px 30px minmax(0,1fr);align-items:center;gap:9px;padding:10px;border:1px solid #343a40;background:linear-gradient(145deg,#15191e,#090b0e);color:#dce2e8;text-align:left}
+.ua-radio-instrument-grid>.instrument-control:disabled{opacity:.4}
+.ua-radio-instrument-grid .instrument-control-index{font:8px var(--mono,monospace);color:#82909d}
+.ua-radio-instrument-grid .tile-icon{color:#c6d6e5;font-size:17px}
+.ua-radio-instrument-grid .tile-copy{display:grid;gap:5px;min-width:0}
+.ua-radio-instrument-grid .tile-copy strong{font-size:12px;font-weight:550}
+.ua-radio-instrument-grid .tile-copy small{font:8px var(--mono,monospace);letter-spacing:.7px;color:#8b969f}
+.ua-radio-volume-tile input{width:100%;accent-color:#9fc8ef;margin-top:5px}
+.ua-radio-station-tile{cursor:default}
+@media(max-width:650px){.ua-radio-instrument-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ua-radio-visual-stage{min-height:300px}.ua-radio-track-title{max-width:100%}}
