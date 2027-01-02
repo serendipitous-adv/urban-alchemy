@@ -2,6 +2,7 @@ import "./styles.css";
 import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
+import { startPlayerPresence, stopPlayerPresence, getOnlinePlayerIds } from "./services/onlinePresence";
 import { getRadioState, preloadBackgroundRadio, toggleBackgroundRadio } from "./services/backgroundRadio";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
@@ -938,7 +939,7 @@ function renderDiscoverablePlayerCards(query = ""): string {
   const matches = discoverablePlayers.filter(person => !normalized || person.display_name.toLowerCase().includes(normalized) || (person.handle ?? "").toLowerCase().includes(normalized));
   return matches.length ? matches.map(person => {
     const avatar = person.avatar_path ? getPlayerAssetUrl(person.avatar_path) : "";
-    return `<button type="button" class="player-directory-card" data-player-profile="${escapeHtml(person.id)}"><span class="player-directory-avatar">${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy">` : "◉"}</span><span class="player-directory-copy"><strong>${escapeHtml(person.display_name || "Player")}</strong><small>${person.handle ? "@" + escapeHtml(person.handle) : "URBAN ALCHEMY PLAYER"}</small>${person.bio ? `<span>${escapeHtml(person.bio)}</span>` : ""}</span><span class="player-association-open">↗</span></button>`;
+    return `<button type="button" class="player-directory-card" data-player-profile="${escapeHtml(person.id)}"><span class="ua-player-presence" data-player-presence data-player-id="${escapeHtml(person.id)}" data-online="${getOnlinePlayerIds().has(person.id)}"><span class="player-directory-avatar">${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy">` : "◉"}</span><i class="ua-online-dot" aria-label="Online"></i></span><span class="player-directory-copy"><strong>${escapeHtml(person.display_name || "Player")}</strong><small>${person.handle ? "@" + escapeHtml(person.handle) : "URBAN ALCHEMY PLAYER"}</small>${person.bio ? `<span>${escapeHtml(person.bio)}</span>` : ""}</span><span class="player-association-open">↗</span></button>`;
   }).join("") : '<p class="player-association-empty">No players match that search. Try another name or handle.</p>';
 }
 
@@ -1486,6 +1487,8 @@ async function applyPlatformState(): Promise<void> {
   currentPlayerProfile = platform.profile as (PlayerProfile & { cover_path?: string | null }) | null;
   if (platform.playerId && !accountDeactivated) { try { currentPlayerProfile = await getPublicPlayerProfile(platform.playerId); } catch { /* profile migration may not yet be applied */ } }
   playerId = platform.playerId ?? "";
+  if (playerId && !accountDeactivated) startPlayerPresence(playerId);
+  else stopPlayerPresence();
   if (previousPlayerId !== playerId) await clearPlayerRealtime();
   if (previousPlayerId !== playerId && !accountDeactivated) await loadInstrumentTileOrders();
   accountEmail = platform.email ?? "";
@@ -2721,6 +2724,15 @@ async function refreshCurrentPage(): Promise<void> {
 window.addEventListener("popstate", restoreRouteFromLocation);
 window.addEventListener("ua:quests-loaded", () => { if (activeModule === "quests") render(); });
 window.addEventListener("ua:quest-parties-updated", () => { if (activeModule === "quests") render(); });
+window.addEventListener("ua:online-players-updated", event => {
+  const online = new Set((event as CustomEvent<string[]>).detail ?? []);
+  document.querySelectorAll<HTMLElement>("[data-player-presence][data-player-id]").forEach(element => {
+    const isOnline = online.has(element.dataset.playerId ?? "");
+    element.dataset.online = String(isOnline);
+    const dot = element.querySelector<HTMLElement>(".ua-online-dot");
+    if (dot) dot.setAttribute("aria-hidden", String(!isOnline));
+  });
+});
 render();
 void loadWorldMapConfig();
 

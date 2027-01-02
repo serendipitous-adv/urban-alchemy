@@ -1,6 +1,7 @@
 import { requireSupabase } from "../lib/supabase";
 import { renderLocationFields, normalizeLocation } from "../services/locations";
 import { getPlayerAssetUrl } from "../services/playerProfiles";
+import { getOnlinePlayerIds } from "../services/onlinePresence";
 import "./party-lobby.css";
 
 type PartyRoom = { id:string; quest_id:string; host_id:string|null; room_type:"auto"|"custom"; name:string; visibility:"public"|"private"; admission:"open"|"approval"|"invite"; invite_code:string|null; capacity:number; status:"waiting"|"started"|"closed"; outcome?:"success"|"failure"|null; location_city?:string|null; location_state?:string|null; created_at:string };
@@ -90,7 +91,8 @@ export function resetQuestPartyPlayerState():void{
 function memberCount(s:PartyState,roomId:string,status:"accepted"|"pending"):number{return s.members.filter(m=>m.room_id===roomId&&m.status===status).length;}
 function renderPartyAvatar(s:PartyState,playerId:string,name:string):string{
   const src=s.avatars[playerId];
-  return `<span class="quest-party-avatar">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:esc(name.trim().slice(0,1).toUpperCase()||"P")}</span>`;
+  const online=getOnlinePlayerIds().has(playerId);
+  return `<span class="ua-player-presence" data-player-presence data-player-id="${esc(playerId)}" data-online="${online}"><span class="quest-party-avatar">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:esc(name.trim().slice(0,1).toUpperCase()||"P")}</span><i class="ua-online-dot" aria-label="Online" aria-hidden="${!online}"></i></span>`;
 }
 function renderCentralPartyChat(s:PartyState,questId:string):string{
   const messages=(s.messages.lobby??[]).slice(-50);
