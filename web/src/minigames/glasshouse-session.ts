@@ -5,7 +5,7 @@ import {
 } from "./glasshouse-engine";
 import { selectGlasshouseDialogue } from "./glasshouse-dialogue";
 import { GLASSHOUSE_CHARACTER_PROFILES, chooseGlasshouseCharacterDecision } from "./glasshouse-character-policy";
-import { createGlasshouseSocialProfile, observeGlasshouseMessage, offerGlasshouseDoubleAgent, acceptGlasshouseDoubleAgent, type GlasshouseSocialProfile } from "./glasshouse-social-state";
+import { createGlasshouseSocialProfile, observeGlasshouseMessage, offerGlasshouseDoubleAgent, acceptGlasshouseDoubleAgent, rejectGlasshouseDoubleAgent, type GlasshouseSocialProfile } from "./glasshouse-social-state";
 
 export const GLASSHOUSE_PLAYER_AVATARS = ["🧑‍🚀", "🦊", "🐙", "🐸", "🦉", "🐝", "🦄", "🐢", "🐬", "🐼"] as const;
 export type GlasshouseSeat = { id: string; name: string; avatar: string; human: boolean; seat: number };
@@ -47,12 +47,14 @@ export type GlasshousePlayerView = {
   openedGates: number;
   finished: boolean;
   winner: "operators" | "infiltrators" | null;
+  pendingDoubleAgentOffers: string[];
 };
 export type GlasshouseAction =
   | { type: "public_message"; playerId: string; text: string }
   | { type: "private_message"; playerId: string; targetId: string; text: string }
   | { type: "submit_sequence"; playerId: string; sequence: GlasshouseSymbol[] }
-  | { type: "accept_double_agent"; playerId: string; botId: string };
+  | { type: "accept_double_agent"; playerId: string; botId: string }
+  | { type: "reject_double_agent"; playerId: string; botId: string };
 
 function assertPlayer(session: GlasshouseSession, playerId: string): GlasshouseSeat {
   const player = session.seats.find(seat => seat.id === playerId);
@@ -135,7 +137,8 @@ export function getGlasshousePlayerView(session: GlasshouseSession, playerId: st
     privateIntel: Object.values(session.doubleAgentPacts).includes(playerId) ? [...operation.scenario.solution] : null,
     operation: session.currentOperation, submissions: { ...operation.submissions },
     messages: privateMessages, openedGates: session.operations.filter(item => item.outcome === "opened").length,
-    finished: session.finished, winner: session.winner
+    finished: session.finished, winner: session.winner,
+    pendingDoubleAgentOffers: Object.entries(session.doubleAgentOffers).filter(([, recipient]) => recipient === playerId).map(([botId]) => botId)
   };
 }
 
@@ -143,15 +146,24 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
   if (session.finished) throw new Error("This game has finished.");
   const player = assertPlayer(session, action.playerId);
   if (!player.human) throw new Error("Human actions cannot be submitted for a simulated seat.");
-  if (action.type === "accept_double_agent") {
+  if (action.type === "accept_double_agent" || action.type === "reject_double_agent") {
     const offerer = assertPlayer(session, action.botId);
-    if (offerer.human || session.doubleAgentOffers[action.botId] !== player.id || current(session).scenario.players[player.seat].allegiance !== "operator") throw new Error("There is no eligible double-agent offer addressed to you.");
+    if (offerer.human || session.doubleAgentOffers[action.botId] !== player.id ||
+      current(session).scenario.players[player.seat].allegiance !== "operator" ||
+      current(session).scenario.players[offerer.seat].allegiance !== "infiltrator") {
+      throw new Error("There is no eligible double-agent offer addressed to you.");
+    }
     const state = session.socialProfiles[action.botId];
-    session.socialProfiles[action.botId] = acceptGlasshouseDoubleAgent(state, player.id);
-    session.defectedBots.push(action.botId);
-    session.doubleAgentPacts[action.botId] = player.id;
+    if (action.type === "accept_double_agent") {
+      session.socialProfiles[action.botId] = acceptGlasshouseDoubleAgent(state, player.id);
+      session.defectedBots.push(action.botId);
+      session.doubleAgentPacts[action.botId] = player.id;
+      appendMessage(session, action.botId, player.id, "The agreement is accepted. I will submit the true sequence only while you honour our pact. My change of allegiance stays between us.", "private");
+    } else {
+      session.socialProfiles[action.botId] = rejectGlasshouseDoubleAgent(state, player.id);
+      appendMessage(session, player.id, action.botId, "No deal. Do not approach me with this again.", "private");
+    }
     delete session.doubleAgentOffers[action.botId];
-    appendMessage(session, action.botId, player.id, "The agreement is accepted. I will submit the true sequence on every remaining operation. My change of allegiance stays between us.", "private");
     return session;
   }
   if (action.type === "public_message" || action.type === "private_message") {
@@ -245,12 +257,16 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
         : ` My exclusion clue: position ${clue.position + 1} is not ${clue.symbol}.`)
       : "";
     appendMessage(session, bot.id, null, `${bot.name}: ${line}${fact}`, "public");
-    if (player.allegiance === "infiltrator" && !session.defectedBots.includes(bot.id) && Object.keys(session.doubleAgentOffers).length === 0 && session.defectedBots.length === 0 && updatedSocial.doubleAgent === "unapproached") {
-      const candidate = session.seats.find(seat => seat.human && seat.id !== bot.id && (updatedSocial.trust[seat.id] ?? 0) >= 1);
+    if (player.allegiance === "infiltrator" && !session.defectedBots.includes(bot.id) &&
+      (updatedSocial.doubleAgent === "unapproached" || updatedSocial.doubleAgent === "declined")) {
+      const candidate = session.seats
+        .filter(seat => seat.human && operation.scenario.players[seat.seat].allegiance === "operator" &&
+          !updatedSocial.rejectedBy.includes(seat.id) && (updatedSocial.trust[seat.id] ?? 0) >= 1)
+        .sort((a, b) => (updatedSocial.trust[b.id] ?? 0) - (updatedSocial.trust[a.id] ?? 0) || a.seat - b.seat)[0];
       if (candidate) {
         session.socialProfiles[bot.id] = offerGlasshouseDoubleAgent(updatedSocial, candidate.id);
         session.doubleAgentOffers[bot.id] = candidate.id;
-        appendMessage(session, bot.id, candidate.id, "I have a proposal that would be career-ending if misunderstood. I can stop helping the wrong side. If you want to hear the terms, accept the double-agent offer.", "private");
+        appendMessage(session, bot.id, candidate.id, "I have a proposal that would be career-ending if misunderstood. I can stop helping the wrong side. Accept if you want to make a private pact; refuse and I will approach someone else.", "private");
       }
     }
   }
