@@ -204,3 +204,45 @@ test("every human and simulated seat uses an emoji avatar, with human avatar cho
   assert.ok(session.seats.every(seat => /\p{Extended_Pictographic}/u.test(seat.avatar)));
   assert.equal(session.seats.some(seat => seat.avatar === "🎭"), false);
 });
+
+
+test("a human can privately reject a double-agent offer and the agent may approach another operator", () => {
+  let session;
+  for (let seed = 1; seed < 500; seed += 1) {
+    const candidate = sessionApi.createGlasshouseSession(seed, [
+      { id: "human-1", name: "First operator" }, { id: "human-2", name: "Second operator" }
+    ]);
+    if (candidate.operations[0].scenario.players[0].allegiance === "operator" &&
+        candidate.operations[0].scenario.players[1].allegiance === "operator") { session = candidate; break; }
+  }
+  assert.ok(session, "a scenario with two human operators should be generated");
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "My exact clue: position 1 is ◆." });
+  const [botId, recipient] = Object.entries(session.doubleAgentOffers)[0] ?? [];
+  assert.equal(recipient, "human-1");
+  assert.deepEqual(Array.from(sessionApi.getGlasshousePlayerView(session, "human-1").pendingDoubleAgentOffers), [botId]);
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "human-2").pendingDoubleAgentOffers.length, 0);
+  sessionApi.applyGlasshouseAction(session, { type: "reject_double_agent", playerId: "human-1", botId });
+  assert.equal(session.doubleAgentOffers[botId], undefined);
+  assert.equal(session.socialProfiles[botId].doubleAgent, "declined");
+  assert.equal(session.socialProfiles[botId].rejectedBy.includes("human-1"), true);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-2", text: "My exclusion clue: position 2 is not ★." });
+  assert.equal(session.doubleAgentOffers[botId], "human-2");
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "human-2").pendingDoubleAgentOffers.includes(botId), true);
+});
+
+test("an infiltrator cannot recruit a human infiltrator", () => {
+  let session;
+  for (let seed = 1; seed < 500; seed += 1) {
+    const candidate = sessionApi.createGlasshouseSession(seed, [
+      { id: "human-1", name: "Player one" }, { id: "human-2", name: "Player two" }
+    ]);
+    if (candidate.operations[0].scenario.players[0].allegiance === "infiltrator" &&
+        candidate.operations[0].scenario.players[1].allegiance === "operator") { session = candidate; break; }
+  }
+  assert.ok(session);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-2", text: "My exact clue: position 1 is ◆." });
+  for (const [botId, recipient] of Object.entries(session.doubleAgentOffers)) {
+    assert.equal(recipient, "human-2");
+    assert.equal(session.operations[0].scenario.players[session.seats.find(seat => seat.id === recipient).seat].allegiance, "operator");
+  }
+});
