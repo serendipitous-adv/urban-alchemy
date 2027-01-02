@@ -724,9 +724,7 @@ function shell(content: string): string {
   const avatarUrl = currentPlayerProfile?.avatar_path
     ? getPlayerAssetUrl(currentPlayerProfile.avatar_path)
     : "";
-  const avatarMarkup = avatarUrl
-    ? `<img src="${escapeHtml(avatarUrl)}" alt="" />`
-    : "◉";
+  const avatarMarkup = `<span class="ua-player-presence" data-player-presence data-player-id="${escapeHtml(playerId)}" data-online="${getOnlinePlayerIds().has(playerId)}"><span class="avatar-image">${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" />` : "◉"}</span><i class="ua-online-dot" aria-label="Online" aria-hidden="${!getOnlinePlayerIds().has(playerId)}"></i></span>`;
   const identityLabel = identityKind === "EMAIL-LINKED PLAYER"
     ? "Signed-in player profile"
     : identityKind === "GUEST PLAYER"
