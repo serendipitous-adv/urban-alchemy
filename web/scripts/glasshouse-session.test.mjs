@@ -102,3 +102,14 @@ test("character dialogue preserves explicit clue facts when volunteering informa
   const clueMessages = session.messages.filter(message => message.kind === "public" && /exact clue:|exclusion clue:/i.test(message.text));
   assert.ok(clueMessages.length > 0);
 });
+
+test("characters react again to each new player message without repeating on idle calls", () => {
+  const session = sessionApi.createGlasshouseSession(221, [{ id: "human-1", name: "Player" }]);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "I have a theory about the first gate." });
+  const firstCount = session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length;
+  assert.equal(firstCount, 5);
+  sessionApi.runGlasshouseCharacters(session);
+  assert.equal(session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length, firstCount);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "I have reconsidered that theory." });
+  assert.equal(session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length, 10);
+});
