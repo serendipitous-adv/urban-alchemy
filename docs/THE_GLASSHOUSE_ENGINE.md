@@ -1,0 +1,74 @@
+# The Glasshouse — Game Engine
+
+## Product contract
+
+The Glasshouse is one game with one ruleset. It supports 1–10 human players. The crew contains at least six seats; unoccupied seats are filled by deterministic scripted characters. Online and in-person play use the same information, actions, resolution, scoring, and victory conditions. A human can occupy either allegiance.
+
+No generative AI service or external AI API is used. Simulated characters are driven by local, deterministic decision policies and authored dialogue.
+
+The graphics engine is a later, separate presentation layer. It must not own game rules or outcomes.
+
+## Current implementation milestone
+
+The TypeScript rules module at `web/src/minigames/glasshouse-engine.ts` provides the first deterministic rules foundation:
+
+- Validates human and crew counts.
+- Assigns the correct number of infiltrators.
+- Generates a three-symbol solution from five symbols.
+- Creates one private clue per player.
+- Gives three distinct Operators exact clues covering all three positions.
+- Gives additional Operators truthful exclusion clues.
+- Gives each infiltrator a false exact clue.
+- Exhaustively checks all 125 possible sequences to ensure the complete loyal clue set identifies exactly one solution.
+- Verifies that no individual clue reveals the entire sequence.
+- Resolves plurality submissions, ties, abstentions, and group victory.
+- Produces reproducible scenarios from integer seeds.
+
+The authored dialogue module at `web/src/minigames/glasshouse-dialogue.ts` adds a deterministic voice-and-context layer. It contains five distinct voices and scripted lines for briefing, uncertainty, proposals, disagreement, suspicion, deflection, alliances, commitments, success, failure, accusations, and endings. Dialogue selection is seeded and repeatable. It does not change rules, actions, hidden information, or outcomes.
+
+This remains a foundation milestone, not yet the complete playable game. It does not yet implement chat transport, autonomous character decision policies, persistent multiplayer sessions, or the graphics layer.
+
+## Dialogue direction
+
+The default comedic register is high-standard spoken deadpan: procedural language, understatement, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Lines are written to be spoken by real players to one another, not merely displayed as interface flavour. Every line must land as a genuinely funny joke or a strong comic setup; mildly quirky, merely clever, generic, filler, and explanatory lines are rejected. A line must work aloud without relying on an animation, narrator, or visual punchline. The joke must be clear on first hearing and give the other player something to respond to. Humor must never obscure an instruction, clue, deadline, valid action, or resolution. Mechanical messages remain explicit; character dialogue may react to them but cannot replace them. Treat the dialogue library as curated material, not a quota: fewer excellent lines are better than a large bank of average ones.
+
+## Scenario rules
+
+Symbol order is fixed: Diamond, Circle, Triangle, Square, Star. A sequence contains three symbols; position matters.
+
+Crew sizing:
+- 1–6 human players: six total crew seats.
+- 7 human players: seven total seats.
+- 8 human players: eight total seats.
+- 9 human players: nine total seats.
+- 10 human players: ten total seats.
+
+Crew allegiance:
+- Six or seven crew: one infiltrator.
+- Eight to ten crew: two infiltrators.
+
+The scenario generator is deterministic for a given seed and human-player count. The correct sequence and all hidden information are immutable after scenario creation.
+
+## Resolution contract
+
+Each player may submit one complete three-symbol sequence or abstain. Invalid submissions are ignored by the pure resolver and must be rejected at the UI/action boundary. The most-submitted valid sequence is attempted. A tie for the highest vote or zero valid submissions fails the operation. The gate opens only if the unique plurality sequence exactly matches the secret sequence.
+
+Operators win the group game after at least three of four gates open. Infiltrators win otherwise.
+
+## Required next milestones
+
+1. Build deterministic character decision policies and expand the authored contextual dialogue library.
+2. Implement the chat-first playable client and solo sessions.
+3. Implement secure shared multiplayer sessions so human players use the same action contract as simulated players.
+4. Add persistence, reconnect handling, deadlines, scoring, final accusations, and complete session replay.
+5. Add regression tests for the complete game and run the full repository build.
+6. Build the separate Glasshouse graphics engine only after the game is playable and validated.
+
+## Non-negotiable architecture
+
+- Human and simulated players submit the same validated action types.
+- Character dialogue never determines game state; the rules engine does.
+- Hidden information is never sent to a client that is not entitled to see it.
+- The browser must not be trusted to resolve operations or award progression.
+- No external AI API, network-loaded dialogue, or third-party runtime dependency.
+- The graphics layer consumes game state and emits player actions; it does not decide outcomes.
