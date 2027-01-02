@@ -52,11 +52,13 @@ export function chooseGlasshouseCharacterDecision(
   profile: GlasshouseCharacterProfile,
   context: GlasshousePolicyContext
 ): GlasshouseCharacterDecision {
-  const roll = stableRoll(context);
+  const temperamentBias: Record<GlasshouseCharacterProfile["temperament"], number> = { methodical: 3, dry: 11, warm: 17, grandiose: 23, skeptical: 29, diplomatic: 7, blunt: 31, curious: 13, wary: 19 };
+  const roll = (stableRoll(context) + profile.riskTolerance * 7 + temperamentBias[profile.temperament]) % 100;
   const targetSeat = context.otherSeatCount > 0
     ? (context.seat + 1 + (roll % context.otherSeatCount)) % (context.otherSeatCount + 1)
     : null;
-  if (!context.hasSharedClue && (profile.objective === "verify" || profile.objective === "protect" || roll < 28)) {
+  const volunteerThreshold = profile.objective === "connect" ? 18 : 28;
+  if (!context.hasSharedClue && (profile.objective === "verify" || profile.objective === "protect" || roll < volunteerThreshold)) {
     return { intent: "share_clue", moment: "proposal", targetSeat: null, shareClue: true };
   }
   if (context.allegiance === "infiltrator") {
