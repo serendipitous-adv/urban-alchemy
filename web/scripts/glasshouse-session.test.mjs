@@ -136,3 +136,23 @@ test("an operator can accept an infiltrator's private double-agent offer", () =>
   sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: session.operations[0].scenario.solution });
   assert.deepEqual(Array.from(session.operations[0].submissions[botId]), Array.from(session.operations[0].scenario.solution));
 });
+
+
+test("accepted defection remains private and does not reveal the agent publicly", () => {
+  let session;
+  for (let seed = 1; seed < 100; seed += 1) {
+    const candidate = sessionApi.createGlasshouseSession(seed, [
+      { id: "human-1", name: "Player" }, { id: "human-2", name: "Second player" }
+    ]);
+    if (candidate.operations[0].scenario.players[0].allegiance === "operator") { session = candidate; break; }
+  }
+  assert.ok(session);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "My exact clue: position 1 is ◆." });
+  const [botId, recipient] = Object.entries(session.doubleAgentOffers)[0] ?? [];
+  assert.equal(recipient, "human-1");
+  const publicBefore = session.messages.filter(message => message.kind !== "private").length;
+  sessionApi.applyGlasshouseAction(session, { type: "accept_double_agent", playerId: "human-1", botId });
+  assert.equal(session.messages.filter(message => message.kind !== "private").length, publicBefore);
+  assert.equal(session.messages.some(message => message.kind === "private" && message.from === botId && message.to === "human-1" && /agreement is accepted/i.test(message.text)), true);
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "human-2").messages.some(message => message.kind === "private" && message.from === botId && /agreement is accepted/i.test(message.text)), false);
+});
