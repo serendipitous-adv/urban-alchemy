@@ -26,13 +26,12 @@ export async function findMessageRecipient(handle: string): Promise<MessagePlaye
 
 export async function searchMessagePlayers(query: string): Promise<MessagePlayer[]> {
   const normalized = query.trim().replace(/^@/, "").toLowerCase();
-  if (!normalized) return [];
   const client = requireSupabase();
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError) throw authError;
   if (!auth.user) throw new Error("Sign in to search for players.");
   const { data, error } = await (client as any).from("profiles")
-    .select("id,display_name,handle,avatar_path").ilike("handle", normalized + "%")
+    .select("id,display_name,handle,avatar_path").ilike("handle", normalized ? normalized + "%" : "%")
     .neq("id", auth.user.id).order("handle", { ascending: true }).limit(6);
   if (error) throw error;
   return (data ?? []) as MessagePlayer[];

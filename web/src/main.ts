@@ -1,4 +1,5 @@
 import "./styles.css";
+import { initializeGlobalMentionAutocomplete } from "./services/mentionAutocomplete";
 import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
@@ -49,6 +50,7 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root not found");
 
 initializeLobbySprite();
+initializeGlobalMentionAutocomplete();
 void preloadBackgroundRadio();
 
 type AppRoute = { module: ModuleId | null; tab: string; compose: boolean };
@@ -2098,24 +2100,6 @@ app.addEventListener("input", (event: Event) => {
   if (target.id === "player-directory-search") { const results = document.querySelector<HTMLElement>("#player-directory-results"); if (results) results.innerHTML = renderDiscoverablePlayerCards(target.value); return; }
   if (target.id === "player-guide-search") { const template = document.createElement("template"); template.innerHTML = renderPlayerGuide(target.value); const results = document.querySelector<HTMLElement>("#player-guide-results"); const count = document.querySelector<HTMLElement>(".player-guide-result-count"); const nextResults = template.content.querySelector<HTMLElement>("#player-guide-results"); const nextCount = template.content.querySelector<HTMLElement>(".player-guide-result-count"); if (results && nextResults) results.innerHTML = nextResults.innerHTML; if (count && nextCount) count.textContent = nextCount.textContent; return; }
   if (target.id === "quest-search") { handleQuestPageSearch(target.value); return; }
-  if (target.id === "messenger-recipient-input") {
-    const sequence = ++composeSearchSequence;
-    const query = target.value.split(",").at(-1)?.trim() ?? "";
-    const list = document.querySelector<HTMLElement>("#messenger-player-suggestions");
-    if (list) { list.hidden = true; list.innerHTML = ""; }
-    if (!query.replace(/^@/, "")) return;
-    void searchMessagePlayers(query).then(players => {
-      if (sequence !== composeSearchSequence || !composeOpen) return;
-      const current = document.querySelector<HTMLElement>("#messenger-player-suggestions");
-      if (!current) return;
-      current.innerHTML = players.length ? players.map(person => { const avatar = person.avatar_path ? `<img class="messenger-suggestion-avatar" src="${escapeHtml(getPlayerAssetUrl(person.avatar_path))}" alt="" loading="lazy">` : `<span class="messenger-suggestion-avatar messenger-suggestion-avatar-fallback" aria-hidden="true">◉</span>`; return `<button type="button" class="messenger-player-suggestion" data-player-suggestion="${escapeHtml(person.handle ?? "")}">${avatar}<span class="messenger-suggestion-copy"><strong>${escapeHtml(person.display_name || "Player")}</strong><small>@${escapeHtml(person.handle ?? "")}</small></span></button>`; }).join("") : "<p>No matching players. Check the handle and try again.</p>";
-      current.hidden = false;
-    }).catch(() => {
-      if (sequence !== composeSearchSequence) return;
-      const current = document.querySelector<HTMLElement>("#messenger-player-suggestions");
-      if (current) { current.textContent = "Player search is temporarily unavailable. You can still enter an exact handle."; current.hidden = false; }
-    });
-  }
   const form = target.closest<HTMLFormElement>("#guild-create-form");
   if (form) saveGuildDraftFromForm(form);
 });
