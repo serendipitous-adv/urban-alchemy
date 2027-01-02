@@ -1,5 +1,6 @@
 import { createGlasshouseSession, getGlasshousePlayerView, applyGlasshouseAction, GLASSHOUSE_PLAYER_AVATARS, type GlasshouseSession } from "./glasshouse-session";
 import type { GlasshouseSymbol } from "./glasshouse-engine";
+import { glasshouseOperationBriefing } from "./glasshouse-dialogue";
 
 const root = document.querySelector<HTMLDivElement>("#glasshouse-demo");
 if (!root) throw new Error("Glasshouse demo root is missing.");
