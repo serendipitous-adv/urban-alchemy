@@ -894,7 +894,7 @@ html,body{overscroll-behavior-y:contain}
 
 /* Player avatars in the message recipient autocomplete */
 #messenger-player-suggestions .messenger-player-suggestion { display:flex; align-items:center; gap:10px; width:100%; text-align:left; }
-.messenger-suggestion-avatar { width:38px; height:38px; flex:0 0 38px; border-radius:50%; object-fit:cover; background:var(--panel-raised, #242424); border:1px solid var(--line, rgba(150,180,150,.25)); }
+.messenger-suggestion-avatar { width:38px; height:38px; flex:0 0 38px; border-radius:50%; object-fit:cover; background:var(--panel-raised, #242424); border:1px solid var(--line, rgba(171,171,171,0.25)); }
 .messenger-suggestion-avatar-fallback { display:grid; place-items:center; color:var(--muted, #a6a6a6); font-size:19px; }
 .messenger-suggestion-copy { display:flex; flex-direction:column; min-width:0; gap:2px; }
 .messenger-suggestion-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -2093,7 +2093,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 /* Site-wide player-facing problem reporting */
 .ua-problem-report-trigger{
   position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:1200;
-  border:1px solid rgba(147,205,153,.55);border-radius:999px;padding:11px 15px;
+  border:1px solid rgba(189,189,189,0.55);border-radius:999px;padding:11px 15px;
   color:#eaeaea;background:rgba(5,18,12,.94);box-shadow:0 8px 28px rgba(0,0,0,.38);
   font:700 10px var(--mono,monospace);letter-spacing:.8px;cursor:pointer;
 }
@@ -2104,7 +2104,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 }
 .ua-problem-report-dialog{
   position:relative;width:min(100%,520px);max-height:min(88dvh,760px);overflow:auto;
-  padding:26px;border:1px solid rgba(126,178,132,.42);border-radius:18px;
+  padding:26px;border:1px solid rgba(164,164,164,0.42);border-radius:18px;
   color:#eaeaea;background:linear-gradient(150deg,#1f1f1f,#0c0c0c 72%);
   box-shadow:0 24px 90px rgba(0,0,0,.65);
 }
@@ -2136,11 +2136,11 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 
 /* Player directory — displayed inside the existing Players instrument utility. */
 .player-directory-search-label { display:block; margin:1.2rem 0 .45rem; color:var(--muted,#999999); font-size:.68rem; letter-spacing:.14em; }
-.player-directory-search { width:100%; min-height:48px; padding:.8rem 1rem; border:1px solid rgba(120,190,150,.3); border-radius:10px; background:rgba(4,15,13,.72); color:inherit; font:inherit; }
+.player-directory-search { width:100%; min-height:48px; padding:.8rem 1rem; border:1px solid rgba(172,172,172,0.3); border-radius:10px; background:rgba(4,15,13,.72); color:inherit; font:inherit; }
 .player-directory-results { display:grid; gap:.65rem; margin-top:1rem; }
-.player-directory-card { display:flex; align-items:center; gap:.85rem; width:100%; padding:.85rem; border:1px solid rgba(120,190,150,.2); border-radius:12px; background:rgba(8,25,21,.66); color:inherit; text-align:left; cursor:pointer; }
-.player-directory-card:hover,.player-directory-card:focus-visible { border-color:rgba(120,220,160,.65); background:rgba(12,39,30,.82); }
-.player-directory-avatar { display:grid; place-items:center; flex:0 0 46px; width:46px; height:46px; overflow:hidden; border-radius:50%; background:rgba(120,190,150,.12); color:#c7c7c7; }
+.player-directory-card { display:flex; align-items:center; gap:.85rem; width:100%; padding:.85rem; border:1px solid rgba(172,172,172,0.2); border-radius:12px; background:rgba(8,25,21,.66); color:inherit; text-align:left; cursor:pointer; }
+.player-directory-card:hover,.player-directory-card:focus-visible { border-color:rgba(194,194,194,0.65); background:rgba(33,33,33,0.82); }
+.player-directory-avatar { display:grid; place-items:center; flex:0 0 46px; width:46px; height:46px; overflow:hidden; border-radius:50%; background:rgba(172,172,172,0.12); color:#c7c7c7; }
 .player-directory-avatar img { width:100%; height:100%; object-fit:cover; }
 .player-directory-copy { display:grid; min-width:0; gap:.2rem; flex:1; }
 .player-directory-copy strong { overflow-wrap:anywhere; }
@@ -2169,7 +2169,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 
 
 /* Player network: compact followers HUD and followed-player feed. */
-.player-followers-hud{margin:18px 0 22px;padding:12px 14px;border:1px solid rgba(120,190,150,.28);border-radius:10px;background:linear-gradient(145deg,rgba(12,31,23,.92),rgba(5,16,12,.9))}
+.player-followers-hud{margin:18px 0 22px;padding:12px 14px;border:1px solid rgba(172,172,172,0.28);border-radius:10px;background:linear-gradient(145deg,rgba(12,31,23,.92),rgba(5,16,12,.9))}
 .player-followers-hud-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .player-followers-hud-heading>small{color:#909090;font:8px var(--mono,monospace);letter-spacing:.08em}
 .player-followers-hud>p{margin:0;color:var(--muted,#a9a9a9);font-size:11px;line-height:1.5}
@@ -2180,7 +2180,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 .player-followers-chip img{width:100%;height:100%;object-fit:cover}
 .player-followers-chip strong{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:500}
 .player-feed-list{display:grid;gap:12px;margin-top:14px}
-.player-feed-card{padding:14px;border:1px solid rgba(120,190,150,.24);border-radius:10px;background:linear-gradient(145deg,rgba(10,26,19,.94),rgba(5,14,10,.96))}
+.player-feed-card{padding:14px;border:1px solid rgba(172,172,172,0.24);border-radius:10px;background:linear-gradient(145deg,rgba(10,26,19,.94),rgba(5,14,10,.96))}
 .player-feed-author{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .player-feed-author-link{display:flex;align-items:center;gap:9px;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 .player-feed-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;overflow:hidden;border:1px solid #6b6b6b;border-radius:50%;background:#1e1e1e;color:#c8c8c8}
@@ -2374,7 +2374,7 @@ button:not(.text-action):not(.workspace-tab):not(.instrument-control):active{
 }
 .ua-guest-reminder-dialog{
   position:relative;width:min(100%,480px);padding:27px;
-  border:1px solid rgba(126,178,132,.48);border-radius:16px;
+  border:1px solid rgba(164,164,164,0.48);border-radius:16px;
   color:#eaeaea;background:linear-gradient(150deg,#242424,#0d0d0d 74%);
   box-shadow:0 24px 90px rgba(0,0,0,.68);
 }
