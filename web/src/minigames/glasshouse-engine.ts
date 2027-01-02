@@ -24,7 +24,7 @@ export type GlasshouseScenario = {
 };
 
 const ROLES: GlasshouseRole[] = ["navigator", "decoder", "engineer", "analyst", "liaison"];
-const SYMBOL_ORDER = new Map<GlasshouseSymbol, number>(GLASSHOUSE_SYMBOLS.map((symbol, index) => [symbol, index]));
+const SYMBOL_ORDER = new Map<GlasshouseSymbol, number>(GLASSHOUSE_SYMBOLS.map((symbol, index) => [symbol, index] as const));
 
 function makeRandom(seed: number): () => number {
   let state = (seed >>> 0) || 0x6d2b79f5;
