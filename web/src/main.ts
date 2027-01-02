@@ -4,7 +4,8 @@ import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { startPlayerPresence, stopPlayerPresence, getOnlinePlayerIds } from "./services/onlinePresence";
-import { getRadioState, preloadBackgroundRadio, toggleBackgroundRadio, pauseBackgroundRadio, resumeBackgroundRadio, skipBackgroundRadio } from "./services/backgroundRadio";
+import { getRadioState, preloadBackgroundRadio, toggleBackgroundRadio, pauseBackgroundRadio, resumeBackgroundRadio, skipBackgroundRadio, setBackgroundRadioVolume } from "./services/backgroundRadio";
+import { initializeRadioVisualizer } from "./services/radioVisualizer";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { getMyPreferences, saveMyPreferences } from "./services/preferences";
@@ -53,17 +54,18 @@ initializeLobbySprite();
 initializeGlobalMentionAutocomplete();
 void preloadBackgroundRadio();
 
-type AppRoute = { module: ModuleId | null; tab: string; compose: boolean };
+type AppRoute = { module: ModuleId | null; tab: string; compose: boolean; radio: boolean };
 function parseAppRoute(): AppRoute {
   const raw = window.location.hash.replace(/^#\/?/, "");
-  if (!raw) return { module: hasPendingGuildInvite() ? "guilds" : null, tab: hasPendingGuildInvite() ? "Explore" : "Overview", compose: false };
+  if (!raw) return { module: hasPendingGuildInvite() ? "guilds" : null, tab: hasPendingGuildInvite() ? "Explore" : "Overview", compose: false, radio: false };
   const [path, query = ""] = raw.split("?");
   const [modulePart, tabPart] = path.split("/");
   const module = modules.some(item => item.id === modulePart) ? modulePart as ModuleId : null;
   const params = new URLSearchParams(query);
-  return { module, tab: decodeURIComponent(tabPart || "Console"), compose: module === "communications" && params.get("compose") === "1" };
+  return { module, tab: decodeURIComponent(tabPart || "Console"), compose: module === "communications" && params.get("compose") === "1", radio: modulePart === "radio" };
 }
 let activeModule: ModuleId | null = parseAppRoute().module;
+let radioConsoleOpen = parseAppRoute().radio;
 let selectedTab = parseAppRoute().tab;
 let composeOpen = parseAppRoute().compose;
 let hasLobbyHistoryEntry = activeModule === null;
@@ -337,6 +339,7 @@ function returnToLobbyFromNavigation(): void {
 function restoreRouteFromLocation(): void {
   const route = parseAppRoute();
   activeModule = route.module;
+  radioConsoleOpen = route.radio;
   if (route.module !== "quests") resetQuestWorkspace();
   selectedTab = route.tab;
   composeOpen = route.compose;
@@ -355,7 +358,7 @@ if (!window.location.hash) {
 }
 
 window.addEventListener("beforeunload", (event: BeforeUnloadEvent) => {
-  if (activeModule !== null) return;
+  if (activeModule !== null || radioConsoleOpen) return;
   // Use the browser's native leave-page prompt. Custom confirm dialogs from
   // popstate are suppressed in some mobile browsers, allowing accidental exit.
   event.preventDefault();
@@ -782,7 +785,7 @@ function lobby(): string {
     <button class="instrument-control" data-module="hall-of-fame" data-tile-key="lobby" data-tile-id="hall-of-fame" style="--tile-index:${modules.length}"><span class="instrument-control-index">${String(modules.length + 1).padStart(2,"0")}</span><span class="tile-icon">${moduleById("hall-of-fame").icon}</span><span class="tile-copy"><strong>Hall of Fame</strong></span><span class="tile-arrow">↗</span></button>
     ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot}"><span class="instrument-control-index">${String(modules.length + slot + 1).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}
     <div class="ua-radio-tile" role="group" aria-label="Background Radio" style="--tile-index:${modules.length + 3}">
-      <button class="instrument-control ua-radio-instrument" type="button" data-ua-radio-toggle aria-label="${getRadioState().playing ? "Turn Background Radio off" : "Turn Background Radio on"}" aria-pressed="${getRadioState().playing}" title="${getRadioState().error || (getRadioState().playing ? "Background Radio · On · " + getRadioState().title : "Background Radio · Off")}"><span class="instrument-control-index">${String(modules.length + 4).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span class="tile-copy"><strong>Background Radio</strong><small class="ua-radio-instrument-status">${getRadioState().playing ? "ON AIR" : getRadioState().error ? "CHECK STATION" : "OFF"}</small></span><span class="tile-arrow" aria-hidden="true">${getRadioState().playing ? "Ⅱ" : "♪"}</span></button>
+      <button class="instrument-control ua-radio-instrument" type="button" data-ua-radio-open aria-label="Open Background Radio listening room" aria-pressed="${getRadioState().playing}" title="${getRadioState().error || (getRadioState().playing ? "Background Radio · On · " + getRadioState().title : "Background Radio · Off")}"><span class="instrument-control-index">${String(modules.length + 4).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span class="tile-copy"><strong>Background Radio</strong><small class="ua-radio-instrument-status">${getRadioState().playing ? "ON AIR" : getRadioState().error ? "CHECK STATION" : "OFF"}</small></span><span class="tile-arrow" aria-hidden="true">${getRadioState().playing ? "Ⅱ" : "♪"}</span></button>
       <div class="ua-radio-transport" aria-label="Playback controls">
         <button type="button" data-ua-radio-previous aria-label="Previous track" title="Previous track" ${getRadioState().playing ? "" : "disabled"}><span aria-hidden="true">|◀</span></button>
         <button type="button" data-ua-radio-playback aria-label="${getRadioState().paused ? "Play" : "Pause"}" title="${getRadioState().paused ? "Play" : "Pause"}" ${getRadioState().playing ? "" : "disabled"}><span class="ua-radio-playback-icon" aria-hidden="true">${getRadioState().paused ? "▶" : "Ⅱ"}</span></button>
@@ -1091,6 +1094,21 @@ function instrumentConsole(id: ModuleId): string {
       </div></section>
       <div class="lobby-footnote"><span>SELECT AN INSTRUMENT CONTROL.</span><span>EVERYTHING STARTS SOMEWHERE.</span></div>
     </section>`;
+}
+
+function radioConsoleWorkspace(): string {
+  const state = getRadioState();
+  return `<section class="module-workspace ua-radio-console" aria-label="Background Radio listening console">
+    <button class="return-button" type="button" data-action="radio-back"><span>←</span> RETURN TO FIELD CONSOLE</button>
+    <div class="welcome-row module-hero"><div><span class="section-index">URBAN ALCHEMY / FIELD FREQUENCY</span><h1><em>Listening room</em></h1><p class="intro">A living soundscape from the world in progress.</p></div></div>
+    <section class="ua-radio-deck" aria-label="Live audio visualization and radio instruments"><div class="ua-radio-visual-stage"><canvas id="ua-radio-visualizer" aria-label="Live audio-reactive visualization" role="img"></canvas><div class="ua-radio-visual-overlay"><span class="ua-radio-kicker">FIELD FREQUENCY / 001</span><strong class="ua-radio-track-title" data-ua-radio-title>${escapeHtml(state.title || "THE WORLD, IN RESONANCE")}</strong><span class="ua-radio-track-state" data-ua-radio-status>${state.playing ? state.paused ? "PAUSED" : "ON AIR" : "STANDBY"}</span></div></div>
+    <div class="ua-radio-instrument-grid"><button class="instrument-control" type="button" data-ua-radio-previous ${state.playing ? "" : "disabled"}><span class="instrument-control-index">01</span><span class="tile-icon">|◀</span><span class="tile-copy"><strong>Previous</strong><small>PREVIOUS TRACK</small></span></button>
+    <button class="instrument-control" type="button" data-ua-radio-playback ${state.playing ? "" : "disabled"}><span class="instrument-control-index">02</span><span class="tile-icon ua-radio-playback-icon">${state.paused ? "▶" : "Ⅱ"}</span><span class="tile-copy"><strong>${state.paused ? "Play" : "Pause"}</strong><small>PLAYBACK</small></span></button>
+    <button class="instrument-control" type="button" data-ua-radio-next ${state.playing ? "" : "disabled"}><span class="instrument-control-index">03</span><span class="tile-icon">▶|</span><span class="tile-copy"><strong>Next</strong><small>NEXT TRACK</small></span></button>
+    <button class="instrument-control" type="button" data-ua-radio-toggle aria-pressed="${state.playing}"><span class="instrument-control-index">04</span><span class="tile-icon">◉</span><span class="tile-copy"><strong>${state.playing ? "Radio on" : "Start radio"}</strong><small>STATION POWER</small></span></button>
+    <label class="instrument-control ua-radio-volume-tile"><span class="instrument-control-index">05</span><span class="tile-icon">◖</span><span class="tile-copy"><strong>Volume</strong><small>OUTPUT LEVEL</small><input type="range" min="0" max="100" value="28" data-ua-radio-volume aria-label="Radio volume"></span></label>
+    <div class="instrument-control ua-radio-station-tile"><span class="instrument-control-index">06</span><span class="tile-icon">◎</span><span class="tile-copy"><strong>Field frequency</strong><small data-ua-radio-station>${state.kind === "dj" ? "STATION VOICE" : state.kind === "music" ? "MUSIC TRANSMISSION" : "AWAITING SIGNAL"}</small></span></div></div></section>
+    <p class="lobby-footnote"><span>LISTEN CLOSELY.</span><span>THE WORLD HAS A FREQUENCY.</span></p></section>`;
 }
 
 function workspace(id: ModuleId): string {
@@ -1792,7 +1810,7 @@ document.addEventListener("pointerup", event => {
 function render(): void {
   cleanupQuestMiniGamePreview();
   const immersivePlayer = false;
-  const mainMarkup = accountDeactivated ? deactivatedAccountPage() : shell(activeModule ? workspace(activeModule) : lobby());
+  const mainMarkup = accountDeactivated ? deactivatedAccountPage() : shell(radioConsoleOpen ? radioConsoleWorkspace() : activeModule ? workspace(activeModule) : lobby());
   app!.innerHTML = (immersivePlayer ? immersivePlayerPage() : mainMarkup) + (accountDeactivated ? "" : forumPostDialogMarkup() + playerActionMenuMarkup() + playerActionConfirmMarkup() + problemReportMarkup() + guestSignInReminderMarkup() + awardPromptMarkup());
   // Bind Page Quest save controls directly after each render. The builder is
   // assembled through a template and moved into the console's keyboard surface;
@@ -1818,7 +1836,8 @@ function render(): void {
   // render() replaces the interface markup; reattach the persistent atmosphere
   // canvas to the shared app root so every module inherits the same web layer.
   initializeLobbySprite();
-  document.title = activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
+  if (radioConsoleOpen) initializeRadioVisualizer();
+  document.title = radioConsoleOpen ? "Background Radio — Urban Alchemy" : activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
 
@@ -2435,6 +2454,9 @@ app.addEventListener("click", (event: MouseEvent) => {
     }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Party room action failed."; noticeHomeAction = false; render(); });
     return;
   }
+  if (target.dataset.action === "radio-back") { radioConsoleOpen = false; window.history.pushState({ uaNavigation: "radio-back" }, "", "#/"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (target.hasAttribute("data-ua-radio-open")) { radioConsoleOpen = true; window.history.pushState({ uaNavigation: "radio-console" }, "", "#/radio/Console"); render(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (target.matches("[data-ua-radio-volume]")) { setBackgroundRadioVolume(Number((target as HTMLInputElement).value) / 100); return; }
   if (target.dataset.action === "refresh-hall-of-fame") { void refreshHallOfFameLeaderboard(); return; }
   if (target.dataset.contextTab) target.dataset.tab = target.dataset.contextTab;
   if (target.dataset.questAction) { void Promise.resolve(handleQuestPageAction(target.dataset.questAction, target)).then(() => { if (target.dataset.questAction === "new" || target.dataset.questAction === "edit") navigateToTab("Create"); else if (target.dataset.questAction === "cancel-builder" || target.dataset.questAction === "back") navigateToTab("Explore"); render(); }).catch(error => { rememberProblemError("APP ACTION", error); notice = error instanceof Error ? error.message : "Quest action could not be completed."; render(); }); return; }
@@ -2926,6 +2948,10 @@ app.addEventListener("click", event => {
 
 window.addEventListener("ua:radio-state", event => {
   const state = (event as CustomEvent<{ playing: boolean; paused: boolean; title: string; kind: string | null; error: string }>).detail;
+  document.querySelectorAll<HTMLElement>("[data-ua-radio-open]").forEach(button => { button.setAttribute("aria-pressed", String(state.playing)); button.title = state.playing ? "Open listening room · " + state.title : "Open listening room"; });
+  document.querySelectorAll<HTMLElement>("[data-ua-radio-title]").forEach(el => { el.textContent = state.title || "THE WORLD, IN RESONANCE"; });
+  document.querySelectorAll<HTMLElement>("[data-ua-radio-status]").forEach(el => { el.textContent = state.playing ? state.paused ? "PAUSED" : "ON AIR" : "STANDBY"; });
+  document.querySelectorAll<HTMLElement>("[data-ua-radio-station]").forEach(el => { el.textContent = state.kind === "dj" ? "STATION VOICE" : state.kind === "music" ? "MUSIC TRANSMISSION" : "AWAITING SIGNAL"; });
   document.querySelectorAll<HTMLButtonElement>("[data-ua-radio-toggle]").forEach(button => {
     button.setAttribute("aria-pressed", String(state.playing));
     button.setAttribute("aria-label", state.playing ? "Turn background radio off" : "Turn background radio on");
