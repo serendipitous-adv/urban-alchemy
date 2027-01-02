@@ -39,7 +39,7 @@
     "test:minigame-contributions": "node --test scripts/minigame-contributions.test.mjs",
     "test:bloomcraft-community": "node --test scripts/bloomcraft-community.test.mjs",
     "test:background-radio": "node --test scripts/background-radio.test.mjs",
-    "test:glasshouse": "node --test scripts/glasshouse-engine.test.mjs scripts/glasshouse-dialogue.test.mjs"
+    "test:glasshouse": "node --test scripts/glasshouse-engine.test.mjs scripts/glasshouse-dialogue.test.mjs scripts/glasshouse-session.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.3",

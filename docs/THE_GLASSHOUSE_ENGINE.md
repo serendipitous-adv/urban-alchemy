@@ -26,11 +26,13 @@ The TypeScript rules module at `web/src/minigames/glasshouse-engine.ts` provides
 
 The authored dialogue module at `web/src/minigames/glasshouse-dialogue.ts` adds a deterministic voice-and-context layer. It contains five distinct voices and scripted lines for briefing, uncertainty, proposals, disagreement, suspicion, deflection, alliances, commitments, success, failure, accusations, and endings. Dialogue selection is seeded and repeatable. It does not change rules, actions, hidden information, or outcomes.
 
-This remains a foundation milestone, not yet the complete playable game. It does not yet implement chat transport, autonomous character decision policies, persistent multiplayer sessions, or the graphics layer.
+The clock-free session layer at `web/src/minigames/glasshouse-session.ts` now provides a playable rules loop: four generated operations, human and simulated seats, player-scoped private clue views, public and private chat actions, validated sequence submissions, scripted character clue-sharing, bot commitments, automatic operation resolution once every seat has submitted, and final group victory. Simulated characters speak when the host calls their policy step and commit only when a human player commits; no real-world clock advances the game.
+
+This is a deterministic local session engine, not yet a deployed shared multiplayer service. It does not provide cross-device transport, server-authoritative persistence, reconnects, or a production chat UI. The session object contains secrets and must remain server-side; clients receive only `getGlasshousePlayerView` output.
 
 ## Dialogue direction
 
-The default comedic register is high-standard spoken deadpan: procedural language, understatement, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Lines are written to be spoken by real players to one another, not merely displayed as interface flavour. Every line must land as a genuinely funny joke or a strong comic setup; mildly quirky, merely clever, generic, filler, and explanatory lines are rejected. A line must work aloud without relying on an animation, narrator, or visual punchline. The joke must be clear on first hearing and give the other player something to respond to. Humor must never obscure an instruction, clue, deadline, valid action, or resolution. Mechanical messages remain explicit; character dialogue may react to them but cannot replace them. Treat the dialogue library as curated material, not a quota: fewer excellent lines are better than a large bank of average ones.
+The default comedic register is high-standard spoken deadpan: procedural language, understatement, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Lines are written to be spoken by real players to one another, not merely displayed as interface flavour. Every line must land as a genuinely funny joke or a strong comic setup; mildly quirky, merely clever, generic, filler, and explanatory lines are rejected. A line must work aloud without relying on an animation, narrator, or visual punchline. The joke must be clear on first hearing and give the other player something to respond to. Humor must never obscure an instruction, clue, valid action, or resolution. Mechanical messages remain explicit; character dialogue may react to them but cannot replace them. Treat the dialogue library as curated material, not a quota: fewer excellent lines are better than a large bank of average ones.
 
 ## Scenario rules
 
@@ -60,7 +62,7 @@ Operators win the group game after at least three of four gates open. Infiltrato
 1. Build deterministic character decision policies and expand the authored contextual dialogue library.
 2. Implement the chat-first playable client and solo sessions.
 3. Implement secure shared multiplayer sessions so human players use the same action contract as simulated players.
-4. Add persistence, reconnect handling, deadlines, scoring, final accusations, and complete session replay.
+4. Add server-authoritative persistence, reconnect handling, individual scoring, final accusations, and complete session replay. There are no deadlines or time-based mechanics.
 5. Add regression tests for the complete game and run the full repository build.
 6. Build the separate Glasshouse graphics engine only after the game is playable and validated.
 
@@ -70,5 +72,6 @@ Operators win the group game after at least three of four gates open. Infiltrato
 - Character dialogue never determines game state; the rules engine does.
 - Hidden information is never sent to a client that is not entitled to see it.
 - The browser must not be trusted to resolve operations or award progression.
+- No countdowns, timers, response deadlines, speed bonuses, or clock-triggered state changes. Players advance the game through explicit actions.
 - No external AI API, network-loaded dialogue, or third-party runtime dependency.
 - The graphics layer consumes game state and emits player actions; it does not decide outcomes.

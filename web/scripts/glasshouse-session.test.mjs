@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+import ts from "typescript";
+
+async function load(path, dependencies = {}) {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  const compiled = ts.transpile(source, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
+  const sandbox = { exports: {}, module: { exports: {} }, require: name => dependencies[name] };
+  sandbox.exports = sandbox.module.exports;
+  vm.runInNewContext(compiled, sandbox, { filename: path });
+  return sandbox.module.exports;
+}
+const engine = await load("../src/minigames/glasshouse-engine.ts");
+const sessionApi = await load("../src/minigames/glasshouse-session.ts", { "./glasshouse-engine": engine });
+
+test("session creates four operations and fills unoccupied seats with simulated players", () => {
+  const session = sessionApi.createGlasshouseSession(44, [{ id: "human-1", name: "Player" }]);
+  assert.equal(session.operations.length, 4);
+  assert.equal(session.seats.length, 6);
+  assert.equal(session.seats.filter(seat => seat.human).length, 1);
+  assert.equal(session.seats.filter(seat => !seat.human).length, 5);
+  assert.match(session.messages[0].text, /no clocks and no deadlines/i);
+});
+
+test("player view reveals only that player's clue and infiltrators' solution", () => {
+  const session = sessionApi.createGlasshouseSession(77, [{ id: "human-1", name: "Player" }]);
+  const view = sessionApi.getGlasshousePlayerView(session, "human-1");
+  const hidden = session.operations[0].scenario;
+  assert.deepEqual(JSON.parse(JSON.stringify(view.clue)), JSON.parse(JSON.stringify(hidden.players[0].clue)));
+  if (view.role === "operator") assert.equal(view.infiltratorSolution, null);
+  else assert.deepEqual(Array.from(view.infiltratorSolution), Array.from(hidden.solution));
+  assert.equal("solution" in view, false);
+  assert.equal("scenario" in view, false);
+});
+
+test("private messages are visible only to sender and recipient", () => {
+  const session = sessionApi.createGlasshouseSession(13, [
+    { id: "one", name: "One" }, { id: "two", name: "Two" }
+  ]);
+  sessionApi.applyGlasshouseAction(session, { type: "private_message", playerId: "one", targetId: "two", text: "A private clue." });
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "one").messages.some(message => message.text === "A private clue."), true);
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "two").messages.some(message => message.text === "A private clue."), true);
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "glasshouse-bot-3").messages.some(message => message.text === "A private clue."), false);
+});
+
+test("human actions are validated and each player submits once per operation", () => {
+  const session = sessionApi.createGlasshouseSession(19, [{ id: "human-1", name: "Player" }, { id: "human-2", name: "Second player" }]);
+  assert.throws(() => sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: ["◆"] }));
+  sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: ["◆", "●", "▲"] });
+  assert.throws(() => sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: ["◆", "●", "▲"] }));
+});
+
+test("simulated characters act on demand and complete a solo operation without a clock", () => {
+  const session = sessionApi.createGlasshouseSession(31, [{ id: "human-1", name: "Player" }]);
+  sessionApi.runGlasshouseCharacters(session);
+  assert.equal(session.operations[0].submissions["glasshouse-bot-2"], undefined);
+  assert.equal(session.operations[0].resolved, false);
+  sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: session.operations[0].scenario.solution });
+  assert.equal(session.operations[0].resolved, true);
+  assert.equal(session.currentOperation, 1);
+  assert.equal(session.operations[1].resolved, false);
+});
+
+test("four operations resolve to exactly one group winner", () => {
+  const session = sessionApi.createGlasshouseSession(59, [{ id: "human-1", name: "Player" }]);
+  for (let index = 0; index < 4; index += 1) {
+    sessionApi.runGlasshouseCharacters(session);
+    const solution = session.operations[index].scenario.solution;
+    sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: solution });
+  }
+  assert.equal(session.finished, true);
+  assert.ok(["operators", "infiltrators"].includes(session.winner));
+  assert.equal(session.operations.every(operation => operation.resolved), true);
+});
+
+test("session rejects invalid player counts and duplicate player identities", () => {
+  assert.throws(() => sessionApi.createGlasshouseSession(1, []));
+  assert.throws(() => sessionApi.createGlasshouseSession(1, [
+    { id: "same", name: "One" }, { id: "same", name: "Two" }
+  ]));
+});
