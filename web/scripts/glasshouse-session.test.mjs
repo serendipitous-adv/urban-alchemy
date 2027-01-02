@@ -174,7 +174,8 @@ test("a double-agent pact is honored only when its recipient submits the true se
   assert.equal(recipient, "human-1");
   sessionApi.applyGlasshouseAction(session, { type: "accept_double_agent", playerId: "human-1", botId });
   assert.deepEqual(Array.from(sessionApi.getGlasshousePlayerView(session, "human-1").privateIntel), Array.from(solution));
-  const betrayal = ["◆", "●", "▲"].every((symbol, index) => symbol === solution[index]) ? ["●", "▲", "■"] : ["◆", "●", "▲"];
+  const betrayal = [...solution];
+  betrayal[0] = ["◆", "●", "▲", "■", "★"].find(symbol => symbol !== betrayal[0]);
   sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: betrayal });
   assert.equal(session.operations[0].submissions[botId], undefined, "bots wait for all human commitments");
   sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-2", sequence: solution });
