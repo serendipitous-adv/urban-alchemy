@@ -1,12 +1,13 @@
 import type { GlasshouseMessage, GlasshouseSeat } from "./glasshouse-session";
 
-export type GlasshouseDoubleAgentStatus = "unapproached" | "offer_pending" | "defected";
+export type GlasshouseDoubleAgentStatus = "unapproached" | "offer_pending" | "declined" | "defected";
 export type GlasshouseSocialProfile = {
   trust: Record<string, number>;
   suspicion: Record<string, number>;
   memory: number[];
   doubleAgent: GlasshouseDoubleAgentStatus;
   offeredTo: string | null;
+  rejectedBy: string[];
   claims: Record<string, string[]>;
 };
 
@@ -17,7 +18,7 @@ export function createGlasshouseSocialProfile(seats: readonly GlasshouseSeat[], 
     trust[seat.id] = 0;
     suspicion[seat.id] = 0;
   }
-  return { trust, suspicion, memory: [], doubleAgent: "unapproached", offeredTo: null, claims: {} };
+  return { trust, suspicion, memory: [], doubleAgent: "unapproached", offeredTo: null, rejectedBy: [], claims: {} };
 }
 
 const clamp = (value: number) => Math.max(-5, Math.min(5, value));
@@ -33,7 +34,7 @@ export function observeGlasshouseMessage(
   const next: GlasshouseSocialProfile = {
     trust: { ...state.trust }, suspicion: { ...state.suspicion },
     memory: [...state.memory, message.id], doubleAgent: state.doubleAgent,
-    offeredTo: state.offeredTo, claims: { ...state.claims }
+    offeredTo: state.offeredTo, rejectedBy: [...state.rejectedBy], claims: { ...state.claims }
   };
   const other = message.from === selfId ? message.to : message.from;
   if (!other || other === selfId || !(other in next.trust)) return next;
@@ -68,11 +69,16 @@ export function observeGlasshouseMessage(
 }
 
 export function offerGlasshouseDoubleAgent(state: GlasshouseSocialProfile, targetId: string): GlasshouseSocialProfile {
-  if (state.doubleAgent !== "unapproached" || !state.trust.hasOwnProperty(targetId)) throw new Error("A double-agent offer cannot be made in this state.");
+  if (!["unapproached", "declined"].includes(state.doubleAgent) || !Object.prototype.hasOwnProperty.call(state.trust, targetId) || state.rejectedBy.includes(targetId)) throw new Error("A double-agent offer cannot be made in this state.");
   return { ...state, doubleAgent: "offer_pending", offeredTo: targetId };
 }
 
 export function acceptGlasshouseDoubleAgent(state: GlasshouseSocialProfile, acceptingPlayerId: string): GlasshouseSocialProfile {
   if (state.doubleAgent !== "offer_pending" || state.offeredTo !== acceptingPlayerId) throw new Error("There is no double-agent offer for this player.");
   return { ...state, doubleAgent: "defected", offeredTo: null };
+}
+
+export function rejectGlasshouseDoubleAgent(state: GlasshouseSocialProfile, rejectingPlayerId: string): GlasshouseSocialProfile {
+  if (state.doubleAgent !== "offer_pending" || state.offeredTo !== rejectingPlayerId) throw new Error("There is no double-agent offer for this player.");
+  return { ...state, doubleAgent: "declined", offeredTo: null, rejectedBy: [...state.rejectedBy, rejectingPlayerId] };
 }

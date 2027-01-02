@@ -52,3 +52,14 @@ test("characters detect when one speaker reverses a specific clue claim", () => 
   assert.equal(state.suspicion["human-a"], 2);
   assert.equal(state.trust["human-a"], 0);
 });
+
+test("a declined approach cannot be repeated to the same player but may be redirected", () => {
+  let state = social.createGlasshouseSocialProfile(seats, "bot-b");
+  state = social.offerGlasshouseDoubleAgent(state, "human-a");
+  state = social.rejectGlasshouseDoubleAgent(state, "human-a");
+  assert.equal(state.doubleAgent, "declined");
+  assert.deepEqual(Array.from(state.rejectedBy), ["human-a"]);
+  assert.throws(() => social.offerGlasshouseDoubleAgent(state, "human-a"));
+  state.trust["human-c"] = 0;
+  assert.equal(social.offerGlasshouseDoubleAgent(state, "human-c").offeredTo, "human-c");
+});

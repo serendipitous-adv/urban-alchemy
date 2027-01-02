@@ -41,7 +41,7 @@ export type GlasshousePolicyContext = {
   hasSharedClue: boolean;
   trust?: Record<string, number>;
   suspicion?: Record<string, number>;
-  doubleAgent?: "unapproached" | "offer_pending" | "defected";
+  doubleAgent?: "unapproached" | "offer_pending" | "declined" | "defected";
   trustScore?: number;
   suspicionScore?: number;
 };
