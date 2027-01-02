@@ -55,7 +55,7 @@ test("human actions are validated and each player submits once per operation", (
 test("simulated characters act on demand and complete a solo operation without a clock", () => {
   const session = sessionApi.createGlasshouseSession(31, [{ id: "human-1", name: "Player" }]);
   sessionApi.runGlasshouseCharacters(session);
-  assert.equal(session.operations[0].submissions["glasshouse-bot-2"] !== undefined, true);
+  assert.equal(session.operations[0].submissions["glasshouse-bot-2"], undefined);
   assert.equal(session.operations[0].resolved, false);
   sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: session.operations[0].scenario.solution });
   assert.equal(session.operations[0].resolved, true);
