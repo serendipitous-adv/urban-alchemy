@@ -115,3 +115,15 @@ test("Background Radio exposes compact previous, play/pause, and next controls",
   assert.match(css, /\.ua-radio-transport/);
   assert.match(css, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
+
+
+test("radio transport controls are contained within the same console tile as the speaker toggle", () => {
+  const radioTile = main.slice(main.indexOf('<div class="ua-radio-tile"'), main.indexOf('const facts = modules.map'));
+  assert.match(radioTile, /data-ua-radio-toggle/);
+  assert.match(radioTile, /data-ua-radio-previous/);
+  assert.match(radioTile, /data-ua-radio-playback/);
+  assert.match(radioTile, /data-ua-radio-next/);
+  assert.equal((radioTile.match(/class="ua-radio-tile"/g) ?? []).length, 1);
+  assert.match(css, /\.instrument-console-controls > \.ua-radio-tile/);
+  assert.match(css, /grid-template-rows: minmax\(0, 1fr\) auto/);
+});
