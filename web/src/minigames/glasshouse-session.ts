@@ -201,10 +201,10 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
       const clue = player.clue;
       const fact = decision.shareClue
         ? (clue.kind === "exact"
-          ? \` My exact clue: position \${clue.position + 1} is \${clue.symbol}.\`
-          : \` My exclusion clue: position \${clue.position + 1} is not \${clue.symbol}.\`)
+          ? ` My exact clue: position ${clue.position + 1} is ${clue.symbol}.`
+          : ` My exclusion clue: position ${clue.position + 1} is not ${clue.symbol}.`)
         : "";
-      appendMessage(session, bot.id, null, \`\${bot.name}: \${line}\${fact}\`, "public");
+      appendMessage(session, bot.id, null, `${bot.name}: ${line}${fact}`, "public");
     }
   }
   return session;
