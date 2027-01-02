@@ -206,13 +206,20 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
   if (session.finished || current(session).resolved) return session;
   const operation = current(session);
   const humanIds = new Set(session.seats.filter(seat => seat.human).map(seat => seat.id));
+  for (const bot of session.seats.filter(seat => !seat.human && !operation.submissions[seat.id])) {
+    for (const message of session.messages) {
+      if (message.operation === session.currentOperation) {
+        session.socialProfiles[bot.id] = observeGlasshouseMessage(session.socialProfiles[bot.id], message, bot.id);
+      }
+    }
+  }
   const candidates = session.seats.filter(seat => !seat.human && !operation.submissions[seat.id]).map(bot => ({
     bot,
     trigger: [...session.messages].reverse().find(message =>
       humanIds.has(message.from) &&
       (message.kind !== "private" || message.to === bot.id))
   })).map(candidate => ({ ...candidate, eventId: candidate.trigger?.id ?? 0 }))
-    .filter(candidate => session.characterResponses[candidate.bot.id] !== candidate.eventId);
+    .filter(candidate => candidate.trigger && session.characterResponses[candidate.bot.id] !== candidate.eventId);
   // A public player action should create a conversation, not a chorus. One character answers;
   // a second may join on selected events. A private message only wakes its intended recipient.
   const responseLimit = candidates.some(candidate => candidate.trigger?.kind === "private") ? 1 :
@@ -235,9 +242,6 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
     const hasSharedClue = session.messages.some(message =>
       message.operation === session.currentOperation && message.from === bot.id &&
       /My (exact|exclusion) clue:/i.test(message.text));
-    for (const message of session.messages) {
-      if (message.operation === session.currentOperation) session.socialProfiles[bot.id] = observeGlasshouseMessage(session.socialProfiles[bot.id], message, bot.id);
-    }
     const updatedSocial = session.socialProfiles[bot.id];
     const decision = chooseGlasshouseCharacterDecision(profile, {
       seed: session.seed,
