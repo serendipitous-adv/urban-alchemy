@@ -14,14 +14,12 @@ const pageBuilder = read("../src/quests/page-builder.ts");
 const catalog = read("../src/minigames/catalog.ts");
 
 test("mini-game contribution controls are mounted inside the Quest contributions module", () => {
-  assert.match(pageBuilder, /renderQuestMiniGameContributions\(page\.id, own, currentUserId\)/);
-  assert.match(pageBuilder, /loadQuestMiniGameContributions\(page\.id\)/);
-  assert.match(catalog, /listPublishedMiniGames/);
-  assert.match(catalog, /listPublishedQuestMiniGames/);
-  assert.match(catalog, /listPublishedMiniGames/);
-  assert.match(catalog, /listPublishedQuestMiniGames/);
-  assert.match(catalog, /import\\.meta\\.glob/);
-  assert.match(catalog, /import\.meta\.glob/);
+  assert.match(pageBuilder, /renderQuestMiniGameContributions\\(page\\.id, own, currentUserId\\)/);
+  assert.match(pageBuilder, /loadQuestMiniGameContributions\\(page\\.id\\)/);
+  assert.ok(catalog.includes("listPublishedMiniGames"));
+  assert.ok(catalog.includes("listPublishedQuestMiniGames"));
+  assert.ok(catalog.includes("import.meta.glob"));
+  assert.ok(catalog.includes("manifestPath.slice"));
 });
 
 test("submission payload is bound to the Quest and validates the package before invoking the Edge Function", () => {
