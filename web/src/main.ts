@@ -2952,7 +2952,7 @@ app.addEventListener("click", event => {
 
 window.addEventListener("ua:radio-state", event => {
   const state = (event as CustomEvent<{ playing: boolean; paused: boolean; title: string; kind: string | null; error: string }>).detail;
-  document.querySelectorAll<HTMLElement>("[data-ua-radio-open]").forEach(button => { button.setAttribute("aria-pressed", String(state.playing)); button.title = state.playing ? "Open listening room · " + state.title : "Open listening room"; });
+  document.querySelectorAll<HTMLElement>("[data-ua-radio-open]").forEach(button => { button.setAttribute("aria-pressed", String(state.playing)); button.title = state.playing ? "Open listening room · " + state.title : "Open listening room"; const status = button.querySelector<HTMLElement>(".ua-radio-instrument-status"); if (status) status.textContent = state.playing ? state.paused ? "PAUSED" : "ON AIR" : state.error ? "CHECK STATION" : "OFF"; const arrow = button.querySelector<HTMLElement>(".tile-arrow"); if (arrow) arrow.textContent = state.playing ? state.paused ? "▶" : "Ⅱ" : "♪"; });
   document.querySelectorAll<HTMLElement>("[data-ua-radio-title]").forEach(el => { el.textContent = state.title || "THE WORLD, IN RESONANCE"; });
   document.querySelectorAll<HTMLElement>("[data-ua-radio-status]").forEach(el => { el.textContent = state.playing ? state.paused ? "PAUSED" : "ON AIR" : "STANDBY"; });
   document.querySelectorAll<HTMLElement>("[data-ua-radio-station]").forEach(el => { el.textContent = state.kind === "dj" ? "STATION VOICE" : state.kind === "music" ? "MUSIC TRANSMISSION" : "AWAITING SIGNAL"; });
