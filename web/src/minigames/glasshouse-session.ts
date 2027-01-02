@@ -140,7 +140,7 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
   if (!player.human) throw new Error("Human actions cannot be submitted for a simulated seat.");
   if (action.type === "accept_double_agent") {
     const offerer = assertPlayer(session, action.botId);
-    if (offerer.human || session.doubleAgentOffers[action.botId] !== player.id) throw new Error("There is no double-agent offer addressed to you.");
+    if (offerer.human || session.doubleAgentOffers[action.botId] !== player.id || current(session).scenario.players[player.seat].allegiance !== "operator") throw new Error("There is no eligible double-agent offer addressed to you.");
     const state = session.socialProfiles[action.botId];
     session.socialProfiles[action.botId] = acceptGlasshouseDoubleAgent(state, player.id);
     session.defectedBots.push(action.botId);
