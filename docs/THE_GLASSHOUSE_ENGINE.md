@@ -32,7 +32,7 @@ This is a deterministic local session engine, not yet a deployed shared multipla
 
 ## Dialogue direction
 
-The default comedic register is high-standard spoken deadpan: procedural language, understatement, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Lines are written to be spoken by real players to one another, not merely displayed as interface flavour. Every line must land as a genuinely funny joke or a strong comic setup; mildly quirky, merely clever, generic, filler, and explanatory lines are rejected. A line must work aloud without relying on an animation, narrator, or visual punchline. The joke must be clear on first hearing and give the other player something to respond to. Humor must never obscure an instruction, clue, deadline, valid action, or resolution. Mechanical messages remain explicit; character dialogue may react to them but cannot replace them. Treat the dialogue library as curated material, not a quota: fewer excellent lines are better than a large bank of average ones.
+The default comedic register is high-standard spoken deadpan: procedural language, understatement, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Lines are written to be spoken by real players to one another, not merely displayed as interface flavour. Every line must land as a genuinely funny joke or a strong comic setup; mildly quirky, merely clever, generic, filler, and explanatory lines are rejected. A line must work aloud without relying on an animation, narrator, or visual punchline. The joke must be clear on first hearing and give the other player something to respond to. Humor must never obscure an instruction, clue, valid action, or resolution. Mechanical messages remain explicit; character dialogue may react to them but cannot replace them. Treat the dialogue library as curated material, not a quota: fewer excellent lines are better than a large bank of average ones.
 
 ## Scenario rules
 
@@ -71,6 +71,7 @@ Operators win the group game after at least three of four gates open. Infiltrato
 - Human and simulated players submit the same validated action types.
 - Character dialogue never determines game state; the rules engine does.
 - Hidden information is never sent to a client that is not entitled to see it.
-- The browser must not be trusted to resolve operations or award progression.\n- No countdowns, timers, response deadlines, speed bonuses, or clock-triggered state changes. Players advance the game through explicit actions.
+- The browser must not be trusted to resolve operations or award progression.
+- No countdowns, timers, response deadlines, speed bonuses, or clock-triggered state changes. Players advance the game through explicit actions.
 - No external AI API, network-loaded dialogue, or third-party runtime dependency.
 - The graphics layer consumes game state and emits player actions; it does not decide outcomes.
