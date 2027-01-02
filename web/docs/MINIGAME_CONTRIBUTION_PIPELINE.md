@@ -8,7 +8,7 @@
 4. Submit for review. The server validates the package, records the permanent UA player UUID and Quest UUID, creates a bot-owned draft pull request, and returns its PR link.
 5. The Quest creator can approve, request changes, or decline. Approval records the exact Git commit SHA that was reviewed.
 
-Players do not need GitHub accounts or repository access. A changed version is submitted as a new contribution; the original record remains traceable.
+Players do not need GitHub accounts or repository access. The original contributor remains the code originator; adding a published game to another Quest does not transfer code ownership. Fork/remix is a future capability and is not enabled by this lifecycle.
 
 ## Creator approval and maintainer publication
 
@@ -22,7 +22,7 @@ Before merging a contribution, a maintainer must:
 
 Never merge a PR whose head has changed since creator approval. A new commit requires a fresh creator review.
 
-After merge, the Pages build discovers packages with a matching `quest_id` in `manifest.json`. The published game appears in that Quest's Mini-games list and runs through the same sandbox. Publication does not award XP or complete a Quest.
+After merge, the Pages build discovers the package for deployment. The global `ua_minigames` record preserves its permanent identity and originator, while `ua_minigame_quest_placements` records each Quest that uses it. A Quest creator can add a published game to a Quest they own and can disable or restore that placement without changing the game itself. The deployment-wide catalog helper is now available; the Quest UI still uses its compatibility filter until the placement-aware catalog UI is wired. Publication does not award XP or complete a Quest.
 
 ## Database migration
 

@@ -7,17 +7,19 @@ const ui = read("../src/minigames/quest-contribution-ui.ts");
 const sandbox = read("../src/minigames/sandbox.ts");
 const service = read("../src/minigames/quest-contributions.ts");
 const migration = read("../supabase/migrations/202612280001_minigame_creator_review.sql");
+const lifecycle = read("../supabase/migrations/202701010001_minigame_global_lifecycle.sql");
 const identityMigration = read("../supabase/migrations/202612300001_minigame_backend_game_ids.sql");
 const edge = read("../supabase/functions/submit-minigame/index.ts");
 const pageBuilder = read("../src/quests/page-builder.ts");
 const catalog = read("../src/minigames/catalog.ts");
 
 test("mini-game contribution controls are mounted inside the Quest contributions module", () => {
-  assert.match(pageBuilder, /renderQuestMiniGameContributions\(page\.id, own, currentUserId\)/);
-  assert.match(pageBuilder, /loadQuestMiniGameContributions\(page\.id\)/);
-  assert.match(catalog, /manifest\.quest_id !== questId/);
-  assert.match(catalog, /import\.meta\.glob/);
-  assert.match(catalog, /manifestPath\.replace/);
+  assert.ok(pageBuilder.includes("renderQuestMiniGameContributions(page.id, own, currentUserId)"));
+  assert.ok(pageBuilder.includes("loadQuestMiniGameContributions(activeQuest.id)"));
+  assert.ok(catalog.includes("listPublishedMiniGames"));
+  assert.ok(catalog.includes("listPublishedQuestMiniGames"));
+  assert.ok(catalog.includes("import.meta.glob"));
+  assert.ok(catalog.includes("manifestPath.slice"));
 });
 
 test("submission payload is bound to the Quest and validates the package before invoking the Edge Function", () => {
@@ -59,4 +61,17 @@ test("Edge Function restricts browser origin and requires an active verified pla
   assert.match(edge, /ua_is_active_player/);
   assert.match(edge, /ua_is_verified_player/);
   assert.match(edge, /manifest\.quest_id !== questId/);
+});
+
+
+test("global mini-game lifecycle separates game ownership from reusable Quest placements", () => {
+  assert.ok(lifecycle.includes("create table if not exists public.ua_minigames"));
+  assert.match(lifecycle, /originator_id uuid not null/i);
+  assert.ok(lifecycle.includes("create table if not exists public.ua_minigame_quest_placements"));
+  assert.match(lifecycle, /ua_add_minigame_to_my_quest/i);
+  assert.match(lifecycle, /ua_set_minigame_placement_enabled/i);
+  assert.match(lifecycle, /Only the Quest creator can change this game placement/i);
+  assert.match(lifecycle, /ua_notify_minigame_lifecycle/i);
+  assert.match(lifecycle, /minigame_creator_approved/i);
+  assert.match(lifecycle, /minigame_published/i);
 });

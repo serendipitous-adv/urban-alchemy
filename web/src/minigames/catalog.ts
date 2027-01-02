@@ -19,13 +19,17 @@ const covers = import.meta.glob<string>(
   { eager: true, query: "?url", import: "default" },
 );
 
-/** Only packages committed to the deployed app and explicitly bound to this Quest appear here. */
-export function listPublishedQuestMiniGames(questId: string): PublishedQuestMiniGame[] {
+/** All packages included in this deployment, independent of their original Quest. */
+export function listPublishedMiniGames(): PublishedQuestMiniGame[] {
   return Object.entries(manifests).flatMap(([manifestPath, manifest]) => {
-    if (manifest.quest_id !== questId) return [];
-    const source = sources[manifestPath.replace(/manifest\.json$/, "game.js")];
-    const coverPath = manifestPath.replace(/manifest\.json$/, "assets/cover.svg");
+    const source = sources[manifestPath.slice(0, -"manifest.json".length) + "game.js"];
+    const coverPath = manifestPath.slice(0, -"manifest.json".length) + "assets/cover.svg";
     const coverUrl = covers[coverPath];
     return typeof source === "string" ? [{ manifest, source, ...(coverUrl ? { coverUrl } : {}) }] : [];
   }).sort((a, b) => a.manifest.title.localeCompare(b.manifest.title));
+}
+
+/** Compatibility filter for existing Quest pages while placements are migrated. */
+export function listPublishedQuestMiniGames(questId: string): PublishedQuestMiniGame[] {
+  return listPublishedMiniGames().filter(game => game.manifest.quest_id === questId);
 }
