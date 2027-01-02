@@ -192,3 +192,15 @@ test("simulated seats wait for all human commitments before submitting", () => {
   sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-2", sequence: solution });
   assert.equal(Object.keys(session.operations[0].submissions).length, session.seats.length);
 });
+
+
+test("every human and simulated seat uses an emoji avatar, with human avatar choices supported", () => {
+  const session = sessionApi.createGlasshouseSession(901, [
+    { id: "human-1", name: "Player", avatar: "🦋" },
+    { id: "human-2", name: "Second player" }
+  ]);
+  assert.equal(session.seats[0].avatar, "🦋");
+  assert.match(session.seats[1].avatar, /\p{Extended_Pictographic}/u);
+  assert.ok(session.seats.every(seat => /\p{Extended_Pictographic}/u.test(seat.avatar)));
+  assert.equal(session.seats.some(seat => seat.avatar === "🎭"), false);
+});
