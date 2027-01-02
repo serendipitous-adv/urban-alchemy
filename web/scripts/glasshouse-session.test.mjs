@@ -13,7 +13,9 @@ async function load(path, dependencies = {}) {
   return sandbox.module.exports;
 }
 const engine = await load("../src/minigames/glasshouse-engine.ts");
-const sessionApi = await load("../src/minigames/glasshouse-session.ts", { "./glasshouse-engine": engine });
+const dialogue = await load("../src/minigames/glasshouse-dialogue.ts");
+const policy = await load("../src/minigames/glasshouse-character-policy.ts");
+const sessionApi = await load("../src/minigames/glasshouse-session.ts", { "./glasshouse-engine": engine, "./glasshouse-dialogue": dialogue, "./glasshouse-character-policy": policy });
 
 test("session creates four operations and fills unoccupied seats with simulated players", () => {
   const session = sessionApi.createGlasshouseSession(44, [{ id: "human-1", name: "Player" }]);
@@ -80,4 +82,23 @@ test("session rejects invalid player counts and duplicate player identities", ()
   assert.throws(() => sessionApi.createGlasshouseSession(1, [
     { id: "same", name: "One" }, { id: "same", name: "Two" }
   ]));
+});
+
+test("simulated characters use distinct deterministic voices and contextual dialogue", () => {
+  const session = sessionApi.createGlasshouseSession(84, [{ id: "human-1", name: "Player" }]);
+  sessionApi.runGlasshouseCharacters(session);
+  const botMessages = session.messages.filter(message => message.kind === "public" && message.from !== "human-1");
+  assert.equal(botMessages.length, 5);
+  assert.equal(new Set(botMessages.map(message => message.from)).size, 5);
+  assert.ok(botMessages.every(message => message.text.length > 30));
+  const firstPass = botMessages.map(message => message.text);
+  sessionApi.runGlasshouseCharacters(session);
+  assert.deepEqual(session.messages.filter(message => message.kind === "public" && message.from !== "human-1").map(message => message.text), firstPass);
+});
+
+test("character dialogue preserves explicit clue facts when volunteering information", () => {
+  const session = sessionApi.createGlasshouseSession(102, [{ id: "human-1", name: "Player" }]);
+  sessionApi.runGlasshouseCharacters(session);
+  const clueMessages = session.messages.filter(message => message.kind === "public" && /exact clue:|exclusion clue:/i.test(message.text));
+  assert.ok(clueMessages.length > 0);
 });
