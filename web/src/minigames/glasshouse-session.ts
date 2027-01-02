@@ -238,7 +238,7 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
         : ` My exclusion clue: position ${clue.position + 1} is not ${clue.symbol}.`)
       : "";
     appendMessage(session, bot.id, null, `${bot.name}: ${line}${fact}`, "public");
-    if (player.allegiance === "infiltrator" && !session.defectedBots.includes(bot.id) && updatedSocial.doubleAgent === "unapproached") {
+    if (player.allegiance === "infiltrator" && !session.defectedBots.includes(bot.id) && Object.keys(session.doubleAgentOffers).length === 0 && session.defectedBots.length === 0 && updatedSocial.doubleAgent === "unapproached") {
       const candidate = session.seats.find(seat => seat.human && seat.id !== bot.id && (updatedSocial.trust[seat.id] ?? 0) >= 1);
       if (candidate) {
         session.socialProfiles[bot.id] = offerGlasshouseDoubleAgent(updatedSocial, candidate.id);
