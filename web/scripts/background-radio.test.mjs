@@ -14,15 +14,21 @@ const catalogMigration = await readFile(new URL("supabase/migrations/20270101000
 const largeCatalogMigration = await readFile(new URL("supabase/migrations/202701010006_expand_background_radio_to_50_tracks.sql", root), "utf8");
 const sourceResolver = await readFile(new URL("supabase/functions/background-radio-track-source/index.ts", root), "utf8");
 
-test("Background Radio is a Field Console instrument with an accessible speaker toggle", () => {
-  assert.match(main, /data-ua-radio-toggle/);
+test("Background Radio opens a dedicated listening console with accessible playback controls", () => {
+  assert.match(main, /data-ua-radio-open/);
   assert.match(main, /ua-radio-instrument/);
   assert.match(main, /Background Radio/);
-  assert.doesNotMatch(main.slice(main.indexOf("function shell("), main.indexOf("function lobby(")), /data-ua-radio-toggle/);
+  assert.match(main, /function radioConsoleWorkspace\(/);
+  const radioConsole = main.slice(main.indexOf("function radioConsoleWorkspace("), main.indexOf("function workspace("));
+  assert.match(radioConsole, /data-ua-radio-toggle/);
+  assert.match(radioConsole, /data-ua-radio-previous/);
+  assert.match(radioConsole, /data-ua-radio-playback/);
+  assert.match(radioConsole, /data-ua-radio-next/);
   assert.match(main, /aria-pressed=/);
   assert.match(main, /toggleBackgroundRadio/);
   assert.match(main, /ua:radio-state/);
-  assert.match(css, /\.ua-radio-instrument/);
+  assert.match(main, /initializeRadioVisualizer/);
+  assert.match(css, /\.ua-radio-console/);
 });
 
 test("radio playback reads only active, rights-verified music and scripted DJ interludes", () => {
