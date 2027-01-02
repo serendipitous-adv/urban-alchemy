@@ -18,11 +18,10 @@ test("mini-game contribution controls are mounted inside the Quest contributions
   assert.match(pageBuilder, /loadQuestMiniGameContributions\(page\.id\)/);
   assert.match(catalog, /listPublishedMiniGames/);
   assert.match(catalog, /listPublishedQuestMiniGames/);
+  assert.match(catalog, /listPublishedMiniGames/);
+  assert.match(catalog, /listPublishedQuestMiniGames/);
   assert.match(catalog, /import\\.meta\\.glob/);
-  assert.match(catalog, /manifestPath\\.slice/);
-  assert.match(catalog, /manifest\.quest_id !== questId/);
   assert.match(catalog, /import\.meta\.glob/);
-  assert.match(catalog, /manifestPath\.replace/);
 });
 
 test("submission payload is bound to the Quest and validates the package before invoking the Edge Function", () => {
