@@ -3,6 +3,8 @@ import {
   resolveGlasshouseOperation, glasshouseGroupWinner,
   type GlasshouseScenario, type GlasshouseSymbol, type GlasshouseClue
 } from "./glasshouse-engine";
+import { selectGlasshouseDialogue } from "./glasshouse-dialogue";
+import { GLASSHOUSE_CHARACTER_PROFILES, chooseGlasshouseCharacterDecision } from "./glasshouse-character-policy";
 
 export type GlasshouseSeat = { id: string; name: string; human: boolean; seat: number };
 export type GlasshouseMessage = { id: number; from: string; to: string | null; text: string; operation: number; kind: "public" | "private" | "system" };
@@ -169,12 +171,38 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
     if (operation.submissions[bot.id]) continue;
     const player = operation.scenario.players[bot.seat];
     const publicAlreadyShared = session.messages.some(message => message.operation === session.currentOperation && message.from === bot.id && message.kind === "public");
+    const profile = GLASSHOUSE_CHARACTER_PROFILES[bot.seat % GLASSHOUSE_CHARACTER_PROFILES.length];
+    const publicMessageCount = session.messages.filter(message =>
+      message.operation === session.currentOperation && message.kind === "public").length;
+    const decision = chooseGlasshouseCharacterDecision(profile, {
+      seed: session.seed,
+      operation: session.currentOperation,
+      seat: bot.seat,
+      role: player.role,
+      allegiance: player.allegiance,
+      clue: player.clue,
+      publicMessageCount,
+      otherSeatCount: session.seats.length - 1,
+      hasSharedClue: publicAlreadyShared
+    });
     if (!publicAlreadyShared) {
+      const target = decision.targetSeat === null ? undefined : session.seats.find(seat => seat.seat === decision.targetSeat)?.name;
+      const line = selectGlasshouseDialogue({
+        moment: decision.moment,
+        voice: profile.voice,
+        role: player.role,
+        speaker: bot.name,
+        target,
+        operation: session.currentOperation,
+        seed: session.seed + bot.seat * 97 + publicMessageCount
+      });
       const clue = player.clue;
-      const line = clue.kind === "exact"
-        ? `${bot.name}: I have an exact reading for position ${clue.position + 1}: ${clue.symbol}. I would be delighted if reality cooperated.`
-        : `${bot.name}: Position ${clue.position + 1} is not ${clue.symbol}. I realise this is not glamorous information, but neither is plumbing.`;
-      appendMessage(session, bot.id, null, line, "public");
+      const fact = decision.shareClue
+        ? (clue.kind === "exact"
+          ? \` My exact clue: position \${clue.position + 1} is \${clue.symbol}.\`
+          : \` My exclusion clue: position \${clue.position + 1} is not \${clue.symbol}.\`)
+        : "";
+      appendMessage(session, bot.id, null, \`\${bot.name}: \${line}\${fact}\`, "public");
     }
   }
   return session;
