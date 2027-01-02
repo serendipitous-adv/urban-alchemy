@@ -2010,6 +2010,8 @@ app.addEventListener("click", event => {
   }
 }, true);
 
+app.addEventListener("input", event => { const target = event.target; if (target instanceof HTMLInputElement && target.matches("[data-ua-radio-volume]")) setBackgroundRadioVolume(Number(target.value) / 100); });
+
 app.addEventListener("submit", async event => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement) || form.id !== "ua-problem-report-form") return;
