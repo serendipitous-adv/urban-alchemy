@@ -50,3 +50,10 @@ test("policy decisions expose only a character's own clue and public context", (
   assert.equal(source.includes("solution"), false);
   assert.equal(source.includes("scenario"), false);
 });
+
+
+test("every scripted character has a distinct emoji portrait", () => {
+  const profiles = policy.GLASSHOUSE_CHARACTER_PROFILES;
+  assert.ok(profiles.every(profile => typeof profile.avatar === "string" && profile.avatar.length > 0));
+  assert.equal(new Set(profiles.map(profile => profile.avatar)).size, profiles.length);
+});

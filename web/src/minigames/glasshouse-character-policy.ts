@@ -3,6 +3,7 @@ import type { GlasshouseMoment, GlasshouseVoice } from "./glasshouse-dialogue";
 
 export type GlasshouseCharacterProfile = {
   name: string;
+  avatar: string;
   voice: GlasshouseVoice;
   temperament: "methodical" | "dry" | "warm" | "grandiose" | "skeptical" | "diplomatic" | "blunt" | "curious" | "wary";
   objective: "verify" | "connect" | "lead" | "disrupt" | "protect" | "observe";
@@ -17,15 +18,15 @@ export type GlasshouseCharacterDecision = {
 };
 
 export const GLASSHOUSE_CHARACTER_PROFILES: readonly GlasshouseCharacterProfile[] = [
-  { name: "Mara Venn", voice: "procedural", temperament: "methodical", objective: "verify", riskTolerance: 2 },
-  { name: "Ivo Bell", voice: "understated", temperament: "dry", objective: "observe", riskTolerance: 1 },
-  { name: "June Mercer", voice: "earnest", temperament: "warm", objective: "connect", riskTolerance: 3 },
-  { name: "Kit Rowan", voice: "theatrical", temperament: "grandiose", objective: "lead", riskTolerance: 4 },
-  { name: "Dr. Vale", voice: "contrarian", temperament: "skeptical", objective: "disrupt", riskTolerance: 5 },
-  { name: "Pip Sloane", voice: "procedural", temperament: "diplomatic", objective: "protect", riskTolerance: 2 },
-  { name: "Ari North", voice: "understated", temperament: "blunt", objective: "verify", riskTolerance: 3 },
-  { name: "Sol Finch", voice: "earnest", temperament: "curious", objective: "connect", riskTolerance: 4 },
-  { name: "Nell Grey", voice: "theatrical", temperament: "wary", objective: "observe", riskTolerance: 1 }
+  { name: "Mara Venn", avatar: "🗂️", voice: "procedural", temperament: "methodical", objective: "verify", riskTolerance: 2 },
+  { name: "Ivo Bell", avatar: "🫥", voice: "understated", temperament: "dry", objective: "observe", riskTolerance: 1 },
+  { name: "June Mercer", avatar: "🌼", voice: "earnest", temperament: "warm", objective: "connect", riskTolerance: 3 },
+  { name: "Kit Rowan", avatar: "🎩", voice: "theatrical", temperament: "grandiose", objective: "lead", riskTolerance: 4 },
+  { name: "Dr. Vale", avatar: "🧐", voice: "contrarian", temperament: "skeptical", objective: "disrupt", riskTolerance: 5 },
+  { name: "Pip Sloane", avatar: "🧷", voice: "procedural", temperament: "diplomatic", objective: "protect", riskTolerance: 2 },
+  { name: "Ari North", avatar: "🪨", voice: "understated", temperament: "blunt", objective: "verify", riskTolerance: 3 },
+  { name: "Sol Finch", avatar: "🐦", voice: "earnest", temperament: "curious", objective: "connect", riskTolerance: 4 },
+  { name: "Nell Grey", avatar: "🦇", voice: "theatrical", temperament: "wary", objective: "observe", riskTolerance: 1 }
 ];
 
 export type GlasshousePolicyContext = {

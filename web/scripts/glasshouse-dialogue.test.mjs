@@ -32,3 +32,14 @@ test("dialogue selection varies with context and does not make game decisions", 
   assert.ok(typeof a === "string" && typeof b === "string");
   assert.ok(dialogue.glasshouseDialogueVoices().includes("contrarian"));
 });
+
+
+test("emoji persona lines are deterministic and tied to the portrait", () => {
+  const portraits = ["🗂️", "🫥", "🌼", "🎩", "🧐", "🧷", "🪨", "🐦", "🦇"];
+  for (const avatar of portraits) {
+    const context = { moment: "uncertainty", voice: "understated", role: "analyst", speaker: "Character", avatar, operation: 1, seed: 3 };
+    const line = dialogue.selectGlasshouseDialogue(context);
+    assert.equal(line, dialogue.selectGlasshouseDialogue(context));
+    assert.ok(line.length > 20);
+  }
+});
