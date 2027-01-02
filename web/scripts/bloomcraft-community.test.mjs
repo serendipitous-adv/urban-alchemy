@@ -37,7 +37,7 @@ test("the game gallery exposes every community canvas and each canvas progress",
   assert.match(game, /bloomcraft_load/);
   assert.match(game, /bloomcraft_publish/);
   assert.match(game, /data-share/);
-  assert.match(game, /if\(\$\("\[data-share\]"\)\?\.checked\)/);
+  assert.ok(game.includes('const share=$("[data-share]")?.checked??true'));
   assert.doesNotMatch(game, /data-mode|displayMode|sepia\(\.72\)/);
   assert.match(game, /selected=right\?\?live\.filter/);
   assert.doesNotMatch(game, /bloomcraft-tap-pulse|showTapRadius/);
