@@ -203,7 +203,6 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
     const hasSharedClue = session.messages.some(message =>
       message.operation === session.currentOperation && message.from === bot.id &&
       /My (exact|exclusion) clue:/i.test(message.text));
-    const social = session.socialProfiles[bot.id];
     for (const message of session.messages) {
       if (message.operation === session.currentOperation) session.socialProfiles[bot.id] = observeGlasshouseMessage(session.socialProfiles[bot.id], message, bot.id);
     }
@@ -217,7 +216,10 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
       clue: player.clue,
       publicMessageCount,
       otherSeatCount: session.seats.length - 1,
-      hasSharedClue
+      hasSharedClue,
+      doubleAgent: updatedSocial.doubleAgent,
+      trustScore: Math.max(0, ...Object.values(updatedSocial.trust)),
+      suspicionScore: Math.max(0, ...Object.values(updatedSocial.suspicion))
     });
     const target = decision.targetSeat === null ? undefined : session.seats.find(seat => seat.seat === decision.targetSeat)?.name;
     const line = selectGlasshouseDialogue({
