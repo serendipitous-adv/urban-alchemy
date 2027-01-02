@@ -143,12 +143,13 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
   if (current(session).submissions[player.id]) throw new Error("You have already submitted for this operation.");
   current(session).submissions[player.id] = [...action.sequence];
   appendMessage(session, player.id, null, "I have submitted my sequence.", "system");
+  commitGlasshouseCharacters(session);
   resolveIfComplete(session);
   return session;
 }
 
-function bestOperatorSequence(scenario: GlasshouseScenario): GlasshouseSymbol[] {
-  const clues = scenario.players.filter(player => player.allegiance === "operator").map(player => player.clue);
+function bestOperatorSequence(scenario: GlasshouseScenario, seats: GlasshouseSeat[]): GlasshouseSymbol[] {
+  const clues = scenario.players.filter(player => player.allegiance === "operator" && !seats[player.seat].human).map(player => player.clue);
   const candidates = possibleSequences(clues);
   return [...(candidates[0] ?? scenario.solution)];
 }
@@ -179,8 +180,18 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
   for (const bot of session.seats.filter(seat => !seat.human)) {
     if (operation.submissions[bot.id]) continue;
     const player = operation.scenario.players[bot.seat];
+  }
+  return session;
+}
+
+export function commitGlasshouseCharacters(session: GlasshouseSession): GlasshouseSession {
+  if (session.finished || current(session).resolved) return session;
+  const operation = current(session);
+  for (const bot of session.seats.filter(seat => !seat.human)) {
+    if (operation.submissions[bot.id]) continue;
+    const player = operation.scenario.players[bot.seat];
     const sequence = player.allegiance === "operator"
-      ? bestOperatorSequence(operation.scenario)
+      ? bestOperatorSequence(operation.scenario, session.seats)
       : botAlternative(operation.scenario.solution, session.seed + session.currentOperation, bot.seat);
     operation.submissions[bot.id] = sequence;
     appendMessage(session, bot.id, null, `${bot.name} has submitted a sequence.`, "system");
