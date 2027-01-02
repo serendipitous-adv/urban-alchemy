@@ -7,6 +7,7 @@ const ui = read("../src/minigames/quest-contribution-ui.ts");
 const sandbox = read("../src/minigames/sandbox.ts");
 const service = read("../src/minigames/quest-contributions.ts");
 const migration = read("../supabase/migrations/202612280001_minigame_creator_review.sql");
+const lifecycle = read("../supabase/migrations/202701010001_minigame_global_lifecycle.sql");
 const identityMigration = read("../supabase/migrations/202612300001_minigame_backend_game_ids.sql");
 const edge = read("../supabase/functions/submit-minigame/index.ts");
 const pageBuilder = read("../src/quests/page-builder.ts");
@@ -59,4 +60,17 @@ test("Edge Function restricts browser origin and requires an active verified pla
   assert.match(edge, /ua_is_active_player/);
   assert.match(edge, /ua_is_verified_player/);
   assert.match(edge, /manifest\.quest_id !== questId/);
+});
+
+
+test("global mini-game lifecycle separates game ownership from reusable Quest placements", () => {
+  assert.match(lifecycle, /create table if not exists public\\.ua_minigames/i);
+  assert.match(lifecycle, /originator_id uuid not null/i);
+  assert.match(lifecycle, /create table if not exists public\\.ua_minigame_quest_placements/i);
+  assert.match(lifecycle, /ua_add_minigame_to_my_quest/i);
+  assert.match(lifecycle, /ua_set_minigame_placement_enabled/i);
+  assert.match(lifecycle, /Only the Quest creator can change this game placement/i);
+  assert.match(lifecycle, /ua_notify_minigame_lifecycle/i);
+  assert.match(lifecycle, /minigame_creator_approved/i);
+  assert.match(lifecycle, /minigame_published/i);
 });
