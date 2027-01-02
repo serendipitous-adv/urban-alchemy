@@ -6,6 +6,7 @@ const root = new URL("../", import.meta.url);
 const main = await readFile(new URL("src/main.ts", root), "utf8");
 const service = await readFile(new URL("src/services/backgroundRadio.ts", root), "utf8");
 const css = await readFile(new URL("src/styles.css", root), "utf8");
+const restyle = await readFile(new URL("src/cyberdeck-restyle.css", root), "utf8");
 const migration = await readFile(new URL("supabase/migrations/202701010001_background_radio.sql", root), "utf8");
 const chillhopMigration = await readFile(new URL("supabase/migrations/202701010002_background_radio_chillhop_only.sql", root), "utf8");
 const programMigration = await readFile(new URL("supabase/migrations/202701010003_seed_background_radio_program.sql", root), "utf8");
@@ -28,7 +29,9 @@ test("Background Radio opens a dedicated listening console with accessible playb
   assert.match(main, /toggleBackgroundRadio/);
   assert.match(main, /ua:radio-state/);
   assert.match(main, /initializeRadioVisualizer/);
-  assert.match(css, /\.ua-radio-console/);
+  assert.match(restyle, /\.ua-radio-deck/);
+  assert.match(restyle, /\.ua-radio-visual-stage/);
+  assert.match(restyle, /\.ua-radio-instrument-grid/);
 });
 
 test("radio playback reads only active, rights-verified music and scripted DJ interludes", () => {
@@ -131,13 +134,19 @@ test("radio transport buttons clear touch focus after activation and do not reta
   assert.doesNotMatch(css, /button\[data-ua-radio-playback\]\{color:/);
 });
 
-test("radio transport controls are contained within the same console tile as the speaker toggle", () => {
-  const radioTile = main.slice(main.indexOf('<div class="ua-radio-tile"'), main.indexOf('const facts = modules.map'));
-  assert.match(radioTile, /data-ua-radio-toggle/);
-  assert.match(radioTile, /data-ua-radio-previous/);
-  assert.match(radioTile, /data-ua-radio-playback/);
-  assert.match(radioTile, /data-ua-radio-next/);
-  assert.equal((radioTile.match(/class="ua-radio-tile"/g) ?? []).length, 1);
-  assert.match(css, /\.instrument-console-controls > \.ua-radio-tile/);
-  assert.match(css, /grid-template-rows: minmax\(0, 1fr\) auto/);
+test("lobby radio tile opens the dedicated console, which owns its playback controls", () => {
+  const radioTileStart = main.indexOf('<div class="ua-radio-tile"');
+  const radioTileEnd = main.indexOf('const facts = modules.map', radioTileStart);
+  const radioTile = main.slice(radioTileStart, radioTileEnd);
+  const consoleStart = main.indexOf("function radioConsoleWorkspace(");
+  const consoleEnd = main.indexOf("function workspace(", consoleStart);
+  const radioConsole = main.slice(consoleStart, consoleEnd);
+  assert.match(radioTile, /data-ua-radio-open/);
+  assert.doesNotMatch(radioTile, /data-ua-radio-toggle|data-ua-radio-previous|data-ua-radio-playback|data-ua-radio-next/);
+  assert.match(radioConsole, /data-ua-radio-toggle/);
+  assert.match(radioConsole, /data-ua-radio-previous/);
+  assert.match(radioConsole, /data-ua-radio-playback/);
+  assert.match(radioConsole, /data-ua-radio-next/);
+  assert.match(radioConsole, /ua-radio-instrument-grid/);
+  assert.match(restyle, /\.ua-radio-instrument-grid/);
 });
