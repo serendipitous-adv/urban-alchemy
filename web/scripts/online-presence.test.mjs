@@ -20,6 +20,8 @@ test("player directory and party avatars expose live presence markers", () => {
   assert.match(main, /data-player-presence data-player-id=/);
   assert.match(main, /startPlayerPresence\(playerId\)/);
   assert.match(main, /ua:online-players-updated/);
+  assert.match(main, /class="ua-player-presence" data-player-presence data-player-id=/);
+  assert.match(main, /getOnlinePlayerIds\(\)\.has\(playerId\)/);
   assert.match(party, /getOnlinePlayerIds\(\)\.has\(playerId\)/);
   assert.match(party, /class="ua-online-dot"/);
 });
