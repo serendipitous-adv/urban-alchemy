@@ -40,7 +40,21 @@ export function observeGlasshouseMessage(
   const text = message.text.toLowerCase();
   if (/exact clue:|exclusion clue:/.test(text)) {
     next.trust[other] = clamp(next.trust[other] + 1);
-    next.claims[other] = [...(next.claims[other] ?? []), text];
+    const match = text.match(/position\\s+(\\d+)\\s+(is not|is)\\s+([◆●▲■★])/i);
+    if (match) {
+      const kind = match[2] === "is not" ? "exclude" : "exact";
+      const claim = match[1] + ":" + match[3] + ":" + kind;
+      const prior = next.claims[other] ?? [];
+      const contradicted = prior.some(item => {
+        const [position, symbol, priorKind] = item.split(":");
+        return position === match[1] && symbol === match[3] && priorKind !== kind;
+      });
+      if (contradicted) {
+        next.suspicion[other] = clamp(next.suspicion[other] + 2);
+        next.trust[other] = clamp(next.trust[other] - 2);
+      }
+      next.claims[other] = [...prior, claim];
+    }
   }
   if (/i accuse|you're lying|you are lying|doesn't match|contradict/.test(text)) {
     next.suspicion[other] = clamp(next.suspicion[other] + 1);
