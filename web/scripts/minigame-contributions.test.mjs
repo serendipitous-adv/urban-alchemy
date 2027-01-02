@@ -64,9 +64,9 @@ test("Edge Function restricts browser origin and requires an active verified pla
 
 
 test("global mini-game lifecycle separates game ownership from reusable Quest placements", () => {
-  assert.match(lifecycle, /create table if not exists public\\.ua_minigames/i);
+  assert.ok(lifecycle.includes("create table if not exists public.ua_minigames"));
   assert.match(lifecycle, /originator_id uuid not null/i);
-  assert.match(lifecycle, /create table if not exists public\\.ua_minigame_quest_placements/i);
+  assert.ok(lifecycle.includes("create table if not exists public.ua_minigame_quest_placements"));
   assert.match(lifecycle, /ua_add_minigame_to_my_quest/i);
   assert.match(lifecycle, /ua_set_minigame_placement_enabled/i);
   assert.match(lifecycle, /Only the Quest creator can change this game placement/i);
