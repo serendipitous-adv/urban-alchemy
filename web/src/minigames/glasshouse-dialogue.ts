@@ -29,7 +29,7 @@ const LINES: Record<GlasshouseMoment, Record<GlasshouseVoice, readonly string[]>
     contrarian: ["Before we start, I would like to challenge the assumption that a locked door is a problem worth solving.", "I don't want to alarm anyone, but the welcome message has the tone of a hostage note."]
   },
   uncertainty: {
-    procedural: ["Our evidence is inconclusive. The confidence with which it was delivered is not admissible.", "We have three theories and no facts. This is how committees reproduce."],
+    procedural: ["Our evidence is inconclusive. The confidence with which it was delivered is not admissible.", "Three theories, no proof, and six people speaking as if the minutes are being notarised."],
     understated: ["I am uncertain. It's nice to finally be in a room where that isn't a personality flaw.", "I have narrowed it down to everyone, including myself. Progress."],
     earnest: ["I want to be fair, so I'll wait for more evidence before deciding who is lying. I have a shortlist, obviously.", "Let's compare clues before we panic. Panic is much more effective once it's properly informed."],
     theatrical: ["The truth is among us, wearing a borrowed face and, I suspect, an expensive coat.", "I can feel the answer approaching. Or that's the air conditioning. Either way, ominous."],
@@ -37,7 +37,7 @@ const LINES: Record<GlasshouseMoment, Record<GlasshouseVoice, readonly string[]>
   },
   proposal: {
     procedural: ["I propose we use the information we have, rather than the information we wish we'd been given by a more competent universe.", "My proposal is simple: listen, compare, decide. I appreciate that this is an ambitious three-part programme."],
-    understated: ["I have a plan. It's not good, but it is the only one currently wearing trousers.", "Here's my suggestion. If it works, it was strategy. If not, I was brainstorming."],
+    understated: ["I have a plan. It has two weaknesses: me, and the part where it needs your cooperation.", "Here's my suggestion. If it works, it was strategy. If not, I was brainstorming."],
     earnest: ["I think we can solve this together. I know that sounds optimistic. I have reviewed the evidence and remain unwell.", "Let's put our clues on the table. Metaphorically. The table has been through enough."],
     theatrical: ["I offer a solution of breathtaking elegance, provided nobody asks me to explain the middle part.", "I have a theory. It is beautiful, fragile, and should not be exposed to follow-up questions."],
     contrarian: ["I suggest we do the opposite of the last suggestion. Not because it's better. Because the last suggestion looked pleased with itself.", "I have a counterproposal, mostly because the word proposal was already in use."]
@@ -58,7 +58,7 @@ const LINES: Record<GlasshouseMoment, Record<GlasshouseVoice, readonly string[]>
   },
   deflection: {
     procedural: ["I will answer that question once it has been submitted in a less hostile font.", "That allegation is outside my remit. My remit, for clarity, is being right."],
-    understated: ["I could explain, but then we'd both have to listen.", "I decline to answer on the grounds that the answer would be inconvenient and probably quoted."],
+    understated: ["I can account for every decision I've made. I would prefer not to do it in front of witnesses.", "I decline to answer on the grounds that the answer would be inconvenient and probably quoted."],
     earnest: ["I understand why it looks suspicious. I also understand why the sun looks like it's following the car. Appearances are complicated.", "I am not avoiding the question. I am taking the scenic route around it."],
     theatrical: ["Must I defend myself every time I am interesting?", "I have been misunderstood by better-dressed people than you."],
     contrarian: ["The question is not why I look guilty. The question is why guilt has such a narrow definition.", "I would answer, but I don't want to encourage this line of inquiry. It has become very confident."]
@@ -86,7 +86,7 @@ const LINES: Record<GlasshouseMoment, Record<GlasshouseVoice, readonly string[]>
   },
   failure: {
     procedural: ["Gate remains sealed. The system has reviewed our contribution and chosen silence.", "The operation failed. A full report will be issued once we have agreed on a scapegoat."],
-    understated: ["That went badly. Not catastrophically, which is a standard we have apparently lowered.", "We failed. I would say I am shocked, but I don't want to lie in this room."],
+    understated: ["That went badly. Not catastrophically, which is a standard we have apparently lowered.", "We failed. I would point to the person responsible, but apparently we are all holding the same pen."],
     earnest: ["We missed it. Let's learn from this, preferably before the next expensive mistake.", "It's all right. Nobody is perfect. Some of us are making a spirited attempt to disprove that."],
     theatrical: ["The gate has rejected us. I, too, have rejected us, but with more feeling.", "A devastating setback. I shall require a chair and a more supportive group."],
     contrarian: ["I said this might happen. I also said several other things, so let's not make a ceremony of it.", "Failure is a learning opportunity. I have learned that I should stop volunteering."]
@@ -100,7 +100,7 @@ const LINES: Record<GlasshouseMoment, Record<GlasshouseVoice, readonly string[]>
   },
   victory: {
     procedural: ["Operators win. The review board will now determine whether this was competence or a clerical error.", "We have prevailed. Please return all borrowed trust to its original owner."],
-    understated: ["We won. I am pleased, but I won't be making it a habit.", "Victory. A lovely outcome. I hope it doesn't encourage us."],
+    understated: ["We won. Please don't let this become the standard by which I am expected to behave.", "Victory. A lovely outcome. I hope it doesn't encourage us."],
     earnest: ["We won together. I would hug you all, but I have seen the way some of you handle evidence.", "We made it. I am proud of us, which is new and frankly a little unsettling."],
     theatrical: ["Victory is ours. I shall be unbearable for at least the next several minutes.", "We have triumphed. Let the record show I was magnificent in ways nobody can verify."],
     contrarian: ["We won. I had a different plan, but I'm willing to accept this embarrassing success.", "A win for the team. I would like to appeal on the grounds that I was right about something else."]
@@ -114,6 +114,22 @@ const LINES: Record<GlasshouseMoment, Record<GlasshouseVoice, readonly string[]>
   }
 };
 
+
+export type GlasshouseOperationBriefing = { title: string; objective: string; pressure: string; opened: string; sealed: string };
+
+const OPERATION_BRIEFINGS: readonly GlasshouseOperationBriefing[] = [
+  { title: "THE INTAKE", objective: "Establish a clean route through the outer checkpoint.", pressure: "The Glasshouse is measuring how quickly this crew turns uncertainty into consensus.", opened: "The outer checkpoint yields. The crew has earned access, not trust.", sealed: "The checkpoint stays shut. Someone has learned how easily this crew can be steered." },
+  { title: "THE ARCHIVE", objective: "Recover the route key before the records are rewritten.", pressure: "The evidence is now contested. A confident story is not the same thing as a true one.", opened: "The archive unlocks. The crew has preserved a piece of the original record.", sealed: "The archive remains sealed. The missing record may now be part of the opposition's story." },
+  { title: "THE MIRROR", objective: "Cross-check the crew's account against the hidden control pattern.", pressure: "The Glasshouse is reflecting the crew's own claims back at them. Contradictions matter.", opened: "The mirror gate opens. At least one version of events survived scrutiny.", sealed: "The mirror holds. The crew's competing accounts have become a weapon against it." },
+  { title: "THE CORE", objective: "Make the final commitment and reach the system's heart.", pressure: "There is no next gate. Every alliance, bluff, and correction has led to this decision.", opened: "The core is exposed. The crew's final consensus held.", sealed: "The core remains beyond reach. The Glasshouse keeps its secrets." }
+];
+
+export function glasshouseOperationBriefing(operation: number): GlasshouseOperationBriefing {
+  if (!Number.isInteger(operation) || operation < 0 || operation >= OPERATION_BRIEFINGS.length) {
+    throw new RangeError("Glasshouse operation must be between 0 and 3.");
+  }
+  return OPERATION_BRIEFINGS[operation];
+}
 
 const EMOJI_LINES: Record<string, readonly string[]> = {
   "🗂️": ["I have filed the evidence under 'concerning'. The folder is now load-bearing.", "I brought a filing system. It has already requested a transfer."],
