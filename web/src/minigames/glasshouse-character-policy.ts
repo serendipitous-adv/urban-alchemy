@@ -38,6 +38,9 @@ export type GlasshousePolicyContext = {
   publicMessageCount: number;
   otherSeatCount: number;
   hasSharedClue: boolean;
+  trust?: Record<string, number>;
+  suspicion?: Record<string, number>;
+  doubleAgent?: "unapproached" | "offer_pending" | "defected";
 };
 
 function stableRoll(context: GlasshousePolicyContext): number {
@@ -64,10 +67,10 @@ export function chooseGlasshouseCharacterDecision(
   if (!context.hasSharedClue && (profile.objective === "verify" || profile.objective === "protect" || roll < volunteerThreshold)) {
     return { intent: "share_clue", moment: "proposal", targetSeat: null, shareClue: true };
   }
-  if (context.allegiance === "infiltrator") {
+  const trustedSeat = Object.entries(context.trust ?? {}).sort((a, b) => b[1] - a[1])[0];\n  const mostSuspected = Object.entries(context.suspicion ?? {}).sort((a, b) => b[1] - a[1])[0];\n  if (context.allegiance === "infiltrator") {
     const challengeThreshold = profile.objective === "disrupt" ? 52 : 38 + profile.riskTolerance * 2;
     const deflectThreshold = profile.objective === "observe" ? 82 : 72;
-    if (roll < challengeThreshold) return { intent: "challenge", moment: "disagreement", targetSeat, shareClue: false };
+    if (context.doubleAgent === "offer_pending") return { intent: "deflect", moment: "deflection", targetSeat: trustedSeat ? Number(trustedSeat[0].replace(/^.*?(\\d+)$/, "$1")) : targetSeat, shareClue: false };\n    if (roll < challengeThreshold) return { intent: "challenge", moment: "disagreement", targetSeat: mostSuspected ? Number(mostSuspected[0].replace(/^.*?(\\d+)$/, "$1")) : targetSeat, shareClue: false };
     if (roll < deflectThreshold) return { intent: "deflect", moment: "deflection", targetSeat, shareClue: false };
     return { intent: "ally", moment: "alliance", targetSeat, shareClue: false };
   }
