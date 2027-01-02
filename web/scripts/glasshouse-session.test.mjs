@@ -89,7 +89,7 @@ test("simulated characters use distinct deterministic voices and contextual dial
   const session = sessionApi.createGlasshouseSession(84, [{ id: "human-1", name: "Player" }]);
   sessionApi.runGlasshouseCharacters(session);
   const botMessages = session.messages.filter(message => message.kind === "public" && message.from !== "human-1");
-  assert.equal(botMessages.length, 5);
+  assert.ok(botMessages.length >= 1 && botMessages.length <= 2, "a player action should invite one or two characters, not a chorus");
   assert.equal(new Set(botMessages.map(message => message.from)).size, 5);
   assert.ok(botMessages.every(message => message.text.length > 30));
   const firstPass = botMessages.map(message => message.text);
@@ -108,11 +108,12 @@ test("characters react again to each new player message without repeating on idl
   const session = sessionApi.createGlasshouseSession(221, [{ id: "human-1", name: "Player" }]);
   sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "I have a theory about the first gate." });
   const firstCount = session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length;
-  assert.equal(firstCount, 5);
+  assert.ok(firstCount >= 1 && firstCount <= 2);
   sessionApi.runGlasshouseCharacters(session);
   assert.equal(session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length, firstCount);
   sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "I have reconsidered that theory." });
-  assert.equal(session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length, 10);
+  const secondCount = session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length;
+  assert.ok(secondCount > firstCount && secondCount <= firstCount + 2);
 });
 
 test("an operator can accept an infiltrator's private double-agent offer", () => {
