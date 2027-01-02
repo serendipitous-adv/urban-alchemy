@@ -1836,7 +1836,7 @@ function render(): void {
   // render() replaces the interface markup; reattach the persistent atmosphere
   // canvas to the shared app root so every module inherits the same web layer.
   initializeLobbySprite();
-  if (radioConsoleOpen) initializeRadioVisualizer();
+  initializeRadioVisualizer();
   document.title = radioConsoleOpen ? "Background Radio — Urban Alchemy" : activeModule ? `${moduleById(activeModule).name} — Urban Alchemy` : "The Lobby — Urban Alchemy";
 }
 
