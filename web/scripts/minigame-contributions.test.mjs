@@ -16,6 +16,10 @@ const catalog = read("../src/minigames/catalog.ts");
 test("mini-game contribution controls are mounted inside the Quest contributions module", () => {
   assert.match(pageBuilder, /renderQuestMiniGameContributions\(page\.id, own, currentUserId\)/);
   assert.match(pageBuilder, /loadQuestMiniGameContributions\(page\.id\)/);
+  assert.match(catalog, /listPublishedMiniGames/);
+  assert.match(catalog, /listPublishedQuestMiniGames/);
+  assert.match(catalog, /import\\.meta\\.glob/);
+  assert.match(catalog, /manifestPath\\.slice/);
   assert.match(catalog, /manifest\.quest_id !== questId/);
   assert.match(catalog, /import\.meta\.glob/);
   assert.match(catalog, /manifestPath\.replace/);
