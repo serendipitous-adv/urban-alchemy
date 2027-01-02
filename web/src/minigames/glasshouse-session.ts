@@ -177,10 +177,6 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
       appendMessage(session, bot.id, null, line, "public");
     }
   }
-  for (const bot of session.seats.filter(seat => !seat.human)) {
-    if (operation.submissions[bot.id]) continue;
-    const player = operation.scenario.players[bot.seat];
-  }
   return session;
 }
 
