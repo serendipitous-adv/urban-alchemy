@@ -139,12 +139,14 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
       if (target.id === player.id) throw new Error("You cannot send a private message to yourself.");
       appendMessage(session, player.id, target.id, text, "private");
     } else appendMessage(session, player.id, null, text, "public");
+    runGlasshouseCharacters(session);
     return session;
   }
   if (!validSequence(action.sequence)) throw new Error("Choose exactly three valid symbols.");
   if (current(session).submissions[player.id]) throw new Error("You have already submitted for this operation.");
   current(session).submissions[player.id] = [...action.sequence];
   appendMessage(session, player.id, null, "I have submitted my sequence.", "system");
+  runGlasshouseCharacters(session);
   commitGlasshouseCharacters(session);
   resolveIfComplete(session);
   return session;
