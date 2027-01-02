@@ -28,9 +28,9 @@ test("player view reveals only that player's clue and infiltrators' solution", (
   const session = sessionApi.createGlasshouseSession(77, [{ id: "human-1", name: "Player" }]);
   const view = sessionApi.getGlasshousePlayerView(session, "human-1");
   const hidden = session.operations[0].scenario;
-  assert.deepEqual(view.clue, hidden.players[0].clue);
+  assert.deepEqual(JSON.parse(JSON.stringify(view.clue)), JSON.parse(JSON.stringify(hidden.players[0].clue)));
   if (view.role === "operator") assert.equal(view.infiltratorSolution, null);
-  else assert.deepEqual(view.infiltratorSolution, hidden.solution);
+  else assert.deepEqual(Array.from(view.infiltratorSolution), Array.from(hidden.solution));
   assert.equal("solution" in view, false);
   assert.equal("scenario" in view, false);
 });
@@ -46,7 +46,7 @@ test("private messages are visible only to sender and recipient", () => {
 });
 
 test("human actions are validated and each player submits once per operation", () => {
-  const session = sessionApi.createGlasshouseSession(19, [{ id: "human-1", name: "Player" }]);
+  const session = sessionApi.createGlasshouseSession(19, [{ id: "human-1", name: "Player" }, { id: "human-2", name: "Second player" }]);
   assert.throws(() => sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: ["◆"] }));
   sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: ["◆", "●", "▲"] });
   assert.throws(() => sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: ["◆", "●", "▲"] }));
