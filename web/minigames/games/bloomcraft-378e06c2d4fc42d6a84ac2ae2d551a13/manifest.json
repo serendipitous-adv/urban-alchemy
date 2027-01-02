@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "quest_id": "d4daa36b-1119-4ff4-8945-c6f1a0e383d7",
+  "sdk_version": 1,
+  "title": "Bloomcraft",
+  "description": "An immersive botanical art-and-puzzle studio. Assemble intricate floral compositions.",
+  "entrypoint": "game.js",
+  "instructions": [
+    "Choose a botanical artwork from your studio.",
+    "Explore its intricate regions like a thousand-piece puzzle."
+  ],
+  "id": "bloomcraft-378e06c2d4fc42d6a84ac2ae2d551a13"
+}
