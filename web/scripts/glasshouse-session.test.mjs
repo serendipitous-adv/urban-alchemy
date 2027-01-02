@@ -14,6 +14,13 @@ async function load(path, dependencies = {}) {
 }
 const engine = await load("../src/minigames/glasshouse-engine.ts");
 const dialogue = await load("../src/minigames/glasshouse-dialogue.ts");
+
+test("each operation has a distinct narrative objective and consequence", () => {
+  const briefings = [0, 1, 2, 3].map(dialogue.glasshouseOperationBriefing);
+  assert.equal(new Set(briefings.map(item => item.title)).size, 4);
+  assert.ok(briefings.every(item => item.objective.length > 20 && item.pressure.length > 20 && item.opened.length > 20 && item.sealed.length > 20));
+  assert.throws(() => dialogue.glasshouseOperationBriefing(4), RangeError);
+});
 const policy = await load("../src/minigames/glasshouse-character-policy.ts");
 const social = await load("../src/minigames/glasshouse-social-state.ts");
 const sessionApi = await load("../src/minigames/glasshouse-session.ts", { "./glasshouse-engine": engine, "./glasshouse-dialogue": dialogue, "./glasshouse-character-policy": policy, "./glasshouse-social-state": social });
