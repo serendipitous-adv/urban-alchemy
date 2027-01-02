@@ -37,7 +37,7 @@ test("the game gallery exposes every community canvas and each canvas progress",
   assert.match(game, /bloomcraft_load/);
   assert.match(game, /bloomcraft_publish/);
   assert.match(game, /data-share/);
-  assert.match(game, /if\(\$\("\[data-share\]"\)\?\.checked\)/);
+  assert.ok(game.includes('const share=$("[data-share]")?.checked??true'));
   assert.doesNotMatch(game, /data-mode|displayMode|sepia\(\.72\)/);
   assert.match(game, /selected=right\?\?live\.filter/);
   assert.doesNotMatch(game, /bloomcraft-tap-pulse|showTapRadius/);
@@ -68,6 +68,12 @@ test("Bloomcraft keeps its 100-color segmentation and removes promotional filler
   assert.match(game, /ctx\.drawImage\(sourceImage,0,0,outW,outH\)/);
   assert.match(game, /ctx\.imageSmoothingEnabled=false/);
   assert.match(game, /ctx\.drawImage\(mask,0,0,outW,outH\)/);
+});
+
+test("new canvas uploads are shared with the community by default", () => {
+  assert.match(game, /data-share checked/);
+  assert.ok(game.includes('const share=$("[data-share]")?.checked??true'));
+  assert.ok(game.includes('if(share)canvas=await api.request("bloomcraft_publish"'));
 });
 
 test("community gallery tiles open the selected submitted canvas directly", () => {
