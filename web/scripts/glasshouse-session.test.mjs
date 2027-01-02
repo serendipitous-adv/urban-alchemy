@@ -260,3 +260,20 @@ test("an infiltrator cannot recruit a human infiltrator", () => {
     assert.equal(session.operations[0].scenario.players[session.seats.find(seat => seat.id === recipient).seat].allegiance, "operator");
   }
 });
+
+
+test("players can interrogate two distinct simulated crew members per operation and receive public clue evidence", () => {
+  const session = sessionApi.createGlasshouseSession(741, [{ id: "human-1", name: "Player" }]);
+  const bots = session.seats.filter(seat => !seat.human).slice(0, 3);
+  let view = sessionApi.getGlasshousePlayerView(session, "human-1");
+  assert.equal(view.interrogationsRemaining, 2);
+  sessionApi.applyGlasshouseAction(session, { type: "interrogate", playerId: "human-1", targetId: bots[0].id });
+  view = sessionApi.getGlasshousePlayerView(session, "human-1");
+  assert.equal(view.interrogationsRemaining, 1);
+  assert.deepEqual(Array.from(view.interrogatedPlayers), [bots[0].id]);
+  assert.ok(view.messages.some(message => message.from === bots[0].id && /My clue is exact:|My clue excludes one possibility:/i.test(message.text)));
+  assert.throws(() => sessionApi.applyGlasshouseAction(session, { type: "interrogate", playerId: "human-1", targetId: bots[0].id }), /already questioned/);
+  sessionApi.applyGlasshouseAction(session, { type: "interrogate", playerId: "human-1", targetId: bots[1].id });
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "human-1").interrogationsRemaining, 0);
+  assert.throws(() => sessionApi.applyGlasshouseAction(session, { type: "interrogate", playerId: "human-1", targetId: bots[2].id }), /both questions/);
+});

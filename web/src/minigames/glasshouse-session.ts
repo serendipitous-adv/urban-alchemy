@@ -16,6 +16,7 @@ export type GlasshouseOperationState = {
   resolved: boolean;
   outcome: "opened" | "failed" | null;
   attempted: GlasshouseSymbol[] | null;
+  interrogations: Record<string, string[]>;
 };
 export type GlasshouseSession = {
   version: 1;
@@ -48,11 +49,14 @@ export type GlasshousePlayerView = {
   finished: boolean;
   winner: "operators" | "infiltrators" | null;
   pendingDoubleAgentOffers: string[];
+  interrogatedPlayers: string[];
+  interrogationsRemaining: number;
 };
 export type GlasshouseAction =
   | { type: "public_message"; playerId: string; text: string }
   | { type: "private_message"; playerId: string; targetId: string; text: string }
   | { type: "submit_sequence"; playerId: string; sequence: GlasshouseSymbol[] }
+  | { type: "interrogate"; playerId: string; targetId: string }
   | { type: "accept_double_agent"; playerId: string; botId: string }
   | { type: "reject_double_agent"; playerId: string; botId: string };
 
@@ -113,7 +117,8 @@ export function createGlasshouseSession(seed: number, humans: Array<{ id: string
     submissions: {} as Record<string, GlasshouseSymbol[]>,
     resolved: false,
     outcome: null,
-    attempted: null
+    attempted: null,
+    interrogations: {}
   }));
   const session: GlasshouseSession = {
     version: 1, id: `glasshouse-${(seed >>> 0).toString(36)}`, seed, seats, operations,
@@ -138,7 +143,9 @@ export function getGlasshousePlayerView(session: GlasshouseSession, playerId: st
     operation: session.currentOperation, submissions: { ...operation.submissions },
     messages: privateMessages, openedGates: session.operations.filter(item => item.outcome === "opened").length,
     finished: session.finished, winner: session.winner,
-    pendingDoubleAgentOffers: Object.entries(session.doubleAgentOffers).filter(([, recipient]) => recipient === playerId).map(([botId]) => botId)
+    pendingDoubleAgentOffers: Object.entries(session.doubleAgentOffers).filter(([, recipient]) => recipient === playerId).map(([botId]) => botId),
+    interrogatedPlayers: [...(operation.interrogations[playerId] ?? [])],
+    interrogationsRemaining: Math.max(0, 2 - (operation.interrogations[playerId]?.length ?? 0))
   };
 }
 
@@ -164,6 +171,20 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
       appendMessage(session, player.id, action.botId, "No deal. Do not approach me with this again.", "private");
     }
     delete session.doubleAgentOffers[action.botId];
+    return session;
+  }
+  if (action.type === "interrogate") {
+    if (current(session).resolved) throw new Error("This operation has already resolved.");
+    const target = assertPlayer(session, action.targetId);
+    if (target.id === player.id || target.human) throw new Error("Choose a simulated crew member to question.");
+    const used = current(session).interrogations[player.id] ?? [];
+    if (used.length >= 2) throw new Error("You have used both questions for this operation.");
+    if (used.includes(target.id)) throw new Error("You have already questioned this crew member during this operation.");
+    current(session).interrogations[player.id] = [...used, target.id];
+    const clue = current(session).scenario.players[target.seat].clue;
+    const claim = clue.kind === "exact" ? `My clue is exact: position ${clue.position + 1} is ${clue.symbol}.` : `My clue excludes one possibility: position ${clue.position + 1} is not ${clue.symbol}.`;
+    appendMessage(session, target.id, null, `${target.name}: You wanted an answer. ${claim}`, "public");
+    runGlasshouseCharacters(session);
     return session;
   }
   if (action.type === "public_message" || action.type === "private_message") {
