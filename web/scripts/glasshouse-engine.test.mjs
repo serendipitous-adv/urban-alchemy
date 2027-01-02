@@ -13,8 +13,8 @@ const engine = sandbox.module.exports;
 
 test("crew sizing supports 1–10 humans and fills to six seats", () => {
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => engine.glasshouseCrewSize(i + 1)), [6, 6, 6, 6, 6, 6, 7, 8, 9, 10]);
-  assert.throws(() => engine.glasshouseCrewSize(0), RangeError);
-  assert.throws(() => engine.glasshouseCrewSize(11), RangeError);
+  assert.throws(() => engine.glasshouseCrewSize(0), error => error?.name === "RangeError");
+  assert.throws(() => engine.glasshouseCrewSize(11), error => error?.name === "RangeError");
 });
 
 test("infiltrator count follows the crew-size rules", () => {
@@ -62,5 +62,5 @@ test("group victory threshold is three opened gates", () => {
   assert.equal(engine.glasshouseGroupWinner(4), "operators");
   assert.equal(engine.glasshouseGroupWinner(0), "infiltrators");
   assert.equal(engine.glasshouseGroupWinner(2), "infiltrators");
-  assert.throws(() => engine.glasshouseGroupWinner(5), RangeError);
+  assert.throws(() => engine.glasshouseGroupWinner(5), error => error?.name === "RangeError");
 });
