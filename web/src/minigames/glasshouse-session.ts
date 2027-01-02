@@ -145,7 +145,7 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
     session.socialProfiles[action.botId] = acceptGlasshouseDoubleAgent(state, player.id);
     session.defectedBots.push(action.botId);
     delete session.doubleAgentOffers[action.botId];
-    appendMessage(session, action.botId, null, "A private allegiance has changed. The paperwork will catch up eventually.", "system");
+    appendMessage(session, action.botId, player.id, "The agreement is accepted. I will submit the true sequence on every remaining operation. My change of allegiance stays between us.", "private");
     return session;
   }
   if (action.type === "public_message" || action.type === "private_message") {
