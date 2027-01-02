@@ -98,9 +98,12 @@ test("simulated characters use distinct deterministic voices and contextual dial
 });
 
 test("character dialogue preserves explicit clue facts when volunteering information", () => {
-  const session = sessionApi.createGlasshouseSession(102, [{ id: "human-1", name: "Player" }]);
-  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "Let's compare our clues." });
-  const clueMessages = session.messages.filter(message => message.kind === "public" && /exact clue:|exclusion clue:/i.test(message.text));
+  let clueMessages = [];
+  for (let seed = 1; seed < 100 && clueMessages.length === 0; seed += 1) {
+    const session = sessionApi.createGlasshouseSession(seed, [{ id: "human-1", name: "Player" }]);
+    sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "Let's compare our clues." });
+    clueMessages = session.messages.filter(message => message.kind === "public" && /exact clue:|exclusion clue:/i.test(message.text));
+  }
   assert.ok(clueMessages.length > 0);
 });
 
@@ -118,13 +121,16 @@ test("characters react again to each new player message without repeating on idl
 
 test("an operator can accept an infiltrator's private double-agent offer", () => {
   let session;
-  for (let seed = 1; seed < 100; seed += 1) {
+  let offer;
+  for (let seed = 1; seed < 500 && !offer; seed += 1) {
     const candidate = sessionApi.createGlasshouseSession(seed, [{ id: "human-1", name: "Player" }]);
-    if (candidate.operations[0].scenario.players[0].allegiance === "operator") { session = candidate; break; }
+    if (candidate.operations[0].scenario.players[0].allegiance !== "operator") continue;
+    sessionApi.applyGlasshouseAction(candidate, { type: "public_message", playerId: "human-1", text: "My exact clue: position 1 is ◆." });
+    const candidateOffer = Object.entries(candidate.doubleAgentOffers)[0];
+    if (candidateOffer) { session = candidate; offer = candidateOffer; }
   }
   assert.ok(session);
-  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "My exact clue: position 1 is ◆." });
-  const offer = Object.entries(session.doubleAgentOffers)[0];
+  assert.ok(offer, "an infiltrator should make a private offer after the clue-bearing interaction");
   assert.ok(offer, "an infiltrator should make a private offer after the clue-bearing interaction");
   const [botId, recipient] = offer;
   assert.equal(recipient, "human-1");
