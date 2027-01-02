@@ -16,6 +16,7 @@ export type RadioProgramItem = {
 
 export type RadioState = {
   playing: boolean;
+  paused: boolean;
   title: string;
   kind: "music" | "dj" | null;
   error: string;
@@ -25,6 +26,7 @@ let audio: HTMLAudioElement | null = null;
 let program: RadioProgramItem[] = [];
 let currentIndex = -1;
 let playing = false;
+let paused = false;
 let currentTitle = "";
 let currentKind: RadioState["kind"] = null;
 let lastError = "";
@@ -35,7 +37,7 @@ let currentUtterance: SpeechSynthesisUtterance | null = null;
 let lastMusicItemId: string | null = null;
 
 export function getRadioState(): RadioState {
-  return { playing, title: currentTitle, kind: currentKind, error: lastError };
+  return { playing, paused, title: currentTitle, kind: currentKind, error: lastError };
 }
 
 function publishState(): void {
@@ -126,6 +128,7 @@ function stopWithError(message: string): void {
   audio?.pause();
   cancelSpeech();
   playing = false;
+  paused = false;
   currentTitle = "";
   currentKind = null;
   lastError = message;
@@ -155,6 +158,7 @@ function playCurrent(): void {
   currentTitle = item.title;
   currentKind = item.kind;
   playing = true;
+  paused = false;
   lastError = "";
   publishState();
 
@@ -229,6 +233,7 @@ export async function toggleBackgroundRadio(): Promise<RadioState> {
     audio?.pause();
     cancelSpeech();
     playing = false;
+    paused = false;
     publishState();
     return getRadioState();
   }
@@ -253,5 +258,54 @@ export async function toggleBackgroundRadio(): Promise<RadioState> {
   } catch {
     stopWithError("The station could not connect. Try again in a moment.");
   }
+  return getRadioState();
+}
+
+
+/** Pause the current song or spoken interlude without losing its position. */
+export function pauseBackgroundRadio(): RadioState {
+  if (!playing || paused) return getRadioState();
+  paused = true;
+  audio?.pause();
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.pause();
+  }
+  publishState();
+  return getRadioState();
+}
+
+/** Resume the current song or spoken interlude from its paused position. */
+export function resumeBackgroundRadio(): RadioState {
+  if (!playing || !paused) return getRadioState();
+  paused = false;
+  if (currentKind === "dj") {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.resume();
+      publishState();
+    }
+    return getRadioState();
+  }
+  if (audio) {
+    void audio.play().then(() => {
+      publishState();
+    }).catch(() => {
+      paused = true;
+      lastError = "Tap play to resume Background Radio.";
+      publishState();
+    });
+  }
+  publishState();
+  return getRadioState();
+}
+
+/** Move one item in the station rotation, preserving the shared player. */
+export function skipBackgroundRadio(direction: "previous" | "next"): RadioState {
+  if (!program.length || !playing) return getRadioState();
+  failedItems = 0;
+  if (direction === "previous") {
+    const targetIndex = currentIndex <= 0 ? program.length - 1 : currentIndex - 1;
+    currentIndex = targetIndex - 1;
+  }
+  playCurrent();
   return getRadioState();
 }
