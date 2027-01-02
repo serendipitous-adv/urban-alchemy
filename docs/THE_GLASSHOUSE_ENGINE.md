@@ -30,7 +30,7 @@ This remains a foundation milestone, not yet the complete playable game. It does
 
 ## Dialogue direction
 
-The default comedic register is deadpan: procedural language, understated reactions, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Humor must never obscure an instruction, clue, deadline, valid action, or resolution. Mechanical messages should remain explicit; character dialogue may react to them but cannot replace them.
+The default comedic register is high-standard spoken deadpan: procedural language, understatement, sincere concern expressed with inconvenient precision, theatrical overconfidence, and contrarian observations. Lines are written to be spoken by real players to one another, not merely displayed as interface flavour. Every line must land as a genuinely funny joke or a strong comic setup; mildly quirky, merely clever, generic, filler, and explanatory lines are rejected. A line must work aloud without relying on an animation, narrator, or visual punchline. The joke must be clear on first hearing and give the other player something to respond to. Humor must never obscure an instruction, clue, deadline, valid action, or resolution. Mechanical messages remain explicit; character dialogue may react to them but cannot replace them. Treat the dialogue library as curated material, not a quota: fewer excellent lines are better than a large bank of average ones.
 
 ## Scenario rules
 
