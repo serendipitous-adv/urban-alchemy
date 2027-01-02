@@ -134,7 +134,7 @@ test("radio transport buttons clear touch focus after activation and do not reta
   assert.doesNotMatch(css, /button\[data-ua-radio-playback\]\{color:/);
 });
 
-test("lobby radio tile opens the dedicated console, which owns its playback controls", () => {
+test("lobby radio tile opens the dedicated console and exposes compact playback controls", () => {
   const radioTileStart = main.indexOf('<div class="ua-radio-tile"');
   const radioTileEnd = main.indexOf('const facts = modules.map', radioTileStart);
   const radioTile = main.slice(radioTileStart, radioTileEnd);
@@ -142,7 +142,9 @@ test("lobby radio tile opens the dedicated console, which owns its playback cont
   const consoleEnd = main.indexOf("function workspace(", consoleStart);
   const radioConsole = main.slice(consoleStart, consoleEnd);
   assert.match(radioTile, /data-ua-radio-open/);
-  assert.doesNotMatch(radioTile, /data-ua-radio-toggle|data-ua-radio-previous|data-ua-radio-playback|data-ua-radio-next/);
+  assert.match(radioTile, /data-ua-radio-previous/);
+  assert.match(radioTile, /data-ua-radio-playback/);
+  assert.match(radioTile, /data-ua-radio-next/);
   assert.match(radioConsole, /data-ua-radio-toggle/);
   assert.match(radioConsole, /data-ua-radio-previous/);
   assert.match(radioConsole, /data-ua-radio-playback/);
