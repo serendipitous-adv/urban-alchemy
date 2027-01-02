@@ -15,7 +15,8 @@ async function load(path, dependencies = {}) {
 const engine = await load("../src/minigames/glasshouse-engine.ts");
 const dialogue = await load("../src/minigames/glasshouse-dialogue.ts");
 const policy = await load("../src/minigames/glasshouse-character-policy.ts");
-const sessionApi = await load("../src/minigames/glasshouse-session.ts", { "./glasshouse-engine": engine, "./glasshouse-dialogue": dialogue, "./glasshouse-character-policy": policy });
+const social = await load("../src/minigames/glasshouse-social-state.ts");
+const sessionApi = await load("../src/minigames/glasshouse-session.ts", { "./glasshouse-engine": engine, "./glasshouse-dialogue": dialogue, "./glasshouse-character-policy": policy, "./glasshouse-social-state": social });
 
 test("session creates four operations and fills unoccupied seats with simulated players", () => {
   const session = sessionApi.createGlasshouseSession(44, [{ id: "human-1", name: "Player" }]);
@@ -112,4 +113,26 @@ test("characters react again to each new player message without repeating on idl
   assert.equal(session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length, firstCount);
   sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "I have reconsidered that theory." });
   assert.equal(session.messages.filter(message => message.kind === "public" && message.from !== "human-1").length, 10);
+});
+
+test("an operator can accept an infiltrator's private double-agent offer", () => {
+  let session;
+  for (let seed = 1; seed < 100; seed += 1) {
+    const candidate = sessionApi.createGlasshouseSession(seed, [{ id: "human-1", name: "Player" }]);
+    if (candidate.operations[0].scenario.players[0].allegiance === "operator") { session = candidate; break; }
+  }
+  assert.ok(session);
+  sessionApi.applyGlasshouseAction(session, { type: "public_message", playerId: "human-1", text: "My exact clue: position 1 is ◆." });
+  const offer = Object.entries(session.doubleAgentOffers)[0];
+  assert.ok(offer, "an infiltrator should make a private offer after the clue-bearing interaction");
+  const [botId, recipient] = offer;
+  assert.equal(recipient, "human-1");
+  assert.equal(sessionApi.getGlasshousePlayerView(session, "human-1").messages.some(message => message.kind === "private" && message.from === botId), true);
+  sessionApi.applyGlasshouseAction(session, { type: "accept_double_agent", playerId: "human-1", botId });
+  assert.ok(session.defectedBots.includes(botId));
+  assert.equal(session.socialProfiles[botId].doubleAgent, "defected");
+  assert.equal(sessionApi.getGlasshousePlayerView(session, botId).role, "operator");
+  assert.equal(sessionApi.getGlasshousePlayerView(session, botId).infiltratorSolution, null);
+  sessionApi.applyGlasshouseAction(session, { type: "submit_sequence", playerId: "human-1", sequence: session.operations[0].scenario.solution });
+  assert.deepEqual(Array.from(session.operations[0].submissions[botId]), Array.from(session.operations[0].scenario.solution));
 });
