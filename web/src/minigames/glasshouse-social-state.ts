@@ -40,7 +40,7 @@ export function observeGlasshouseMessage(
   const text = message.text.toLowerCase();
   if (/exact clue:|exclusion clue:/.test(text)) {
     next.trust[other] = clamp(next.trust[other] + 1);
-    const match = text.match(/position\\s+(\\d+)\\s+(is not|is)\\s+([◆●▲■★])/i);
+    const match = text.match(/position\s+(\d+)\s+(is not|is)\s+([◆●▲■★])/i);
     if (match) {
       const kind = match[2] === "is not" ? "exclude" : "exact";
       const claim = match[1] + ":" + match[3] + ":" + kind;
