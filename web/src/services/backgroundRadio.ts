@@ -263,6 +263,8 @@ export async function toggleBackgroundRadio(): Promise<RadioState> {
       audio.addEventListener("ended", playCurrent);
     }
     failedItems = 0;
+    // Create/resume the Web Audio graph inside the initiating player gesture.
+    void getBackgroundRadioAnalyser();
     playCurrent();
   } catch {
     stopWithError("The station could not connect. Try again in a moment.");
