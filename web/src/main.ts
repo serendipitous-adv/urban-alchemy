@@ -303,6 +303,7 @@ function commitRoute(module: ModuleId | null, tab: string, replace = false, comp
   if (module === null) hasLobbyHistoryEntry = true;
 }
 function navigateToModule(module: ModuleId, tab?: string): void {
+  radioConsoleOpen = false;
   if (module !== "quests") resetQuestWorkspace();
   const defaults: Record<ModuleId, string> = { world: "Console", discovery: "Console", quests: "Console", guilds: "Console", communications: "Console", inventory: "Console", player: "Console", telemetry: "Overview", "hall-of-fame": "Console" };
   const nextTab = tab || defaults[module];
@@ -326,7 +327,8 @@ function returnToInstrumentConsole(): void {
   render();
 }
 function returnToLobbyFromNavigation(): void {
-  if (!activeModule) return;
+  if (!activeModule && !radioConsoleOpen) return;
+  radioConsoleOpen = false;
   resetQuestWorkspace();
   // Home is an explicit destination, not an instruction to go to an
   // arbitrary previous module. Browser Back remains free to traverse history.
