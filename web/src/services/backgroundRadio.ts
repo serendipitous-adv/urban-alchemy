@@ -23,6 +23,14 @@ export type RadioState = {
 };
 
 let audio: HTMLAudioElement | null = null;
+let audioContext: AudioContext | null = null;
+let analyser: AnalyserNode | null = null;
+let audioSource: MediaElementAudioSourceNode | null = null;
+export function getBackgroundRadioAnalyser(): AnalyserNode | null {
+  if (!audio || typeof window === "undefined" || !("AudioContext" in window)) return null;
+  try { if (!audioContext) audioContext = new AudioContext(); if (!analyser) { analyser = audioContext.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.84; audioSource = audioContext.createMediaElementSource(audio); audioSource.connect(analyser); analyser.connect(audioContext.destination); } if (audioContext.state === "suspended") void audioContext.resume(); return analyser; } catch (error) { console.warn("Urban Alchemy radio visualization:", error); return null; }
+}
+export function setBackgroundRadioVolume(value: number): void { if (audio) audio.volume = Math.max(0, Math.min(1, value)); }
 let program: RadioProgramItem[] = [];
 let currentIndex = -1;
 let playing = false;
@@ -249,11 +257,14 @@ export async function toggleBackgroundRadio(): Promise<RadioState> {
   try {
     if (!audio) {
       audio = new Audio();
+      audio.crossOrigin = "anonymous";
       audio.preload = "auto";
       audio.volume = 0.28;
       audio.addEventListener("ended", playCurrent);
     }
     failedItems = 0;
+    // Create/resume the Web Audio graph inside the initiating player gesture.
+    void getBackgroundRadioAnalyser();
     playCurrent();
   } catch {
     stopWithError("The station could not connect. Try again in a moment.");
