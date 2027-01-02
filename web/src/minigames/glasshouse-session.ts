@@ -7,6 +7,7 @@ import { selectGlasshouseDialogue } from "./glasshouse-dialogue";
 import { GLASSHOUSE_CHARACTER_PROFILES, chooseGlasshouseCharacterDecision } from "./glasshouse-character-policy";
 import { createGlasshouseSocialProfile, observeGlasshouseMessage, offerGlasshouseDoubleAgent, acceptGlasshouseDoubleAgent, type GlasshouseSocialProfile } from "./glasshouse-social-state";
 
+export const GLASSHOUSE_PLAYER_AVATARS = ["🧑‍🚀", "🦊", "🐙", "🐸", "🦉", "🐝", "🦄", "🐢", "🐬", "🐼"] as const;
 export type GlasshouseSeat = { id: string; name: string; avatar: string; human: boolean; seat: number };
 export type GlasshouseMessage = { id: number; from: string; to: string | null; text: string; operation: number; kind: "public" | "private" | "system" };
 export type GlasshouseOperationState = {
@@ -93,14 +94,14 @@ function resolveIfComplete(session: GlasshouseSession): void {
   }
 }
 
-export function createGlasshouseSession(seed: number, humans: Array<{ id: string; name: string }>): GlasshouseSession {
+export function createGlasshouseSession(seed: number, humans: Array<{ id: string; name: string; avatar?: string }>): GlasshouseSession {
   if (!Number.isInteger(seed)) throw new RangeError("A finite integer seed is required.");
   if (!humans.length || humans.length > 10) throw new RangeError("The Glasshouse supports 1–10 human players.");
   if (humans.some(player => !player.id.trim() || !player.name.trim()) || new Set(humans.map(player => player.id)).size !== humans.length) {
     throw new Error("Every human player needs a unique id and a name.");
   }
   const crewSize = Math.max(6, humans.length);
-  const seats: GlasshouseSeat[] = humans.map((player, seat) => ({ ...player, avatar: "🎭", human: true, seat }));
+  const seats: GlasshouseSeat[] = humans.map((player, seat) => ({ ...player, avatar: player.avatar ?? GLASSHOUSE_PLAYER_AVATARS[seat % GLASSHOUSE_PLAYER_AVATARS.length], human: true, seat }));
   for (let seat = humans.length; seat < crewSize; seat += 1) {
     const profile = GLASSHOUSE_CHARACTER_PROFILES[seat % GLASSHOUSE_CHARACTER_PROFILES.length];
     seats.push({ id: `glasshouse-bot-${seat + 1}`, name: profile.name, avatar: profile.avatar, human: false, seat });
