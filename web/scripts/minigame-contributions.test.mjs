@@ -14,8 +14,8 @@ const pageBuilder = read("../src/quests/page-builder.ts");
 const catalog = read("../src/minigames/catalog.ts");
 
 test("mini-game contribution controls are mounted inside the Quest contributions module", () => {
-  assert.match(pageBuilder, /renderQuestMiniGameContributions\\(page\\.id, own, currentUserId\\)/);
-  assert.match(pageBuilder, /loadQuestMiniGameContributions\\(page\\.id\\)/);
+  assert.ok(pageBuilder.includes("renderQuestMiniGameContributions(page.id, own, currentUserId)"));
+  assert.ok(pageBuilder.includes("loadQuestMiniGameContributions(activeQuest.id)"));
   assert.ok(catalog.includes("listPublishedMiniGames"));
   assert.ok(catalog.includes("listPublishedQuestMiniGames"));
   assert.ok(catalog.includes("import.meta.glob"));
