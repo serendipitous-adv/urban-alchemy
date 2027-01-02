@@ -70,6 +70,11 @@ test("Bloomcraft keeps its 100-color segmentation and removes promotional filler
   assert.match(game, /ctx\.drawImage\(mask,0,0,outW,outH\)/);
 });
 
+test("new canvas uploads are shared with the community by default", () => {
+  assert.match(game, /data-share checked/);
+  assert.match(game, /if\\(\\$\\("\\[data-share\\]"\\)\\?\\.checked\\)canvas=await api\\.request\\("bloomcraft_publish"/);
+});
+
 test("community gallery tiles open the selected submitted canvas directly", () => {
   assert.match(sandbox, /img-src https: data: blob:/);
   assert.match(game, /data-canvas-id/);
