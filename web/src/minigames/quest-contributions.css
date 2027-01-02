@@ -1,54 +1,54 @@
 /* Quest mini-games: compact cards; the actual game owns the full viewport. */
-.quest-minigame-console{margin:24px 0;padding:18px;border:1px solid #31483b;background:linear-gradient(150deg,#14231c,#0d1713);min-width:0}
+.quest-minigame-console{margin:24px 0;padding:18px;border:1px solid #424242;background:linear-gradient(150deg,#14231c,#0d1713);min-width:0}
 .quest-minigame-console-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
-.quest-minigame-console-head h3{margin:5px 0;font:500 20px var(--display);color:#e4f0e7}
-.quest-minigame-console-head p{margin:0;color:#91a99a;font-size:12px}
-.quest-minigame-submission{padding:14px 0;border-top:1px solid #2a4035}
+.quest-minigame-console-head h3{margin:5px 0;font:500 20px var(--display);color:#ededed}
+.quest-minigame-console-head p{margin:0;color:#a3a3a3;font-size:12px}
+.quest-minigame-submission{padding:14px 0;border-top:1px solid #3b3b3b}
 .quest-minigame-submission-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.quest-minigame-submission h4{margin:0 0 5px;font:500 15px var(--display);color:#e1eee5}
-.quest-minigame-submission p{margin:0;color:#9cb1a3;font-size:12px;line-height:1.5}
-.quest-minigame-status{flex:none;color:#a8c9b4;font:9px var(--mono);letter-spacing:.7px}
+.quest-minigame-submission h4{margin:0 0 5px;font:500 15px var(--display);color:#ebebeb}
+.quest-minigame-submission p{margin:0;color:#acacac;font-size:12px;line-height:1.5}
+.quest-minigame-status{flex:none;color:#c0c0c0;font:9px var(--mono);letter-spacing:.7px}
 .quest-minigame-status[data-status="declined"],.quest-minigame-status[data-status="failed"]{color:#c69b91}
-.quest-minigame-status[data-status="creator_approved"],.quest-minigame-status[data-status="merged"]{color:#c3d9a7}
-.quest-minigame-submission-meta{display:flex;gap:12px;margin:9px 0;color:#718c7b;font:9px var(--mono)}
-.quest-minigame-link{display:inline-block;margin-top:8px;color:#b7d9c2;font:9px var(--mono);letter-spacing:.7px;text-decoration:none}
+.quest-minigame-status[data-status="creator_approved"],.quest-minigame-status[data-status="merged"]{color:#d1d1d1}
+.quest-minigame-submission-meta{display:flex;gap:12px;margin:9px 0;color:#858585;font:9px var(--mono)}
+.quest-minigame-link{display:inline-block;margin-top:8px;color:#d0d0d0;font:9px var(--mono);letter-spacing:.7px;text-decoration:none}
 .quest-minigame-link:hover{text-decoration:underline}
-.quest-minigame-review-note{margin-top:8px!important;color:#b7c9bc!important;font-size:11px!important}
-.quest-minigame-review-note code{font:10px var(--mono);color:#d4e4d9}
+.quest-minigame-review-note{margin-top:8px!important;color:#c4c4c4!important;font-size:11px!important}
+.quest-minigame-review-note code{font:10px var(--mono);color:#e0e0e0}
 .quest-minigame-review-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .quest-minigame-review-actions button{font-size:9px;padding:8px 10px}
-.quest-minigame-editor{margin-top:16px;border-top:1px solid #2b4035;padding-top:13px}
+.quest-minigame-editor{margin-top:16px;border-top:1px solid #3b3b3b;padding-top:13px}
 .quest-minigame-editor>summary{display:grid;grid-template-columns:22px 1fr;gap:3px 8px;cursor:pointer;list-style:none;align-items:center}
 .quest-minigame-editor>summary::-webkit-details-marker{display:none}
-.quest-minigame-editor>summary>span{grid-row:span 2;color:#b5d7c0;font-size:18px}
-.quest-minigame-editor>summary strong{font:10px var(--mono);letter-spacing:.8px;color:#d7e8dc}
-.quest-minigame-editor>summary small{font-size:11px;color:#829b8c}
+.quest-minigame-editor>summary>span{grid-row:span 2;color:#cecece;font-size:18px}
+.quest-minigame-editor>summary strong{font:10px var(--mono);letter-spacing:.8px;color:#e4e4e4}
+.quest-minigame-editor>summary small{font-size:11px;color:#959595}
 .quest-minigame-editor form{display:grid;gap:12px;padding-top:15px}
-.quest-minigame-editor label{display:grid;gap:6px;color:#a9c4b2;font:9px var(--mono);letter-spacing:.7px}
-.quest-minigame-editor input,.quest-minigame-editor textarea{width:100%;box-sizing:border-box;border:1px solid #385347;background:#091411;color:#e5eee9;padding:10px;font:13px var(--display);border-radius:2px;letter-spacing:0}
-.quest-minigame-editor input:focus,.quest-minigame-editor textarea:focus{outline:1px solid #9bd6b8;border-color:#9bd6b8}
+.quest-minigame-editor label{display:grid;gap:6px;color:#bdbdbd;font:9px var(--mono);letter-spacing:.7px}
+.quest-minigame-editor input,.quest-minigame-editor textarea{width:100%;box-sizing:border-box;border:1px solid #4c4c4c;background:#091411;color:#e5eee9;padding:10px;font:13px var(--display);border-radius:2px;letter-spacing:0}
+.quest-minigame-editor input:focus,.quest-minigame-editor textarea:focus{outline:1px solid #c7c7c7;border-color:#c7c7c7}
 .quest-minigame-editor .quest-minigame-code{min-height:250px;resize:vertical;font:11px/1.55 ui-monospace,monospace;white-space:pre;tab-size:2}
-.quest-minigame-label-note{color:#789487;font:9px var(--mono);letter-spacing:0}
-.quest-minigame-help{margin:0;color:#80988a;font-size:11px;line-height:1.5}
+.quest-minigame-label-note{color:#8d8d8d;font:9px var(--mono);letter-spacing:0}
+.quest-minigame-help{margin:0;color:#929292;font-size:11px;line-height:1.5}
 .quest-minigame-preview-tools{display:grid;gap:9px}
 .quest-minigame-preview-tools>button{justify-self:start}
-.quest-minigame-preview-frame{display:block;width:100%;height:220px;border:1px solid #385347;background:#101915;border-radius:2px}
+.quest-minigame-preview-frame{display:block;width:100%;height:220px;border:1px solid #4c4c4c;background:#101915;border-radius:2px}
 .quest-minigame-preview-frame[hidden]{display:none}
 .quest-minigame-published-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin:10px 0 16px}
-.quest-minigame-published-game{min-width:0;border:1px solid #2d4638;background:#101c16;overflow:hidden}
+.quest-minigame-published-game{min-width:0;border:1px solid #404040;background:#101c16;overflow:hidden}
 .quest-minigame-launch{display:grid;grid-template-columns:112px minmax(0,1fr);gap:13px;align-items:stretch;width:100%;padding:0;border:0;text-align:left;background:transparent;color:inherit}
 .quest-minigame-cover{display:block;width:112px;height:112px;object-fit:cover;background:#17221f}
-.quest-minigame-cover-fallback{display:grid;place-items:center;color:#d6c18b;font-size:34px;background:radial-gradient(circle at 50% 45%,#455c4c,#142019 70%)}
+.quest-minigame-cover-fallback{display:grid;place-items:center;color:#d6c18b;font-size:34px;background:radial-gradient(circle at 50% 45%,#565656,#142019 70%)}
 .quest-minigame-launch-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;padding:10px 10px 10px 0;gap:6px}
 .quest-minigame-launch-copy strong{font:500 16px var(--display);color:#e5efe8}
-.quest-minigame-launch-copy small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#9cb1a3;font-size:11px;line-height:1.4}
-.quest-minigame-launch-copy em{margin-top:3px;color:#c8dfcd;font:9px var(--mono);font-style:normal;letter-spacing:.8px}
-.quest-minigame-launch:focus-visible{outline:2px solid #a8d4b5;outline-offset:-3px}
+.quest-minigame-launch-copy small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#acacac;font-size:11px;line-height:1.4}
+.quest-minigame-launch-copy em{margin-top:3px;color:#d9d9d9;font:9px var(--mono);font-style:normal;letter-spacing:.8px}
+.quest-minigame-launch:focus-visible{outline:2px solid #c8c8c8;outline-offset:-3px}
 .quest-minigame-play-overlay{position:fixed;z-index:10000;inset:0;display:flex;flex-direction:column;background:#080d13;color:#edf2ec;overscroll-behavior:contain}
 .quest-minigame-play-header{display:flex;flex:none;align-items:center;gap:12px;min-height:48px;padding:0 13px;border-bottom:1px solid #26352e;background:#101914}
-.quest-minigame-play-header button{border:1px solid #40584a;background:#17231c;color:#dcebe0;border-radius:2px;padding:8px 10px;font:9px var(--mono);letter-spacing:.6px}
+.quest-minigame-play-header button{border:1px solid #525252;background:#17231c;color:#e7e7e7;border-radius:2px;padding:8px 10px;font:9px var(--mono);letter-spacing:.6px}
 .quest-minigame-play-header strong{flex:1;text-align:center;font:500 14px var(--display)}
-.quest-minigame-play-header span{color:#779182;font:8px var(--mono);letter-spacing:.8px}
+.quest-minigame-play-header span{color:#8a8a8a;font:8px var(--mono);letter-spacing:.8px}
 .quest-minigame-play-frame{display:block;flex:1;width:100%;height:0;min-height:0;border:0;background:#0b1018}
 .quest-minigame-play-frame[data-game-error]::after{content:attr(data-game-error)}
 @media(max-width:620px){.quest-minigame-console{padding:13px}.quest-minigame-submission-head{display:grid}.quest-minigame-status{white-space:normal}.quest-minigame-launch{grid-template-columns:100px minmax(0,1fr)}.quest-minigame-cover{width:100px;height:100px}.quest-minigame-play-header{min-height:44px;padding:0 8px}.quest-minigame-play-header span{display:none}}
