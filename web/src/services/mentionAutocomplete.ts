@@ -20,7 +20,7 @@ function isTextTarget(target: EventTarget | null): target is MentionTarget {
 function findMention(target: MentionTarget): MentionMatch | null {
   const caret = target.selectionStart ?? target.value.length;
   const before = target.value.slice(0, caret);
-  const match = before.match(/(^|\\s)@([a-zA-Z0-9_.-]*)$/);
+  const match = before.match(/(^|\s)@([a-zA-Z0-9_.-]*)$/);
   if (!match) return null;
   const start = caret - match[0].length + match[1].length;
   return { start, end: caret, query: match[2] };
@@ -143,7 +143,7 @@ export function initializeGlobalMentionAutocomplete(): void {
     void search(event.target);
   }, true);
 
-  root.addEventListener("click", event => {
+  document.addEventListener("click", event => {
     const origin = event.target;
     if (!(origin instanceof Element)) return;
     const option = origin.closest<HTMLButtonElement>("[data-mention-index]");
