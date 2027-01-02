@@ -1,0 +1,68 @@
+# The Glasshouse — Game Engine
+
+## Product contract
+
+The Glasshouse is one game with one ruleset. It supports 1–10 human players. The crew contains at least six seats; unoccupied seats are filled by deterministic scripted characters. Online and in-person play use the same information, actions, resolution, scoring, and victory conditions. A human can occupy either allegiance.
+
+No generative AI service or external AI API is used. Simulated characters are driven by local, deterministic decision policies and authored dialogue.
+
+The graphics engine is a later, separate presentation layer. It must not own game rules or outcomes.
+
+## Current implementation milestone
+
+The TypeScript rules module at web/src/minigames/glasshouse-engine.ts provides the first deterministic rules foundation:
+
+- Validates human and crew counts.
+- Assigns the correct number of infiltrators.
+- Generates a three-symbol solution from five symbols.
+- Creates one private clue per player.
+- Gives three distinct Operators exact clues covering all three positions.
+- Gives additional Operators truthful exclusion clues.
+- Gives each infiltrator a false exact clue.
+- Exhaustively checks all 125 possible sequences to ensure the complete loyal clue set identifies exactly one solution.
+- Verifies that no individual clue reveals the entire solution.
+- Resolves plurality submissions, ties, abstentions, and group victory.
+- Produces reproducible scenarios from integer seeds.
+
+The current module is a rules-engine foundation, not yet the complete playable game. It does not yet implement chat, scripted character behavior, persistent multiplayer sessions, or the graphics layer.
+
+## Scenario rules
+
+Symbol order is fixed: Diamond, Circle, Triangle, Square, Star. A sequence contains three symbols; position matters.
+
+Crew sizing:
+- 1–6 human players: six total crew seats.
+- 7 human players: seven total seats.
+- 8 human players: eight total seats.
+- 9 human players: nine total seats.
+- 10 human players: ten total seats.
+
+Crew allegiance:
+- Six or seven crew: one infiltrator.
+- Eight to ten crew: two infiltrators.
+
+The scenario generator is deterministic for a given seed and human-player count. The correct sequence and all hidden information are immutable after scenario creation.
+
+## Resolution contract
+
+Each player may submit one complete three-symbol sequence or abstain. Invalid submissions are ignored by the pure resolver and must be rejected at the UI/action boundary. The most-submitted valid sequence is attempted. A tie for the highest vote or zero valid submissions fails the operation. The gate opens only if the unique plurality sequence exactly matches the secret sequence.
+
+Operators win the group game after at least three of four gates open. Infiltrators win otherwise.
+
+## Required next milestones
+
+1. Build a complete deterministic scripted-character policy and authored contextual dialogue library.
+2. Implement the chat-first playable client and solo sessions.
+3. Implement secure shared multiplayer sessions so human players use the same action contract as simulated players.
+4. Add persistence, reconnect handling, deadlines, scoring, final accusations, and complete session replay.
+5. Add regression tests for the complete game and run the full repository build.
+6. Build the separate Glasshouse graphics engine only after the game is playable and validated.
+
+## Non-negotiable architecture
+
+- Human and simulated players submit the same validated action types.
+- Character dialogue never determines game state; the rules engine does.
+- Hidden information is never sent to a client that is not entitled to see it.
+- The browser must not be trusted to resolve operations or award progression.
+- No external AI API, network-loaded dialogue, or third-party runtime dependency.
+- The graphics layer consumes game state and emits player actions; it does not decide outcomes.
