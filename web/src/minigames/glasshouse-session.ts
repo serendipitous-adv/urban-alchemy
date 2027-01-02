@@ -31,6 +31,7 @@ export type GlasshouseSession = {
   socialProfiles: Record<string, GlasshouseSocialProfile>;
   doubleAgentOffers: Record<string, string>;
   defectedBots: string[];
+  doubleAgentPacts: Record<string, string>;
 };
 export type GlasshousePlayerView = {
   sessionId: string;
@@ -38,6 +39,7 @@ export type GlasshousePlayerView = {
   role: "operator" | "infiltrator";
   clue: GlasshouseClue;
   infiltratorSolution: GlasshouseSymbol[] | null;
+  privateIntel: GlasshouseSymbol[] | null;
   operation: number;
   submissions: Record<string, GlasshouseSymbol[]>;
   messages: GlasshouseMessage[];
@@ -113,7 +115,7 @@ export function createGlasshouseSession(seed: number, humans: Array<{ id: string
     version: 1, id: `glasshouse-${(seed >>> 0).toString(36)}`, seed, seats, operations,
     currentOperation: 0, messages: [], finished: false, winner: null, nextMessageId: 1, characterResponses: {},
     socialProfiles: Object.fromEntries(seats.filter(seat => !seat.human).map(seat => [seat.id, createGlasshouseSocialProfile(seats, seat.id)])),
-    doubleAgentOffers: {}, defectedBots: []
+    doubleAgentOffers: {}, defectedBots: [], doubleAgentPacts: {}
   };
   appendMessage(session, "system", null, "The Glasshouse is open. There are no clocks and no deadlines. Discuss, share clues, and submit when ready.", "system");
   return session;
@@ -128,6 +130,7 @@ export function getGlasshousePlayerView(session: GlasshouseSession, playerId: st
     sessionId: session.id, player, role: session.defectedBots.includes(playerId) ? "operator" : operation.scenario.players[player.seat].allegiance,
     clue: operation.scenario.players[player.seat].clue,
     infiltratorSolution: operation.scenario.players[player.seat].allegiance === "infiltrator" && !session.defectedBots.includes(playerId) ? [...operation.scenario.solution] : null,
+    privateIntel: Object.values(session.doubleAgentPacts).includes(playerId) ? [...operation.scenario.solution] : null,
     operation: session.currentOperation, submissions: { ...operation.submissions },
     messages: privateMessages, openedGates: session.operations.filter(item => item.outcome === "opened").length,
     finished: session.finished, winner: session.winner
@@ -144,6 +147,7 @@ export function applyGlasshouseAction(session: GlasshouseSession, action: Glassh
     const state = session.socialProfiles[action.botId];
     session.socialProfiles[action.botId] = acceptGlasshouseDoubleAgent(state, player.id);
     session.defectedBots.push(action.botId);
+    session.doubleAgentPacts[action.botId] = player.id;
     delete session.doubleAgentOffers[action.botId];
     appendMessage(session, action.botId, player.id, "The agreement is accepted. I will submit the true sequence on every remaining operation. My change of allegiance stays between us.", "private");
     return session;
@@ -253,12 +257,17 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
 export function commitGlasshouseCharacters(session: GlasshouseSession): GlasshouseSession {
   if (session.finished || current(session).resolved) return session;
   const operation = current(session);
+  // Bots commit only after every human has made a decision, so a negotiated pact can be honored or broken based on the recipient's actual choice.
+  if (!session.seats.filter(seat => seat.human).every(seat => Boolean(operation.submissions[seat.id]))) return session;
   for (const bot of session.seats.filter(seat => !seat.human)) {
     if (operation.submissions[bot.id]) continue;
     const player = operation.scenario.players[bot.seat];
-    const sequence = session.defectedBots.includes(bot.id)
+    const pactRecipient = session.doubleAgentPacts[bot.id];
+    const pactHonored = Boolean(pactRecipient && operation.submissions[pactRecipient] &&
+      operation.submissions[pactRecipient].every((symbol, index) => symbol === operation.scenario.solution[index]));
+    const sequence = session.defectedBots.includes(bot.id) && pactHonored
       ? [...operation.scenario.solution]
-      : player.allegiance === "operator"
+      : player.allegiance === "operator" && !session.defectedBots.includes(bot.id)
         ? bestOperatorSequence(operation.scenario, session.seats)
         : botAlternative(operation.scenario.solution, session.seed + session.currentOperation, bot.seat);
     operation.submissions[bot.id] = sequence;
