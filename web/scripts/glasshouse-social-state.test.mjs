@@ -60,5 +60,6 @@ test("a declined approach cannot be repeated to the same player but may be redir
   assert.equal(state.doubleAgent, "declined");
   assert.deepEqual(Array.from(state.rejectedBy), ["human-a"]);
   assert.throws(() => social.offerGlasshouseDoubleAgent(state, "human-a"));
+  state.trust["human-c"] = 0;
   assert.equal(social.offerGlasshouseDoubleAgent(state, "human-c").offeredTo, "human-c");
 });
