@@ -3,7 +3,7 @@ import "./cyberdeck-restyle.css";
 import { initializeLobbySprite } from "./services/lobbySprite";
 import { initializePlatform } from "./services/platform";
 import { startPlayerPresence, stopPlayerPresence, getOnlinePlayerIds } from "./services/onlinePresence";
-import { getRadioState, preloadBackgroundRadio, toggleBackgroundRadio } from "./services/backgroundRadio";
+import { getRadioState, preloadBackgroundRadio, toggleBackgroundRadio, pauseBackgroundRadio, resumeBackgroundRadio, skipBackgroundRadio } from "./services/backgroundRadio";
 import { submitProblemReport } from "./services/problemReports";
 import { requireSupabase } from "./lib/supabase";
 import { getMyPreferences, saveMyPreferences } from "./services/preferences";
@@ -779,7 +779,14 @@ function lobby(): string {
     </button>
     <button class="instrument-control" data-module="hall-of-fame" data-tile-key="lobby" data-tile-id="hall-of-fame" style="--tile-index:${modules.length}"><span class="instrument-control-index">${String(modules.length + 1).padStart(2,"0")}</span><span class="tile-icon">${moduleById("hall-of-fame").icon}</span><span class="tile-copy"><strong>Hall of Fame</strong></span><span class="tile-arrow">↗</span></button>
     ${[1,2].map(slot => `<button class="instrument-control instrument-control-placeholder instrument-control-reserved" type="button" disabled aria-disabled="true" aria-label="Reserved instrument slot ${slot}" style="--tile-index:${modules.length + slot}"><span class="instrument-control-index">${String(modules.length + slot + 1).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true">＋</span><span class="tile-copy"><strong>OPEN SLOT</strong><small class="instrument-placeholder-status">RESERVED</small></span><span class="tile-arrow" aria-hidden="true">· · ·</span></button>`).join("")}
-    <button class="instrument-control ua-radio-instrument" type="button" data-ua-radio-toggle aria-label="${getRadioState().playing ? "Turn Background Radio off" : "Turn Background Radio on"}" aria-pressed="${getRadioState().playing}" title="${getRadioState().error || (getRadioState().playing ? "Background Radio · On · " + getRadioState().title : "Background Radio · Off")}" style="--tile-index:${modules.length + 3}"><span class="instrument-control-index">${String(modules.length + 4).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span class="tile-copy"><strong>Background Radio</strong><small class="ua-radio-instrument-status">${getRadioState().playing ? "ON AIR" : getRadioState().error ? "CHECK STATION" : "OFF"}</small></span><span class="tile-arrow" aria-hidden="true">${getRadioState().playing ? "Ⅱ" : "♪"}</span></button>`;
+    <div class="ua-radio-tile" role="group" aria-label="Background Radio" style="--tile-index:${modules.length + 3}">
+      <button class="instrument-control ua-radio-instrument" type="button" data-ua-radio-toggle aria-label="${getRadioState().playing ? "Turn Background Radio off" : "Turn Background Radio on"}" aria-pressed="${getRadioState().playing}" title="${getRadioState().error || (getRadioState().playing ? "Background Radio · On · " + getRadioState().title : "Background Radio · Off")}"><span class="instrument-control-index">${String(modules.length + 4).padStart(2,"0")}</span><span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span class="tile-copy"><strong>Background Radio</strong><small class="ua-radio-instrument-status">${getRadioState().playing ? "ON AIR" : getRadioState().error ? "CHECK STATION" : "OFF"}</small></span><span class="tile-arrow" aria-hidden="true">${getRadioState().playing ? "Ⅱ" : "♪"}</span></button>
+      <div class="ua-radio-transport" aria-label="Playback controls">
+        <button type="button" data-ua-radio-previous aria-label="Previous track" title="Previous track" ${getRadioState().playing ? "" : "disabled"}><span aria-hidden="true">|◀</span></button>
+        <button type="button" data-ua-radio-playback aria-label="${getRadioState().paused ? "Play" : "Pause"}" title="${getRadioState().paused ? "Play" : "Pause"}" ${getRadioState().playing ? "" : "disabled"}><span class="ua-radio-playback-icon" aria-hidden="true">${getRadioState().paused ? "▶" : "Ⅱ"}</span></button>
+        <button type="button" data-ua-radio-next aria-label="Next track" title="Next track" ${getRadioState().playing ? "" : "disabled"}><span aria-hidden="true">▶|</span></button>
+      </div>
+    </div>`;
   const facts = modules.map(item => `<span class="telemetry-fact"><b>${item.name.toUpperCase()}</b><small>${item.description}</small></span>`).join("");
   const ticker = facts + facts.replaceAll('class="telemetry-fact"', 'class="telemetry-fact" aria-hidden="true"');
   return `
@@ -2912,23 +2919,46 @@ document.addEventListener("visibilitychange", () => {
 // Background Radio lives outside module rendering. Its audio element survives
 // Lobby/workspace navigation and is started only by an explicit player gesture.
 app.addEventListener("click", event => {
-  const trigger = (event.target as HTMLElement).closest<HTMLElement>("[data-ua-radio-toggle]");
+  const target = event.target as HTMLElement;
+  const previous = target.closest<HTMLElement>("[data-ua-radio-previous]");
+  const playback = target.closest<HTMLElement>("[data-ua-radio-playback]");
+  const next = target.closest<HTMLElement>("[data-ua-radio-next]");
+  if (previous || playback || next) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (previous) skipBackgroundRadio("previous");
+    else if (next) skipBackgroundRadio("next");
+    else if (getRadioState().paused) resumeBackgroundRadio();
+    else pauseBackgroundRadio();
+    return;
+  }
+  const trigger = target.closest<HTMLElement>("[data-ua-radio-toggle]");
   if (!trigger) return;
   event.preventDefault();
   void toggleBackgroundRadio();
 });
 
 window.addEventListener("ua:radio-state", event => {
-  const state = (event as CustomEvent<{ playing: boolean; title: string; kind: string | null; error: string }>).detail;
+  const state = (event as CustomEvent<{ playing: boolean; paused: boolean; title: string; kind: string | null; error: string }>).detail;
   document.querySelectorAll<HTMLButtonElement>("[data-ua-radio-toggle]").forEach(button => {
     button.setAttribute("aria-pressed", String(state.playing));
     button.setAttribute("aria-label", state.playing ? "Turn background radio off" : "Turn background radio on");
     button.title = state.playing
-      ? "Background Radio · On · " + state.title
+      ? "Background Radio · " + (state.paused ? "Paused" : "On") + " · " + state.title
       : state.error || "Background Radio · Off";
     const status = button.querySelector<HTMLElement>(".ua-radio-instrument-status");
-    if (status) status.textContent = state.playing ? "ON AIR" : state.error ? "CHECK STATION" : "OFF";
+    if (status) status.textContent = state.playing ? state.paused ? "PAUSED" : "ON AIR" : state.error ? "CHECK STATION" : "OFF";
     const arrow = button.querySelector<HTMLElement>(".tile-arrow");
-    if (arrow) arrow.textContent = state.playing ? "Ⅱ" : "♪";
+    if (arrow) arrow.textContent = state.playing ? state.paused ? "▶" : "Ⅱ" : "♪";
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-ua-radio-playback]").forEach(button => {
+    button.disabled = !state.playing;
+    button.setAttribute("aria-label", state.paused ? "Play" : "Pause");
+    button.title = state.paused ? "Play" : "Pause";
+    const icon = button.querySelector<HTMLElement>(".ua-radio-playback-icon");
+    if (icon) icon.textContent = state.paused ? "▶" : "Ⅱ";
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-ua-radio-previous], [data-ua-radio-next]").forEach(button => {
+    button.disabled = !state.playing;
   });
 });

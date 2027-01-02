@@ -98,3 +98,20 @@ test("Background Radio adds 50-plus CC0 tracks and verifies individual source pa
   assert.match(service, /nextDjThreshold/);
   assert.match(service, /Spread short DJ interludes evenly/);
 });
+
+
+test("Background Radio exposes compact previous, play/pause, and next controls", () => {
+  assert.match(main, /data-ua-radio-previous/);
+  assert.match(main, /data-ua-radio-playback/);
+  assert.match(main, /data-ua-radio-next/);
+  assert.match(main, /pauseBackgroundRadio/);
+  assert.match(main, /resumeBackgroundRadio/);
+  assert.match(main, /skipBackgroundRadio/);
+  assert.match(service, /export function pauseBackgroundRadio/);
+  assert.match(service, /export function resumeBackgroundRadio/);
+  assert.match(service, /export function skipBackgroundRadio/);
+  assert.match(service, /speechSynthesis\.pause\(\)/);
+  assert.match(service, /audio\?\.pause\(\)/);
+  assert.match(css, /\.ua-radio-transport/);
+  assert.match(css, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+});
