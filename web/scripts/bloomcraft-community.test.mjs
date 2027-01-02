@@ -105,3 +105,14 @@ test("finishing all regions displays a compact Hooray prompt with one Okay actio
   assert.match(game, /data-completion-ok/);
   assert.match(game, /previousDone<work\.regions\.length/);
 });
+
+
+test("community canvas progress snapshots are serialized, visible, retryable, and flushed before leaving", () => {
+  assert.match(game, /JSON\.parse\(JSON\.stringify\(work\?\.fills\|\|\{\}\)\)/);
+  assert.match(game, /saveSequence=0/);
+  assert.match(game, /setSaveStatus\("saving"\)/);
+  assert.match(game, /setSaveStatus\("failed"\)/);
+  assert.match(game, /SAVE FAILED · TAP TO RETRY/);
+  assert.match(game, /\$\("\.save-status"\)\.onclick=\(\)=>\{if\(saveStatus==="failed"\)emitProgress\(\);\}/);
+  assert.match(game, /\$\("\[data-home\]"\)\.onclick=async\(\)=>\{if\(canvasId\)await emitProgress\(\);gallery\(\);\}/);
+});
