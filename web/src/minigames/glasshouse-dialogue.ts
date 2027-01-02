@@ -12,6 +12,7 @@ export type GlasshouseDialogueContext = {
   voice: GlasshouseVoice;
   role: GlasshouseRole;
   speaker: string;
+  avatar?: string;
   target?: string;
   operation: number;
   seed: number;
@@ -113,7 +114,25 @@ const LINES: Record<GlasshouseMoment, Record<GlasshouseVoice, readonly string[]>
   }
 };
 
+
+const EMOJI_LINES: Record<string, readonly string[]> = {
+  "🗂️": ["I have filed the evidence under 'concerning'. The folder is now load-bearing.", "I brought a filing system. It has already requested a transfer."],
+  "🫥": ["I prefer to remain neutral. It is easier to deny having been involved.", "I have nothing to add. This is usually when people become interested in me."],
+  "🌼": ["I am trying to keep this a positive space. The space has declined.", "I brought optimism. It is in the little pot by the emergency exit."],
+  "🎩": ["I assure you, the situation is entirely under control. The control is decorative.", "I would reveal my master plan, but the hat has sworn me to secrecy."],
+  "🧐": ["I have examined the facts. They appear to have been handled by amateurs.", "I am not jumping to conclusions. I am approaching them with a clipboard."],
+  "🧷": ["I am holding this group together with one small pin and a frankly unreasonable amount of concern.", "Everyone remain attached to the facts. I cannot keep replacing the group."],
+  "🪨": ["I am keeping an open mind. It is mostly empty, but structurally sound.", "I have been asked to soften my position. This is limestone, not a negotiation."],
+  "🐦": ["I have a theory. It is small, loud, and will become everyone else's problem.", "I am just observing. If I repeat what you said, that's called bird law."],
+  "🦇": ["I work best in the dark. Unfortunately, so does the opposition.", "I have excellent instincts. They are nocturnal and difficult to subpoena."]
+};
+
 export function selectGlasshouseDialogue(context: GlasshouseDialogueContext): string {
+  const emojiBank = context.avatar ? EMOJI_LINES[context.avatar] : undefined;
+  if (emojiBank?.length && Math.abs(Math.trunc(context.seed || 0)) % 3 === 0) {
+    const emojiIndex = Math.abs(Math.trunc(context.seed || 0) + context.operation * 7 + context.speaker.length) % emojiBank.length;
+    return emojiBank[emojiIndex];
+  }
   const bank = LINES[context.moment]?.[context.voice];
   if (!bank?.length) throw new RangeError("No approved dialogue is authored for this moment and voice.");
   const safeSeed = Number.isFinite(context.seed) ? Math.trunc(context.seed) : 0;
