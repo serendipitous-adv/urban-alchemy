@@ -206,13 +206,27 @@ export function runGlasshouseCharacters(session: GlasshouseSession): GlasshouseS
   if (session.finished || current(session).resolved) return session;
   const operation = current(session);
   const humanIds = new Set(session.seats.filter(seat => seat.human).map(seat => seat.id));
-  for (const bot of session.seats.filter(seat => !seat.human)) {
-    if (operation.submissions[bot.id]) continue;
-    const trigger = [...session.messages].reverse().find(message =>
+  const candidates = session.seats.filter(seat => !seat.human && !operation.submissions[seat.id]).map(bot => ({
+    bot,
+    trigger: [...session.messages].reverse().find(message =>
       humanIds.has(message.from) &&
-      (message.kind !== "private" || message.to === bot.id));
-    const eventId = trigger?.id ?? 0;
-    if (session.characterResponses[bot.id] === eventId) continue;
+      (message.kind !== "private" || message.to === bot.id))
+  })).map(candidate => ({ ...candidate, eventId: candidate.trigger?.id ?? 0 }))
+    .filter(candidate => session.characterResponses[candidate.bot.id] !== candidate.eventId);
+  // A public player action should create a conversation, not a chorus. One character answers;
+  // a second may join on selected events. A private message only wakes its intended recipient.
+  const responseLimit = candidates.some(candidate => candidate.trigger?.kind === "private") ? 1 :
+    1 + (Math.abs(session.seed + session.currentOperation + (candidates[0]?.eventId ?? 0)) % 4 === 0 ? 1 : 0);
+  const responders = [...candidates].sort((a, b) => {
+    const scoreA = Math.imul(session.seed ^ a.eventId, 31) + a.bot.seat * 97;
+    const scoreB = Math.imul(session.seed ^ b.eventId, 31) + b.bot.seat * 97;
+    return (scoreA >>> 0) - (scoreB >>> 0);
+  }).slice(0, responseLimit);
+  const responderIds = new Set(responders.map(candidate => candidate.bot.id));
+  for (const candidate of candidates) {
+    if (!responderIds.has(candidate.bot.id)) session.characterResponses[candidate.bot.id] = candidate.eventId;
+  }
+  for (const { bot, eventId } of responders) {
     session.characterResponses[bot.id] = eventId;
     const player = operation.scenario.players[bot.seat];
     const profile = GLASSHOUSE_CHARACTER_PROFILES[bot.seat % GLASSHOUSE_CHARACTER_PROFILES.length];
